@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Cloud, CloudDownload, CloudUpload, TriangleAlert, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Cloud, CloudDownload, CloudUpload, ListTree, TriangleAlert, X } from 'lucide-react'
 import type { CatalogEntry, SyncVerdict, TaskState } from '@shared/types'
 import { artUrl } from '../lib/art'
 import { bytes, consoleInfo, speed } from '../lib/format'
@@ -134,10 +134,11 @@ export function ConsolePill({ id }: { id: string }) {
   )
 }
 
-export function ProgressPill({ task, onCancel }: { task: TaskState; onCancel?: () => void }) {
+export function ProgressPill({ task, onCancel, onOpen }: { task: TaskState; onCancel?: () => void; onOpen?: () => void }) {
   const pct = task.progress != null ? Math.round(task.progress * 100) : null
+  const count = task.build?.count
   const detail =
-    task.detail ??
+    (task.detail && count && !/\d+\s*(?:of|de|\/)\s*\d+/i.test(task.detail) ? `${task.detail} · ${count.done}/${count.total}` : task.detail) ??
     (task.total ? `${bytes(task.bytes)} de ${bytes(task.total)}${task.speed ? ` · ${speed(task.speed)}` : ''}` : '')
   return (
     <div className="progress-pill" role="progressbar" aria-label={task.label} aria-valuenow={pct ?? undefined} aria-valuemin={0} aria-valuemax={100}>
@@ -149,6 +150,11 @@ export function ProgressPill({ task, onCancel }: { task: TaskState; onCancel?: (
         </span>
         {detail && <small>{detail}</small>}
       </span>
+      {onOpen && (
+        <button type="button" className="icon-btn" title="Ver el progreso" aria-label="Ver el progreso" onClick={onOpen}>
+          <ListTree size={16} />
+        </button>
+      )}
       {onCancel && (
         <button type="button" className="icon-btn" title="Cancelar" aria-label="Cancelar" onClick={onCancel}>
           <X size={16} />

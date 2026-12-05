@@ -32,6 +32,8 @@ export interface CatalogEntry {
   art?: CatalogArt
   /** Expresión regular para elegir el fichero de Windows de cada release. */
   asset?: string
+  /** Fichero para procesadores sin AVX2 (si la recomp publica los dos); se usa solo si falta AVX2. */
+  assetNoAvx2?: string
   /** Programas a probar (en orden) si la release no trae recomplauncher.json. */
   exe?: string[]
   /** Dónde guarda las partidas, si la release no trae recomplauncher.json. */
@@ -39,6 +41,11 @@ export interface CatalogEntry {
   links?: { label: string; url: string }[]
   /** Acepta versiones preliminares (pre-releases). */
   prerelease?: boolean
+  /**
+   * Lo que el catálogo añade o corrige al recomplauncher.json del juego (sale de su informe
+   * en catalog/inspecciones). Si el juego no trae manifiesto, hace de manifiesto.
+   */
+  manifest?: RecompManifest
   /** De dónde viene la entrada. */
   source?: 'builtin' | 'user'
   addedAt?: string
@@ -69,6 +76,11 @@ export interface RLInput {
   formats?: RLInputFormat[]
   check?: Record<string, unknown>
   shared?: string
+  /**
+   * Extensión del launcher: la versión de cada build ID que se conoce del juego (el build ID o su
+   * principio → «1.0.0»), para decir qué versión ha elegido el jugador cuando no es la que vale.
+   */
+  versions?: Record<string, string>
 }
 
 export interface RLProgram {
@@ -77,10 +89,60 @@ export interface RLProgram {
   env?: Record<string, string>
 }
 
+/** Una casilla del paso de preparación (p. ej. descargar el SDK de DLSS). */
+export interface RLPrepareOption {
+  id: string
+  label: string
+  note?: string
+  /** Solo para esta GPU: nvidia (una RTX) o amd. */
+  gpu?: 'nvidia' | 'amd'
+  os?: string[]
+  args: string[]
+  /** Con licencia, la casilla empieza sin marcar: marcarla es aceptarla. */
+  license?: { name: string; url: string }
+  default?: boolean
+  required?: boolean
+}
+
+/** Una línea de salida que significa «ese fichero no vale», aunque no diga wrong-input. */
+export interface RLWrongInputRule {
+  /** Expresión regular sobre la línea. */
+  match: string
+  input: string
+  reason: string
+}
+
 export interface RLPrepare extends RLProgram {
   label?: string
   done?: string[]
   keeps_copy?: boolean
+  options?: RLPrepareOption[]
+  /* --- extensiones del launcher (solo desde el catálogo) --- */
+  /** Una versión nueva no obliga a preparar otra vez si siguen los ficheros de `done`. */
+  keep_on_update?: boolean
+  /** Espacio libre que hace falta (GB) en el disco del juego al preparar desde tu copia (al reconstruir sin ella, 1). */
+  min_free_gb?: number
+  /** Registros donde está el «[n/m]» de la compilación cuando el paso no lo imprime (admiten * en cada tramo). */
+  progress_logs?: string[]
+  /**
+   * Tramo de la barra [de, a] en el que el avance sigue el tiempo: solo ahí se estima lo que queda,
+   * hasta su final. Para pasos cuyos tramos no siguen el tiempo (Recompia: minutos de compilación
+   * en el 23 % de la barra y horas de shaders en el 18 %, de 0,77 a 0,95).
+   */
+  eta_span?: [number, number]
+  /** Líneas que señalan un fichero mal elegido. */
+  wrong_input?: RLWrongInputRule[]
+  /** Traducción de los textos de los pasos: clave exacta o /expresión/, valor en español. */
+  texts?: Record<string, string>
+  /** Aviso que se enseña al terminar bien (p. ej. «el primer arranque prepara los shaders»). */
+  after?: string
+  /** Qué significa cada código de salida del paso (los del juego van en `exit_codes`). */
+  exit_codes?: Record<string, string>
+  /**
+   * Lo que se borra antes de preparar con una copia distinta de la anterior (p. ej. NSMBU, que
+   * si no reconstruye desde lo que ya extrajo). Solo rutas dentro de la carpeta del juego.
+   */
+  reset_on_change?: string[]
 }
 
 export interface RLPathEntry {
@@ -120,8 +182,22 @@ export interface RLSetting {
 export interface RLAction {
   id: string
   label: string
+  help?: string
+  /** Abre una de las carpetas (`folders`). */
   open?: string
+  /** Vacía una carpeta: nombre de la carpeta y subcarpeta («cache/shadercache»). El launcher pregunta antes. */
   clear?: string
+  /**
+   * Extensión del launcher: abre un programa del juego con su entorno de Jugar, como una sesión de
+   * juego (p. ej. el gestor de mods de MKW). Sin `program`, el de `start`. Una variable vacía en
+   * `env` se quita (la de `start` no se pasa).
+   */
+  run?: RLProgram
+  /**
+   * Extensión del launcher: qué significa cada código de salida del programa de `run` (sustituye a
+   * los `exit_codes` del juego; el 0 se muestra como aviso bueno, «ok» no muestra nada).
+   */
+  exit_codes?: Record<string, string>
 }
 
 export interface RecompManifest {
@@ -138,6 +214,13 @@ export interface RecompManifest {
   settings?: RLSetting[]
   actions?: RLAction[]
   exit_codes?: Record<string, string>
+  /* --- extensiones del launcher (solo desde el catálogo) --- */
+  /** Más carpetas o ficheros de partidas, además de `saves`. */
+  saves_add?: string[]
+  /** Lo que no se copia de las partidas (patrones con * relativos a cada carpeta de `saves`). */
+  saves_exclude?: string[]
+  /** Lo puso el launcher: true si salió del recomplauncher.json del propio juego. */
+  fromFile?: boolean
 }
 
 /* ------------------------------------------------------------------ */
@@ -166,6 +249,8 @@ export interface InstalledGame {
   inputs?: Record<string, string>
   /** Etiqueta para la que la preparación terminó bien. */
   preparedTag?: string
+  /** Lo que tardó la última preparación larga (una compilación de verdad), en segundos. */
+  lastBuildSeconds?: number
   playSeconds?: number
   sessions?: number
   lastPlayed?: string
@@ -177,6 +262,8 @@ export interface InstalledGame {
   cloud?: CloudSyncState
   /** Elecciones para ajustes que van por línea de comandos ("in": "args"). */
   argSettings?: Record<string, number>
+  /** Casillas de la preparación que marcaste (ids de `prepare.options`). */
+  prepareOptions?: string[]
 }
 
 export interface ReleaseAsset {
@@ -217,11 +304,49 @@ export interface TaskState {
   total?: number
   speed?: number
   cancellable?: boolean
+  /** Detalle de la preparación (compilación) en curso. */
+  build?: BuildInfo
+}
+
+export interface BuildStep {
+  text: string
+  /** Cuándo empezó (ms). */
+  at: number
+}
+
+export interface BuildInfo {
+  startedAt: number
+  /** `running`: el programa de preparación trabaja; `handoff`: terminó y esperamos a lo que dejó en marcha. */
+  phase: 'running' | 'handoff'
+  /** Pasos que anunció el programa, del primero al actual. */
+  steps: BuildStep[]
+  /** Contador dentro del paso actual («27 de 27»). */
+  count?: { done: number; total: number }
+  /** Segundos que faltan, si el avance permite estimarlo. */
+  eta?: number
+  /** Lo que tardó la última compilación que terminó bien (s). */
+  lastSeconds?: number
+  /** Última línea que imprimió (si es más nueva que el paso actual). */
+  lastLine?: string
+  /** Últimas líneas que imprimió. */
+  tail: string[]
+  /** De dónde sale el porcentaje. */
+  source?: 'launcher' | 'ninja' | 'cmake' | 'percent' | 'count'
+  /** Programas que siguen trabajando cuando ya solo esperamos. */
+  waitingFor?: string[]
+  /** Registro completo de esta preparación. */
+  logFile?: string
 }
 
 export interface ManifestSummary {
   hasManifest: boolean
   inputs: RLInput[]
+  /** Valores ya conocidos para inputs compartidos entre juegos (p. ej. tus prod.keys). */
+  sharedValues?: Record<string, string>
+  /** Casillas de la preparación que se ven en este PC. */
+  prepareOptions?: RLPrepareOption[]
+  /** La preparación puede reconstruir sin tu copia (la guardó la primera vez). */
+  rebuildsWithoutCopy?: boolean
   prepareLabel?: string
   needsPrepare: boolean
   saves: string[]
@@ -415,6 +540,8 @@ export interface Settings {
     /** Token personal cifrado con el almacén seguro del sistema (opcional). */
     tokenEncrypted?: string
   }
+  /** Ficheros que valen para varios juegos (p. ej. `switch.prod-keys`): la ruta que elegiste la última vez. */
+  sharedInputs?: Record<string, string>
 }
 
 export interface AppState {
@@ -469,6 +596,8 @@ export interface PrepareResult {
   wrongInput?: { id: string; reason: string }
   lastLines?: string[]
   message?: string
+  /** Registro completo de esa preparación. */
+  logFile?: string
 }
 
 export interface GameSettingRow {

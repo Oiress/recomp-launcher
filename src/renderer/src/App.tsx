@@ -17,7 +17,7 @@ import { SettingsView } from './views/Settings'
 type Dialog =
   | { kind: 'setup'; id: string }
   | { kind: 'adopt'; id: string }
-  | { kind: 'cloud'; id: string; verdict: SyncVerdict }
+  | { kind: 'cloud'; id: string; verdict: SyncVerdict; action?: string }
   | { kind: 'pick-exe'; id: string; candidates: string[] }
   | { kind: 'add'; initial?: string }
   | { kind: 'confirm'; opts: ConfirmOptions; resolve: (r: ConfirmResult) => void }
@@ -111,8 +111,8 @@ export function App() {
   }, [])
 
   const play = useCallback(
-    async (id: string, cloudChoice?: 'cloud' | 'local') => {
-      const r = await run(() => api.play(id, cloudChoice))
+    async (id: string, cloudChoice?: 'cloud' | 'local', action?: string) => {
+      const r = await run(() => api.play(id, cloudChoice, action))
       if (!r || r.ok) return
       switch (r.reason) {
         case 'needs-setup':
@@ -122,7 +122,7 @@ export function App() {
           setDialog({ kind: 'pick-exe', id, candidates: r.candidates })
           break
         case 'cloud':
-          setDialog({ kind: 'cloud', id, verdict: r.verdict })
+          setDialog({ kind: 'cloud', id, verdict: r.verdict, action })
           break
         case 'error':
           notify('error', r.message)
@@ -347,7 +347,7 @@ export function App() {
       case 'adopt':
         return <AdoptDialog game={g} onClose={closeDialog} />
       case 'cloud':
-        return <CloudChoiceDialog game={g} verdict={dialog.verdict} onClose={closeDialog} />
+        return <CloudChoiceDialog game={g} verdict={dialog.verdict} action={dialog.action} onClose={closeDialog} />
       case 'pick-exe':
         return <PickExeDialog game={g} candidates={dialog.candidates} onClose={closeDialog} />
     }

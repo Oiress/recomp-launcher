@@ -4,6 +4,7 @@ import type { AddPreview, CatalogEntry, GameView, PrepareResult, RLInput, SyncVe
 import { api, type DetectResult } from '../lib/api'
 import { errMsg, useApp, type ConfirmOptions, type ConfirmResult } from '../lib/context'
 import { ago, bytes, CONSOLE_OPTIONS, dateTime } from '../lib/format'
+import { BuildProgress } from './BuildProgress'
 import { Cover, Modal, ProgressPill, Toggle } from './ui'
 
 /* ------------------------------- confirmar ------------------------------- */
@@ -45,7 +46,25 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
   const { tasks, notify, run } = useApp()
   const e = game.entry
   const inputs = game.manifest?.inputs ?? game.previewInputs ?? []
-  const [values, setValues] = useState<Record<string, string>>(() => ({ ...(game.installed?.inputs ?? {}) }))
+  // La preparación anterior guardó lo que necesita de tu copia: se puede reconstruir sin ella.
+  const rebuild = !!game.manifest?.rebuildsWithoutCopy
+  /** Tu copia y lo que va con ella (actualización, DLC): al reconstruir no se vuelven a pasar. */
+  const partOfCopy = (inp: RLInput): boolean =>
+    inp.id === 'game' || inp.role === 'update' || inp.role === 'dlc' || inp.id === 'update' || inp.id === 'dlc'
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const v = { ...(game.manifest?.sharedValues ?? {}), ...(game.installed?.inputs ?? {}) }
+    if (rebuild) for (const inp of inputs) if (partOfCopy(inp)) delete v[inp.id]
+    return v
+  })
+  const options = game.manifest?.prepareOptions ?? []
+  const [ticked, setTicked] = useState<string[]>(
+    () => game.installed?.prepareOptions ?? options.filter((o) => (o.license ? false : (o.default ?? true))).map((o) => o.id)
+  )
+  /** Formatos de tu copia para los que hace falta este fichero (p. ej. las keys, solo para .xci y .nsp). */
+  const onlyFor = (id: string): string[] =>
+    inputs.flatMap((i) =>
+      (i.formats ?? []).filter((f) => f.requires?.includes(id)).flatMap((f) => (f.type === 'folder' ? ['una carpeta'] : (f.extensions ?? []).map((x) => `.${x}`)))
+    )
   const [wrong, setWrong] = useState<{ id: string; reason: string } | null>(null)
   const [failure, setFailure] = useState<PrepareResult | null>(null)
   const [running, setRunning] = useState(false)
@@ -58,6 +77,15 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
   )
   const task = tasks[e.id]
   const background = !running && task?.kind === 'prepare'
+  // Abierto para ver una preparación que ya iba en segundo plano («Ver el progreso»): cuando acaba,
+  // se cierra. El aviso dice cómo fue; volver al formulario parecería que hay que prepararlo otra vez.
+  // La que empieza este mismo diálogo no: esa la cierra start() o se queda enseñando el fallo.
+  const startedHere = useRef(false)
+  const watching = useRef(false)
+  useEffect(() => {
+    if (background && !startedHere.current) watching.current = true
+    else if (!background && watching.current) onClose()
+  }, [background, onClose])
 
   const pick = async (inp: RLInput, kind: 'file' | 'folder') => {
     const title = inp.label ?? inp.id
@@ -73,11 +101,12 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
   }
 
   const start = async () => {
+    startedHere.current = true
     setRunning(true)
     setWrong(null)
     setFailure(null)
     try {
-      const r = await api.prepare(e.id, values)
+      const r = await api.prepare(e.id, values, ticked)
       if (!alive.current) {
         if (!r.ok) notify('error', r.wrongInput?.reason ?? r.message ?? 'La preparación no terminó bien.')
         return
@@ -106,16 +135,35 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
         usan en este PC.
       </p>
 
+      {rebuild && (
+        <p className="hint">
+          La preparación anterior guardó lo que necesita de tu copia: puedes reconstruir sin elegirla otra vez. Elige tu copia solo si quieres usar otra
+          (para cambiar la actualización o el DLC, elígela también).
+        </p>
+      )}
       {inputs.map((inp) => {
         const kinds = new Set((inp.formats?.length ? inp.formats : [{ type: 'file' as const }]).map((f) => f.type))
         const exts = inputExtensions(inp)
         const err = wrong && wrong.id === inp.id ? wrong.reason : null
+        const only = onlyFor(inp.id)
+        const notNeeded = rebuild && partOfCopy(inp)
+        const removable = inp.optional || only.length > 0 || notNeeded || !!inp.shared
         return (
           <div key={inp.id} className={err ? 'input-row is-wrong' : 'input-row'}>
             <div className="input-row__label">
-              {inp.label ?? inp.id} {inp.optional && <span className="tag">Opcional</span>}
+              {inp.label ?? inp.id}{' '}
+              {only.length > 0 ? (
+                <span className="tag">Solo si tu copia es {only.join(', ')}</span>
+              ) : notNeeded ? (
+                <span className="tag">No hace falta para reconstruir</span>
+              ) : inp.optional ? (
+                <span className="tag">Opcional</span>
+              ) : null}
             </div>
             {inp.help && <div className="input-row__help">{inp.help}</div>}
+            {inp.shared && game.manifest?.sharedValues?.[inp.id] === values[inp.id] && values[inp.id] && (
+              <div className="input-row__help">Es el mismo que elegiste para otro juego: se guarda solo en este PC.</div>
+            )}
             <div className="field">
               <input
                 className={err ? 'input input--mono is-wrong' : 'input input--mono'}
@@ -136,7 +184,7 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
                   Carpeta
                 </button>
               )}
-              {inp.optional && values[inp.id] && (
+              {removable && values[inp.id] && (
                 <button
                   type="button"
                   className="btn btn--small btn--ghost"
@@ -159,19 +207,63 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
       })}
       {!inputs.length && <div className="empty">Esta recomp no necesita archivos: solo hay que ejecutar su preparación.</div>}
 
-      {working && task && (
-        <div className="modal__progress">
-          <ProgressPill task={task} onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined} />
-          <p className="hint">Puede tardar bastante la primera vez. Puedes cerrar esta ventana: seguirá en segundo plano.</p>
+      {options.length > 0 && (
+        <div className="prep-options">
+          {options.map((o) => {
+            const on = ticked.includes(o.id)
+            return (
+              <div key={o.id} className="prep-option">
+                <Toggle on={on} disabled={working} label={o.label} onChange={(v) => setTicked((t) => (v ? [...t, o.id] : t.filter((x) => x !== o.id)))} />
+                <div>
+                  <div className="prep-option__label">
+                    {o.label} {o.required && <span className="tag">Hace falta</span>}
+                  </div>
+                  {o.note && <div className="input-row__help">{o.note}</div>}
+                  {o.license && (
+                    <div className="input-row__help">
+                      Marcarla es aceptar la{' '}
+                      <button type="button" className="link" onClick={() => void run(() => api.openUrl(o.license!.url))}>
+                        {o.license.name}
+                      </button>
+                      .
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
 
-      {failure && !failure.ok && (
+      {working && task && (
+        <div className="modal__progress">
+          {task.kind === 'prepare' ? (
+            <BuildProgress
+              task={task}
+              onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined}
+              onOpenLog={(f) => void run(() => api.openPath(f))}
+            />
+          ) : (
+            <ProgressPill task={task} onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined} />
+          )}
+          <p className="hint">La primera vez puede tardar bastante. Puedes cerrar esta ventana: sigue en segundo plano y la barra se ve también en la portada.</p>
+        </div>
+      )}
+
+      {failure && !failure.ok && (!failure.wrongInput || failure.message || failure.lastLines?.length || failure.logFile) && (
         <div className="input-row is-wrong modal__progress">
           <div className="input-row__label">La preparación no terminó bien</div>
           {failure.message && <div className="input-row__help">{failure.message}</div>}
-          {failure.code !== undefined && <div className="input-row__help">Código de salida {failure.code}</div>}
+          {failure.code !== undefined && !/código/i.test(failure.message ?? '') && (
+            <div className="input-row__help">Código de salida {failure.code}</div>
+          )}
           {failure.lastLines?.length ? <pre className="log">{failure.lastLines.join('\n')}</pre> : null}
+          {failure.logFile && (
+            <button type="button" className="link" onClick={() => void run(() => api.openPath(failure.logFile!))}>
+              <FileText size={14} />
+              Abrir el registro completo
+            </button>
+          )}
         </div>
       )}
 
@@ -290,13 +382,23 @@ export function AdoptDialog({ game, onClose }: { game: GameView; onClose: () => 
 
 /* -------------------------- nube antes de jugar -------------------------- */
 
-export function CloudChoiceDialog({ game, verdict, onClose }: { game: GameView; verdict: SyncVerdict; onClose: () => void }) {
+export function CloudChoiceDialog({
+  game,
+  verdict,
+  action,
+  onClose
+}: {
+  game: GameView
+  verdict: SyncVerdict
+  action?: string
+  onClose: () => void
+}) {
   const { play } = useApp()
   const snap = verdict.kind === 'cloud-newer' || verdict.kind === 'conflict' ? verdict.snapshot : undefined
   const conflict = verdict.kind === 'conflict'
   const choose = (c: 'cloud' | 'local') => {
     onClose()
-    void play(game.entry.id, c)
+    void play(game.entry.id, c, action)
   }
   return (
     <Modal onClose={onClose} labelledBy="cloud-title">

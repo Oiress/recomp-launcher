@@ -14,13 +14,122 @@
       "asset": "^Recompia-.*-windows-x64\\.zip$",
       "exe": ["Recompia.exe", "PokopiaLauncher.exe"],
       "saves": ["{install}/save"],
-      "links": [{ "label": "Discord", "url": "https://discord.gg/VyRcUUQNKH" }],
+      "links": [{"label": "Discord", "url": "https://discord.gg/VyRcUUQNKH"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-recompia-cover-d645f304.jpg",
         "hero": "https://recomplauncher.com/media/pc-recompia-hero_web-4123f847.jpg",
         "logo": "https://recomplauncher.com/media/pc-recompia-logo-f9edf857.png",
         "icon": "https://recomplauncher.com/media/pc-recompia-icon-6944f0ca.png",
         "accent": "#4fd1a1"
+      },
+      "manifest": {
+        "saves_add": ["{install}/coop-saves", "{install}/profiles.json", "{install}/profiles"],
+        "saves_exclude": ["*.commit", "*.journal.*", "*.work.*"],
+        "prepare": {
+          "label": "Compilar el juego con tu copia (unos 7 minutos) y traducir sus shaders (de 1 a 2 horas la primera vez)",
+          "texts": {
+            "Checking setup options": "Comprobando las opciones…",
+            "Unpacking your game files": "Desempaquetando tus archivos del juego…",
+            "Checking your game files": "Comprobando tus archivos del juego…",
+            "Unpacking the add-on (DLC)": "Desempaquetando el DLC…",
+            "/^Add-on \\(DLC\\) added: (.*?)\\.?$/": "DLC añadido: $1",
+            "Checking the setup tools": "Comprobando las herramientas…",
+            "/^Checking your game files: (.+)$/": "Comprobando tus archivos del juego: $1",
+            "/^Game files match (.+)$/": "Tus archivos coinciden con la versión $1",
+            "Checking the mods' hook points": "Comprobando los puntos de enganche de los mods",
+            "/^Translating the game code: (.+?) \\((\\d+) of (\\d+)\\).*$/": "Traduciendo el código del juego: $1 ($2 de $3)",
+            "Game code translated": "Código del juego traducido",
+            "Game code unchanged": "El código del juego no ha cambiado",
+            "/^Compiling: (\\d+) of (\\d+)$/": "Compilando: $1 de $2",
+            "/^Linking (.+)$/": "Enlazando $1",
+            "/^(\\S+) built$/": "$1 compilado",
+            "Removing the build files": "Borrando los archivos de compilación",
+            "/^(\\S+) is ready \\((\\d+) s\\)$/": "$1 listo ($2 s)",
+            "Optimized build: building the test version (step 1 of 3)": "Compilación optimizada: compilando la versión de prueba (paso 1 de 3)",
+            "Optimized build: playing a short automatic session (step 2 of 3)": "Compilación optimizada: jugando una sesión automática corta con una copia de tu partida (paso 2 de 3)",
+            "Optimized build: building with the profile (step 3 of 3)": "Compilación optimizada: compilando con el perfil (paso 3 de 3)",
+            "Finding the game's shaders in your game files": "Buscando los shaders en tus archivos del juego…",
+            "/^Scanning game files: (\\d+) of (\\d+)$/": "Revisando archivos del juego: $1 de $2",
+            "Checking the shaders an earlier version translated": "Revisando los shaders de una versión anterior…",
+            "/^Checking the shaders an earlier version translated: (\\d+) of (\\d+)$/": "Revisando los shaders de una versión anterior: $1 de $2",
+            "/^Translating shaders: (\\d+) of (\\d+)$/": "Traduciendo shaders: $1 de $2",
+            "Cleaning up": "Recogiendo los ficheros temporales…",
+            "/^Running the game once in the background.*about (\\d+) s.*$/": "Ejecutando el juego una vez en segundo plano para recoger shaders (unos $1 s)…",
+            "Checking the shaders the game builds while it runs": "Comprobando los shaders que crea el juego al ejecutarse…",
+            "Setup finished": "Preparación terminada",
+            "/^Setup failed: (.*)$/": "Falló la preparación: $1",
+            "/^Setup paused\\b.*$/": "Preparación en pausa: al preparar otra vez, sigue donde se quedó."
+          },
+          "wrong_input": [
+            {
+              "match": "These game files are from an older version|This is a different version of the game|does not match the supported",
+              "input": "game",
+              "reason": "Ese volcado no es la versión 2.0.1a (update 655360): actualiza el juego en tu Switch 2 y vuelve a volcarlo."
+            },
+            {
+              "match": "is not a decrypted NSO",
+              "input": "game",
+              "reason": "Ese volcado no está descifrado: elige el .nup descifrado con tus propias claves."
+            },
+            {
+              "match": "copied in text mode",
+              "input": "game",
+              "reason": "El volcado está dañado (se copió en modo texto): vuelve a copiarlo."
+            },
+            {
+              "match": "Choose a \\.nup or \\.nx game package|Choose your game files in the launcher|Choose usable game files first",
+              "input": "game",
+              "reason": "Elige el .nup descifrado del juego (la copia desempaquetada de nup_dump ya no está o no vale)."
+            },
+            {"match": "Choose the decrypted add-on", "input": "dlc1", "reason": "Elige el .nsp descifrado del DLC."}
+          ],
+          "exit_codes": {
+            "1": "La preparación no ha terminado: el motivo está en las últimas líneas. Si se quedó en pausa, al preparar otra vez sigue donde estaba.",
+            "2": "Recompia no ha entendido la orden de preparación: las últimas líneas dicen qué opción no conoce."
+          },
+          "eta_span": [0.77, 0.95]
+        },
+        "settings": [
+          {
+            "id": "upscale_mode",
+            "help": "FSR 3, DLSS y DLAA aún no se ven bien (README de Recompia): mejor dejarlos apagados. DLSS y DLAA necesitan una NVIDIA RTX y el fichero nvngx_dlss.dll, que se descarga aparte desde la página Game files de la ventana de Recompia."
+          },
+          {
+            "id": "event_preset",
+            "label": "Evento activo",
+            "group": "Gameplay",
+            "in": "game",
+            "help": "Al jugar, Recompia pone el reloj del juego en la fecha de ese evento (a las 9:00) solo para esa partida; el reloj de tu PC no cambia. Vale desde su ventana y al jugar directamente.",
+            "defaults": {"time/event_preset": "off"},
+            "choices": [
+              {"label": "Ninguno", "set": {"time/event_preset": "off"}},
+              {"label": "Hoppip (12 mar 2026)", "set": {"time/event_preset": "hoppip"}},
+              {"label": "Copycat (2 abr 2026)", "set": {"time/event_preset": "copycat"}},
+              {"label": "Bulbasaur (21 abr 2026)", "set": {"time/event_preset": "bulbasaur"}},
+              {"label": "Sableye (1 may 2026)", "set": {"time/event_preset": "sableye"}}
+            ]
+          },
+          {
+            "id": "online_events",
+            "label": "Eventos que piden conexión",
+            "group": "Gameplay",
+            "in": "game",
+            "help": "El juego cree que tiene internet para que empiecen eventos como Apples to Applin. No se envía nada y los servicios en línea siguen sin funcionar. Cuenta desde el siguiente arranque.",
+            "defaults": {"pkp/online_events": "1"},
+            "choices": [{"label": "No", "set": {"pkp/online_events": "0"}}, {"label": "Sí", "set": {"pkp/online_events": "1"}}]
+          },
+          {
+            "id": "play_mode",
+            "label": "Al pulsar Jugar",
+            "group": "Inicio",
+            "in": "args",
+            "help": "Directamente: Recompia.exe --play arranca el juego con tus mods y el perfil activo, con las mismas comprobaciones que su Jugar (evento activo, shaders pendientes, sus copias de seguridad), y el launcher sabe cuándo terminas. Link Play, el cooperativo, cambiar de perfil y el resto de páginas siguen en la ventana.",
+            "choices": [
+              {"label": "Abrir la ventana de Recompia", "args": []},
+              {"label": "Jugar directamente", "args": ["--play"]}
+            ]
+          }
+        ]
       }
     },
     {
@@ -29,14 +138,123 @@
       "project": "TotK Recomp",
       "repo": "valentderah/totk-pc-recomp",
       "console": "switch",
-      "description": "Tears of the Kingdom recompilado estáticamente como juego nativo de Windows, con resoluciones personalizadas, FSR y hasta 144 fps.",
-      "tags": ["Hasta 144 fps", "Teclado y ratón", "Giroscopio"],
+      "description": "Tears of the Kingdom recompilado como juego nativo de Windows a partir de tu copia: hasta 144 fps, ultrapanorámico, HDR, DLSS o FSR y mods.",
+      "requires": "Tu copia de Zelda: Tears of the Kingdom para Switch: el juego base 1.0.0 (.xci, .nsp, .xcz o .nsz), la actualización 1.1.0, 1.2.1 o 1.4.3 (.nsp o .nsz) y tu prod.keys. Unos 36 GB libres al prepararlo (20 GB después).",
+      "tags": ["Hasta 144 fps", "DLSS / FSR", "Mods", "Teclado y ratón"],
+      "asset": "^TotK-Setup-.*-windows\\.zip$",
+      "links": [{"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/7617"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-totk-pc-recomp-cover-6974b84d.jpg",
         "hero": "https://recomplauncher.com/media/pc-totk-pc-recomp-hero_web-cfa777a7.jpg",
         "logo": "https://recomplauncher.com/media/pc-totk-pc-recomp-logo-19e5bf89.png",
         "icon": "https://recomplauncher.com/media/pc-totk-pc-recomp-icon-b8ba6ec9.png",
         "accent": "#3fc1a8"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu juego base (1.0.0)",
+            "help": "El .xci, .nsp, .xcz o .nsz del juego base, sin la actualización ni otros paquetes dentro."
+          },
+          {
+            "id": "update",
+            "label": "La actualización",
+            "help": "La 1.4.3, la 1.2.1 o la 1.1.0, en .nsp o .nsz (en .xci no vale)."
+          },
+          {"id": "keys", "label": "Tus claves (prod.keys)", "help": "Las de tu consola."},
+          {
+            "id": "firmware",
+            "label": "El firmware de tu consola",
+            "help": "Solo para jugar con el texto en chino o en coreano: la carpeta Contents/registered."
+          }
+        ],
+        "prepare": {
+          "label": "Construir el juego a partir de tu copia (la primera vez, de 15 a 40 minutos)",
+          "min_free_gb": 36,
+          "progress_logs": ["{install}/game/build-cache/work/logs/compile-*.log"],
+          "options": [
+            {"id": "dlss", "label": "Descargar NVIDIA DLSS", "note": "Para el escalado DLSS con una tarjeta RTX."},
+            {"id": "fsr", "label": "Descargar AMD FSR 4", "note": "Para el escalado FSR 4 con una Radeon."}
+          ],
+          "wrong_input": [
+            {
+              "match": "The game files are needed",
+              "input": "game",
+              "reason": "La primera preparación necesita tu juego base, la actualización y tus claves."
+            }
+          ],
+          "texts": {
+            "Checking the computer and the game files": "Comprobando el PC y los archivos del juego",
+            "Copying the build kit into the game folder": "Copiando las herramientas de compilación",
+            "Extracting the system fonts": "Extrayendo las fuentes del sistema",
+            "Extracting the game": "Extrayendo el juego",
+            "Translating the game code to C": "Traduciendo el código del juego a C",
+            "Compiling totk.exe": "Compilando totk.exe",
+            "Preparing the shaders": "Preparando los shaders",
+            "Drawing the keyboard and mouse prompts": "Dibujando los iconos de teclado y ratón",
+            "Laying out the game screens for your displays": "Adaptando las pantallas del juego a tu monitor",
+            "Downloading NVIDIA DLSS": "Descargando NVIDIA DLSS",
+            "Downloading AMD FSR 4": "Descargando AMD FSR 4",
+            "Cleaning up": "Limpiando",
+            "Compiling": "Compilando",
+            "Linking totk.exe": "Enlazando totk.exe",
+            "Translating the shaders": "Traduciendo los shaders",
+            "Building the shaders for the graphics driver": "Construyendo los shaders para el driver gráfico",
+            "Packing the shader cache into one file": "Empaquetando la caché de shaders",
+            "Writing C code": "Escribiendo el código C",
+            "Copying the game data": "Copiando los datos del juego",
+            "Applying the update to the game data": "Aplicando la actualización a los datos del juego",
+            "The game is ready": "El juego está listo"
+          }
+        },
+        "folders": {"logs": [{"path": "{install}/game/logs"}]},
+        "exit_codes": {
+          "2": "Falta totk.exe: vuelve a preparar el juego.",
+          "70": "Error fatal del port. El registro está en game\\logs\\totk.log.",
+          "71": "El juego se cerró por un fallo. El registro está en game\\logs\\totk.log."
+        },
+        "settings": [
+          {
+            "id": "rl_frame_gen",
+            "label": "Generación de fotogramas",
+            "group": "frame rate",
+            "choices": [
+              {"label": "No", "set": {"frame rate/frame_gen": "off"}},
+              {"label": "FSR 3", "set": {"frame rate/frame_gen": "fsr3"}}
+            ],
+            "defaults": {"frame rate/frame_gen": "off"}
+          },
+          {
+            "id": "rl_fov",
+            "label": "Campo de visión",
+            "group": "Más ajustes",
+            "defaults": {"display/fov": "100"},
+            "choices": [
+              {"label": "90", "set": {"display/fov": "90"}},
+              {"label": "100 (por defecto)", "set": {"display/fov": "100"}},
+              {"label": "110", "set": {"display/fov": "110"}},
+              {"label": "120", "set": {"display/fov": "120"}}
+            ]
+          },
+          {
+            "id": "rl_quicksave",
+            "label": "Guardado rápido (F6 / F7)",
+            "group": "Más ajustes",
+            "defaults": {"input/quicksave": "0"},
+            "choices": [{"label": "No", "set": {"input/quicksave": "0"}}, {"label": "Sí", "set": {"input/quicksave": "1"}}]
+          },
+          {
+            "id": "rl_discord",
+            "label": "Actividad en Discord",
+            "group": "Más ajustes",
+            "defaults": {"discord/discord_rpc": "0"},
+            "choices": [
+              {"label": "No", "set": {"discord/discord_rpc": "0"}},
+              {"label": "Sí", "set": {"discord/discord_rpc": "1"}}
+            ]
+          }
+        ]
       }
     },
     {
@@ -46,13 +264,152 @@
       "repo": "Simon3Sarkis/super-odyssey-pc-recomp",
       "console": "switch",
       "description": "Port nativo de Super Mario Odyssey creado por recompilación estática a partir de tu copia, con DLSS, ultrapanorámico y hasta 120 fps.",
-      "tags": ["Ultrapanorámico", "Hasta 120 fps", "Mods"],
+      "requires": "Tu Super Mario Odyssey de Switch extraído en una carpeta con exefs y romfs: la versión 1.0.0, o la 1.4.1 con la actualización ya aplicada (romfs completo). Unos 12 GB libres.",
+      "tags": ["Ultrapanorámico", "Hasta 120 fps", "DLSS / FSR", "Mods"],
+      "asset": "^Super\\.Odyssey\\.PC\\.Recomp-.*-windows\\.zip$",
       "art": {
         "cover": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-cover-e7260635.jpg",
         "hero": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-hero_web-9bd86476.jpg",
         "logo": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-logo-1a7ff554.png",
         "icon": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-icon-44e9a43b.png",
         "accent": "#ef4444"
+      },
+      "manifest": {
+        "prepare": {
+          "after": "La primera vez que pulses Jugar, el juego prepara los shaders (de 1 a 3 minutos) y se reinicia solo.",
+          "texts": {
+            "Looking for the game files": "Buscando los archivos del juego…",
+            "Copying the game code": "Copiando el código del juego…",
+            "Writing the game data": "Escribiendo los datos del juego…",
+            "Writing the game data (checking every block)": "Escribiendo los datos del juego (comprobando cada bloque)…",
+            "Writing the game data with the update (checking every block)": "Escribiendo los datos con la actualización (comprobando cada bloque)…",
+            "Opening your game file": "Abriendo tu archivo del juego…",
+            "Opening the update": "Abriendo la actualización…",
+            "Copying the videos": "Copiando los vídeos…",
+            "Reading the game code": "Leyendo el código del juego…",
+            "Recompiling the game code": "Recompilando el código del juego…",
+            "Finishing": "Terminando…",
+            "Ready to play": "Listo para jugar"
+          },
+          "wrong_input": [
+            {
+              "match": "^Wrong version of the game:",
+              "input": "game",
+              "reason": "No es la versión que hace falta: Super Mario Odyssey 1.0.0, o 1.4.1 con la actualización ya aplicada."
+            },
+            {
+              "match": "^(No game files found there|That folder holds a game file|Game files incomplete|No game files yet)",
+              "input": "game",
+              "reason": "Esa carpeta no es tu juego extraído completo: elige la que tiene exefs y romfs (el romfs del juego base ocupa unos 5,5 GB)."
+            }
+          ]
+        },
+        "settings": [
+          {
+            "id": "upscaler",
+            "label": "Escalado temporal",
+            "group": "Graphics",
+            "defaults": {"upscale_method": "off"},
+            "choices": [
+              {"label": "Desactivado", "set": {"upscale_method": "off"}},
+              {"label": "DLSS", "set": {"upscale_method": "dlss", "temporal_backend": "dlss"}},
+              {"label": "FSR 3", "set": {"upscale_method": "fsr3", "temporal_backend": "fsr3"}},
+              {"label": "FSR 4", "set": {"upscale_method": "fsr4", "temporal_backend": "fsr4"}},
+              {"label": "XeSS", "set": {"upscale_method": "xess", "temporal_backend": "xess"}},
+              {"label": "FSR 2", "set": {"upscale_method": "fsr2", "temporal_backend": "fsr2"}}
+            ]
+          },
+          {
+            "id": "dlss_mode",
+            "label": "Calidad de DLSS",
+            "group": "Graphics",
+            "when": {"upscale_method": "dlss"},
+            "choices": [
+              {"label": "DLAA", "set": {"dlss_mode": "dlaa"}},
+              {"label": "Calidad", "set": {"dlss_mode": "quality"}},
+              {"label": "Equilibrado", "set": {"dlss_mode": "balanced"}},
+              {"label": "Rendimiento", "set": {"dlss_mode": "performance"}}
+            ]
+          },
+          {
+            "id": "frame_gen",
+            "label": "Generación de fotogramas",
+            "group": "Graphics",
+            "choices": [
+              {"label": "No", "set": {"frame_gen": "off"}},
+              {"label": "FSR", "set": {"frame_gen": "fsr"}},
+              {"label": "DLSS", "set": {"frame_gen": "dlss"}}
+            ]
+          },
+          {
+            "id": "hdr",
+            "label": "HDR",
+            "group": "Display",
+            "choices": [{"label": "No", "set": {"hdr": "0"}}, {"label": "Sí", "set": {"hdr": "1"}}]
+          },
+          {
+            "id": "fov",
+            "label": "Campo de visión",
+            "group": "Graphics",
+            "defaults": {"fov": "100"},
+            "choices": [
+              {"label": "80", "set": {"fov": "80"}},
+              {"label": "90", "set": {"fov": "90"}},
+              {"label": "100 (por defecto)", "set": {"fov": "100"}},
+              {"label": "110", "set": {"fov": "110"}},
+              {"label": "120", "set": {"fov": "120"}}
+            ]
+          },
+          {
+            "id": "skip_intro",
+            "label": "Saltar la intro",
+            "group": "Display",
+            "defaults": {"skip_intro": "1"},
+            "choices": [{"label": "No", "set": {"skip_intro": "0"}}, {"label": "Sí", "set": {"skip_intro": "1"}}]
+          },
+          {
+            "id": "language",
+            "label": "Idioma del juego",
+            "group": "Display",
+            "choices": [
+              {"label": "El del sistema", "set": {"language": "auto"}},
+              {"label": "Español", "set": {"language": "es"}},
+              {"label": "English", "set": {"language": "en-US"}},
+              {"label": "Français", "set": {"language": "fr"}},
+              {"label": "Deutsch", "set": {"language": "de"}},
+              {"label": "Italiano", "set": {"language": "it"}},
+              {"label": "Nederlands", "set": {"language": "nl"}},
+              {"label": "Русский", "set": {"language": "ru"}},
+              {"label": "日本語", "set": {"language": "ja"}},
+              {"label": "한국어", "set": {"language": "ko"}},
+              {"label": "简体中文", "set": {"language": "zh-CN"}},
+              {"label": "繁體中文", "set": {"language": "zh-TW"}}
+            ]
+          },
+          {
+            "id": "discord_presence",
+            "label": "Actividad en Discord",
+            "group": "Display",
+            "defaults": {"discord_presence": "0"},
+            "choices": [{"label": "No", "set": {"discord_presence": "0"}}, {"label": "Sí", "set": {"discord_presence": "1"}}]
+          }
+        ],
+        "actions": [
+          {
+            "id": "configure",
+            "label": "Configuración del juego",
+            "help": "Abre solo la página de ajustes del juego (todas las pestañas y «Restore defaults») sobre el mismo settings.ini que usa Jugar.",
+            "run": {"args": ["--configure"]}
+          }
+        ],
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu juego extraído",
+            "help": "La carpeta con exefs y romfs de la versión 1.0.0, o de la 1.4.1 con la actualización ya aplicada."
+          }
+        ],
+        "folders": {"mods": [{"path": "{data}/mods"}]}
       }
     },
     {
@@ -61,14 +418,71 @@
       "project": "MKW Recomp",
       "repo": "adriadam10/mkw-recomp",
       "console": "switch2",
-      "description": "Recompilación estática de Mario Kart World (Switch 2) a un programa nativo de PC.",
-      "tags": ["Carreras"],
+      "description": "Mario Kart World (Switch 2) recompilado a un programa nativo de PC a partir de tu copia, con DLSS o FSR 3.1 y su propio gestor de mods.",
+      "requires": "Tu Mario Kart World de Switch 2 descifrado, versión 1.0.0, 1.8.0 o 1.9.0: un .nup, un .nx o una carpeta con exefs y romfs (en la 1.8.0 y la 1.9.0, con la actualización ya fusionada). Unos 30 GB libres al prepararlo.",
+      "tags": ["Carreras", "DLSS / FSR", "Mods"],
+      "asset": "^mkw-recomp-.*-windows-x64\\.zip$",
+      "assetNoAvx2": "^mkw-recomp-.*-windows-x64-noavx2\\.zip$",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/8uYBkjQkEg"},
+        {"label": "Guía de instalación", "url": "https://github.com/adriadam10/mkw-recomp/wiki"}
+      ],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-mkw-recomp-cover-d309da51.jpg",
         "hero": "https://recomplauncher.com/media/pc-mkw-recomp-hero_web-ba319d3b.jpg",
         "logo": "https://recomplauncher.com/media/pc-mkw-recomp-logo-83a63c18.png",
         "icon": "https://recomplauncher.com/media/pc-mkw-recomp-icon-fc55a1c9.png",
         "accent": "#ff7a2f"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia descifrada",
+            "help": "Mario Kart World 1.0.0, 1.8.0 o 1.9.0: un .nup, un .nx o una carpeta con exefs y romfs."
+          }
+        ],
+        "prepare": {
+          "label": "Construir el juego y sus shaders a partir de tu copia (unos 20 minutos la primera vez)",
+          "min_free_gb": 30,
+          "texts": {
+            "Checking your dump": "Comprobando tu copia",
+            "Preparing ExeFS": "Preparando el ExeFS",
+            "Copying RomFS": "Copiando la RomFS",
+            "Recompiling game code": "Recompilando el código del juego",
+            "Building the game library": "Compilando la librería del juego",
+            "Translating shaders": "Traduciendo los shaders",
+            "Warming the shader cache": "Calentando la caché de shaders",
+            "Finishing setup": "Terminando",
+            "Setup complete": "Listo",
+            "/^error space\\b.*$/": "No hay espacio suficiente en el disco del juego: hacen falta unos 30 GB libres."
+          },
+          "wrong_input": [
+            {"match": "^error nogame\\b", "input": "game", "reason": "No es Mario Kart World ni una carpeta con exefs y romfs."},
+            {"match": "^error encrypted\\b", "input": "game", "reason": "Tu copia está cifrada: hace falta descifrada."},
+            {"match": "^error version\\b", "input": "game", "reason": "Versión no admitida: solo la 1.0.0, la 1.8.0 o la 1.9.0."},
+            {"match": "^error romfs\\b", "input": "game", "reason": "A tu RomFS le faltan archivos."},
+            {"match": "^error mismatch\\b", "input": "game", "reason": "El exefs y la romfs son de versiones distintas."},
+            {
+              "match": "^error (source|moved)\\b",
+              "input": "game",
+              "reason": "No encuentro la copia de la preparación anterior: vuelve a elegir la tuya."
+            }
+          ]
+        },
+        "folders": {"logs": [{"path": "{data}/logs"}], "mods": [{"path": "{data}/mods"}]},
+        "exit_codes": {
+          "70": "Error fatal: se perdió la tarjeta gráfica o falló un reinicio. El registro está en recompdata\\logs\\mkw.log.",
+          "71": "El juego se cerró por un fallo. El registro está en recompdata\\logs\\mkw.log."
+        },
+        "actions": [
+          {
+            "id": "mod-manager",
+            "label": "Gestor de mods de MKW",
+            "help": "La pantalla de inicio del juego: instala mods de GameBanana, los ordena, resuelve conflictos y reconstruye los mods de código. Desde ella también se puede jugar.",
+            "run": {"args": ["--launcher"], "env": {"MKW_START_SCREEN": "", "MKW_UPDATE_CHECK": "0"}}
+          }
+        ]
       }
     },
     {
@@ -77,14 +491,118 @@
       "project": "DKB PC Recomp",
       "repo": "Lucas-blip-png/dkb-pc-recomp",
       "console": "switch2",
-      "description": "Recompilación estática de Donkey Kong Bananza (Switch 2) a Windows nativo con Vulkan. Jugable; sin archivos del juego.",
-      "tags": ["Vulkan"],
+      "description": "Donkey Kong Bananza (Switch 2) recompilado a Windows nativo con Vulkan a partir de tu copia: ultrapanorámico, DLSS o FSR 4 y mods.",
+      "requires": "Tu Donkey Kong Bananza de Switch 2, versión 1.0.0 o 3.2.0: un .nup sin cifrar o una carpeta con exefs y romfs. La actualización 3.2.0 y el DLC volcados aparte son opcionales. Unos 15 GB libres, mejor en un SSD.",
+      "tags": ["Vulkan", "Ultrapanorámico", "DLSS / FSR 4", "Mods"],
+      "asset": "^DKB-Setup-.*-windows\\.zip$",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/kCkDsqu37y"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/23092"}
+      ],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-dkb-pc-recomp-cover-90978345.jpg",
         "hero": "https://recomplauncher.com/media/pc-dkb-pc-recomp-hero_web-ea6b648e.jpg",
         "logo": "https://recomplauncher.com/media/pc-dkb-pc-recomp-logo-f548333c.png",
         "icon": "https://recomplauncher.com/media/pc-dkb-pc-recomp-icon-0c57cca1.png",
         "accent": "#f5b301"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia (1.0.0 o 3.2.0)",
+            "help": "Un .nup sin cifrar (puede llevar dentro la 3.2.0 y el DLC) o una carpeta con exefs y romfs."
+          },
+          {"id": "update", "label": "La actualización 3.2.0", "help": "Solo si la volcaste aparte, en .nup."},
+          {"id": "dlc", "label": "El DLC", "help": "Solo si lo volcaste aparte, en .nup."}
+        ],
+        "prepare": {
+          "progress_logs": ["{install}/temp/dkb-*/logs/compile.log"],
+          "options": [
+            {
+              "id": "dlss",
+              "label": "Descargar NVIDIA DLSS",
+              "note": "Para el escalado DLSS con una tarjeta RTX.",
+              "gpu": "nvidia",
+              "os": ["windows"],
+              "args": ["--dlss", "accept"],
+              "license": {"name": "licencia de NVIDIA DLSS", "url": "https://github.com/NVIDIA/DLSS/blob/v310.9.16/LICENSE.txt"}
+            },
+            {
+              "id": "fsr4",
+              "label": "Descargar AMD FSR 4",
+              "note": "Para el escalado FSR 4 con una Radeon.",
+              "gpu": "amd",
+              "os": ["windows"],
+              "args": ["--fsr4", "accept"],
+              "license": {
+                "name": "licencia de AMD FidelityFX SDK",
+                "url": "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/v2.4.0/docs/license.md"
+              }
+            }
+          ],
+          "texts": {
+            "Checking the ExeFS checksums": "Comprobando las sumas del ExeFS",
+            "Checking the RomFS source files": "Comprobando los archivos de la RomFS",
+            "Copying ExeFS and verifying packed RomFS": "Copiando el ExeFS y comprobando la RomFS empaquetada",
+            "Packing the RomFS": "Empaquetando la RomFS",
+            "Preparing the shader translator": "Preparando el traductor de shaders",
+            "Translating the game code to C": "Traduciendo el código del juego a C",
+            "Compiling dkb.exe": "Compilando dkb.exe",
+            "Translating the game's shaders (once, a few minutes)": "Traduciendo los shaders del juego (una vez, unos minutos)",
+            "Preparing ultrawide backgrounds and HUD layouts": "Preparando fondos y marcadores para ultrapanorámico",
+            "Preparing controller button prompts": "Preparando los iconos de los botones del mando",
+            "AMD FSR 4 (optional download from AMD)": "AMD FSR 4 (descarga opcional de AMD)",
+            "NVIDIA DLSS (optional download from NVIDIA)": "NVIDIA DLSS (descarga opcional de NVIDIA)",
+            "RenHDrum controller haptics (small download from GitHub)": "Vibración HD del mando (pequeña descarga de GitHub)",
+            "Checking the completed installation": "Comprobando la instalación terminada",
+            "done": "Listo"
+          }
+        },
+        "folders": {"mods": [{"path": "{install}/game/mods"}]},
+        "exit_codes": {
+          "1": "No hay una instalación terminada: vuelve a preparar el juego.",
+          "70": "Error fatal del port: mira el registro del juego.",
+          "71": "El juego se cerró por un fallo."
+        },
+        "settings": [
+          {
+            "id": "upscaler",
+            "label": "Escalado",
+            "group": "Más ajustes",
+            "help": "DLSS y FSR 4 necesitan haber marcado su descarga al preparar el juego.",
+            "choices": [
+              {"label": "FSR", "set": {"upscaler": "fsr"}},
+              {"label": "FSR 3", "set": {"upscaler": "fsr3"}},
+              {"label": "FSR 4 (Radeon)", "set": {"upscaler": "fsr4"}},
+              {"label": "DLSS (RTX)", "set": {"upscaler": "dlss"}}
+            ]
+          },
+          {
+            "id": "fps_limit",
+            "label": "Límite de fotogramas",
+            "group": "Más ajustes",
+            "help": "Por encima de 60 el juego pasa a su modo de tiempo real.",
+            "choices": [
+              {"label": "30", "set": {"fps_limit": "30"}},
+              {"label": "60", "set": {"fps_limit": "60"}},
+              {"label": "120", "set": {"fps_limit": "120", "realtime": "1"}},
+              {"label": "Los de la pantalla", "set": {"fps_limit": "display", "realtime": "1"}}
+            ]
+          },
+          {
+            "id": "fov",
+            "label": "Campo de visión",
+            "group": "Más ajustes",
+            "defaults": {"fov": "100"},
+            "choices": [
+              {"label": "90", "set": {"fov": "90"}},
+              {"label": "100 (por defecto)", "set": {"fov": "100"}},
+              {"label": "110", "set": {"fov": "110"}},
+              {"label": "120", "set": {"fov": "120"}}
+            ]
+          }
+        ]
       }
     },
     {
@@ -93,13 +611,135 @@
       "project": "ZA Recomp",
       "repo": "Hexveil404/PokeZ-ARecomp",
       "console": "switch",
-      "description": "Recompilación de Pokémon Legends: Z-A para PC.",
+      "description": "Pokémon Legends: Z-A recompilado como programa nativo de Windows a partir de tu copia, con 60 fps, texturas HD, HDR y mods.",
+      "requires": "Tu Pokémon Legends: Z-A de Switch, versión 1.0.0, 2.0.0 o 2.0.2: una carpeta extraída, un .nup, o un .nsp o .xci con tus prod.keys y title.keys. La actualización y el DLC Mega Dimension son opcionales. Unos 12 GB libres.",
+      "tags": ["60 fps", "HDR", "Mods"],
+      "asset": "^ZA-Recomp-windows\\.zip$",
       "art": {
         "cover": "https://recomplauncher.com/media/pc-pokez-arecomp-cover-e2a665a5.jpg",
         "hero": "https://recomplauncher.com/media/pc-pokez-arecomp-hero_web-be4e3b66.jpg",
         "logo": "https://recomplauncher.com/media/pc-pokez-arecomp-logo-6c1fa564.png",
         "icon": "https://recomplauncher.com/media/pc-pokez-arecomp-icon-ac323dc2.png",
         "accent": "#38bdf8"
+      },
+      "manifest": {
+        "saves_add": ["{data}/profiles"],
+        "prepare": {
+          "texts": {
+            "Copying game files": "Copiando los archivos del juego",
+            "Reading game packages": "Leyendo los paquetes del juego",
+            "Checking completed build files": "Comprobando lo que ya estaba compilado…",
+            "Reading the game code": "Leyendo el código del juego…",
+            "Recompiling": "Recompilando…",
+            "Resuming compilation": "Reanudando la compilación…",
+            "Finishing": "Terminando…",
+            "Preparing shaders from your game files": "Preparando los shaders a partir de tus archivos",
+            "Game ready": "Juego listo"
+          },
+          "wrong_input": [
+            {
+              "match": "Select an extracted Pokemon Legends: Z-A|No supported Pokemon Legends: Z-A game found",
+              "input": "game",
+              "reason": "No es Pokémon Legends: Z-A 1.0.0, 2.0.0 o 2.0.2."
+            },
+            {
+              "match": "Updates and DLC require a packaged base game",
+              "input": "game",
+              "reason": "Con actualización o DLC, el juego base tiene que ser un paquete (.nsp, .xci o .nup), no una carpeta."
+            }
+          ]
+        },
+        "settings": [
+          {
+            "id": "graphics_api",
+            "label": "API gráfica",
+            "group": "Display",
+            "help": "DirectX 12 ayuda si el driver de Vulkan cuelga o dibuja mal el juego (algunas AMD). Se aplica al siguiente inicio.",
+            "choices": [
+              {"label": "Vulkan", "set": {"graphics_api": "vulkan"}},
+              {"label": "DirectX 12", "set": {"graphics_api": "dx12"}}
+            ]
+          },
+          {
+            "id": "hdr",
+            "label": "HDR",
+            "group": "Display",
+            "choices": [{"label": "No", "set": {"hdr": "0"}}, {"label": "Sí", "set": {"hdr": "1"}}]
+          },
+          {
+            "id": "aspect",
+            "label": "Proporción",
+            "group": "Display",
+            "defaults": {"aspect": "unlocked"},
+            "choices": [
+              {"label": "La de la pantalla", "set": {"aspect": "unlocked"}},
+              {"label": "16:9 original", "set": {"aspect": "original"}}
+            ]
+          },
+          {
+            "id": "operation_mode",
+            "label": "Modo de la consola",
+            "group": "Display",
+            "choices": [
+              {"label": "Automático", "set": {"operation_mode": "auto"}},
+              {"label": "Sobremesa", "set": {"operation_mode": "docked"}},
+              {"label": "Portátil", "set": {"operation_mode": "handheld"}}
+            ]
+          },
+          {
+            "id": "language",
+            "label": "Idioma del juego",
+            "group": "Display",
+            "choices": [
+              {"label": "El del sistema", "set": {"language": "auto"}},
+              {"label": "Español", "set": {"language": "es"}},
+              {"label": "English", "set": {"language": "en-US"}},
+              {"label": "Français", "set": {"language": "fr"}},
+              {"label": "Deutsch", "set": {"language": "de"}},
+              {"label": "Italiano", "set": {"language": "it"}},
+              {"label": "Nederlands", "set": {"language": "nl"}},
+              {"label": "Русский", "set": {"language": "ru"}},
+              {"label": "日本語", "set": {"language": "ja"}},
+              {"label": "한국어", "set": {"language": "ko"}},
+              {"label": "简体中文", "set": {"language": "zh-Hans"}},
+              {"label": "繁體中文", "set": {"language": "zh-Hant"}}
+            ]
+          },
+          {
+            "id": "mystery_gift",
+            "label": "Regalo misterioso",
+            "group": "Content",
+            "help": "El juego cree que hay conexión y descarga la lista de regalos. Requiere la versión 2.0.2.",
+            "defaults": {"mystery_gift": "0"},
+            "choices": [{"label": "No", "set": {"mystery_gift": "0"}}, {"label": "Sí", "set": {"mystery_gift": "1"}}]
+          },
+          {
+            "id": "content_stones",
+            "label": "Megapiedras de Clasificatoria en la tienda",
+            "group": "Content",
+            "choices": [{"label": "No", "set": {"content_stones": "0"}}, {"label": "Sí", "set": {"content_stones": "1"}}],
+            "help": "Se prepara en segundo plano a partir de tus archivos y se aplica en el siguiente inicio."
+          },
+          {
+            "id": "content_trade",
+            "label": "Evolución por intercambio sin intercambiar",
+            "group": "Content",
+            "choices": [{"label": "No", "set": {"content_trade": "0"}}, {"label": "Sí", "set": {"content_trade": "1"}}],
+            "help": "Se prepara en segundo plano a partir de tus archivos y se aplica en el siguiente inicio."
+          }
+        ],
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia",
+            "help": "Pokémon Legends: Z-A 1.0.0, 2.0.0 o 2.0.2: una carpeta extraída, un .nup, o un .nsp o .xci (estos dos necesitan tus claves)."
+          },
+          {"id": "update", "label": "La actualización 2.0.0 o 2.0.2", "help": "En .nsp; no hace falta si tu .nup ya la incluye."},
+          {"id": "dlc", "label": "El DLC Mega Dimension", "help": "En .nsp; necesita el juego 2.0.0 o posterior."},
+          {"id": "keys", "label": "Tus claves (prod.keys)"},
+          {"id": "title-keys", "label": "Tus title.keys"}
+        ],
+        "folders": {"mods": [{"path": "{data}/mods"}], "profiles": [{"path": "{data}/profiles"}]}
       }
     },
     {
@@ -108,13 +748,194 @@
       "project": "ACNHRecomp",
       "repo": "Nycolazs/ProjectDodo",
       "console": "switch",
-      "description": "Recompilación de Animal Crossing: New Horizons para PC.",
+      "description": "Animal Crossing: New Horizons como programa nativo de PC a partir de tu copia 3.0.3: 60 fps, panorámico, ratón y juego en línea.",
+      "requires": "Tu Animal Crossing: New Horizons de Switch con la actualización 3.0.3, extraído en una carpeta con exefs y romfs (sin NSP, XCI ni keys). Happy Home Paradise es opcional (su RomFS extraída). Unos 10,5 GB para el juego, y más durante la preparación.",
+      "tags": ["60 fps", "Panorámico", "En línea", "Mods"],
+      "asset": "^ACNHRecomp-.*-windows-x64\\.zip$",
+      "links": [{"label": "Discord", "url": "https://discord.gg/VJW9Dtdu7a"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-acnhrecomp-cover-55696cc0.jpg",
         "hero": "https://recomplauncher.com/media/pc-acnhrecomp-hero_web-404e7723.jpg",
         "logo": "https://recomplauncher.com/media/pc-acnhrecomp-logo-2c368446.png",
         "icon": "https://recomplauncher.com/media/pc-acnhrecomp-icon-6d7e4932.png",
         "accent": "#7ccf5b"
+      },
+      "manifest": {
+        "prepare": {
+          "after": "Si ya tenías una isla en otra instalación, expórtala allí (Saves > Export) e impórtala en esta (F1 > Saves). Guarda tu copia extraída: una versión futura puede necesitarla para volver a convertir los shaders.",
+          "texts": {
+            "check": "Comprobando tu copia",
+            "exefs": "Copiando el código del juego",
+            "recompile": "Recompilando el código del juego",
+            "shaders": "Convirtiendo los shaders",
+            "packs": "Empaquetando los archivos del juego (unos 10,5 GB)",
+            "compile": "Compilando el juego para este PC (la parte larga)",
+            "/^compile: linking.*$/": "Enlazando el juego (puede estar un rato sin moverse)",
+            "finish": "Terminando",
+            "Ready": "Listo"
+          },
+          "wrong_input": [
+            {
+              "match": "This game isn't prepared yet",
+              "input": "game",
+              "reason": "Elige tu copia extraída con la actualización 3.0.3 (una carpeta con exefs y romfs)."
+            },
+            {
+              "match": "the shaders are converted from the extracted RomFS: pick its folder",
+              "input": "game",
+              "reason": "Hay que volver a convertir los shaders: elige otra vez la carpeta de tu copia extraída."
+            }
+          ],
+          "exit_codes": {
+            "1": "Falló una de las etapas de la preparación: mira las últimas líneas.",
+            "2": "La preparación no aceptó tu copia, la carpeta, el espacio libre o sus herramientas: mira las últimas líneas.",
+            "4": "Preparación cancelada.",
+            "64": "La orden de preparación está mal escrita: avisa al proyecto."
+          }
+        },
+        "settings": [
+          {
+            "id": "frame_rate",
+            "label": "Fotogramas por segundo",
+            "group": "Video",
+            "defaults": {"video/frame_rate": "30"},
+            "choices": [
+              {"label": "30 (como la consola)", "set": {"video/frame_rate": "30"}},
+              {"label": "60 con el mod SpeedFix", "set": {"video/frame_rate": "60"}},
+              {"label": "60 nativos", "set": {"video/frame_rate": "60native"}}
+            ]
+          },
+          {
+            "id": "preset",
+            "label": "Preajuste",
+            "group": "Video",
+            "choices": [
+              {"label": "Personalizado", "set": {"video/preset": "custom"}},
+              {
+                "label": "Calidad",
+                "set": {
+                  "video/preset": "quality",
+                  "video/mode": "docked",
+                  "video/resolution": "native",
+                  "video/upscaler": "linear",
+                  "audio/reverb": "1"
+                }
+              },
+              {
+                "label": "Equilibrado",
+                "set": {
+                  "video/preset": "balanced",
+                  "video/mode": "handheld",
+                  "video/resolution": "native",
+                  "video/upscaler": "fsr",
+                  "audio/reverb": "1"
+                }
+              },
+              {
+                "label": "PC modesto",
+                "set": {
+                  "video/preset": "low",
+                  "video/mode": "docked",
+                  "video/resolution": "540",
+                  "video/upscaler": "fsr",
+                  "video/frame_gen": "off",
+                  "audio/reverb": "0"
+                }
+              }
+            ]
+          },
+          {
+            "id": "mode",
+            "label": "Modo de la consola",
+            "group": "Video",
+            "choices": [
+              {"label": "Sobremesa", "set": {"video/mode": "docked"}},
+              {"label": "Portátil", "set": {"video/mode": "handheld"}}
+            ]
+          },
+          {
+            "id": "upscaler",
+            "label": "Escalado",
+            "group": "Video",
+            "choices": [
+              {"label": "Lineal", "set": {"video/upscaler": "linear"}},
+              {"label": "FSR 1", "set": {"video/upscaler": "fsr"}}
+            ]
+          },
+          {
+            "id": "temporal",
+            "label": "Antialiasing temporal",
+            "group": "Video",
+            "choices": [
+              {"label": "No", "set": {"video/temporal": "off"}},
+              {"label": "FSR", "set": {"video/temporal": "fsr"}},
+              {"label": "DLAA", "set": {"video/temporal": "dlaa"}}
+            ]
+          },
+          {
+            "id": "frame_gen",
+            "label": "Generación de fotogramas",
+            "group": "Video",
+            "choices": [
+              {"label": "No", "set": {"video/frame_gen": "off"}},
+              {"label": "La del juego", "set": {"video/frame_gen": "builtin"}},
+              {"label": "FSR (AMD)", "set": {"video/frame_gen": "fsr"}}
+            ]
+          },
+          {
+            "id": "hdr",
+            "label": "HDR",
+            "group": "Video",
+            "choices": [
+              {"label": "No", "set": {"video/hdr": "off"}},
+              {"label": "scRGB", "set": {"video/hdr": "scrgb"}},
+              {"label": "HDR10", "set": {"video/hdr": "hdr10"}}
+            ]
+          },
+          {
+            "id": "reverb",
+            "label": "Reverberación",
+            "group": "Audio",
+            "choices": [{"label": "Sí", "set": {"audio/reverb": "1"}}, {"label": "No (ahorra CPU)", "set": {"audio/reverb": "0"}}]
+          },
+          {
+            "id": "online_mode",
+            "label": "Juego en línea",
+            "group": "Online",
+            "defaults": {"online/mode": "nextendo"},
+            "choices": [
+              {"label": "Nextendo (cuenta propia)", "set": {"online/mode": "nextendo"}},
+              {"label": "Desactivado", "set": {"online/mode": "local"}}
+            ]
+          },
+          {
+            "id": "local_play",
+            "label": "Juego local entre PCs",
+            "group": "Online",
+            "defaults": {"online/enabled": "0"},
+            "choices": [{"label": "No", "set": {"online/enabled": "0"}}, {"label": "Sí", "set": {"online/enabled": "1"}}]
+          }
+        ],
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia extraída (3.0.3)",
+            "help": "Una carpeta con exefs y romfs, con la actualización 3.0.3 ya aplicada.",
+            "versions": {
+              "7FC1BAFF976AECA414520CB89F4616CB": "1.0.0",
+              "0948E48778171EE6D5D7A65813ED5FCC": "2.0.7",
+              "FCD2BB238ABE99E925B4E452DF1F41F1": "3.0.2",
+              "FF1D1C05670DB6021C85B624A710B963": "3.0.3"
+            }
+          },
+          {
+            "id": "dlc",
+            "label": "Happy Home Paradise",
+            "help": "La RomFS extraída de tu contenido descargable, con la carpeta Model dentro."
+          }
+        ],
+        "saves_exclude": ["nextendo_account.json"],
+        "folders": {"mods": [{"path": "{data}/game/mods"}]}
       }
     },
     {
@@ -124,14 +945,110 @@
       "repo": "Zelda64Recomp/Zelda64Recomp",
       "console": "n64",
       "description": "Majora's Mask como juego nativo de PC: panorámico, altas tasas de fotogramas, mods y controles modernos.",
-      "requires": "Tu ROM de The Legend of Zelda: Majora's Mask (N64, versión USA).",
+      "requires": "Tu ROM de The Legend of Zelda: Majora's Mask para N64, versión USA, en .z64, .n64 o .v64 (no dentro de un .zip). El juego te la pide la primera vez que lo abres.",
       "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Texturas HD"],
+      "asset": "^Zelda64Recompiled-v[0-9.]+[-_]Windows(-x64)?\\.zip$",
+      "exe": ["Zelda64Recompiled.exe"],
+      "saves": ["{local}/Zelda64Recompiled/saves", "{local}/Zelda64Recompiled/*.json", "{install}/saves"],
+      "links": [{"label": "Mods en Thunderstore", "url": "https://thunderstore.io/c/zelda-64-recompiled/"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-zelda64recomp-cover-3c1c37be.jpg",
         "hero": "https://recomplauncher.com/media/pc-zelda64recomp-hero_web-3ffc0b23.jpg",
         "logo": "https://recomplauncher.com/media/pc-zelda64recomp-logo-3fbf28fa.png",
         "icon": "https://recomplauncher.com/media/pc-zelda64recomp-icon-9515132a.png",
         "accent": "#9b6bff"
+      },
+      "manifest": {
+        "folders": {
+          "data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{local}/Zelda64Recompiled"}],
+          "mods": [{"path": "{install}/mods", "if": "{install}/portable.txt"}, {"path": "{local}/Zelda64Recompiled/mods"}]
+        },
+        "config": [
+          {
+            "id": "graphics",
+            "format": "json",
+            "file": [
+              {"path": "{install}/graphics.json", "if": "{install}/portable.txt"},
+              {"path": "{local}/Zelda64Recompiled/graphics.json"}
+            ]
+          },
+          {
+            "id": "general",
+            "format": "json",
+            "file": [
+              {"path": "{install}/general.json", "if": "{install}/portable.txt"},
+              {"path": "{local}/Zelda64Recompiled/general.json"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "api_option",
+            "label": "API gráfica",
+            "in": "graphics",
+            "group": "Gráficos",
+            "help": "El juego no la ofrece en su menú. Vulkan puede ir mejor con algunas tarjetas.",
+            "defaults": {"api_option": "Auto"},
+            "choices": [
+              {"label": "Automática", "set": {"api_option": "Auto"}},
+              {"label": "Direct3D 12", "set": {"api_option": "D3D12"}},
+              {"label": "Vulkan", "set": {"api_option": "Vulkan"}}
+            ]
+          },
+          {
+            "id": "msaa_option",
+            "label": "Antialiasing (MSAA)",
+            "in": "graphics",
+            "group": "Gráficos",
+            "defaults": {"msaa_option": "MSAA2X"},
+            "help": "El menú del juego llega a 4x; aquí también puedes elegir 8x.",
+            "choices": [
+              {"label": "No", "set": {"msaa_option": "None"}},
+              {"label": "2x", "set": {"msaa_option": "MSAA2X"}},
+              {"label": "4x", "set": {"msaa_option": "MSAA4X"}},
+              {"label": "8x", "set": {"msaa_option": "MSAA8X"}}
+            ]
+          },
+          {
+            "id": "rr_option",
+            "label": "Fotogramas por segundo",
+            "in": "graphics",
+            "group": "Gráficos",
+            "defaults": {"rr_option": "Display"},
+            "choices": [
+              {"label": "Como la consola", "set": {"rr_option": "Original"}},
+              {"label": "Los de la pantalla", "set": {"rr_option": "Display"}},
+              {"label": "60", "set": {"rr_option": "Manual", "rr_manual_value": "60"}},
+              {"label": "120", "set": {"rr_option": "Manual", "rr_manual_value": "120"}},
+              {"label": "144", "set": {"rr_option": "Manual", "rr_manual_value": "144"}},
+              {"label": "165", "set": {"rr_option": "Manual", "rr_manual_value": "165"}},
+              {"label": "240", "set": {"rr_option": "Manual", "rr_manual_value": "240"}}
+            ]
+          },
+          {
+            "id": "hpfb_option",
+            "label": "Framebuffer de alta precisión",
+            "in": "graphics",
+            "group": "Gráficos",
+            "advanced": true,
+            "defaults": {"hpfb_option": "Auto"},
+            "choices": [
+              {"label": "Automático", "set": {"hpfb_option": "Auto"}},
+              {"label": "Sí", "set": {"hpfb_option": "On"}},
+              {"label": "No", "set": {"hpfb_option": "Off"}}
+            ]
+          },
+          {
+            "id": "debug_mode",
+            "label": "Pestaña de depuración",
+            "in": "general",
+            "group": "General",
+            "advanced": true,
+            "help": "Muestra en el menú del juego la pestaña Debug (ir a una escena, cambiar el día o la hora).",
+            "defaults": {"debug_mode": "false"},
+            "choices": [{"label": "No", "set": {"debug_mode": "false"}}, {"label": "Sí", "set": {"debug_mode": "true"}}]
+          }
+        ]
       }
     },
     {
@@ -141,13 +1058,154 @@
       "repo": "hedge-dev/UnleashedRecomp",
       "console": "x360",
       "description": "La versión de Xbox 360 de Sonic Unleashed, recompilada para ejecutarse de forma nativa en PC.",
+      "requires": "Tu Sonic Unleashed de Xbox 360 (US o EU; no la japonesa ni la de PS3) volcado de tu consola: el juego (ISO, contenedor o carpeta), la actualización TU_19KA20I… y, si los tienes, los Adventure Packs. El propio juego te los pide la primera vez que lo abres. 6 GB libres (10 GB con DLC).",
       "tags": ["60 fps", "Panorámico", "Logros", "Mods"],
+      "asset": "^UnleashedRecomp-Windows\\.zip$",
+      "exe": ["UnleashedRecomp.exe"],
+      "saves": [
+        "{config}/UnleashedRecomp/save",
+        "{config}/UnleashedRecomp/mlsave",
+        "{config}/UnleashedRecomp/config.toml",
+        "{install}/save",
+        "{install}/mlsave",
+        "{install}/config.toml"
+      ],
+      "links": [
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/21975"},
+        {"label": "Hedge Mod Manager", "url": "https://github.com/hedge-dev/HedgeModManager"}
+      ],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-unleashedrecomp-cover-5ce42ae0.jpg",
         "hero": "https://recomplauncher.com/media/pc-unleashedrecomp-hero_web-0f975826.jpg",
         "logo": "https://recomplauncher.com/media/pc-unleashedrecomp-logo-3ca562d4.png",
         "icon": "https://recomplauncher.com/media/pc-unleashedrecomp-icon-c3826133.png",
         "accent": "#3b82f6"
+      },
+      "manifest": {
+        "folders": {
+          "user": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{config}/UnleashedRecomp"}],
+          "mods": [{"path": "{install}/mods"}],
+          "dlc": [{"path": "{install}/dlc"}]
+        },
+        "exit_codes": {
+          "1": "El juego no pudo arrancar: tu procesador necesita AVX, faltan archivos del juego (DLL), no hay memoria suficiente o falló la tarjeta gráfica."
+        },
+        "actions": [
+          {
+            "id": "add-dlc",
+            "label": "Añadir DLC",
+            "help": "Abre el instalador del juego solo para los Adventure Packs: te pide los de tu copia.",
+            "run": {"program": ["UnleashedRecomp.exe"], "args": ["--install-dlc"]}
+          },
+          {
+            "id": "reinstall",
+            "label": "Reinstalar los datos del juego",
+            "help": "Abre el instalador completo y vuelve a sacar los archivos de tu copia (el juego, la actualización y los DLC).",
+            "run": {"program": ["UnleashedRecomp.exe"], "args": ["--install"]}
+          },
+          {
+            "id": "check",
+            "label": "Comprobar los archivos",
+            "help": "Comprueba que los archivos instalados están completos y sin cambios.",
+            "run": {"program": ["UnleashedRecomp.exe"], "args": ["--install-check"]},
+            "exit_codes": {
+              "0": "Comprobación terminada: los archivos del juego están bien.",
+              "1": "Comprobación cancelada.",
+              "2": "No se pudo abrir el contenido del juego.",
+              "3": "No se pudo crear una carpeta del juego.",
+              "4": "Falta un archivo del juego. Usa «Reinstalar los datos del juego» con tu copia.",
+              "5": "No se pudo leer un archivo del juego.",
+              "6": "Un archivo del juego no coincide con el original. Usa «Reinstalar los datos del juego» con tu copia.",
+              "7": "No se pudo crear un archivo del juego.",
+              "8": "No se pudo escribir un archivo del juego.",
+              "9": "Falta el fichero con el que se comprueban los archivos. Usa «Reinstalar los datos del juego».",
+              "10": "No se pudo leer uno de los DLC.",
+              "11": "No se pudo aplicar el parche del juego.",
+              "12": "No se pudo sustituir el ejecutable parcheado.",
+              "13": "Hay un DLC que el juego no reconoce."
+            }
+          }
+        ],
+        "config": [
+          {
+            "id": "main",
+            "format": "toml",
+            "file": [
+              {"path": "{install}/config.toml", "if": "{install}/portable.txt"},
+              {"path": "{config}/UnleashedRecomp/config.toml"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "GraphicsAPI",
+            "label": "API gráfica",
+            "group": "Vídeo",
+            "help": "El juego no la ofrece en su menú.",
+            "defaults": {"Video/GraphicsAPI": "\"Auto\""},
+            "choices": [
+              {"label": "Automática", "set": {"Video/GraphicsAPI": "\"Auto\""}},
+              {"label": "Direct3D 12", "set": {"Video/GraphicsAPI": "\"D3D12\""}},
+              {"label": "Vulkan", "set": {"Video/GraphicsAPI": "\"Vulkan\""}}
+            ]
+          },
+          {
+            "id": "TripleBuffering",
+            "label": "Triple búfer",
+            "group": "Vídeo",
+            "defaults": {"Video/TripleBuffering": "\"Auto\""},
+            "choices": [
+              {"label": "Automático", "set": {"Video/TripleBuffering": "\"Auto\""}},
+              {"label": "Sí", "set": {"Video/TripleBuffering": "\"On\""}},
+              {"label": "No", "set": {"Video/TripleBuffering": "\"Off\""}}
+            ]
+          },
+          {
+            "id": "DepthOfFieldQuality",
+            "label": "Calidad de la profundidad de campo",
+            "group": "Vídeo",
+            "defaults": {"Video/DepthOfFieldQuality": "\"Auto\""},
+            "choices": [
+              {"label": "Automática", "set": {"Video/DepthOfFieldQuality": "\"Auto\""}},
+              {"label": "Baja", "set": {"Video/DepthOfFieldQuality": "\"Low\""}},
+              {"label": "Media", "set": {"Video/DepthOfFieldQuality": "\"Medium\""}},
+              {"label": "Alta", "set": {"Video/DepthOfFieldQuality": "\"High\""}},
+              {"label": "Ultra", "set": {"Video/DepthOfFieldQuality": "\"Ultra\""}}
+            ]
+          },
+          {
+            "id": "AnisotropicFiltering",
+            "label": "Filtrado anisotrópico",
+            "group": "Vídeo",
+            "defaults": {"Video/AnisotropicFiltering": "16"},
+            "choices": [
+              {"label": "No", "set": {"Video/AnisotropicFiltering": "0"}},
+              {"label": "2x", "set": {"Video/AnisotropicFiltering": "2"}},
+              {"label": "4x", "set": {"Video/AnisotropicFiltering": "4"}},
+              {"label": "8x", "set": {"Video/AnisotropicFiltering": "8"}},
+              {"label": "16x", "set": {"Video/AnisotropicFiltering": "16"}}
+            ]
+          },
+          {
+            "id": "ShowFPS",
+            "label": "Mostrar los fps",
+            "group": "Vídeo",
+            "defaults": {"Video/ShowFPS": "false"},
+            "choices": [{"label": "No", "set": {"Video/ShowFPS": "false"}}, {"label": "Sí", "set": {"Video/ShowFPS": "true"}}]
+          },
+          {
+            "id": "MaxFrameLatency",
+            "label": "Latencia máxima de fotogramas",
+            "group": "Vídeo",
+            "advanced": true,
+            "defaults": {"Video/MaxFrameLatency": "2"},
+            "choices": [
+              {"label": "1", "set": {"Video/MaxFrameLatency": "1"}},
+              {"label": "2 (por defecto)", "set": {"Video/MaxFrameLatency": "2"}},
+              {"label": "3", "set": {"Video/MaxFrameLatency": "3"}}
+            ]
+          }
+        ]
       }
     },
     {
@@ -156,14 +1214,146 @@
       "project": "Skate 3 Recomp",
       "repo": "mchughalex/skate3recomp",
       "console": "x360",
-      "description": "Recompilación nativa de Skate 3 para Windows, Linux y macOS.",
-      "tags": ["Panorámico", "Teclado y ratón"],
+      "description": "Recompilación nativa de Skate 3 (Xbox 360) para Windows: panorámico, renderizado nativo, más fotogramas y teclado y ratón.",
+      "requires": "Tu Skate 3 de Xbox 360 en una imagen .iso (recortada o completa) y la Title Update 3 (3.0.3.0), que el juego te pide al primer arranque. El DLC es opcional: va en la carpeta dlc del juego.",
+      "tags": ["Panorámico", "Teclado y ratón", "DirectX 12 / Vulkan"],
+      "asset": "^Skate3Recomp-Windows\\.zip$",
+      "exe": ["skate3.exe"],
+      "links": [{"label": "Vídeo del proyecto", "url": "https://youtu.be/ETXCOsip1Uo"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-skate3recomp-cover-d2d6710a.jpg",
         "hero": "https://recomplauncher.com/media/pc-skate3recomp-hero_web-8c167cc3.jpg",
         "logo": "https://recomplauncher.com/media/pc-skate3recomp-logo-bef0458e.png",
         "icon": "https://recomplauncher.com/media/pc-skate3recomp-icon-6c94bd99.png",
         "accent": "#f0544f"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu disco (.iso)",
+            "help": "La imagen .iso de tu Skate 3 de Xbox 360, recortada (XISO) o completa.",
+            "formats": [{"type": "file", "extensions": ["iso"]}]
+          }
+        ],
+        "prepare": {
+          "label": "Extraer los archivos de tu disco",
+          "done": ["{install}/game/default.xex"],
+          "keep_on_update": true,
+          "after": "En el primer Jugar, el juego te pedirá la Title Update 3: elige el fichero de tu consola (TU_12K2276_000000C000000.00000000000O3).",
+          "texts": {
+            "Reading the disc": "Leyendo el disco",
+            "Extracting game files": "Extrayendo los archivos del juego",
+            "Game files ready": "Archivos del juego listos"
+          },
+          "wrong_input": [
+            {
+              "match": "^Unable to open the selected ISO",
+              "input": "game",
+              "reason": "No puedo abrir esa imagen: quizá la moviste o está en uso."
+            },
+            {
+              "match": "^The selected file is not a recognized Xbox 360 game ISO",
+              "input": "game",
+              "reason": "Ese fichero no es una imagen de disco de Xbox 360."
+            },
+            {
+              "match": "^The ISO does not contain default\\.xex",
+              "input": "game",
+              "reason": "Esa imagen no trae default.xex: no es el disco del juego."
+            }
+          ]
+        },
+        "saves_exclude": ["0000000000000000", "dlc", "logs"],
+        "folders": {
+          "logs": [{"path": "{install}/logs", "if": "{install}/logs"}, {"path": "{config}/skate3/logs"}],
+          "dlc": [{"path": "{install}/dlc"}]
+        },
+        "config": [
+          {
+            "id": "main",
+            "format": "toml",
+            "file": [
+              {"path": "{install}/settings.toml", "if": "{install}/portable.txt"},
+              {"path": "{config}/skate3/settings.toml"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "gpu_backend",
+            "label": "API gráfica",
+            "group": "Vídeo",
+            "defaults": {"gpu_backend": "\"d3d12\""},
+            "choices": [
+              {"label": "DirectX 12", "set": {"gpu_backend": "\"d3d12\""}},
+              {"label": "Vulkan", "set": {"gpu_backend": "\"vulkan\""}}
+            ]
+          },
+          {
+            "id": "resolution_scale",
+            "label": "Resolución interna",
+            "group": "Vídeo",
+            "defaults": {"resolution_scale": "2"},
+            "choices": [
+              {"label": "720p", "set": {"resolution_scale": "1", "draw_resolution_scale_x": "1", "draw_resolution_scale_y": "1"}},
+              {"label": "1440p", "set": {"resolution_scale": "2", "draw_resolution_scale_x": "2", "draw_resolution_scale_y": "2"}},
+              {"label": "2160p", "set": {"resolution_scale": "3", "draw_resolution_scale_x": "3", "draw_resolution_scale_y": "3"}}
+            ]
+          },
+          {
+            "id": "skate3_native_render_scene",
+            "label": "Renderizado",
+            "group": "Vídeo",
+            "defaults": {"skate3_native_render_scene": "true"},
+            "help": "El nativo es más rápido; el emulado es el de la consola. F5 cambia entre los dos en el juego.",
+            "choices": [
+              {"label": "Nativo", "set": {"skate3_native_render_scene": "true"}},
+              {"label": "Emulado", "set": {"skate3_native_render_scene": "false"}}
+            ]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical",
+            "group": "Vídeo",
+            "defaults": {"vsync": "true"},
+            "choices": [{"label": "Sí", "set": {"vsync": "true"}}, {"label": "No", "set": {"vsync": "false"}}]
+          },
+          {
+            "id": "skate3_ultrawide",
+            "label": "Ultrapanorámico",
+            "group": "Vídeo",
+            "defaults": {"skate3_ultrawide": "false"},
+            "choices": [
+              {"label": "No", "set": {"skate3_ultrawide": "false"}},
+              {"label": "Sí", "set": {"skate3_ultrawide": "true"}}
+            ]
+          },
+          {
+            "id": "skate3_field_of_view",
+            "label": "Campo de visión",
+            "group": "Vídeo",
+            "defaults": {"skate3_field_of_view": "60"},
+            "choices": [
+              {"label": "60 (por defecto)", "set": {"skate3_field_of_view": "60"}},
+              {"label": "75", "set": {"skate3_field_of_view": "75"}},
+              {"label": "90", "set": {"skate3_field_of_view": "90"}},
+              {"label": "105", "set": {"skate3_field_of_view": "105"}},
+              {"label": "120", "set": {"skate3_field_of_view": "120"}}
+            ]
+          },
+          {
+            "id": "input_backend",
+            "label": "Mandos",
+            "group": "Controles",
+            "defaults": {"input_backend": "\"xinput\""},
+            "help": "SDL es la opción para mandos de PlayStation o de Switch.",
+            "choices": [
+              {"label": "XInput (Xbox)", "set": {"input_backend": "\"xinput\""}},
+              {"label": "SDL (PlayStation, Switch…)", "set": {"input_backend": "\"sdl\""}}
+            ]
+          }
+        ]
       }
     },
     {
@@ -172,14 +1362,104 @@
       "project": "NSMBU Recomp",
       "repo": "nsmbu-recomp/nsmbu-recomp",
       "console": "wiiu",
-      "description": "Port nativo / recompilación de New Super Mario Bros. U, con cooperativo local y estados de guardado.",
+      "description": "Port nativo de New Super Mario Bros. U compilado en tu PC a partir de tu copia: cooperativo local, estados de guardado, más fotogramas y mods.",
+      "requires": "Tu New Super Mario Bros. U de Wii U (USA o Europa; mejor la 1.3.0, sobre todo para mods): un .wua de Cemu, una carpeta extraída o una imagen .wud, .wux o .iso con la clave común de Wii U y la del disco. La actualización y New Super Luigi U son opcionales.",
       "tags": ["Cooperativo local", "Estados de guardado", "Mods"],
+      "asset": "^NSMBU-v\\d+\\.\\d+\\.\\d+-windows-x86_64\\.zip$",
+      "exe": ["NSMBU.exe"],
+      "links": [{"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/6391"}],
       "art": {
         "cover": "https://recomplauncher.com/media/pc-nsmbu-recomp-cover-aba34541.jpg",
         "hero": "https://recomplauncher.com/media/pc-nsmbu-recomp-hero_web-8593a5a4.jpg",
         "logo": "https://recomplauncher.com/media/pc-nsmbu-recomp-logo-61f93878.png",
         "icon": "https://recomplauncher.com/media/pc-nsmbu-recomp-icon-66b07adf.png",
         "accent": "#22b8f0"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia",
+            "help": "Un .wua de Cemu, una carpeta extraída (con code, content y meta) o una imagen .wud, .wux o .iso."
+          },
+          {
+            "id": "common",
+            "label": "La clave común de Wii U",
+            "help": "Solo con imágenes de disco: es la misma en todas las Wii U (16 bytes)."
+          },
+          {
+            "id": "disc-key",
+            "label": "La clave de tu disco",
+            "help": "Solo con imágenes de disco, si no tienes el .key junto a la imagen con su mismo nombre."
+          },
+          {
+            "id": "update",
+            "label": "La actualización 1.3.0",
+            "help": "La carpeta de la actualización (code, content y meta), si tu copia es un disco o el juego base."
+          },
+          {"id": "luigi", "label": "New Super Luigi U", "help": "La carpeta del contenido descargable (con content/0010 dentro)."}
+        ],
+        "saves_add": ["{install}/data/nsmbu/states/*.nsstate"],
+        "folders": {"mods": [{"path": "{install}/data/nsmbu/mods"}], "states": [{"path": "{install}/data/nsmbu/states"}]},
+        "exit_codes": {"1": "El juego se cerró porque no pudo arrancar. Mira sus registros o vuelve a prepararlo."},
+        "actions": [
+          {"id": "saves", "label": "Partidas", "help": "Tus partidas."},
+          {"id": "logs", "label": "Registros", "help": "El registro de la última partida y el de la preparación."},
+          {
+            "id": "cache",
+            "label": "Vaciar la caché de shaders",
+            "help": "Los shaders que el juego ya ha creado. Vaciarla solo sirve si la imagen se ve mal después de una actualización."
+          }
+        ],
+        "prepare": {
+          "reset_on_change": ["{install}/data/install.json", "{install}/data/game"],
+          "texts": {
+            "Checking the disc image and keys": "Comprobando la imagen del disco y las claves",
+            "Checking the Cemu archive": "Comprobando el archivo de Cemu",
+            "Checking the game folder": "Comprobando la carpeta del juego",
+            "Getting the compiler": "Descargando el compilador",
+            "Extracting the game files": "Extrayendo los archivos del juego",
+            "Translating the game code to C": "Traduciendo el código del juego a C",
+            "Compiling the game code (the longest step: several minutes)": "Compilando el código del juego (el paso más largo: varios minutos)",
+            "Building the game": "Construyendo el juego",
+            "Precompiling shaders": "Precompilando los shaders",
+            "Done": "Listo",
+            "Already built": "Ya estaba preparado",
+            "/^compiler: (.*)$/": "Compilador: $1",
+            "/^extracting: (.*)$/": "Extrayendo: $1",
+            "/^checking the archive: (.*)$/": "Comprobando el archivo: $1",
+            "/^copying: (.*)$/": "Copiando: $1",
+            "/^translating: (.*)$/": "Traduciendo: $1",
+            "/^compiling: (.*)$/": "Compilando: $1",
+            "/^shaders: (.*)$/": "Shaders: $1",
+            "/^Setup stopped: not enough free disk space in (.*) for building \\((.*) needed\\)\\.?$/": "No hay espacio suficiente en $1 para compilar: hacen falta $2.",
+            "/^Setup stopped: not enough free disk space in (.*) for the compiler \\((.*) needed\\)\\.?$/": "No hay espacio suficiente en $1 para el compilador: hacen falta $2.",
+            "/^Setup stopped: The install folder's path is too long.*$/": "La carpeta del juego tiene una ruta demasiado larga para Windows: instálalo en una carpeta más corta.",
+            "/^Details are in (.*)$/": "Los detalles están en $1"
+          },
+          "wrong_input": [
+            {
+              "match": "The Wii U common key is not correct",
+              "input": "common",
+              "reason": "La clave común de Wii U no es correcta (son los mismos 16 bytes en todas las Wii U)."
+            },
+            {
+              "match": "The disc key does not match this disc image",
+              "input": "disc-key",
+              "reason": "Esta clave no es la de este disco: tiene que ser la que volcaste junto con la imagen."
+            },
+            {
+              "match": "missing.*disc.?key",
+              "input": "disc-key",
+              "reason": "Falta la clave de este disco: elige el .key que volcaste con la imagen."
+            },
+            {
+              "match": "does not match a known copy of New Super Mario Bros",
+              "input": "game",
+              "reason": "Esta imagen no coincide con ninguna copia conocida de New Super Mario Bros. U."
+            }
+          ]
+        }
       }
     }
   ]

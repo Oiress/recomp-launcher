@@ -38,6 +38,17 @@ export interface DiscoverItem {
   inLibrary: boolean
 }
 
+export interface DiscoverGroup {
+  console: string
+  count: number
+  items: DiscoverItem[]
+}
+
+export interface DiscoverResult {
+  total: number
+  groups: DiscoverGroup[]
+}
+
 export interface SaveTargetInfo {
   spec: string
   path: string
@@ -52,8 +63,11 @@ export const api = {
   uninstall: (id: string, deleteFiles: boolean) => call<void>('rl:uninstall', id, deleteFiles),
   detectInstall: (id: string, dir: string) => call<DetectResult>('rl:detectInstall', id, dir),
   adopt: (id: string, dir: string) => call<void>('rl:adopt', id, dir),
-  play: (id: string, cloudChoice?: 'cloud' | 'local') => call<PlayResult>('rl:play', id, { cloudChoice }),
-  prepare: (id: string, inputs: Record<string, string>) => call<PrepareResult>('rl:prepare', id, inputs),
+  play: (id: string, cloudChoice?: 'cloud' | 'local', action?: string) => call<PlayResult>('rl:play', id, { cloudChoice, action }),
+  forceClose: (id: string) => call<void>('rl:forceClose', id),
+  clearTarget: (id: string, actionId: string) => call<string>('rl:clearTarget', id, actionId),
+  clearFolder: (id: string, actionId: string) => call<void>('rl:clearFolder', id, actionId),
+  prepare: (id: string, inputs: Record<string, string>, options?: string[]) => call<PrepareResult>('rl:prepare', id, inputs, options),
   setExe: (id: string, exe: string | null) => call<void>('rl:setExe', id, exe),
   setLaunchArgs: (id: string, args: string) => call<void>('rl:setLaunchArgs', id, args),
   setSavesOverride: (id: string, list: string[] | null) => call<void>('rl:setSavesOverride', id, list),
@@ -95,7 +109,7 @@ export const api = {
   githubLogin: () => call<void>('rl:githubLogin'),
   setToken: (token: string | null) => call<GithubStatus>('rl:setToken', token),
 
-  discover: (q: string, scope: 'consoles' | 'all' = 'consoles') => call<DiscoverItem[]>('rl:discover', q, scope),
+  discover: (q: string, scope: 'consoles' | 'all' = 'consoles', only?: string) => call<DiscoverResult>('rl:discover', q, scope, only ?? ''),
   previewAdd: (url: string) => call<AddPreview>('rl:previewAdd', url),
   addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),
   removeEntry: (id: string) => call<void>('rl:removeEntry', id),

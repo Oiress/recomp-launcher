@@ -7,7 +7,7 @@ import yauzl from 'yauzl'
 import yazl from 'yazl'
 import type { BackupInfo } from '@shared/types'
 import { getEntry } from './catalog'
-import { expandPath, loadManifest, makeCtx, saveSpecs } from './manifest'
+import { expandPath, loadManifest, makeCtx, saveSpecs, untouchedUntilPrepared } from './manifest'
 import { paths } from './paths'
 import { store } from './store'
 import { exists, isDir, readJson, rmrf, safeName, stamp } from './util'
@@ -29,6 +29,8 @@ export interface SaveTarget {
   path: string
   kind: 'dir' | 'file' | 'glob'
   pattern?: RegExp
+  /** Lo que no se copia (`saves_exclude`), sobre la ruta relativa con «/». */
+  exclude?: RegExp[]
 }
 
 export interface SnapshotMeta {
@@ -56,22 +58,37 @@ function wildcard(name: string): RegExp {
   return new RegExp(`^${esc}$`, 'i')
 }
 
+/**
+ * Un patrón de `saves_exclude`. Sin «/» vale para cualquier carpeta o fichero con ese nombre
+ * (`logs`, `*.tmp`); con «/», para esa ruta desde la carpeta de partidas (`dlc/*`).
+ */
+export function excludeRe(pattern: string): RegExp {
+  const p = pattern.replace(/\\/g, '/').replace(/^(\.\/)+|^\/+|\/+$/g, '')
+  const seg = (s: string): string => s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]')
+  if (!p.includes('/')) return new RegExp(`(^|/)${seg(p)}(/|$)`, 'i')
+  return new RegExp(`^${p.split('/').map(seg).join('/')}(/|$)`, 'i')
+}
+
+const excluded = (rel: string, ex?: RegExp[]): boolean => !!ex?.some((re) => re.test(rel))
+
 export async function saveTargets(gameId: string): Promise<SaveTarget[]> {
   const game = store.game(gameId)
   if (!game?.installDir) return []
   const entry = await getEntry(gameId)
-  const manifest = await loadManifest(game.installDir)
+  const manifest = await loadManifest(game.installDir, entry.manifest)
   const specs = saveSpecs(manifest, entry, game)
   const ctx = makeCtx(game.installDir, game.inputs)
+  // Las carpetas elegidas a mano se copian enteras.
+  const exclude = game.savesOverride?.length ? undefined : (manifest?.saves_exclude ?? []).filter(Boolean).map(excludeRe)
   const out: SaveTarget[] = []
   for (let i = 0; i < specs.length; i++) {
     const p = expandPath(specs[i], ctx)
     if (!p) continue
     const last = basename(p)
     if (last.includes('*') || last.includes('?')) {
-      out.push({ index: i, spec: specs[i], path: dirname(p), kind: 'glob', pattern: wildcard(last) })
+      out.push({ index: i, spec: specs[i], path: dirname(p), kind: 'glob', pattern: wildcard(last), exclude })
     } else if ((await isDir(p)) || (!(await exists(p)) && !/\.[a-z0-9]{1,5}$/i.test(last))) {
-      out.push({ index: i, spec: specs[i], path: p, kind: 'dir' })
+      out.push({ index: i, spec: specs[i], path: p, kind: 'dir', exclude })
     } else {
       out.push({ index: i, spec: specs[i], path: p, kind: 'file' })
     }
@@ -79,7 +96,7 @@ export async function saveTargets(gameId: string): Promise<SaveTarget[]> {
   return out
 }
 
-async function walk(dir: string, base: string, entry: number, out: FileRec[]): Promise<void> {
+async function walk(dir: string, base: string, entry: number, out: FileRec[], ex?: RegExp[]): Promise<void> {
   let items
   try {
     items = await readdir(dir, { withFileTypes: true })
@@ -88,13 +105,15 @@ async function walk(dir: string, base: string, entry: number, out: FileRec[]): P
   }
   for (const d of items) {
     const p = join(dir, d.name)
+    const rel = relative(base, p).split(sep).join('/')
+    if (excluded(rel, ex)) continue
     if (d.isDirectory()) {
       if (d.name.toLowerCase() === 'cache') continue // las cachés nunca van en las copias
-      await walk(p, base, entry, out)
+      await walk(p, base, entry, out, ex)
     } else if (d.isFile()) {
       const st = await stat(p)
       if (st.size > MAX_FILE) continue
-      out.push({ entry, rel: relative(base, p).split(sep).join('/'), abs: p, size: st.size })
+      out.push({ entry, rel, abs: p, size: st.size })
     }
   }
 }
@@ -102,14 +121,14 @@ async function walk(dir: string, base: string, entry: number, out: FileRec[]): P
 async function collect(targets: SaveTarget[]): Promise<FileRec[]> {
   const out: FileRec[] = []
   for (const t of targets) {
-    if (t.kind === 'dir') await walk(t.path, t.path, t.index, out)
+    if (t.kind === 'dir') await walk(t.path, t.path, t.index, out, t.exclude)
     else if (t.kind === 'file') {
       const st = await stat(t.path).catch(() => null)
       if (st?.isFile() && st.size <= MAX_FILE) out.push({ entry: t.index, rel: basename(t.path), abs: t.path, size: st.size })
     } else {
       try {
         for (const d of await readdir(t.path, { withFileTypes: true })) {
-          if (d.isFile() && t.pattern?.test(d.name)) {
+          if (d.isFile() && t.pattern?.test(d.name) && !excluded(d.name, t.exclude)) {
             const p = join(t.path, d.name)
             const st = await stat(p)
             if (st.size <= MAX_FILE) out.push({ entry: t.index, rel: d.name, abs: p, size: st.size })
@@ -268,7 +287,8 @@ export function readSnapshotMeta(zipFile: string): Promise<SnapshotMeta> {
   })
 }
 
-async function clearDirKeepingCache(dir: string): Promise<void> {
+/** Vacía una carpeta de partidas, menos las cachés y lo que no va en las copias (`saves_exclude`). */
+async function clearSaveDir(dir: string, ex?: RegExp[], base = dir): Promise<void> {
   let items
   try {
     items = await readdir(dir, { withFileTypes: true })
@@ -276,8 +296,12 @@ async function clearDirKeepingCache(dir: string): Promise<void> {
     return
   }
   for (const d of items) {
+    const p = join(dir, d.name)
     if (d.isDirectory() && d.name.toLowerCase() === 'cache') continue
-    await rmrf(join(dir, d.name))
+    if (excluded(relative(base, p).split(sep).join('/'), ex)) continue
+    // Con exclusiones, una carpeta puede guardar dentro algo que no se toca: se vacía por partes.
+    if (d.isDirectory() && ex?.length) await clearSaveDir(p, ex, base)
+    else await rmrf(p)
   }
 }
 
@@ -285,8 +309,18 @@ async function clearDirKeepingCache(dir: string): Promise<void> {
 export async function restoreSnapshot(gameId: string, zipFile: string): Promise<void> {
   const meta = await readSnapshotMeta(zipFile)
   if (meta.gameId && meta.gameId !== gameId) throw new Error('Esa copia es de otro juego.')
-  await createSnapshot(gameId, 'antes-de-restaurar', { force: true })
   const targets = await saveTargets(gameId)
+  const game = store.game(gameId)
+  if (game) {
+    // Antes de la primera preparación no se escribe nada dentro de la carpeta del juego.
+    const manifest = await loadManifest(game.installDir, (await getEntry(gameId).catch(() => undefined))?.manifest)
+    for (const e of meta.entries) {
+      const t = targets.find((x) => x.index === e.index)
+      if (t && (await untouchedUntilPrepared(manifest, game, t.path)))
+        throw new Error('Prepara el juego antes de restaurar esta copia: la preparación necesita su carpeta tal y como quedó al instalar.')
+    }
+  }
+  await createSnapshot(gameId, 'antes-de-restaurar', { force: true })
   const byIndex = new Map(targets.map((t) => [t.index, t]))
 
   // Vaciamos cada destino que la copia trae.
@@ -295,11 +329,11 @@ export async function restoreSnapshot(gameId: string, zipFile: string): Promise<
     if (!t) continue
     if (t.kind === 'dir') {
       await mkdir(t.path, { recursive: true })
-      await clearDirKeepingCache(t.path)
+      await clearSaveDir(t.path, t.exclude)
     } else if (t.kind === 'glob') {
       try {
         for (const d of await readdir(t.path, { withFileTypes: true }))
-          if (d.isFile() && t.pattern?.test(d.name)) await rm(join(t.path, d.name), { force: true })
+          if (d.isFile() && t.pattern?.test(d.name) && !excluded(d.name, t.exclude)) await rm(join(t.path, d.name), { force: true })
       } catch {
         /* nada que borrar */
       }
@@ -315,6 +349,8 @@ export async function restoreSnapshot(gameId: string, zipFile: string): Promise<
         const m = /^e(\d+)\/(.+)$/.exec(entry.fileName)
         const t = m ? byIndex.get(Number(m[1])) : undefined
         if (!m || !t || entry.fileName.endsWith('/')) return zip.readEntry()
+        // Una copia vieja puede traer lo que ahora no va en las copias: no se pisa.
+        if (t.kind !== 'file' && excluded(m[2], t.exclude)) return zip.readEntry()
         const base = t.kind === 'file' ? dirname(t.path) : t.path
         const rel = t.kind === 'file' ? basename(t.path) : m[2]
         const target = resolve(base, rel)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleArrowUp, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
+import { CircleArrowUp, CircleStop, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
 import type { CatalogEntry, GameView, TaskState } from '@shared/types'
 import { api } from '../lib/api'
 import { artUrl } from '../lib/art'
@@ -188,15 +188,37 @@ function HeroMeta({ game }: { game: GameView }) {
 }
 
 function PrimaryAction({ game, task }: { game: GameView; task?: TaskState }) {
-  const { play, install, openSetup, openAdopt, run } = useApp()
+  const { play, install, openSetup, openAdopt, run, confirm } = useApp()
   const e = game.entry
-  if (task) return <ProgressPill task={task} onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined} />
+  const forceClose = async () => {
+    const c = await confirm({
+      title: `¿Forzar el cierre de ${e.name}?`,
+      body: 'Úsalo solo si el juego se ha quedado colgado. Lo que no hayas guardado dentro del juego se pierde. Después se hace la copia de tus partidas, como al cerrar.',
+      confirmLabel: 'Forzar cierre',
+      danger: true
+    })
+    if (c.ok) await run(() => api.forceClose(e.id))
+  }
+  if (task)
+    return (
+      <ProgressPill
+        task={task}
+        onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined}
+        onOpen={task.kind === 'prepare' ? () => openSetup(e.id) : undefined}
+      />
+    )
   if (game.running) {
     return (
-      <div className="playing" role="status">
-        <span className="playing__dot" />
-        Jugando ahora
-      </div>
+      <>
+        <div className="playing" role="status">
+          <span className="playing__dot" />
+          Jugando ahora
+        </div>
+        <button type="button" className="btn" onClick={() => void forceClose()} title="Cerrar el juego aunque no responda">
+          <CircleStop size={18} />
+          Forzar cierre
+        </button>
+      </>
     )
   }
   switch (game.status) {

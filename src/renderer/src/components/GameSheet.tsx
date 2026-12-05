@@ -17,9 +17,10 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Wrench,
   X
 } from 'lucide-react'
-import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLInput, SyncVerdict } from '@shared/types'
+import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, SyncVerdict } from '@shared/types'
 import { api, type SaveTargetInfo } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
@@ -404,7 +405,7 @@ function SettingsTab({ game }: { game: GameView }) {
         ) : (
           <div className="card">
             {shown.map((r) => {
-              const header = r.group && r.group !== lastGroup ? r.group : null
+              const header = r.group && r.group !== lastGroup ? groupLabel(r.group) : null
               lastGroup = r.group
               return (
                 <Fragment key={r.id}>
@@ -485,7 +486,37 @@ const FOLDER_LABELS: Record<string, string> = {
   cache: 'Caché',
   data: 'Datos',
   game: 'Datos del juego',
-  build: 'Compilación'
+  build: 'Compilación',
+  dlc: 'DLC',
+  states: 'Estados de guardado',
+  profiles: 'Perfiles',
+  user: 'Datos de usuario',
+  toolchain: 'Compilador'
+}
+
+/** Los grupos de ajustes suelen venir en inglés en el manifiesto del juego. */
+const GROUP_LABELS: Record<string, string> = {
+  display: 'Pantalla',
+  graphics: 'Gráficos',
+  video: 'Vídeo',
+  audio: 'Sonido',
+  sound: 'Sonido',
+  controls: 'Controles',
+  input: 'Controles',
+  online: 'En línea',
+  content: 'Contenido',
+  general: 'General',
+  language: 'Idioma',
+  performance: 'Rendimiento',
+  'frame rate': 'Fotogramas',
+  framerate: 'Fotogramas',
+  advanced: 'Avanzado',
+  debug: 'Depuración',
+  gameplay: 'Juego'
+}
+
+function groupLabel(g: string): string {
+  return GROUP_LABELS[g.toLowerCase()] ?? g
 }
 
 function folderLabel(f: string): string {
@@ -493,7 +524,7 @@ function folderLabel(f: string): string {
 }
 
 function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
-  const { run, confirm, install, openSetup, openAdopt, tasks } = useApp()
+  const { run, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
   const e = game.entry
   const inst = game.installed
   const latest = game.latest
@@ -547,6 +578,19 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
   }
 
   const canPrepare = !!inst && (!!needs?.length || !!game.manifest?.prepareLabel)
+  // Herramientas del propio juego: programas que abre (gestor de mods, configuración…) y carpetas que vacía.
+  const tools = (game.manifest?.actions ?? []).filter((a) => a.run || a.clear)
+  const clearFolder = async (a: RLAction) => {
+    const path = await run(() => api.clearTarget(e.id, a.id))
+    if (!path) return
+    const c = await confirm({
+      title: `${a.label}?`,
+      body: `Se borrará lo que hay dentro de ${path}. El juego lo vuelve a crear cuando le hace falta.`,
+      confirmLabel: 'Vaciar',
+      danger: true
+    })
+    if (c.ok) await run(() => api.clearFolder(e.id, a.id), 'Carpeta vaciada.')
+  }
 
   return (
     <>
@@ -659,6 +703,33 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
                   <FolderOpen size={14} />
                   Abrir
                 </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {inst && tools.length > 0 && (
+        <section className="section">
+          <h3 className="section__title">Herramientas del juego</h3>
+          <div className="card">
+            {tools.map((a) => (
+              <div className="row" key={a.id}>
+                <div className="row__main">
+                  <div className="row__label">{a.label}</div>
+                  {a.help && <div className="row__sub">{a.help}</div>}
+                </div>
+                {a.run ? (
+                  <button type="button" className="btn btn--small" disabled={busy || game.status === 'needs-setup'} onClick={() => void play(e.id, undefined, a.id)}>
+                    <Wrench size={14} />
+                    Abrir
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--small" disabled={busy} onClick={() => void clearFolder(a)}>
+                    <Trash2 size={14} />
+                    Vaciar
+                  </button>
+                )}
               </div>
             ))}
           </div>

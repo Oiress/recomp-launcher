@@ -25,7 +25,7 @@ export interface AppCtx {
   notify: (level: Toast['level'], message: string) => void
   run: <T>(fn: () => Promise<T>, success?: string) => Promise<T | undefined>
   reload: () => Promise<void>
-  play: (id: string, cloudChoice?: 'cloud' | 'local') => Promise<void>
+  play: (id: string, cloudChoice?: 'cloud' | 'local', action?: string) => Promise<void>
   install: (id: string) => Promise<void>
   openSetup: (id: string) => void
   openAdopt: (id: string) => void

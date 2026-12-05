@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
-import { mkdir } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { mkdir, readdir, realpath } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings } from '@shared/types'
 import { addUserEntry, allEntries, curatedCatalog, discover, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
@@ -9,13 +10,14 @@ import { readGameSettings, writeGameSetting } from './config'
 import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
 import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
 import { adoptInstall, detectInstall, installLatest, installRelease, uninstall } from './installer'
-import { ensureGameClosed, isRunning, play, runPrepare, type PlayOptions } from './launcher'
-import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize } from './manifest'
+import { ensureGameClosed, forceClose, isRunning, play, runPrepare, type PlayOptions } from './launcher'
+import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize, untouchedUntilPrepared } from './manifest'
 import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
 import { latestRelease, releaseList } from './releases'
+import { clearAllowed, escapes } from './safepaths'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
 import { store } from './store'
-import { compareVersions, errorMessage } from './util'
+import { compareVersions, errorMessage, exists, rmrf } from './util'
 
 /* --------------------------- estado agregado --------------------------- */
 
@@ -31,8 +33,8 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   let manifestSummary
   let extras
   if (installed?.installDir) {
-    const manifest = await loadManifest(installed.installDir)
-    manifestSummary = await summarize(manifest, entry, installed)
+    const manifest = await loadManifest(installed.installDir, entry.manifest)
+    manifestSummary = await summarize(manifest, entry, installed, store.settings.sharedInputs)
     extras = await gameExtras(installed.installDir).catch(() => undefined)
     status = 'installed'
     if (manifestSummary.needsPrepare) status = 'needs-setup'
@@ -123,6 +125,39 @@ function win(): BrowserWindow | undefined {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
 }
 
+/**
+ * La carpeta que vacía una acción `clear` («cache/shadercache»: carpeta del manifiesto y subcarpeta).
+ * Solo dentro de la carpeta del juego, o dentro de la carpeta de un programa en AppData o Documentos
+ * (fuera de Temp, Microsoft, Packages, Programs y la del launcher), sin «..» y sin enlaces que lleven fuera.
+ */
+async function clearTarget(id: string, actionId: string): Promise<string> {
+  const game = store.game(id)
+  if (!game) throw new Error('No instalado.')
+  const manifest = await loadManifest(game.installDir, (await getEntry(id)).manifest)
+  const action = manifest?.actions?.find((a) => a.id === actionId && a.clear)
+  if (!action?.clear) throw new Error('Este juego no tiene esa acción.')
+  const notOurs = new Error('Esa carpeta no es del juego: no la vacío.')
+  const [key, ...rest] = action.clear.replace(/\\/g, '/').split('/').filter(Boolean)
+  const spec = manifest?.folders?.[key]
+  if (escapes([...rest, ...(typeof spec === 'string' ? [spec] : (spec ?? []).map((x) => x.path))])) throw notOurs
+  const base = await resolvePathEntries(spec, makeCtx(game.installDir, game.inputs))
+  if (!base) throw new Error('No sé dónde está esa carpeta.')
+  const target = resolve(base, ...rest)
+  const local = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+  const roaming = app.getPath('appData')
+  const roots = {
+    data: [roaming, local, app.getPath('documents')],
+    shared: [tmpdir(), app.getPath('userData'), join(local, 'Temp'), join(local, 'Microsoft'), join(local, 'Packages'), join(local, 'Programs'), join(roaming, 'Microsoft')]
+  }
+  if (!clearAllowed(target, game.installDir, roots)) throw notOurs
+  // Un enlace (o una carpeta de por medio que lo sea) podría llevar a otro sitio: cuenta dónde acaba de verdad.
+  if (await exists(target)) {
+    const real = await realpath(target)
+    if (!clearAllowed(real, await realpath(game.installDir).catch(() => game.installDir), roots)) throw notOurs
+  }
+  return target
+}
+
 async function savesFolder(id: string): Promise<string | undefined> {
   const t = (await saveTargets(id))[0]
   if (!t) return undefined
@@ -167,7 +202,9 @@ export function registerIpc(): void {
     toast('success', 'Instalación incorporada a tu biblioteca.')
   })
   handle('rl:play', (id: string, opts?: PlayOptions) => play(id, opts ?? {}))
-  handle('rl:prepare', (id: string, inputs: Record<string, string>) => runPrepare(id, inputs ?? {}))
+  handle('rl:prepare', (id: string, inputs: Record<string, string>, options?: string[]) =>
+    runPrepare(id, inputs ?? {}, Array.isArray(options) ? options.filter((o) => typeof o === 'string') : undefined)
+  )
   handle('rl:setExe', async (id: string, exe: string | null) => {
     await store.updateGame(id, { exeOverride: exe ?? undefined })
     stateChanged()
@@ -197,14 +234,27 @@ export function registerIpc(): void {
       target = join(app.getPath('userData'), 'backups', id)
       await mkdir(target, { recursive: true })
     } else {
-      const manifest = await loadManifest(game.installDir)
+      const manifest = await loadManifest(game.installDir, (await getEntry(id)).manifest)
       const f = manifest?.folders?.[which]
       target = f ? await resolvePathEntries(f, makeCtx(game.installDir, game.inputs)) : undefined
     }
     if (!target) throw new Error('No sé dónde está esa carpeta.')
-    await mkdir(target, { recursive: true }).catch(() => undefined)
+    if (!(await exists(target))) {
+      const manifest = await loadManifest(game.installDir, (await getEntry(id).catch(() => undefined))?.manifest)
+      if (await untouchedUntilPrepared(manifest, game, target))
+        throw new Error('Esa carpeta aparece al preparar el juego. Prepáralo primero.')
+      await mkdir(target, { recursive: true }).catch(() => undefined)
+    }
     const err = await shell.openPath(target)
     if (err) throw new Error(err)
+  })
+  handle('rl:forceClose', (id: string) => forceClose(id))
+  handle('rl:clearTarget', (id: string, actionId: string) => clearTarget(id, actionId))
+  handle('rl:clearFolder', async (id: string, actionId: string) => {
+    const target = await clearTarget(id, actionId)
+    await ensureGameClosed(id, 'vaciarla')
+    if (!(await exists(target))) return
+    for (const name of await readdir(target)) await rmrf(join(target, name))
   })
   handle('rl:openUrl', async (url: string) => {
     if (!/^https:\/\//i.test(url)) throw new Error('Enlace no permitido.')
@@ -323,7 +373,9 @@ export function registerIpc(): void {
   })
 
   /* catálogo */
-  handle('rl:discover', (q: string, scope?: 'consoles' | 'all') => discover(q ?? '', scope === 'all' ? 'all' : 'consoles'))
+  handle('rl:discover', (q: string, scope?: 'consoles' | 'all', only?: string) =>
+    discover(q ?? '', scope === 'all' ? 'all' : 'consoles', typeof only === 'string' && only ? only : undefined)
+  )
   handle('rl:previewAdd', (url: string) => previewAdd(url))
   handle('rl:addEntry', async (entry: CatalogEntry) => {
     await addUserEntry(entry)

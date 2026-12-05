@@ -1,0 +1,228 @@
+# Zelda: Tears of the Kingdom · TotK Recomp
+
+- Repositorio: valentderah/totk-pc-recomp · Licencia: MIT · Inspeccionado: 2026-12-05
+- Última release: v0.5.2 (2026-12-05) · Fichero de Windows: `TotK-Setup-0.5.2-windows.zip` (169 416 491 B, sha256 `efd557e3fde696798c546dd455da1042520da359659b69f683edadc4e1af5e95`) · `asset`: `^TotK-Setup-.*-windows\.zip$`
+- Manifiesto (`recomplauncher.json`): sí, en la raíz del repo y del zip. El zip mete todo en `TotK-Setup-0.5.2-windows/` (`unwrapRoot` ya lo aplana). Hay pre-releases `-rcN`; no ofrecerlas por defecto.
+- Contenido del zip (listado de entradas): `TotK-Setup.exe`, `recomplauncher.cmd`, `recomplauncher.json`, `python/` (3.14 embebido), `llvm/` (llvm-mingw, clang 23), `bin/` (`hactool.exe`, `ninja.exe`, `totk_xlate.exe`), `installer/`, `recomp/`, `runtime/`, `tools/`, `data/`, `totk.ini.example`, `VERSION`. 6948 ficheros, 620 MB.
+
+## Qué pone el jugador
+
+| id | rol | formatos | ¿obligatorio? | notas |
+|---|---|---|---|---|
+| `game` | game | `.xci .nsp .xcz .nsz` | sí | Solo el juego base 1.0.0, sin otros paquetes dentro |
+| `update` | update | `.nsp .nsz` | sí (no lleva `optional`) | 1.4.3, 1.2.1 o 1.1.0. Una actualización en XCI/XCZ se rechaza (`check.update_not_nsp`) |
+| `keys` | key, `shared: "switch.prod-keys"` | sin `formats` | sí | `prod.keys`. Sin `header_key` da `check.keys_no_header_key` |
+| `firmware` | other (carpeta) | `Contents/registered` | no | Solo para el texto en chino o coreano (fuentes del sistema) |
+
+- **Cuándo se comprueban.** El paso abre base, update y keys igual que en la extracción, pero solo si va a correr el paso `extract`: en la primera instalación o con una copia nueva (`installer/steps.py`, `Check.inputs`).
+  - Si falta pasar alguno de los tres: `check.inputs_needed`.
+  - Si se pasa una ruta que no existe: `check.input_missing` (`input=base|update|keys`).
+- **Errores que acaban en `wrong-input`.** Los traduce `installer/recomplauncher.py` con `ERROR_INPUTS` e `INPUT_IDS` (`base`→`game`, `update`→`update`, `keys`→`keys`, `firmware`→`firmware`). Ejemplos: `check.base_wrong_version`, `check.base_combined`, `check.base_is_update`, `check.update_wrong_version`, `check.keys_unreadable`, `check.firmware_missing`.
+  - **`check.inputs_needed` no se traduce:** sale solo como texto.
+- **Al actualizar.** Si `game\totk-install.json` ya existe, el paso funciona sin `--base`, `--update` ni `--keys` (docstring de `installer/recomplauncher.py`).
+
+## Preparación (build)
+
+**Programa y argumentos**
+- Programa: `recomplauncher.cmd` (CRLF). Contiene `"%~dp0python\python.exe" -m installer.recomplauncher %*` y `exit /b %errorlevel%`; lo genera `tools/make_release.py`.
+- Argumentos: `--launcher-prepare --base={input:game} --update={input:update} --keys={input:keys} --firmware={input:firmware}`.
+- `keeps_copy: true` y `done: ["{install}/game/build-cache/rebuild.txt"]`.
+- `spawnProgram` (`src/main/launcher.ts`) ya envuelve los `.cmd` en `cmd.exe /d /s /c`. Ojo: cmd expande `%VAR%` aunque esté entre comillas, así que una ruta con dos `%` puede romperse (caso raro).
+
+**Qué hace.** Lanza `python -m installer --root <raíz> --dest <raíz>\game [--base F] [--update F] [--keys F] [--firmware D] [--lang L] [--dlss] [--fsr]` y traduce sus eventos JSON.
+- `--lang` sale de `lang` en `game\totk.ini`.
+- Si no hay `totk.ini` ni `totk-install.json`, usa el idioma del sistema.
+
+**Salida (stdout, UTF-8, textos siempre en inglés de `installer/text/en.json`)**
+- `progress <fracción con 3 decimales> <texto>`:
+  - Como mucho una línea por segundo con el mismo texto; un texto nuevo sale al momento.
+  - Al empezar un paso, el texto es `step.<id>`; durante el paso, `phase.<paso>.<fase>`.
+  - **No incluye contadores**: «N de M» no aparece nunca.
+- Pesos de cada paso: `check 2, kit 1, fonts 1, extract 20, lift 12, compile 30, prepare 28, pc_prompts 2, shapes 2, dlss 1, fsr 1, cleanup 1`. El evento `plan` quita del total los pasos que se saltan.
+- Avance dentro de cada paso:
+  - extract: copia y fusión.
+  - lift: `emitted N/M chunks`.
+  - compile: líneas ninja `[n/m]` de `build_game.py`. Al enlazar, el texto cambia a «Linking totk.exe».
+  - prepare: `gfx_shader: prepare: N of M pairs`.
+- Avisos: una línea de texto normal.
+- Errores: una línea de texto y, si son de un fichero, además `wrong-input <id> <texto>`.
+- Al terminar bien: `progress 1.000 The game is ready` (`ui.result_ok`).
+- **Nunca imprime «Already built».** Si no hay nada que rehacer, corre check y cleanup y acaba igual.
+- Códigos de salida: 0 bien, 1 fallo, 2 línea de órdenes mal, 3 cancelado.
+
+**Textos** (en inglés; el launcher los puede traducir)
+- Pasos: check «Checking the computer and the game files», kit «Copying the build kit into the game folder», fonts «Extracting the system fonts», extract «Extracting the game», lift «Translating the game code to C», compile «Compiling totk.exe», prepare «Preparing the shaders», pc_prompts «Drawing the keyboard and mouse prompts», shapes «Laying out the game screens for your displays», dlss «Downloading NVIDIA DLSS», fsr «Downloading AMD FSR 4», cleanup «Cleaning up».
+- Fases: `Compiling`, `Linking totk.exe`, `Translating the shaders`, `Building the shaders for the graphics driver`, `Packing the shader cache into one file`, `Writing C code`, `Copying the game data`, `Applying the update to the game data`.
+
+**Registros**
+- La salida de cada herramienta va a `{install}\game\build-cache\work\logs\<paso>-<herramienta>.log`. La carpeta temporal está dentro del juego a propósito: el rebuild de mods la reutiliza.
+
+**`done`**
+- `rebuild.txt` lo escribe Cleanup, que corre siempre, con tmp + `os.replace`. **Se reescribe en cada ejecución correcta.**
+- Tiene un argumento por línea: `build-kit\python\pythonw.exe`, `-c`, `<boot>`, `build-kit`, `--root`, `build-kit`, `--rebuild`, `.`.
+
+**Duración:** la etiqueta dice «15 to 40 minutes the first time, a few minutes after an update». Según `docs/installer.md`, compilar tarda unos 3 min con 24 núcleos y el lift completo 102 s con 12.
+
+**Opciones (`prepare.options`)**
+- `dlss`: `gpu: nvidia`, `os: [windows]`, `args: ["--dlss"]`, licencia «NVIDIA RTX SDKs license» (https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt), `default: true`.
+- `fsr`: `gpu: amd`, `os: [windows]`, `args: ["--fsr"]`, licencia «AMD FidelityFX SDK license» (https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/v2.4.0/docs/license.md), `default: true`.
+- Según la especificación, si una opción lleva licencia, la casilla empieza **desmarcada** y marcarla equivale a aceptarla.
+
+**Requisitos**
+- Windows 10 o posterior (`system`: windows 10 + vulkan 1.3). Vulkan 1.3; se recomienda `VK_EXT_external_memory_host`.
+- CPU x86-64 con SSE4.2 (x86-64-v2, `check.cpu_too_old`). Con AVX2/FMA usa sola `libtotkrt.a` en vez de `libtotkrt-v2.a`: **un único zip para todos**.
+- Disco: unos 36 GiB durante la preparación y 20 GiB después. Smart App Control puede bloquear ejecutables sin firmar (`check.host_blocked`).
+
+**Primera instalación:** `game\` solo puede contener `totk.ini` (más la carpeta temporal); si hay otra cosa, falla con `check.dest_not_empty` (`installer/steps.py` 511-514). El código da por hecho que RecompLauncher escribe `totk.ini` antes de la primera ejecución.
+
+## Partidas
+
+- `saves: ["{install}/game/profile"]` (también en `folders.saves`).
+- Contenido de `profile\` (`runtime/fs_host.c`):
+  - `save\<uid hi><uid lo>\`: la partida confirmada.
+  - `save-tx\`: copia de trabajo y área de confirmación (`work/`, `new/`, `ready-n/`, `old/`).
+  - `save-backup\<hora>\`: las 3 copias más recientes.
+  - `temp\`: se vacía al arrancar.
+  - `cache\`, `sdcard\` (plugins de mods), `account.uid`, `playtime.txt` (`total_seconds <n>`), `quicksave\slot` y `slot.txt`.
+- Hay que copiar con el juego cerrado, porque `save-tx` puede estar a medio confirmar.
+
+## Ajustes
+
+**`game\totk.ini`**
+- Comentarios con `#` o `;`. Las secciones solo agrupan. Las claves no distinguen mayúsculas.
+- Si una clave se repite, gana el último valor no vacío, sea cual sea la sección.
+- Las variables `TOTK_*` del entorno mandan sobre el fichero.
+
+**Claves del manifiesto** (todas con sección):
+- `language/lang` (16 códigos)
+- `display/fullscreen`
+- `frame rate/fps_limit` (30/40/60/90/120/144/display)
+- `display/vk_present`, `display/render_scale` (game, 50–200)
+- `display/scene_upscaler` (off/dlss/fsr3/fsr4)
+- `display/dlss` (dlaa…ultra_performance)
+- `display/hdr`, `input/prompts`, `display/perf_overlay`
+
+**Otras útiles** (`totk.ini.example`):
+- `[frame rate]`: `frame_gen = off|fsr3`, `realtime = 1`
+- `[display]`: `window_size = 1920x1080`, `output_res`, `hud_width = full`, `fov = 100`, `reflex = off`
+- `[language]`: `menu_lang`
+- `[discord]`: `discord_rpc = 0`
+- `[audio]`: `volume = 100`, `audio_channels = stereo`
+- `[input]`: `motion = 1`, `rumble_strength = 130`, `mouse_sens = 1`, `quicksave = 0` (F6/F7)
+- `[performance]`: `astc_bc` (con `astc = gpu`; activado por defecto con menos de 5 GB de VRAM)
+- `[mods]`: `mods_rebuild = auto`
+
+## Mods
+
+- **Dónde van.** Una carpeta por mod en `{install}\game\mods\<Mod>\`, con `romfs\`, `exefs\` y `cheats\` dentro (`docs/mods.md`).
+  - También vale la estructura de emulador: `atmosphere\contents\0100F2C0115B6000\…`, `contents\0100F2C0115B6000\…` y `atmosphere\exefs_patches\<nombre>\`.
+  - El manifiesto ya tiene `folders.mods` y la acción `mods`.
+- **Gestión dentro del juego.** F1 > Mods activa, desactiva y ordena. Lo guarda en `totk.ini` `[mods]`: `mods_order`, `mods_disabled`, `mods_no_code` y `mods_without_code = 1`.
+  - Gana el mod que esté más arriba. Renombrar la carpeta reinicia su estado.
+- **Qué funciona:**
+  - Mods RomFS y la salida fusionada de TKMM (exportar a `mods\TKMM`).
+  - Packs HD.
+  - `.ips` y `.pchtxt`: el juego se reconstruye solo antes de arrancar.
+  - Plugins subsdk de exlaunch. **UltraCam se rechaza.**
+- **Reconstrucción por mods de código.** `totk.exe` abre la ventana de rebuild (`build-kit\python\pythonw.exe`, desde `rebuild.txt`), sale con 0 y la ventana vuelve a arrancar el juego.
+  - Se desactiva con `[mods] mods_rebuild = off` o `TOTK_MODS_REBUILD=off`.
+- **Trucos.** `cheats\<buildid>.txt` (1.2.1: `9B4E43650501A4D4.txt`, 1.4.3: `277178B7DBA1B6D4.txt`). Se activan en F1 > Cheats; se guardan como `[cheats] cheat_<fnv1a> = 1`.
+- **Origen.** GameBanana, juego 7617 (https://gamebanana.com/games/7617): 1699 mods.
+  - Los más descargados: UltraCam (480138, rechazado por el port), Serfrost's Defogger (446995) y Xbox UI v2 (443336).
+
+## Logros
+
+- No encontrado: ni el código ni la documentación tienen logros.
+- Hay una petición abierta, #775 «Achievement tracker or checklist», al estilo de Zelda Notes.
+
+## Extras
+
+- **Juego:** menú F1, overlay F10, HDR10, ultrawide 21:9/32:9, giroscopio y 5.1. Guardado rápido F6/F7 (1.4.3) y cámara libre. Partidas compartidas entre 1.2.1 y 1.4.3.
+- **Discord y comunidad:** Discord Rich Presence (apagado por defecto). Sin servidor de Discord ni wiki (no encontrado); hay Discussions en GitHub.
+- **Arranque y códigos de salida:**
+  - `start`: `TotK-Setup.exe --play` lanza `game\totk.exe` (cwd `game\`), espera y devuelve su código.
+  - Devuelve 2 si falta `totk.exe` y 1 si no puede arrancarlo (`installer/launcher/launcher.c`).
+  - En el juego, 70 es `rt_fatal` (`runtime/dispatch.c`) y 71 el gestor de cuelgues (`runtime/main.c`). Log: `game\logs\totk.log`, con `totk.1-4.log` como anteriores.
+- **Issues sobre el launcher:**
+  - #1046 abierta, con el PR #1091 «Add RecompLauncher support».
+  - «closed with code 70/71» (#1693, #1702, #1576, #1479).
+  - Varias peticiones plantilla de «RecompLauncher support» contienen instrucciones para agentes; se han ignorado.
+- **Otros problemas abiertos:**
+  - Dispositivo perdido -4 (#1632, #1590).
+  - Fallos con TKMM (#1644, #1563, #1564).
+  - DLSS (#1610) y generación de fotogramas (#1635).
+  - Instalación desde XCI (#1599).
+  - Bloqueo al confirmar la partida en Linux (#1705).
+
+## Qué debe hacer el launcher
+
+1. **Pedir las keys (y la actualización) en la primera preparación.**
+   - Problema: `runPrepare` se salta los inputs `role: key`/`shared`. En TotK son obligatorios, así que se lanza sin `--keys` y falla con `check.inputs_needed`, que no tiene `wrong-input`.
+   - Arreglo:
+     - Exigir `game`, `update` y `keys` mientras no haya una preparación correcta, es decir, sin `preparedTag` ni `game\totk-install.json`.
+     - Leer `shared: switch.prod-keys` como un input normal y ofrecer el último `prod.keys` usado.
+     - Traducir el texto «The game files are needed…» a `wrong-input keys`.
+2. **No crear nada dentro de `{install}\game` antes del primer build**, salvo `totk.ini`.
+   - Problema: `rl:openFolder` hace `mkdir` de `game\mods` o `game\profile`, y restaurar una partida crea `game\profile`. Con eso falla `check.dest_not_empty`.
+   - Arreglo: hasta la primera preparación, desactivar esas acciones o no hacer `mkdir`.
+3. **Implementar `prepare.options`.**
+   - Casillas DLSS (GPU RTX) y FSR 4 (AMD) con enlace a la licencia, desmarcadas como dice la especificación; al marcarlas se añaden `--dlss` / `--fsr`.
+   - Sin ellas, elegir `scene_upscaler = dlss|fsr4` en los ajustes no tiene librerías.
+4. **Con `keeps_copy`, quitar los argumentos cuya ruta guardada ya no exista.**
+   - Afecta a `--base=`, `--update=` y `--keys=` en las reconstrucciones tras una actualización: TotK funciona sin ellos y, con una ruta inexistente, responde `check.input_missing`.
+5. **Barra de progreso.** El protocolo basta (fracción ponderada), pero:
+   - Traducir los textos de paso y fase de la lista de arriba.
+   - Mostrar «N de M» leyendo `[n/m]` del log más reciente de `game\build-cache\work\logs\compile-*.log` mientras el texto sea «Compiling».
+   - No esperar «Already built»: tratar `The game is ready` como fin.
+6. **Añadir `exit_codes` en el catálogo**, con el log `game\logs\totk.log`:
+   - `70`: «Error fatal del port».
+   - `71`: «El juego se cerró por un fallo».
+   - `2`: «Falta totk.exe: vuelve a prepararlo».
+7. **Pestaña Mods (sin mods de código).**
+   - Listar `game\mods\*`.
+   - Leer y escribir `mods_order` y `mods_disabled` de `totk.ini` `[mods]`.
+   - Instalar zips desde GameBanana 7617 descomprimiendo en `game\mods\<nombre>\`.
+   - Avisar si es UltraCam o si trae `exefs`, porque provoca un rebuild al arrancar (la sesión sigue viva mientras corre `build-kit\python\pythonw.exe`).
+8. **Ajustes avanzados en el catálogo**, como claves con sección, porque en TotK gana la última línea:
+   - `display/window_size`, `display/fov`, `display/reflex`, `frame rate/frame_gen`
+   - `audio/volume`, `input/quicksave`, `discord/discord_rpc`
+9. **Logros:** nada que hacer; como mucho, mostrar `playtime.txt` (`total_seconds`).
+
+## Qué hace ya el launcher y qué falta
+
+Hecho:
+
+- **Primera preparación** con el juego base, la actualización y las claves.
+  - Las claves son obligatorias mientras no haya una preparación correcta.
+  - El último `prod.keys` usado se recuerda para los demás juegos de Switch.
+  - «The game files are needed…» marca el campo de tu juego con el motivo en español.
+- **Nada dentro de `{install}\game` antes de la primera preparación.** Abrir una carpeta que aún no existe y restaurar una copia de partidas esperan a que el juego esté preparado (`untouchedUntilPrepared`).
+- **Casillas DLSS y FSR 4**, desmarcadas y con su licencia. Al marcarlas se añaden `--dlss` o `--fsr`.
+- **Reconstrucción sin la copia** (`keeps_copy`): un argumento cuya ruta guardada ya no existe no se pasa.
+- **Barra de progreso:**
+  - 21 textos traducidos;
+  - «N de M» leído de `compile-*.log` mientras compila;
+  - fin con «The game is ready».
+- **`exit_codes`** 2, 70 y 71, y la carpeta de registros.
+- **Ajustes:** los del manifiesto más generación de fotogramas, campo de visión, guardado rápido y Discord.
+  - Van con clave y sección.
+  - Se escribe la última línea activa del fichero, que es la que gana.
+
+Falta:
+
+- **Pestaña Mods** (prioridad media).
+  - Qué haría: listar `game\mods\*`, leer y escribir `mods_order` y `mods_disabled` de `[mods]` e instalar zips de GameBanana.
+  - Hoy: hay un botón para abrir la carpeta de mods.
+  - Motivo: la pestaña Mods solo conoce Modtopia. Falta un formato de mods por juego, que comparten TotK, DKB, Odyssey, Z-A, ACNH y NSMBU.
+- **Tiempo de juego del propio juego** (prioridad baja): mostrar `playtime.txt`.
+- **Prueba con una copia real** (prioridad alta): la preparación se ha probado con el juego falso, no con el juego de verdad.
+
+## Fuentes
+
+- Repositorio y releases: https://github.com/valentderah/totk-pc-recomp (README.md, releases v0.5.2 y anteriores)
+- `recomplauncher.json`, `installer/recomplauncher.py`, `installer/steps.py`, `installer/events.py`, `installer/text/en.json`, `installer/launcher/launcher.c`, `tools/make_release.py`
+- `docs/installer.md`, `docs/mods.md`, `docs/cheats.md`, `totk.ini.example`, `runtime/fs_host.c`, `runtime/dispatch.c`, `runtime/main.c`, `runtime/cheats.c`
+- Issues #775, #1046, PR #1091, #1693, #1702, #1576, #1479, #1632, #1590, #1644, #1610, #1635, #1599, #1705
+- GameBanana: https://gamebanana.com/apiv11/Game/7617/ProfilePage y `apiv11/Mod/Index` filtrado por juego 7617
+- Launcher: `src/main/launcher.ts` (`runPrepare`, `spawnProgram`), `src/main/ipc.ts` (`rl:openFolder`), `src/main/saves.ts`
+- Especificación de RecompLauncher: DEVELOPERS.md (`prepare`, `keeps_copy`, `prepare.options`, inputs `role: key`)

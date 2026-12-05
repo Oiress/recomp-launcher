@@ -42,6 +42,10 @@ npm run dist:portable  # un único .exe portable en release\
 
 - Desde la app: **Descubrir → pega el repositorio** (`github.com/usuario/proyecto`). Lo que añades se guarda en tu biblioteca y, con la nube activada, se sincroniza entre PCs.
 - En el catálogo incluido: `catalog/catalog.json`. Si en **Ajustes → Repositorio del launcher** pones este repositorio (`usuario/recomp-launcher`), la app descarga al arrancar la versión más reciente de ese fichero.
+- **Cada juego del catálogo se inspecciona a fondo antes de entrar** para traer todo lo que se pueda: mods, logros, ajustes, partidas, preparación y requisitos.
+  - Primero, `node scripts/inspect-repo.mjs owner/repo` y la lectura del repositorio.
+  - Después, un informe en `catalog/inspecciones/<id>.md`.
+  - Los pasos completos están en `CLAUDE.md`.
 
 Campos principales de cada entrada:
 

@@ -1502,6 +1502,31 @@ button.chip:hover:not(:disabled) {
   border: 1px solid var(--line);
 }
 
+.prep-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.prep-option {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--r-m);
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+
+.prep-option .toggle {
+  flex: none;
+  margin-top: 2px;
+}
+
+.prep-option__label {
+  font-weight: 600;
+}
+
 .input-row + .input-row {
   margin-top: 10px;
 }
@@ -1603,6 +1628,209 @@ button.chip:hover:not(:disabled) {
   align-items: center;
   font-size: 12px;
   color: var(--haze);
+}
+
+/* ---------- Descubrir por consola: índice por marcas y una fila por consola ---------- */
+
+.console-index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin: -4px 0 8px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 18px;
+}
+
+.console-index__family {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.console-index__brand {
+  margin-right: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--haze-2);
+}
+
+.console-chip {
+  --c: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12.5px;
+  color: #d5d8f2;
+  background: rgba(11, 12, 26, 0.5);
+  border: 1px solid var(--line);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.console-chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.console-chip--all::before {
+  display: none;
+}
+
+.console-chip:hover {
+  color: var(--moon);
+  border-color: color-mix(in oklab, var(--c) 55%, transparent);
+}
+
+.console-chip.is-on {
+  color: var(--moon);
+  background: color-mix(in oklab, var(--c) 22%, transparent);
+  border-color: color-mix(in oklab, var(--c) 70%, transparent);
+}
+
+.console-chip--all.is-on {
+  color: #0b0c1a;
+  background: linear-gradient(120deg, color-mix(in oklab, var(--accent) 80%, white), var(--accent));
+  border-color: transparent;
+}
+
+.console-chip__n {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--haze-2);
+}
+
+.console-chip.is-on .console-chip__n {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.disc-family {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 34px 0 4px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--haze-2);
+}
+
+.disc-family::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.disc-section {
+  --c: var(--accent);
+  margin-top: 16px;
+}
+
+.disc-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.disc-section__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 19px;
+}
+
+h2.disc-section__title {
+  font-size: 26px;
+}
+
+.disc-section__title::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--c) 70%, transparent);
+}
+
+.disc-section__more,
+.disc-section__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--haze);
+  transition: color 0.2s;
+}
+
+.disc-section__more {
+  margin-left: auto;
+}
+
+.disc-section__back {
+  margin-top: 22px;
+}
+
+.disc-section__more:hover,
+.disc-section__back:hover {
+  color: var(--moon);
+}
+
+/* La fila se desplaza en horizontal; el relleno de arriba deja sitio a la tarjeta que sube. */
+.disc-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 150px;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  padding: 8px 2px 14px;
+  margin: -8px -2px 0;
+}
+
+.disc-row > .disc-card {
+  scroll-snap-align: start;
+}
+
+.disc-row .disc-card__name {
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc-card,
+  .console-chip {
+    transition: none;
+  }
+  .disc-card:hover {
+    transform: none;
+  }
 }
 
 .add-bar {
@@ -1988,6 +2216,253 @@ button.chip:hover:not(:disabled) {
 
 .modal__progress .progress-pill {
   width: 100%;
+}
+
+/* ---------------------- compilación (preparar el juego) ---------------------- */
+
+.build {
+  padding: 16px 18px 14px;
+  border-radius: var(--r-m);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--line-2);
+}
+
+.build__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.build__pct {
+  min-width: 92px;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--moon);
+  display: flex;
+  align-items: baseline;
+}
+
+.build__pct small {
+  font-size: 18px;
+  margin-left: 2px;
+  color: var(--haze);
+}
+
+.build__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.build__title b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+.build__times span + span::before {
+  content: '·';
+  margin-right: 14px;
+  color: var(--haze-2);
+}
+
+.build__bar {
+  position: relative;
+  height: 12px;
+  margin: 14px 0 12px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.build__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 70%, white), var(--accent));
+  box-shadow: 0 0 18px var(--accent-glow);
+  transition: width 0.6s var(--out);
+}
+
+/* brillo que avanza: se nota que sigue trabajando aunque el número no cambie */
+.build__bar > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-100%);
+  animation: build-sheen 2.2s ease-in-out infinite;
+}
+
+.build__bar.is-indeterminate > span {
+  width: 35% !important;
+  animation: indeterminate 1.6s ease-in-out infinite;
+}
+
+.build.is-handoff .build__bar > span::after {
+  animation-duration: 1.2s;
+}
+
+@keyframes build-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.build__step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.build__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  50% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.build__step-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build__step-time {
+  font-size: 12.5px;
+  color: var(--haze);
+  white-space: nowrap;
+}
+
+.build__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+.build__minibar {
+  width: 70px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.build__minibar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s var(--out);
+}
+
+.build__line {
+  margin: 6px 0 0 19px;
+  font-size: 11.5px;
+  color: var(--haze-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build__note {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: var(--r-s);
+  background: var(--accent-soft);
+  font-size: 13px;
+  color: var(--moon);
+}
+
+.build__steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+}
+
+.build__steps li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+.build__steps li svg {
+  color: var(--leaf);
+}
+
+.build__steps li span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build__steps li .mono {
+  color: var(--haze-2);
+  font-size: 11.5px;
+}
+
+.build__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.build__foot .link,
+.modal__progress > .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.build__toggle svg {
+  transition: transform 0.2s var(--out);
+}
+
+.build__toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+.build__log {
+  max-height: 220px;
+  color: var(--haze);
 }
 
 .modal__status {

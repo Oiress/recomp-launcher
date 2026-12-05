@@ -21,16 +21,34 @@ export function stateChanged(): void {
 }
 
 let lastTaskEmit: Record<string, number> = {}
+const trailing: Record<string, ReturnType<typeof setTimeout>> = {}
+const TASK_INTERVAL = 120
 
 export function setTask(task: TaskState, force = false): void {
   tasks[task.gameId] = task
   const now = Date.now()
-  if (!force && now - (lastTaskEmit[task.gameId] ?? 0) < 120) return
+  const wait = TASK_INTERVAL - (now - (lastTaskEmit[task.gameId] ?? 0))
+  if (!force && wait > 0) {
+    // Sin perder el último estado: se envía en cuanto toca.
+    if (!trailing[task.gameId])
+      trailing[task.gameId] = setTimeout(() => {
+        delete trailing[task.gameId]
+        const latest = tasks[task.gameId]
+        if (!latest) return
+        lastTaskEmit[task.gameId] = Date.now()
+        emit({ type: 'task', task: latest, gameId: task.gameId })
+      }, wait)
+    return
+  }
+  clearTimeout(trailing[task.gameId])
+  delete trailing[task.gameId]
   lastTaskEmit[task.gameId] = now
   emit({ type: 'task', task, gameId: task.gameId })
 }
 
 export function endTask(gameId: string): void {
+  clearTimeout(trailing[gameId])
+  delete trailing[gameId]
   delete tasks[gameId]
   delete controllers[gameId]
   lastTaskEmit = { ...lastTaskEmit, [gameId]: 0 }

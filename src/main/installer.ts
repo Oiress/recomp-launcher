@@ -157,7 +157,7 @@ async function guessVersion(dir: string): Promise<string | undefined> {
 export async function detectInstall(id: string, dir: string): Promise<DetectResult> {
   if (!(await isDir(dir))) return { ok: false, hasManifest: false, prepared: false, message: 'Esa carpeta no existe.' }
   const entry = await getEntry(id)
-  const manifest = await loadManifest(dir)
+  const manifest = await loadManifest(dir, entry.manifest)
   const items = await readdir(dir).catch(() => [] as string[])
   const hasExe = items.some((n) => /\.exe$/i.test(n))
   if (!manifest && !hasExe) return { ok: false, hasManifest: false, prepared: false, message: 'No veo ningún ejecutable en esa carpeta.' }
@@ -165,7 +165,7 @@ export async function detectInstall(id: string, dir: string): Promise<DetectResu
     return { ok: false, hasManifest: true, prepared: false, message: `Esa carpeta es de otro proyecto (${manifest.repo}).` }
   const version = await guessVersion(dir)
   const prepared = manifest?.prepare ? await prepareDone(manifest, makeCtx(dir)) : true
-  return { ok: true, version, hasManifest: !!manifest, prepared }
+  return { ok: true, version, hasManifest: !!manifest?.fromFile, prepared }
 }
 
 /** Incorpora una carpeta que ya tenías (no mueve ni borra nada). */

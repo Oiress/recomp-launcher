@@ -1,18 +1,35 @@
-import { spawn, execFile, type ChildProcess } from 'node:child_process'
+import { spawn, execFile, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
 import { mkdir, stat, statfs } from 'node:fs/promises'
-import { dirname, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { app } from 'electron'
-import type { PlayResult, PrepareResult, RecompManifest } from '@shared/types'
+import type { BuildInfo, PlayResult, PrepareResult, RecompManifest } from '@shared/types'
+import { BuildTracker, countFromLogs, decodeLine, makeTranslator, stripAnsi, type TrackerOptions } from './build'
 import { getEntry } from './catalog'
+import { checkSwitchBuild } from './copycheck'
 import { listCloud, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
 import { applyLaunchConfig, settingArgs } from './config'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
-import { expand, expandPath, findExecutables, loadManifest, makeCtx, needsPrepare, programList, resolveProgram } from './manifest'
+import {
+  chosenFormat,
+  expand,
+  expandPath,
+  findExecutables,
+  loadManifest,
+  makeCtx,
+  needsPrepare,
+  optionDefault,
+  programList,
+  rebuildsWithoutCopy,
+  requiredInputs,
+  resolveProgram,
+  visibleOptions
+} from './manifest'
 import { paths } from './paths'
+import { ProcessFamily } from './proctree'
 import { createSnapshot } from './saves'
 import { store } from './store'
-import { errorMessage, exists, rmrf, sleep } from './util'
+import { errorMessage, exists, isDir, rmrf, sleep } from './util'
 
 /* ------------------------------ sesiones ------------------------------ */
 
@@ -21,6 +38,8 @@ interface Session {
   startedAt: number
   installDir: string
   manifest?: RecompManifest
+  /** Qué significa cada código de salida: los del juego, o los de la acción si se abrió una. */
+  exitCodes?: Record<string, string>
 }
 const sessions = new Map<string, Session>()
 
@@ -44,6 +63,16 @@ function launcherEnv(installDir: string, manifest: RecompManifest | undefined): 
   }
   if (manifest) env.RECOMPLAUNCHER_DATA = join(installDir, 'recompdata')
   return env
+}
+
+/**
+ * Node no lanza .bat ni .cmd directamente: van por cmd.exe con la línea entera
+ * entre comillas (/s /c) y cada argumento con espacios o símbolos entre comillas.
+ */
+function spawnProgram(program: string, args: string[], opts: SpawnOptions): ChildProcess {
+  if (!/\.(bat|cmd)$/i.test(program)) return spawn(program, args, opts)
+  const q = (a: string): string => (a === '' || /[\s"&|<>^()%!,;=]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a)
+  return spawn('cmd.exe', ['/d', '/s', '/c', `"${[q(program), ...args.map(q)].join(' ')}"`], { ...opts, windowsVerbatimArguments: true })
 }
 
 function splitArgs(text: string): string[] {
@@ -94,6 +123,25 @@ export async function ensureGameClosed(id: string, action: string): Promise<void
   if (open.length) throw new Error(`${await openMessage(id, open)} ${closeIt(open)} antes de ${action}.`)
 }
 
+/**
+ * Cierra a la fuerza lo que siga abierto de la carpeta del juego (un juego colgado, o el proceso
+ * fantasma de Skate 3 al salir). Solo para una sesión abierta desde aquí y siempre a petición tuya.
+ * La sesión termina sola cuando ya no queda nada, con su copia de partidas.
+ */
+export async function forceClose(id: string): Promise<void> {
+  const s = sessions.get(id)
+  if (!s) throw new Error('El juego no está abierto desde el launcher.')
+  killTree(s.pid)
+  const script =
+    "$d = $env:RL_DIR.TrimEnd('\\') + '\\'; " +
+    'Get-CimInstance Win32_Process -Property ProcessId,ExecutablePath | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }'
+  await new Promise<void>((resolve) =>
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 30000, env: { ...process.env, RL_DIR: s.installDir } }, () =>
+      resolve()
+    )
+  )
+}
+
 async function waitForGameToClose(dir: string): Promise<void> {
   // El primer proceso puede ser un lanzador que abre el juego y se cierra.
   await sleep(2500)
@@ -116,8 +164,8 @@ async function endSession(id: string, code: number | null): Promise<void> {
   })
   stateChanged()
 
-  const msg = code !== null ? s.manifest?.exit_codes?.[String(code)] : undefined
-  if (msg && msg !== 'ok') toast('error', msg)
+  const msg = code !== null ? s.exitCodes?.[String(code)] : undefined
+  if (msg && msg !== 'ok') toast(code === 0 ? 'success' : 'error', msg)
 
   // Copia de seguridad y nube al cerrar.
   setTask({ gameId: id, kind: 'backup', label: 'Guardando copia de tus partidas', progress: null }, true)
@@ -142,6 +190,8 @@ async function endSession(id: string, code: number | null): Promise<void> {
 export interface PlayOptions {
   /** Qué hacer si la nube tiene otra partida: usar la de la nube o seguir con la local. */
   cloudChoice?: 'cloud' | 'local'
+  /** Una acción `run` del manifiesto (p. ej. el gestor de mods del juego) en vez de Jugar. */
+  action?: string
 }
 
 export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResult> {
@@ -153,7 +203,9 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     if (!(await exists(game.installDir))) return { ok: false, reason: 'error', message: `No encuentro la carpeta ${game.installDir}.` }
     const openCheck = programsOpenIn(game.installDir)
     const entry = await getEntry(id)
-    const manifest = await loadManifest(game.installDir)
+    const manifest = await loadManifest(game.installDir, entry.manifest)
+    const action = opts.action ? manifest?.actions?.find((a) => a.id === opts.action && a.run) : undefined
+    if (opts.action && !action) return { ok: false, reason: 'error', message: 'Este juego no tiene esa acción.' }
     if (await needsPrepare(manifest, game)) return { ok: false, reason: 'needs-setup' }
     // Abierto por fuera: otra instancia pisaría las partidas y aquí no sabríamos cuándo cierra.
     const open = await openCheck
@@ -186,7 +238,11 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     // ¿Qué programa?
     const ctx = makeCtx(game.installDir, game.inputs)
     let program: string | undefined
-    if (game.exeOverride) program = isAbsolute(game.exeOverride) ? game.exeOverride : join(game.installDir, game.exeOverride)
+    if (action?.run?.program) {
+      program = await resolveProgram(game.installDir, programList(action.run.program))
+      if (!program) return { ok: false, reason: 'error', message: `No encuentro el programa de «${action.label}» en la carpeta del juego.` }
+    }
+    if (!program && game.exeOverride) program = isAbsolute(game.exeOverride) ? game.exeOverride : join(game.installDir, game.exeOverride)
     program ??= await resolveProgram(game.installDir, programList(manifest?.start?.program))
     program ??= await resolveProgram(game.installDir, entry.exe ?? [])
     if (!program) {
@@ -196,31 +252,43 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     }
 
     const args: string[] = []
-    for (const a of manifest?.start?.args ?? []) {
+    // Una acción lleva sus propios argumentos; Jugar, los del juego, los de los ajustes y los tuyos.
+    for (const a of action ? (action.run?.args ?? []) : (manifest?.start?.args ?? [])) {
       const v = expand(a, ctx)
       if (v !== null) args.push(v)
     }
-    args.push(...(await settingArgs(id, manifest)))
-    if (game.launchArgs) args.push(...splitArgs(game.launchArgs))
+    if (!action) {
+      args.push(...(await settingArgs(id, manifest)))
+      if (game.launchArgs) args.push(...splitArgs(game.launchArgs))
+    }
 
     const env = launcherEnv(game.installDir, manifest)
     for (const [k, v] of Object.entries(manifest?.start?.env ?? {})) {
       const val = expand(v, ctx)
       if (val !== null && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && k.toUpperCase() !== 'PATH') env[k] = val
     }
+    for (const [k, v] of Object.entries(action?.run?.env ?? {})) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || k.toUpperCase() === 'PATH') continue
+      const val = v === '' ? null : expand(v, ctx)
+      if (val === null) delete env[k]
+      else env[k] = val
+    }
     if (manifest) await mkdir(join(game.installDir, 'recompdata'), { recursive: true })
     await applyLaunchConfig(id)
 
-    const isScript = /\.(bat|cmd)$/i.test(program)
-    const child: ChildProcess = isScript
-      ? spawn('cmd.exe', ['/c', program, ...args], { cwd: dirname(program), env, detached: true, stdio: 'ignore', windowsHide: false })
-      : spawn(program, args, { cwd: dirname(program), env, detached: true, stdio: 'ignore' })
+    const child = spawnProgram(program, args, { cwd: dirname(program), env, detached: true, stdio: 'ignore', windowsHide: false })
     await new Promise<void>((resolve, reject) => {
       child.once('spawn', () => resolve())
       child.once('error', reject)
     })
     child.unref()
-    sessions.set(id, { pid: child.pid ?? 0, startedAt: Date.now(), installDir: game.installDir, manifest })
+    sessions.set(id, {
+      pid: child.pid ?? 0,
+      startedAt: Date.now(),
+      installDir: game.installDir,
+      manifest,
+      exitCodes: action ? action.exit_codes : manifest?.exit_codes
+    })
     store.library.lastGameId = id
     await store.updateGame(id, { lastPlayed: new Date().toISOString() })
     stateChanged()
@@ -242,7 +310,14 @@ function killTree(pid: number | undefined): void {
   execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => undefined)
 }
 
-export async function runPrepare(id: string, picked: Record<string, string>): Promise<PrepareResult> {
+/** Un `eta_span` del manifiesto que tenga sentido ([de, a] dentro de 0..1), o nada. */
+function validSpan(span: unknown): [number, number] | undefined {
+  if (!Array.isArray(span) || span.length !== 2) return undefined
+  const [a, b] = span
+  return typeof a === 'number' && typeof b === 'number' && a >= 0 && b <= 1 && b - a >= 0.05 ? [a, b] : undefined
+}
+
+export async function runPrepare(id: string, picked: Record<string, string>, optionIds?: string[]): Promise<PrepareResult> {
   const game = store.game(id)
   if (!game?.installDir) return { ok: false, message: 'El juego no está instalado.' }
   if (busy(id)) return { ok: false, message: 'Ya hay una tarea en curso para este juego.' }
@@ -251,19 +326,77 @@ export async function runPrepare(id: string, picked: Record<string, string>): Pr
   } catch (err) {
     return { ok: false, message: errorMessage(err) }
   }
-  const manifest = await loadManifest(game.installDir)
+  const entry = await getEntry(id)
+  const manifest = await loadManifest(game.installDir, entry.manifest)
   const prep = manifest?.prepare
   if (!prep) return { ok: false, message: 'Este recomp no tiene paso de preparación.' }
+  const declared = manifest.inputs ?? []
 
+  // Lo que manda la ventana de preparación es lo elegido; los ficheros compartidos entre juegos
+  // (tus keys) salen, si no, de lo último que elegiste en otro juego.
+  const shared = store.settings.sharedInputs ?? {}
   const inputs: Record<string, string> = {}
-  for (const [k, v] of Object.entries({ ...(game.inputs ?? {}), ...picked })) if (v) inputs[k] = v
-  // Comprueba que estén los inputs obligatorios (con keeps_copy, el juego puede faltar).
-  for (const inp of manifest.inputs ?? []) {
-    if (inp.optional || inputs[inp.id]) continue
-    if (inp.role === 'key' || inp.shared) continue
-    if (inp.id === 'game' && prep.keeps_copy) continue
-    return { ok: false, wrongInput: { id: inp.id, reason: 'Falta elegir este fichero.' } }
+  for (const inp of declared) {
+    const v = picked[inp.id] || (inp.shared ? shared[inp.shared] : undefined)
+    if (v) inputs[inp.id] = v
   }
+  // Con keeps_copy y una preparación anterior que guardó lo que necesita, se reconstruye sin tu copia.
+  const fromKept = !inputs.game && (await rebuildsWithoutCopy(manifest, game))
+  if (fromKept) {
+    // Lo que acompaña a tu copia (actualización, DLC, keys) solo se pasa si lo acabas de elegir; y una
+    // actualización o un DLC nuevos necesitan también tu copia (Z-A y DKB fallan sin ella).
+    for (const inp of declared) {
+      const v = inputs[inp.id]
+      if (!v || inp.id === 'game') continue
+      const before = game.inputs?.[inp.id] ?? (inp.shared ? shared[inp.shared] : undefined)
+      if (v === before) {
+        delete inputs[inp.id]
+        continue
+      }
+      if (inp.role === 'update' || inp.role === 'dlc' || inp.id === 'update' || inp.id === 'dlc')
+        return { ok: false, wrongInput: { id: 'game', reason: 'Para cambiar la actualización o el DLC, elige también tu copia del juego.' } }
+    }
+  }
+
+  // Lo que ya no está donde lo elegiste.
+  const notes: string[] = []
+  for (const inp of declared) {
+    const v = inputs[inp.id]
+    if (!v || (await exists(v))) continue
+    delete inputs[inp.id]
+    if (inp.optional || fromKept) notes.push(`· Ya no encuentro ${v}: preparo sin ello.`)
+    else return { ok: false, wrongInput: { id: inp.id, reason: 'No lo encuentro donde estaba: quizá lo moviste o lo borraste. Elígelo otra vez.' } }
+  }
+
+  // Qué hace falta con lo elegido (las keys, solo para los formatos que las piden).
+  const formats = await Promise.all(declared.map((inp) => (inputs[inp.id] ? chosenFormat(inp, inputs[inp.id]) : Promise.resolve(undefined))))
+  const required = requiredInputs(declared, formats)
+  if (!fromKept) {
+    for (const inp of declared) {
+      if (inputs[inp.id] || !required.has(inp.id)) continue
+      const isKey = inp.role === 'key' || !!inp.shared
+      return { ok: false, wrongInput: { id: inp.id, reason: isKey ? 'Tu copia necesita este fichero de claves.' : 'Falta elegir este fichero.' } }
+    }
+  }
+  for (const [i, inp] of declared.entries()) {
+    const v = inputs[inp.id]
+    if (!v) continue
+    if (!formats[i] && inp.formats?.length)
+      return { ok: false, wrongInput: { id: inp.id, reason: 'Ese tipo de fichero no vale aquí: mira los formatos que admite.' } }
+    const file = typeof inp.check?.file === 'string' ? inp.check.file : undefined
+    if (file && (await isDir(v)) && !(await exists(join(v, file))))
+      return { ok: false, wrongInput: { id: inp.id, reason: `Esta carpeta no parece la copia que hace falta: no tiene ${file}.` } }
+    const wrongBuild = (await isDir(v)) ? await checkSwitchBuild(inp, v) : undefined
+    if (wrongBuild) return { ok: false, wrongInput: { id: inp.id, reason: wrongBuild } }
+  }
+  // Los ficheros compartidos se recuerdan para los demás juegos.
+  let sharedChanged = false
+  for (const inp of declared) {
+    if (!inp.shared || !inputs[inp.id] || shared[inp.shared] === inputs[inp.id]) continue
+    store.settings.sharedInputs = { ...(store.settings.sharedInputs ?? {}), [inp.shared]: inputs[inp.id] }
+    sharedChanged = true
+  }
+  if (sharedChanged) await store.saveSettings()
 
   const ctx = makeCtx(game.installDir, inputs)
   const program = await resolveProgram(game.installDir, programList(prep.program))
@@ -273,13 +406,36 @@ export async function runPrepare(id: string, picked: Record<string, string>): Pr
     const v = expand(a, ctx)
     if (v !== null) args.push(v)
   }
+  // Casillas (DLSS, FSR...): sus argumentos van detrás de los del paso.
+  const visible = await visibleOptions(prep.options)
+  const wanted = optionIds ?? game.prepareOptions ?? visible.filter(optionDefault).map((o) => o.id)
+  const ticked = visible.filter((o) => wanted.includes(o.id))
+  const missingOption = visible.find((o) => o.required && !ticked.includes(o))
+  if (missingOption) return { ok: false, message: `Para preparar el juego hace falta marcar «${missingOption.label}».` }
+  for (const o of ticked) args.push(...o.args)
+
+  // Con una copia distinta de la de la preparación anterior, se borra lo que el paso reutilizaría
+  // en vez de leer la copia nueva (NSMBU). Solo dentro de la carpeta del juego.
+  if (!fromKept && game.preparedTag && prep.reset_on_change?.length) {
+    const changed = declared.some((inp) => inp.role !== 'key' && !inp.shared && (inputs[inp.id] ?? '') !== (game.inputs?.[inp.id] ?? ''))
+    const root = resolve(game.installDir).toLowerCase() + sep
+    for (const spec of changed ? prep.reset_on_change : []) {
+      const p = expandPath(spec, ctx)
+      if (!p || !resolve(p).toLowerCase().startsWith(root) || !(await exists(p))) continue
+      await rmrf(p)
+      notes.push(`· Tu copia ha cambiado: borro ${p} para que se prepare desde la nueva.`)
+    }
+  }
+
   const tmp = join(game.installDir, '.recomplauncher-tmp')
   await rmrf(tmp)
   await mkdir(tmp, { recursive: true })
   await mkdir(ctx.data, { recursive: true })
+  // El espacio que pide el catálogo es el de preparar desde tu copia; al reconstruir sin ella basta con poco.
+  const needGb = fromKept ? 1 : Math.max(1, prep.min_free_gb ?? 1)
   try {
     const fs = await statfs(game.installDir)
-    if (fs.bavail * fs.bsize < 1024 ** 3) return { ok: false, message: 'Necesitas al menos 1 GB libre en el disco del juego.' }
+    if (fs.bavail * fs.bsize < needGb * 1024 ** 3) return { ok: false, message: `Necesitas al menos ${needGb} GB libres en el disco del juego.` }
   } catch {
     /* sin datos de espacio: seguimos */
   }
@@ -294,94 +450,237 @@ export async function runPrepare(id: string, picked: Record<string, string>): Pr
   }
 
   await mkdir(paths.logs(), { recursive: true })
-  const log = createWriteStream(join(paths.logs(), `${id}-preparacion.log`))
+  const logFile = join(paths.logs(), `${id}-preparacion.log`)
+  const log = createWriteStream(logFile)
   log.write(`> ${program} ${args.join(' ')}\n`)
+  if (fromKept) log.write('· Reconstruyo con lo que guardó la preparación anterior (sin pedir tu copia).\n')
+  for (const n of notes) log.write(`${n}\n`)
   const label = prep.label ?? 'Preparando el juego'
   const ctrl = abortControllerFor(id)
-  setTask({ gameId: id, kind: 'prepare', label, progress: 0, detail: 'Empezando…', cancellable: true }, true)
 
-  const started = Date.now()
-  const lastLines: string[] = []
-  let wrongInput: PrepareResult['wrongInput']
-  let alreadyBuilt = false
-  let progress = 0
-  let lastActivity = Date.now()
-
-  const child = spawn(program, args, { cwd: game.installDir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  ctrl.signal.addEventListener('abort', () => killTree(child.pid))
-
-  const onLine = (line: string): void => {
-    lastActivity = Date.now()
-    const clean = line.replace(/\x1b\[[0-9;]*m/g, '').trimEnd()
-    if (!clean) return
-    log.write(`${clean}\n`)
-    const p = /^progress\s+([0-9.]+)\s*(.*)$/i.exec(clean)
-    if (p) {
-      progress = Math.max(0, Math.min(1, Number(p[1]) || 0))
-      if (/already built/i.test(p[2])) alreadyBuilt = true
-      setTask({ gameId: id, kind: 'prepare', label, progress, detail: p[2] || undefined, cancellable: true })
-      return
-    }
-    const w = /^wrong-input\s+(\S+)\s+(.*)$/i.exec(clean)
-    if (w) {
-      wrongInput = { id: w[1], reason: w[2] }
-      return
-    }
-    lastLines.push(clean)
-    if (lastLines.length > 10) lastLines.shift()
-    setTask({ gameId: id, kind: 'prepare', label, progress, detail: clean.slice(0, 160), cancellable: true })
+  let started = Date.now()
+  // Lo que el catálogo sabe de este paso: textos en español y líneas que señalan un fichero mal elegido.
+  const trackerOpts: TrackerOptions = {
+    translate: makeTranslator(prep.texts),
+    wrongInput: [],
+    etaSpan: validSpan(prep.eta_span)
   }
+  for (const r of prep.wrong_input ?? []) {
+    try {
+      trackerOpts.wrongInput!.push({ re: new RegExp(r.match, 'i'), input: r.input, reason: r.reason })
+    } catch {
+      /* expresión mal escrita en el catálogo */
+    }
+  }
+  let tracker = new BuildTracker(started, game.lastBuildSeconds, trackerOpts)
+  let phase: BuildInfo['phase'] = 'running'
+  let waitingFor: string[] | undefined
+  const publish = (force = false): void => {
+    const s = tracker.snapshot()
+    setTask(
+      { gameId: id, kind: 'prepare', label, progress: s.progress, detail: s.detail, cancellable: true, build: { ...s.build, phase, waitingFor, logFile } },
+      force
+    )
+  }
+  publish(true)
+
+  // Todo lo que lance el paso, aunque él termine antes (una compilación que sigue en otro programa).
+  const family = new ProcessFamily(game.installDir)
+  if (!(await family.ready())) log.write('· No he podido vigilar los procesos: si la preparación pasa el testigo, no lo veré.\n')
+  started = Date.now()
+  tracker = new BuildTracker(started, game.lastBuildSeconds, trackerOpts)
+  const child = spawnProgram(program, args, { cwd: game.installDir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  family.setRoot(child.pid, started)
+  ctrl.signal.addEventListener('abort', () => {
+    killTree(child.pid)
+    void family.killAll()
+  })
+
+  let lastActivity = Date.now()
+  const onLine = (line: string): void => {
+    const clean = stripAnsi(line).trimEnd()
+    if (!clean.trim()) return
+    lastActivity = Date.now()
+    log.write(`${clean}\n`)
+    tracker.line(clean)
+    publish()
+  }
+  // Si lo que deja en marcha heredó la salida, la tubería sigue abierta aunque el paso haya terminado.
+  let openPipes = 0
   const pipeLines = (stream: NodeJS.ReadableStream | null): void => {
-    let buf = ''
-    stream?.setEncoding?.('utf8')
-    stream?.on('data', (d: string) => {
-      buf += d
-      const parts = buf.split(/\r?\n|\r/)
-      buf = parts.pop() ?? ''
-      parts.forEach(onLine)
+    if (!stream) return
+    openPipes++
+    // Se corta en bytes y se decodifica por líneas: así una letra no se parte entre trozos
+    // y cada línea se lee en su codificación (UTF-8, consola o Windows).
+    let pending: Buffer = Buffer.alloc(0)
+    let closed = false
+    const close = (): void => {
+      if (closed) return
+      closed = true
+      openPipes--
+      if (pending.length) onLine(decodeLine(pending))
+      pending = Buffer.alloc(0)
+    }
+    stream.on('data', (d: Buffer | string) => {
+      const data = Buffer.concat([pending, typeof d === 'string' ? Buffer.from(d) : d])
+      let start = 0
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] !== 0x0a && data[i] !== 0x0d) continue
+        if (i > start) onLine(decodeLine(data.subarray(start, i)))
+        start = i + 1
+      }
+      pending = Buffer.from(data.subarray(start))
+      if (pending.length > 64 * 1024) {
+        onLine(decodeLine(pending)) // una «línea» enorme sin saltos: se suelta tal cual
+        pending = Buffer.alloc(0)
+      }
     })
-    stream?.on('end', () => buf && onLine(buf))
+    stream.on('end', close)
+    stream.on('close', close)
+    stream.on('error', close)
   }
   pipeLines(child.stdout)
   pipeLines(child.stderr)
 
+  // Mira quién trabaja: muy a menudo al principio (para no perder a un programa que lanza otro
+  // y se cierra enseguida) y luego cada 10 s. Un paso que no imprime nada ni usa la CPU durante
+  // una hora se da por atascado.
+  let stuck = false
+  let sampling = true
+  // Si el paso no imprime el «[n/m]» de la compilación, se lee de su registro (lo dice el catálogo).
+  const logPatterns = (prep.progress_logs ?? []).map((l) => expandPath(l, ctx)).filter((l): l is string => !!l)
+  let readingLogs = false
+  const ticker = setInterval(() => {
+    if (logPatterns.length && !readingLogs) {
+      readingLogs = true
+      void countFromLogs(logPatterns, started)
+        .then((c) => {
+          if (!c) return
+          tracker.externalCount(c.done, c.total, c.mtime)
+          publish()
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          readingLogs = false
+        })
+    }
+    publish()
+  }, 4000)
+  const sampler = (async () => {
+    for (;;) {
+      await sleep(Date.now() - started < 10_000 ? 300 : 3000)
+      if (!sampling) break
+      const s = await family.sample()
+      if (s?.active) lastActivity = Date.now()
+      if (phase === 'running' && Date.now() - lastActivity > 60 * 60_000) {
+        stuck = true
+        ctrl.abort()
+      }
+    }
+  })()
+
   const code = await new Promise<number | null>((resolve) => {
     child.on('error', (err) => {
-      lastLines.push(errorMessage(err))
+      tracker.lastLines.push(errorMessage(err))
       resolve(-1)
     })
     child.on('exit', (c) => resolve(c))
   })
   log.write(`< código de salida ${code}\n`)
+  // Si el paso solo habla por «progress» (sin más líneas), su último texto explica el fallo. Las
+  // líneas se traducen con los textos del catálogo (p. ej. «error space» de MKW).
+  const translate = trackerOpts.translate ?? ((t: string) => t)
+  const lastLines = (tracker.lastLines.length ? tracker.lastLines : tracker.lastStepText ? [tracker.lastStepText] : []).map(translate)
 
   try {
-    if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines }
-    if (code !== 0) return { ok: false, code: code ?? undefined, wrongInput, lastLines, message: `El paso de preparación terminó con el código ${code}.` }
+    if (stuck) return { ok: false, lastLines, logFile, message: 'La preparación llevaba una hora sin imprimir nada ni usar el procesador y la he parado.' }
+    if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines, logFile }
+    if (code !== 0)
+      return {
+        ok: false,
+        code: code ?? undefined,
+        wrongInput: tracker.wrongInput,
+        lastLines,
+        logFile,
+        message: (code !== null && prep.exit_codes?.[String(code)]) || `El paso de preparación terminó con el código ${code}.`
+      }
 
-    // El paso puede "pasar el testigo" a otro programa: esperamos a sus ficheros `done`.
     const done = (prep.done ?? []).map((d) => expandPath(d, ctx)).filter((d): d is string => !!d)
-    if (done.length && !alreadyBuilt) {
-      setTask({ gameId: id, kind: 'prepare', label, progress: null, detail: 'Terminando de construir…', cancellable: true }, true)
-      for (;;) {
-        if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines }
-        let all = true
-        for (const f of done) {
-          const st = await stat(f).catch(() => null)
-          if (!st || st.mtimeMs < started - 5000) {
-            all = false
-            break
+    // Ficheros de `done` que no se han escrito en esta preparación (los de la anterior no cuentan).
+    const notRewritten = async (): Promise<string[]> => {
+      const out: string[] = []
+      for (const f of done) {
+        const st = await stat(f).catch(() => null)
+        if (!st || st.mtimeMs < started - 2000) out.push(f)
+      }
+      return out
+    }
+    const missing = async (): Promise<string[]> => {
+      const out: string[] = []
+      for (const f of done) if (!(await exists(f))) out.push(f)
+      return out
+    }
+    const names = (files: string[]): string => files.map((f) => basename(f)).join(', ')
+
+    if (done.length && !tracker.alreadyBuilt && (await notRewritten()).length) {
+      // ¿Ha dejado algo trabajando? Si no, el paso ya terminó del todo: si los ficheros están
+      // (el juego ya estaba construido y no hacía falta rehacerlo), está listo.
+      let s = await family.sample()
+      let alive = s?.alive.filter((p) => p.pid !== child.pid) ?? []
+      if (!alive.length && openPipes > 0) {
+        await sleep(1500) // da tiempo a que se cierre la tubería si solo era el final de la salida
+        s = await family.sample()
+        alive = s?.alive.filter((p) => p.pid !== child.pid) ?? []
+      }
+      if (!alive.length && openPipes === 0) {
+        const miss = await missing()
+        if (miss.length) return { ok: false, lastLines, logFile, message: `La preparación terminó, pero no ha dejado ${names(miss)}. Vuelve a prepararlo.` }
+        log.write('· Los ficheros de «done» ya estaban de antes: el juego ya estaba construido.\n')
+      } else {
+        // Pasó el testigo: esperamos mientras lo que dejó en marcha imprima o use la CPU.
+        phase = 'handoff'
+        log.write(`· Sigue trabajando: ${family.names(child.pid).join(', ') || 'algo que heredó su salida'}\n`)
+        for (;;) {
+          waitingFor = family.names(child.pid)
+          publish(true)
+          if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines, logFile }
+          if (!(await notRewritten()).length) break
+          await sleep(3000)
+          s = await family.sample()
+          if (s?.active) lastActivity = Date.now()
+          alive = s?.alive.filter((p) => p.pid !== child.pid) ?? alive
+          if (s && !alive.length && openPipes === 0) {
+            if (!(await notRewritten()).length) break
+            if (!(await missing()).length) {
+              log.write('· Terminó todo sin reescribir los ficheros de «done»; ya estaban de antes.\n')
+              break
+            }
+            return { ok: false, lastLines, logFile, message: 'El programa de preparación terminó, pero los ficheros que construía nunca aparecieron.' }
           }
+          if (Date.now() - lastActivity > 10 * 60_000)
+            return { ok: false, lastLines, logFile, message: 'Lo que dejó en marcha la preparación lleva 10 minutos sin hacer nada y los ficheros que construía no aparecen.' }
         }
-        if (all) break
-        if (Date.now() - lastActivity > 3 * 3600_000)
-          return { ok: false, lastLines, message: 'El programa de preparación terminó, pero los ficheros que construía nunca aparecieron.' }
-        await sleep(3000)
       }
     }
-    await store.updateGame(id, { inputs, preparedTag: game.tag ?? 'local' })
+
+    const seconds = Math.round((Date.now() - started) / 1000)
+    // Al reconstruir sin tu copia se recuerda lo de antes (copia, actualización, DLC) para la próxima vez.
+    const keep: Record<string, string> = fromKept ? { ...(game.inputs ?? {}) } : {}
+    await store.updateGame(id, {
+      inputs: { ...keep, ...inputs },
+      prepareOptions: ticked.map((o) => o.id),
+      preparedTag: game.tag ?? 'local',
+      ...(seconds >= 60 ? { lastBuildSeconds: seconds } : {})
+    })
+    log.write(`· Listo en ${seconds} s\n`)
     toast('success', 'Juego preparado. ¡Listo para jugar!')
+    if (prep.after) toast('info', prep.after)
     return { ok: true }
   } finally {
+    sampling = false
+    clearInterval(ticker)
+    family.dispose() // la muestra que quede a medias se resuelve sola (null) al cerrar PowerShell
+    void sampler
     log.end()
     endTask(id)
     await rmrf(tmp).catch(() => undefined)

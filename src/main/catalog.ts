@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
 import { api, fetchRaw, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
@@ -145,7 +146,7 @@ function rlToEntry(a: RLApp): CatalogEntry {
     name: a.game || a.name,
     project: a.name,
     repo: a.repo ?? '',
-    console: a.origin ?? 'other',
+    console: consoleId(a.origin),
     description: a.blurb || undefined,
     tags: a.tags?.length ? a.tags : undefined,
     art: { cover: abs(a.cover), hero: abs(a.hero), logo: abs(a.logo), icon: abs(a.icon) }
@@ -161,29 +162,62 @@ export interface DiscoverItem {
   inLibrary: boolean
 }
 
-/** Orígenes que no son juegos de consola (ports de PC, móviles...). */
-const NOT_CONSOLE = new Set(['pc', 'mobile', 'dos', 'windows', 'linux', 'mac'])
+export interface DiscoverGroup {
+  console: string
+  /** Cuántas hay de esta consola (con la búsqueda y el alcance elegidos). */
+  count: number
+  /** Las más descargadas (todas si es la consola elegida; ninguna si se eligió otra). */
+  items: DiscoverItem[]
+}
+
+export interface DiscoverResult {
+  total: number
+  groups: DiscoverGroup[]
+}
 
 export type DiscoverScope = 'consoles' | 'all'
 
-export async function discover(query: string, scope: DiscoverScope = 'consoles'): Promise<DiscoverItem[]> {
+/** Cuántas se enseñan en la fila de cada consola. */
+const PER_ROW = 14
+
+/**
+ * Recomps para Windows del catálogo público, agrupadas por consola (en el orden de
+ * `@shared/consoles`) y, dentro de cada una, de más a menos descargadas.
+ */
+export async function discover(query: string, scope: DiscoverScope = 'consoles', only?: string): Promise<DiscoverResult> {
   const apps = await recompLauncherApps()
   const have = new Set((await allEntries()).map((e) => e.repo.toLowerCase()))
-  const q = query.trim().toLowerCase()
-  return apps
-    .filter((a) => a.repo && a.systems?.includes('windows'))
-    .filter((a) => scope === 'all' || !NOT_CONSOLE.has((a.origin ?? '').toLowerCase()))
-    .filter((a) => !q || `${a.name} ${a.game ?? ''} ${a.repo} ${a.origin ?? ''}`.toLowerCase().includes(q))
-    .sort((a, b) => (b.downloads ?? 0) - (a.downloads ?? 0))
-    .slice(0, q ? 60 : 36)
-    .map((a) => ({
-      entry: rlToEntry(a),
-      version: a.version,
-      stars: a.stars,
-      downloads: a.downloads,
-      size: a.size,
-      inLibrary: have.has((a.repo ?? '').toLowerCase())
-    }))
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const byConsole = new Map<string, RLApp[]>()
+  for (const a of apps) {
+    if (!a.repo || !a.systems?.includes('windows')) continue
+    const c = consoleId(a.origin)
+    const info = consoleInfo(c)
+    if (scope === 'consoles' && info.family === 'pc') continue
+    if (words.length) {
+      const text = `${a.name} ${a.game ?? ''} ${a.repo} ${c} ${info.name} ${info.short}`.toLowerCase()
+      if (!words.every((w) => text.includes(w))) continue
+    }
+    const list = byConsole.get(c)
+    if (list) list.push(a)
+    else byConsole.set(c, [a])
+  }
+  const toItem = (a: RLApp): DiscoverItem => ({
+    entry: rlToEntry(a),
+    version: a.version,
+    stars: a.stars,
+    downloads: a.downloads,
+    size: a.size,
+    inLibrary: have.has((a.repo ?? '').toLowerCase())
+  })
+  const groups = [...byConsole]
+    .map(([c, list]) => {
+      list.sort((x, y) => (y.downloads ?? 0) - (x.downloads ?? 0))
+      const take = only ? (c === only ? list.length : 0) : PER_ROW
+      return { console: c, count: list.length, items: list.slice(0, take).map(toItem) }
+    })
+    .sort((x, y) => consoleRank(x.console) - consoleRank(y.console) || y.count - x.count)
+  return { total: groups.reduce((n, g) => n + g.count, 0), groups }
 }
 
 /* ---------------------- añadir un recomp desde GitHub ---------------------- */

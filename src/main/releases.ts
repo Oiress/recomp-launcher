@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import type { CatalogEntry, ReleaseAsset, ReleaseInfo } from '@shared/types'
 import { api } from './github'
 import { store } from './store'
@@ -48,7 +49,32 @@ export function scoreAsset(name: string): number {
   const arm = /(arm64|aarch64)/.test(n)
   if (arm) s += process.arch === 'arm64' ? 4 : -30
   if (/(x86(?![-_]?64)|32-?bit|i386|i686)/.test(n)) s -= 4
+  // Variantes para procesadores viejos o para depurar: solo si no hay otra.
+  if (/(no-?avx\d*|legacy|compat)/.test(n)) s -= 3
   return s
+}
+
+let avx2: Promise<boolean> | undefined
+
+/**
+ * ¿El procesador tiene AVX2? (IsProcessorFeaturePresent(40)). En un Windows 10 antiguo puede
+ * no saberlo y decir que no: entonces se elige la variante sin AVX2, que funciona en todos.
+ */
+export function hasAvx2(): Promise<boolean> {
+  avx2 ??= new Promise((resolve) => {
+    const script =
+      "Add-Type -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern bool IsProcessorFeaturePresent(uint f);' -Name Cpu -Namespace RL; [RL.Cpu]::IsProcessorFeaturePresent(40)"
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 20_000 }, (err, stdout) =>
+      resolve(!err && /true/i.test(String(stdout)))
+    )
+  })
+  return avx2
+}
+
+/** La expresión con la que se elige el fichero de este juego en este PC. */
+export async function assetPattern(entry: CatalogEntry): Promise<string | undefined> {
+  if (entry.assetNoAvx2 && !(await hasAvx2())) return entry.assetNoAvx2
+  return entry.asset
 }
 
 export function pickAsset(assets: GhAsset[], pattern?: string): GhAsset | undefined {
@@ -101,8 +127,9 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
   const sorted = releases
     .filter((r) => !r.draft && (allowPre || !r.prerelease))
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
+  const pattern = await assetPattern(entry)
   for (const r of sorted) {
-    const a = pickAsset(r.assets, entry.asset)
+    const a = pickAsset(r.assets, pattern)
     if (a) return toInfo(r, a)
   }
   // Sin binario para Windows: devolvemos la última igualmente para informar.
@@ -112,14 +139,15 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
 /** Todas las releases publicadas, de la más nueva a la más antigua (preliminares incluidas). */
 export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
   const releases = await listReleases(entry.repo, 50)
+  const pattern = await assetPattern(entry)
   return releases
     .filter((r) => !r.draft)
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
-    .map((r) => toInfo(r, pickAsset(r.assets, entry.asset)))
+    .map((r) => toInfo(r, pickAsset(r.assets, pattern)))
 }
 
 export async function releaseByTag(entry: CatalogEntry, tag: string): Promise<ReleaseInfo | undefined> {
   const r = await api<GhRelease>(`/repos/${entry.repo}/releases/tags/${encodeURIComponent(tag)}`, { useCache: true })
-  const a = pickAsset(r.assets, entry.asset)
+  const a = pickAsset(r.assets, await assetPattern(entry))
   return toInfo(r, a)
 }

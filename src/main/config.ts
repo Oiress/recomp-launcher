@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { GameSettingRow, RecompManifest, RLConfig } from '@shared/types'
 import { loadManifest, makeCtx, resolvePathEntries } from './manifest'
+import { getEntry } from './catalog'
 import { store } from './store'
 
 /**
@@ -20,9 +21,18 @@ function splitKey(key: string): { section: string; name: string } {
 const SECTION_RE = /^\s*\[([^\]]+)\]\s*$/
 const KV_RE = /^(\s*)([^=;#\s[][^=]*?)(\s*)=(\s*)(.*?)\s*$/
 
-export function lineGet(text: string, key: string): string | undefined {
+/**
+ * En un INI, una clave sin sección se busca en todo el fichero: muchos juegos (DKB, TotK, MKW)
+ * leen el INI sin hacer caso de las secciones, gana la última línea y ellos mismos la reescriben
+ * dentro de su sección. En TOML, sin sección es solo lo de antes de la primera sección.
+ */
+const anywhere = (format: 'ini' | 'toml', section: string): boolean => format === 'ini' && section === ''
+
+export function lineGet(text: string, key: string, format: 'ini' | 'toml' = 'ini'): string | undefined {
   const { section, name } = splitKey(key)
+  const any = anywhere(format, section)
   let current = ''
+  let found: string | undefined
   for (const line of text.split(/\r?\n/)) {
     const s = SECTION_RE.exec(line)
     if (s) {
@@ -30,18 +40,21 @@ export function lineGet(text: string, key: string): string | undefined {
       continue
     }
     const kv = KV_RE.exec(line)
-    if (kv && current === section && kv[2].trim() === name) return kv[5]
+    // La última línea activa es la que vale.
+    if (kv && kv[2].trim() === name && (current === section || any)) found = kv[5]
   }
-  return undefined
+  return found
 }
 
 export function lineSet(text: string, key: string, value: string, format: 'ini' | 'toml'): string {
   const { section, name } = splitKey(key)
+  const any = anywhere(format, section)
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.length ? text.split(/\r?\n/) : []
   let current = ''
   let sectionEnd = -1
   let spaced = format === 'toml'
+  let hits = 0
   for (let i = 0; i < lines.length; i++) {
     const s = SECTION_RE.exec(lines[i])
     if (s) {
@@ -52,11 +65,13 @@ export function lineSet(text: string, key: string, value: string, format: 'ini' 
     const kv = KV_RE.exec(lines[i])
     if (!kv) continue
     spaced = kv[3].length > 0 || kv[4].length > 0
-    if (current === section && kv[2].trim() === name) {
+    // Se cambian todas las líneas de la clave (si está repetida, la que gana también).
+    if (kv[2].trim() === name && (current === section || any)) {
       lines[i] = `${kv[1]}${kv[2]}${kv[3]}=${kv[4]}${value}`
-      return lines.join(eol)
+      hits++
     }
   }
+  if (hits) return lines.join(eol)
   const newLine = spaced ? `${name} = ${value}` : `${name}=${value}`
   if (section === '') {
     // Antes de la primera sección.
@@ -76,6 +91,8 @@ export function lineSet(text: string, key: string, value: string, format: 'ini' 
     if (lines.length) lines.push('')
     lines.push(`[${section}]`, newLine)
   }
+  // El salto final del fichero ya viene como una última línea vacía: no se duplica.
+  while (lines.length && lines[lines.length - 1] === '') lines.pop()
   return lines.join(eol) + (text.endsWith('\n') || !text ? eol : '')
 }
 
@@ -130,7 +147,7 @@ function getValue(c: OpenConfig, key: string): string | undefined {
       return undefined
     }
   }
-  return lineGet(c.text, key)
+  return lineGet(c.text, key, c.def.format === 'toml' ? 'toml' : 'ini')
 }
 
 function setValues(c: OpenConfig, values: Values): void {
@@ -156,7 +173,8 @@ async function saveConfig(c: OpenConfig): Promise<void> {
 async function configsFor(gameId: string): Promise<{ manifest: RecompManifest; configs: Map<string, OpenConfig> } | null> {
   const game = store.game(gameId)
   if (!game) return null
-  const manifest = await loadManifest(game.installDir)
+  const entry = await getEntry(gameId).catch(() => undefined)
+  const manifest = await loadManifest(game.installDir, entry?.manifest)
   if (!manifest) return null
   const configs = new Map<string, OpenConfig>()
   for (const def of manifest.config ?? []) {
@@ -221,7 +239,15 @@ export async function readGameSettings(gameId: string): Promise<GameSettingRow[]
       raw
     })
   }
+  // Los de un mismo grupo, juntos (los que añade el catálogo llegan al final), en el orden en que aparece cada grupo.
+  const firstOf = new Map<string, number>()
+  rows.forEach((r, i) => {
+    if (!firstOf.has(r.group ?? '')) firstOf.set(r.group ?? '', i)
+  })
   return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => firstOf.get(a.r.group ?? '')! - firstOf.get(b.r.group ?? '')! || a.i - b.i)
+    .map(({ r }) => r)
 }
 
 export async function writeGameSetting(gameId: string, settingId: string, choice: number): Promise<void> {
