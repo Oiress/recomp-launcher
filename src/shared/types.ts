@@ -527,8 +527,10 @@ export interface Settings {
   includePrereleases: boolean
   useRecompLauncherMetadata: boolean
   deviceName: string
-  /** Repositorio (owner/name) con el catálogo actualizado del launcher. */
+  /** Repositorio (owner/name) del launcher: de él salen el catálogo actualizado y las versiones nuevas. */
   launcherRepo?: string
+  /** Al abrir (y cada 6 horas), mirar si hay una versión nueva del launcher. */
+  checkLauncherUpdates: boolean
   cloud: {
     enabled: boolean
     repo?: string
@@ -552,6 +554,31 @@ export interface AppState {
   cloud: CloudInfo
   version: string
   catalogUpdated?: string
+  /** Versión nueva del propio launcher, si la hay. */
+  launcherUpdate?: LauncherUpdate
+}
+
+/** Una versión nueva del launcher (la última release de su repositorio en GitHub). */
+export interface LauncherUpdate {
+  /** La nueva, sin «v» («0.2.0»). */
+  version: string
+  /** La que tienes. */
+  current: string
+  tag: string
+  name?: string
+  /** Notas de la release (Markdown). */
+  notes?: string
+  url: string
+  publishedAt?: string
+  size?: number
+  /** available: hay una nueva; downloading; ready: descargada y comprobada, se instala al reiniciar; error. */
+  state: 'available' | 'downloading' | 'ready' | 'error'
+  bytes?: number
+  total?: number
+  speed?: number
+  error?: string
+  /** Se puede instalar desde el launcher (empaquetado en su carpeta, no portable); si no, se abre GitHub. */
+  canInstall: boolean
 }
 
 export interface BackupInfo {
@@ -626,3 +653,4 @@ export type LauncherEvent =
   | { type: 'task'; task: TaskState | null; gameId: string }
   | { type: 'toast'; level: 'info' | 'success' | 'error'; message: string }
   | { type: 'session-ended'; gameId: string; seconds: number }
+  | { type: 'launcher-update'; update: LauncherUpdate | null }

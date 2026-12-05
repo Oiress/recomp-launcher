@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { registerArtProtocol, registerArtScheme } from './art'
 import { refreshReleases, registerIpc, startupSync } from './ipc'
+import { startLauncherUpdates } from './selfupdate'
 import { store } from './store'
 
 app.setName('Recomp Launcher')
@@ -64,6 +65,8 @@ app.whenReady().then(async () => {
   void startupSync()
   // Busca actualizaciones de los recomps cada 30 minutos.
   setInterval(() => void refreshReleases(), 30 * 60_000)
+  // Y versiones nuevas del propio launcher: al abrir y cada 6 horas.
+  void startLauncherUpdates()
 })
 
 app.on('window-all-closed', () => {

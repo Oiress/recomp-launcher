@@ -53,6 +53,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 - **Mods.** El código de un mod nunca se permite solo: es siempre una acción explícita del usuario.
 - **Logros de RecompLauncher** (biblioteca «Recomp Achievements», canal `RL_SESSION`). Su licencia exige permiso por escrito para que otro launcher reciba esos mensajes o use sus listas. Hasta tenerlo, solo se leen los ficheros que escribe el propio juego.
 - **App del usuario.** No se cierra ni se sobrescribe la app empaquetada mientras está abierta (`release\win-unpacked`). `npm run dist` necesita que esté cerrada: se le pide antes.
+- **Este repositorio es público** (`Oiress/recomp-launcher`), y sus releases también. No se sube nada privado: ni partidas, ni credenciales, ni datos de la cuenta. Lo privado va a `recomp-launcher-data`.
 
 ## Probar
 
@@ -69,6 +70,31 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - **La nube, apagada en el perfil de prueba** (`cloud.enabled: false` y sin `repo` en su `settings.json`). La sesión de GitHub sale de `gh`, así que una prueba con la nube encendida subiría partidas y `data/library.json` al repositorio real del usuario.
   - Cierra la app de prueba al acabar: abierta, sigue sincronizando.
 - **Juego falso para la preparación.** Una carpeta con su `recomplauncher.json` y un `recomplauncher.cmd` que imprime `progress <0..1> <texto>`. Hay que cubrir cuatro casos: el normal, una compilación larga, uno que pasa el testigo a otro programa y uno que falla.
+- **Actualización del propio launcher.**
+  - `src/main/updatecore.ts` se prueba con Node: elegir el zip, las comillas de Windows, el script que instala y cómo se arranca.
+    - El arranque se prueba lanzándolo de verdad (`spawn` y luego `starterScript`), con rutas con espacios, comillas, `&` y `%`.
+    - El instalador tiene que seguir vivo cuando sale quien lo lanzó.
+    - Un PowerShell lanzado con `spawn({ detached: true })` no tiene consola y sale con 0 sin hacer nada. Por eso se arranca en dos pasos.
+  - De punta a punta, sin tocar GitHub:
+    1. Haz una copia vieja: `npx electron-builder --win dir -c.extraMetadata.version=0.1.0 "-c.directories.output=<carpeta temporal>"`.
+    2. Haz el zip nuevo con `npm run release -- --solo-zip`.
+    3. Monta un servidor local que imite `/repos/<repo>/releases/latest` y sirva ese zip.
+    4. Arranca la copia vieja con `RL_UPDATE_FEED=http://127.0.0.1:<puerto>`. Solo vale para localhost y no manda la sesión de GitHub.
+       - Ábrela fuera del job de la terminal, como la abriría el usuario: con `Invoke-CimMethod Win32_Process Create` y un `.cmd` que ponga la variable.
+       - Si la terminal mata su árbol de procesos al acabar, se lleva también al instalador.
+
+    Comprueba que descarga, que instala al reiniciar, que vuelve a abrirse ya actualizada y que limpia `updates`.
+
+## Publicar una versión
+
+1. Sube `version` en `package.json` y escribe su apartado `## <versión>` en `CHANGELOG.md`, en llano: es lo que el launcher enseña al avisar.
+2. Haz commit y push. `npm run release` se niega si hay cambios sin guardar o si el commit no está subido.
+3. Ejecuta `npm run release`:
+   - compila en `release/publish`, nunca en `release\win-unpacked`;
+   - crea la release `v<versión>` con `RecompLauncher-<versión>-win-x64.zip` y esas notas;
+   - GitHub publica el SHA-256 del zip, y el launcher lo comprueba al descargar.
+
+Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento.
 
 ## Dónde está cada cosa
 
@@ -77,10 +103,13 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio;
-  - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`.
+  - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar);
+  - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`).
 - `src/shared/`: `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir).
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Ajustes;
   - componentes: `BuildProgress.tsx` es la barra de compilación.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
+- `scripts/release.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego.

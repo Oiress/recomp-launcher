@@ -9,6 +9,7 @@ import type {
   GameSettingRow,
   GithubStatus,
   HubView,
+  LauncherUpdate,
   ModSettingValue,
   ModsView,
   PlayResult,
@@ -58,6 +59,13 @@ export interface SaveTargetInfo {
 export const api = {
   getState: () => call<AppState>('rl:getState'),
   refresh: () => call<void>('rl:refresh'),
+
+  /* el propio launcher: versión nueva en GitHub */
+  launcherCheck: () => call<LauncherUpdate | null>('rl:launcherCheck'),
+  launcherDownload: () => call<void>('rl:launcherDownload'),
+  launcherInstall: () => call<void>('rl:launcherInstall'),
+  launcherOpenRelease: () => call<void>('rl:launcherOpenRelease'),
+
   install: (id: string) => call<void>('rl:install', id),
   cancel: (id: string) => call<boolean>('rl:cancel', id),
   uninstall: (id: string, deleteFiles: boolean) => call<void>('rl:uninstall', id, deleteFiles),

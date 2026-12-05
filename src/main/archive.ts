@@ -1,9 +1,13 @@
 import { execFile } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
-import { copyFile, mkdir, readdir, rename, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import yauzl from 'yauzl'
 import { path7za } from '7zip-bin'
+import { rawFs } from './rawfs'
+
+// Ficheros de verdad: un .asar que venga dentro (como el app.asar de una versión nueva del launcher)
+// se escribe, se mira y se mueve como cualquier otro, no como un paquete de Electron.
+const { createWriteStream } = rawFs
+const { copyFile, mkdir, readdir, rename, stat } = rawFs.promises
 
 export type ExtractProgress = (done: number, total: number) => void
 

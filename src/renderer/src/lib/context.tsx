@@ -31,6 +31,8 @@ export interface AppCtx {
   openAdopt: (id: string) => void
   openSheet: (id: string, tab?: SheetTab) => void
   openAdd: (initial?: string) => void
+  /** La versión nueva del launcher: notas, descarga y reinicio. */
+  openLauncherUpdate: () => void
   confirm: (opts: ConfirmOptions) => Promise<ConfirmResult>
   /** Cambia de sección; en la biblioteca puede seleccionar un juego (por id o repo). */
   goTo: (view: ViewId, select?: string) => void

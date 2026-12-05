@@ -56,6 +56,10 @@ export function useLauncher() {
         case 'toast':
           notify(evt.level, evt.message)
           break
+        case 'launcher-update':
+          // Llega a menudo mientras se descarga: solo cambia este dato, sin recargar todo.
+          setState((s) => (s ? { ...s, launcherUpdate: evt.update ?? undefined } : s))
+          break
       }
     })
     return off

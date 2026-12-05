@@ -23,6 +23,7 @@ function defaultSettings(): Settings {
     includePrereleases: false,
     useRecompLauncherMetadata: true,
     deviceName: hostname(),
+    checkLauncherUpdates: true,
     cloud: { enabled: false, keep: 10, autoUpload: true, checkBeforePlay: true },
     github: {}
   }

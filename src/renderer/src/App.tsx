@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import type { GameView, SyncVerdict } from '@shared/types'
 import { Ambient, Dock, Toasts, TopBar } from './components/Chrome'
 import { AddDialog, AdoptDialog, CloudChoiceDialog, ConfirmDialog, PickExeDialog, SetupDialog } from './components/Dialogs'
+import { LauncherUpdateDialog } from './components/LauncherUpdate'
 import { GameSheet } from './components/GameSheet'
 import { cssVars } from './components/ui'
 import { api } from './lib/api'
@@ -20,6 +21,7 @@ type Dialog =
   | { kind: 'cloud'; id: string; verdict: SyncVerdict; action?: string }
   | { kind: 'pick-exe'; id: string; candidates: string[] }
   | { kind: 'add'; initial?: string }
+  | { kind: 'launcher-update' }
   | { kind: 'confirm'; opts: ConfirmOptions; resolve: (r: ConfirmResult) => void }
 
 const VIEWS: ViewId[] = ['library', 'discover', 'cloud', 'settings']
@@ -172,6 +174,7 @@ export function App() {
             openAdopt: (id) => setDialog({ kind: 'adopt', id }),
             openSheet: (id, tab = 'saves') => setSheet({ id, tab }),
             openAdd: (initial) => setDialog({ kind: 'add', initial }),
+            openLauncherUpdate: () => setDialog({ kind: 'launcher-update' }),
             confirm,
             goTo
           }
@@ -339,6 +342,9 @@ export function App() {
       )
     }
     if (dialog.kind === 'add') return <AddDialog initial={dialog.initial} onClose={closeDialog} />
+    if (dialog.kind === 'launcher-update') {
+      return state?.launcherUpdate ? <LauncherUpdateDialog update={state.launcherUpdate} onClose={closeDialog} /> : null
+    }
     const g = games.find((x) => x.entry.id === dialog.id)
     if (!g) return null
     switch (dialog.kind) {
@@ -357,7 +363,13 @@ export function App() {
     <AppContext.Provider value={ctx}>
       <div className="app" style={accent ? cssVars({ '--accent': accent }) : undefined}>
         <Ambient />
-        <TopBar state={state} refreshing={refreshing} onRefresh={() => void refresh()} onAccount={() => goTo('cloud')} />
+        <TopBar
+          state={state}
+          refreshing={refreshing}
+          onRefresh={() => void refresh()}
+          onAccount={() => goTo('cloud')}
+          onLauncherUpdate={() => setDialog({ kind: 'launcher-update' })}
+        />
         <main className="view" key={view}>
           {view === 'library' && (
             <LibraryView

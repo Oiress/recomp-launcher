@@ -1,7 +1,7 @@
 {
   "name": "recomp-launcher",
   "productName": "Recomp Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Launcher personal de recompilaciones (PC recomps): instala y actualiza desde GitHub y guarda tus partidas en un repositorio privado.",
   "main": "out/main/index.js",
   "author": "Sergio J. Pérez",
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "electron-vite build && electron-builder --win dir",
     "dist:portable": "electron-vite build && electron-builder --win portable",
+    "release": "node scripts/release.mjs",
     "drive": "node scripts/drive.mjs",
     "postinstall": "node node_modules/electron/install.js"
   },
@@ -34,7 +35,8 @@
     "win": {
       "target": [
         "dir"
-      ]
+      ],
+      "artifactName": "RecompLauncher-${version}-win-x64.${ext}"
     },
     "portable": {
       "artifactName": "RecompLauncher-${version}-portable.exe"

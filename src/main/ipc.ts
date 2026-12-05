@@ -16,6 +16,7 @@ import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsVie
 import { latestRelease, releaseList } from './releases'
 import { clearAllowed, escapes } from './safepaths'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
+import { checkLauncherUpdate, downloadLauncherUpdate, installLauncherUpdate, launcherUpdateView, openLauncherRelease, takeStartupNotice } from './selfupdate'
 import { store } from './store'
 import { compareVersions, errorMessage, exists, rmrf } from './util'
 
@@ -66,7 +67,8 @@ async function buildState(): Promise<AppState> {
     github: await githubStatus(),
     cloud: await cloudInfo(),
     version: app.getVersion(),
-    catalogUpdated: curated.updated
+    catalogUpdated: curated.updated,
+    launcherUpdate: launcherUpdateView()
   }
 }
 
@@ -165,12 +167,25 @@ async function savesFolder(id: string): Promise<string | undefined> {
 }
 
 export function registerIpc(): void {
-  handle('rl:getState', () => buildState())
+  handle('rl:getState', async () => {
+    const state = await buildState()
+    // Cómo fue la actualización del launcher: cuando la interfaz ya escucha los avisos.
+    const notice = takeStartupNotice()
+    if (notice) setTimeout(() => toast(notice.level, notice.message), 400)
+    return state
+  })
   handle('rl:refresh', async () => {
     await githubStatus(true)
+    if (app.isPackaged) void checkLauncherUpdate(false)
     await refreshRemoteCatalog()
     await refreshReleases()
   })
+
+  /* el propio launcher */
+  handle('rl:launcherCheck', async () => (await checkLauncherUpdate(true)) ?? null)
+  handle('rl:launcherDownload', () => downloadLauncherUpdate())
+  handle('rl:launcherInstall', () => installLauncherUpdate())
+  handle('rl:launcherOpenRelease', () => openLauncherRelease())
 
   /* biblioteca */
   handle('rl:install', async (id: string) => {

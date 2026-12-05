@@ -1,6 +1,7 @@
-import { CircleAlert, CircleCheck, Cloud, Compass, Gamepad2, Info, RefreshCw, Settings2, X, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleArrowUp, CircleCheck, Cloud, Compass, Gamepad2, Info, RefreshCw, Settings2, X, type LucideIcon } from 'lucide-react'
 import type { AppState } from '@shared/types'
 import { artUrl } from '../lib/art'
+import { launcherUpdateLabel } from './LauncherUpdate'
 import type { ViewId } from '../lib/context'
 import type { Toast } from '../lib/useLauncher'
 
@@ -19,14 +20,17 @@ export function TopBar({
   state,
   refreshing,
   onRefresh,
-  onAccount
+  onAccount,
+  onLauncherUpdate
 }: {
   state: AppState
   refreshing: boolean
   onRefresh: () => void
   onAccount: () => void
+  onLauncherUpdate: () => void
 }) {
   const gh = state.github
+  const lu = state.launcherUpdate
   return (
     <header className="topbar">
       <div className="wordmark">
@@ -35,6 +39,17 @@ export function TopBar({
         <span className="wordmark__sub">v{state.version}</span>
       </div>
       <div className="topbar__spacer" />
+      {lu && (
+        <button
+          type="button"
+          className={lu.state === 'error' ? 'chip chip--update is-error' : 'chip chip--update'}
+          onClick={onLauncherUpdate}
+          title={`Versión nueva del launcher: la ${lu.version} (tienes la ${lu.current})`}
+        >
+          <CircleArrowUp size={14} />
+          {launcherUpdateLabel(lu)}
+        </button>
+      )}
       <button type="button" className="chip" onClick={onRefresh} disabled={refreshing} title="Buscar versiones nuevas en GitHub">
         <RefreshCw size={14} className={refreshing ? 'spin' : undefined} />
         {refreshing ? 'Buscando…' : 'Buscar novedades'}

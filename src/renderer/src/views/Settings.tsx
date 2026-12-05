@@ -6,10 +6,26 @@ import { useApp } from '../lib/context'
 import { NumberField, Toggle } from '../components/ui'
 
 export function SettingsView() {
-  const { state, run } = useApp()
+  const { state, run, notify, openLauncherUpdate } = useApp()
   const s = state.settings
+  const lu = state.launcherUpdate
   const [device, setDevice] = useState(s.deviceName)
   const [repo, setRepo] = useState(s.launcherRepo ?? '')
+  const [checking, setChecking] = useState(false)
+  const [checked, setChecked] = useState(false)
+  const checkNow = async () => {
+    setChecking(true)
+    try {
+      const found = await run(() => api.launcherCheck())
+      if (found) openLauncherUpdate()
+      else if (found === null) {
+        setChecked(true)
+        notify('success', `Tienes la última versión (${state.version}).`)
+      }
+    } finally {
+      setChecking(false)
+    }
+  }
   useEffect(() => setDevice(s.deviceName), [s.deviceName])
   useEffect(() => setRepo(s.launcherRepo ?? ''), [s.launcherRepo])
 
@@ -100,7 +116,7 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Repositorio del launcher</div>
-              <div className="row__sub">De aquí se descarga el catálogo actualizado (catalog/catalog.json).</div>
+              <div className="row__sub">De aquí salen el catálogo actualizado (catalog/catalog.json) y las versiones nuevas del launcher (sus releases).</div>
               <input
                 className="input input--mono input--block"
                 placeholder="usuario/recomp-launcher"
@@ -127,6 +143,34 @@ export function SettingsView() {
           <p className="card__text">
             Recomp Launcher <span className="mono">{state.version}</span> · catálogo del <span className="mono">{state.catalogUpdated ?? '—'}</span>
           </p>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Buscar versiones nuevas al abrir</div>
+              <div className="row__sub">
+                {lu
+                  ? `Hay una nueva: la ${lu.version}.`
+                  : checked
+                    ? `Tienes la última versión (${state.version}).`
+                    : 'Mira la última release del repositorio del launcher en GitHub, y luego cada 6 horas.'}
+              </div>
+            </div>
+            <Toggle on={s.checkLauncherUpdates} onChange={(v) => void save({ checkLauncherUpdates: v })} label="Buscar versiones nuevas al abrir" />
+          </div>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Versión del launcher</div>
+              <div className="row__sub">Se descarga desde aquí y se instala al reiniciar, sin tocar tus juegos ni tus partidas.</div>
+            </div>
+            {lu ? (
+              <button type="button" className="btn btn--small" onClick={openLauncherUpdate}>
+                Ver la {lu.version}
+              </button>
+            ) : (
+              <button type="button" className="btn btn--small" disabled={checking} onClick={() => void checkNow()}>
+                {checking ? 'Buscando…' : 'Buscar ahora'}
+              </button>
+            )}
+          </div>
           <p className="card__text">
             Entiende el formato abierto <span className="mono">recomplauncher.json</span> de RecompLauncher, así que las recomps que lo incluyen se preparan,
             se configuran y guardan sus partidas sin pasos extra.
