@@ -3,7 +3,7 @@ import type { AppState, TaskState } from '@shared/types'
 import type { Toast } from './useLauncher'
 
 export type ViewId = 'library' | 'discover' | 'cloud' | 'settings'
-export type SheetTab = 'saves' | 'settings' | 'manage'
+export type SheetTab = 'saves' | 'achievements' | 'mods' | 'versions' | 'settings' | 'manage'
 
 export interface ConfirmOptions {
   title: string

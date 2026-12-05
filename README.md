@@ -6,9 +6,12 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 
 ## Qué hace
 
-- **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección).
+- **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección o, con la ficha de un juego abierta, de pestaña).
 - **Instala y actualiza desde GitHub**: elige el fichero de Windows de la última release, comprueba su SHA-256 cuando GitHub lo publica y copia tus partidas antes de actualizar.
 - **Entiende `recomplauncher.json`**, el formato abierto de RecompLauncher: preparación con tu dump, qué programa abrir, dónde se guardan las partidas, carpetas útiles y ajustes del juego (se editan desde el panel del juego).
+- **Versiones**: lista todas las releases de la recomp con sus novedades y deja instalar cualquiera, más nueva o anterior (copia tus partidas antes).
+- **Mods** (recomps con [Modtopia](https://github.com/Dittobyte/modtopia), como Pokopia): encender y apagar, orden de carga, ajustes de cada mod (generales o de tu perfil), permitir el código de un mod, quitar, y un catálogo para instalar y actualizar comprobando el SHA-256 de cada paquete. El código de un mod nunca se permite solo: lo decides tú.
+- **Logros** (recomps que los tienen; en Pokopia, con el mod Community Achievements): los que llevas, cuándo los conseguiste, el progreso de los que faltan y cuánta gente tiene cada uno.
 - **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
 - **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC.
@@ -65,10 +68,11 @@ Campos principales de cada entrada:
 - `npm run typecheck`: comprueba tipos del proceso principal y de la interfaz.
 - `npm run dev:debug` arranca con depuración remota en el puerto 9222; con la app abierta, `npm run drive -- ss captura.png` hace capturas y `npm run drive -- click "<selector>"` pulsa botones (útil para pruebas).
 
-Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes).
+Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube, mods y logros), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes). `src/main/modtopia.ts` y `src/main/achievements.ts` no dependen de Electron: se pueden probar con Node sobre una copia de la carpeta de un juego.
 
 ## Créditos
 
 - Formato `recomplauncher.json` y catálogo de descubrimiento: [RecompLauncher](https://recomplauncher.com).
+- Mods y su catálogo: [Modtopia](https://github.com/Dittobyte/modtopia) (contrato para launchers en su `docs/HOST.md`).
 - Inspiración visual: iiSU.
 - Cada recomp pertenece a sus autores; consulta su licencia en su repositorio.

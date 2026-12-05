@@ -208,7 +208,7 @@ export type GameStatus =
 
 export interface TaskState {
   gameId: string
-  kind: 'install' | 'update' | 'prepare' | 'backup' | 'restore' | 'cloud' | 'adopt'
+  kind: 'install' | 'update' | 'prepare' | 'backup' | 'restore' | 'cloud' | 'adopt' | 'mods'
   label: string
   /** 0..1, o null si no se sabe. */
   progress: number | null
@@ -241,6 +241,142 @@ export interface GameView {
   running: boolean
   /** Inputs del recomplauncher.json del repo (antes de instalar). */
   previewInputs?: RLInput[]
+  /** Logros y mods, si la recomp los tiene. */
+  extras?: GameExtras
+}
+
+export interface GameExtras {
+  /** ready=false: la recomp admite logros, pero aún no hay ninguno registrado (falta el mod o jugar con él). */
+  achievements?: { unlocked: number; total: number; ready: boolean }
+  /** pending: mods con código que aún no has permitido. */
+  mods?: { system: 'modtopia'; installed: number; enabled: number; pending: number; updates: number }
+}
+
+/* ------------------------------------------------------------------ */
+/* Logros                                                               */
+/* ------------------------------------------------------------------ */
+
+export interface Achievement {
+  id: string
+  name: string
+  description: string
+  unlocked: boolean
+  /** Cuándo lo conseguiste (ISO). */
+  unlockedAt?: string
+  progress?: number
+  total?: number
+  /** Porcentaje de jugadores que lo tienen, si el servicio lo comparte. */
+  rarity?: number
+  /** Icono como data: URL. */
+  icon?: string
+}
+
+export interface AchievementsView {
+  /** De dónde salen (p. ej. «Community Achievements»). */
+  source: string
+  /** Perfil del juego cuyos logros se muestran. */
+  profile?: string
+  profiles: string[]
+  /** Última vez que el juego los guardó. */
+  updatedAt?: string
+  unlocked: number
+  total: number
+  items: Achievement[]
+}
+
+/* ------------------------------------------------------------------ */
+/* Mods                                                                 */
+/* ------------------------------------------------------------------ */
+
+export type ModSettingValue = string | number | boolean
+
+export interface ModSetting {
+  key: string
+  type: 'bool' | 'number' | 'choice' | 'text' | 'key'
+  label: string
+  min?: number
+  max?: number
+  step?: number
+  choices?: string[]
+  /** Solo tiene efecto al volver a abrir el juego. */
+  restart?: boolean
+  value: ModSettingValue
+  default: ModSettingValue
+}
+
+export interface InstalledMod {
+  id: string
+  name: string
+  version: string
+  description?: string
+  authors: string[]
+  license?: string
+  /** gameplay, visual o local. */
+  affects?: string
+  /** Servidores a los que se conecta. */
+  network: string[]
+  /** Paquete (.pkmod), carpeta con mod.toml o solo archivos (LayeredFS). */
+  kind: 'package' | 'folder' | 'data'
+  /** Nombre del fichero o carpeta dentro de mods/. */
+  file: string
+  size?: number
+  sha256?: string
+  /** Trae código que se ejecuta en el PC. */
+  hasCode: boolean
+  /** Su código está permitido (o no trae código). */
+  allowed: boolean
+  enabled: boolean
+  /** Versiones del juego para las que está hecho. */
+  games: string[]
+  settings: ModSetting[]
+  /** Versión más nueva en el catálogo de mods. */
+  update?: string
+  page?: string
+}
+
+export interface ModsView {
+  system: 'modtopia'
+  /** Versión del juego para la que está preparado. */
+  gameVersion?: string
+  profiles: string[]
+  profile?: string
+  mods: InstalledMod[]
+  /** El fichero de orden e interruptores está roto: no se puede cambiar nada. */
+  problem?: string
+}
+
+export interface HubMod {
+  key: string
+  id: string
+  name: string
+  version: string
+  description: string
+  authors: string[]
+  license?: string
+  affects?: string
+  games: string[]
+  network: string[]
+  /** native_code, replaces_functions, new_repo… */
+  warnings: string[]
+  size: number
+  published?: string
+  page?: string
+  repo: string
+  /** Versión que tienes instalada. */
+  installed?: string
+  /** Hay una versión más nueva que la tuya. */
+  newer: boolean
+  /** Hecho para tu versión del juego y para Windows. */
+  fits: boolean
+}
+
+export interface HubView {
+  mods: HubMod[]
+  /** Cuándo se generó la lista. */
+  generated?: string
+  /** No se pudo consultar: es la última lista guardada. */
+  offline: boolean
+  site: string
 }
 
 export interface GithubStatus {

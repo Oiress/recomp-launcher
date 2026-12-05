@@ -1,4 +1,5 @@
 import type {
+  AchievementsView,
   AddPreview,
   AppState,
   BackupInfo,
@@ -7,8 +8,12 @@ import type {
   CloudSnapshot,
   GameSettingRow,
   GithubStatus,
+  HubView,
+  ModSettingValue,
+  ModsView,
   PlayResult,
   PrepareResult,
+  ReleaseInfo,
   RLInput,
   Settings,
   SyncVerdict
@@ -53,6 +58,19 @@ export const api = {
   setLaunchArgs: (id: string, args: string) => call<void>('rl:setLaunchArgs', id, args),
   setSavesOverride: (id: string, list: string[] | null) => call<void>('rl:setSavesOverride', id, list),
   previewInputs: (id: string) => call<RLInput[] | undefined>('rl:previewInputs', id),
+  releases: (id: string) => call<ReleaseInfo[]>('rl:releases', id),
+  installVersion: (id: string, tag: string) => call<void>('rl:installVersion', id, tag),
+
+  achievements: (id: string, profile?: string) => call<AchievementsView | null>('rl:achievements', id, profile),
+  mods: (id: string, profile?: string) => call<ModsView>('rl:mods', id, profile),
+  modsHub: (id: string, refresh?: boolean) => call<HubView>('rl:modsHub', id, refresh),
+  modInstall: (id: string, key: string) => call<void>('rl:modInstall', id, key),
+  modEnable: (id: string, modId: string, on: boolean, profile?: string) => call<ModsView>('rl:modEnable', id, modId, on, profile),
+  modMove: (id: string, modId: string, delta: number, profile?: string) => call<ModsView>('rl:modMove', id, modId, delta, profile),
+  modAllow: (id: string, modId: string, profile?: string) => call<ModsView>('rl:modAllow', id, modId, profile),
+  modRemove: (id: string, modId: string, profile?: string) => call<ModsView>('rl:modRemove', id, modId, profile),
+  modSetting: (id: string, modId: string, key: string, value: ModSettingValue, profile?: string) =>
+    call<ModsView>('rl:modSetting', id, modId, key, value, profile),
 
   openFolder: (id: string, which: string) => call<void>('rl:openFolder', id, which),
   openUrl: (url: string) => call<void>('rl:openUrl', url),

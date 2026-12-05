@@ -7,10 +7,10 @@ import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from 
 import { ensureGameClosed, isRunning } from './launcher'
 import { loadManifest, makeCtx, prepareDone } from './manifest'
 import { paths } from './paths'
-import { latestRelease, listReleases } from './releases'
+import { latestRelease, listReleases, releaseByTag } from './releases'
 import { createSnapshot } from './saves'
 import { store } from './store'
-import { errorMessage, exists, isDir, readJson, rmrf, versionFromTag } from './util'
+import { compareVersions, errorMessage, exists, isDir, readJson, rmrf, versionFromTag } from './util'
 
 /** Marca que deja el launcher en cada carpeta que instala él mismo. */
 const MARKER = '.recomp-launcher.json'
@@ -31,17 +31,26 @@ function formatBytes(n: number): string {
 }
 
 /** Instala o actualiza a la última release con fichero para Windows. */
-export async function installLatest(id: string): Promise<void> {
+export function installLatest(id: string): Promise<void> {
+  return installRelease(id)
+}
+
+/**
+ * Instala una release concreta (por su etiqueta) o, sin etiqueta, la última.
+ * Se instala encima de lo que hay: partidas, ajustes y mods se quedan donde están.
+ */
+export async function installRelease(id: string, tag?: string): Promise<void> {
   if (busy(id)) throw new Error('Ya hay una tarea en curso para este juego.')
-  await ensureGameClosed(id, 'actualizarlo')
+  const existing = store.game(id)
+  await ensureGameClosed(id, !existing ? 'instalarlo' : tag ? 'cambiar de versión' : 'actualizarlo')
   const entry = await getEntry(id)
-  const release = await latestRelease(entry)
-  if (!release) throw new Error('Este proyecto no tiene releases publicadas.')
+  const release = tag ? await releaseByTag(entry, tag) : await latestRelease(entry)
+  if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en GitHub.` : 'Este proyecto no tiene releases publicadas.')
   if (!release.asset) throw new Error(`La release ${release.tag} no trae un fichero para Windows.`)
   const asset = release.asset
 
-  const existing = store.game(id)
   const isUpdate = !!existing?.installDir
+  const older = isUpdate && !!existing.version && compareVersions(release.version, existing.version) < 0
   const installDir = existing?.installDir || join(store.settings.libraryDir, id)
   const kind = isUpdate ? 'update' : 'install'
   const ctrl = abortControllerFor(id)
@@ -50,8 +59,8 @@ export async function installLatest(id: string): Promise<void> {
 
   try {
     if (isUpdate) {
-      setTask({ gameId: id, kind, label: 'Copia de seguridad antes de actualizar', progress: null }, true)
-      await createSnapshot(id, 'antes-de-actualizar').catch(() => null)
+      setTask({ gameId: id, kind, label: 'Copia de seguridad antes de cambiar de versión', progress: null }, true)
+      await createSnapshot(id, older ? 'antes-de-volver-atras' : 'antes-de-actualizar').catch(() => null)
     }
     setTask({ gameId: id, kind, label: `Descargando ${release.version}`, progress: 0, total: asset.size, cancellable: true }, true)
     const expected = asset.digest?.toLowerCase().startsWith('sha256:') ? asset.digest.slice(7) : undefined
@@ -104,7 +113,7 @@ export async function installLatest(id: string): Promise<void> {
       installedAt: marker.installedAt,
       adopted: existing?.adopted ?? false
     })
-    toast('success', `${entry.name} ${isUpdate ? 'actualizado' : 'instalado'} (${release.version}).`)
+    toast('success', !isUpdate ? `${entry.name} instalado (${release.version}).` : older ? `${entry.name} ha vuelto a la ${release.version}.` : `${entry.name} actualizado a la ${release.version}.`)
   } catch (err) {
     await rmrf(staging).catch(() => undefined)
     if (ctrl.signal.aborted) {

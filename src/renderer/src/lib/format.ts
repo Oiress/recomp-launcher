@@ -89,6 +89,7 @@ const REASONS: Record<string, string> = {
   importado: 'Al incorporar',
   'antes-de-restaurar': 'Antes de restaurar',
   'antes-de-actualizar': 'Antes de actualizar',
+  'antes-de-volver-atras': 'Antes de volver a una versión anterior',
   desinstalar: 'Al desinstalar'
 }
 

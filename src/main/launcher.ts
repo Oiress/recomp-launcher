@@ -72,10 +72,14 @@ function programsOpenIn(dir: string): Promise<string[]> {
   })
 }
 
-async function openMessage(id: string, open: string[], what: string): Promise<string> {
-  const name = (await getEntry(id).catch(() => null))?.name ?? 'El juego'
-  return `${name} ${what} (${open.slice(0, 3).join(', ')}).`
+/** «Recompia.exe (de Pokopia) está abierto.» o «Hay programas de Pokopia abiertos (…).» */
+async function openMessage(id: string, open: string[]): Promise<string> {
+  const name = (await getEntry(id).catch(() => null))?.name ?? 'este juego'
+  if (open.length === 1) return `${open[0]} (de ${name}) está abierto.`
+  return `Hay programas de ${name} abiertos (${open.slice(0, 3).join(', ')}${open.length > 3 ? '…' : ''}).`
 }
+
+const closeIt = (open: string[]): string => (open.length === 1 ? 'Ciérralo' : 'Ciérralos')
 
 /**
  * Falla si el juego está abierto, también si lo abriste por fuera (con otro
@@ -87,7 +91,7 @@ export async function ensureGameClosed(id: string, action: string): Promise<void
   const dir = store.game(id)?.installDir
   if (!dir) return
   const open = await programsOpenIn(dir)
-  if (open.length) throw new Error(`${await openMessage(id, open, 'está abierto')} Ciérralo antes de ${action}.`)
+  if (open.length) throw new Error(`${await openMessage(id, open)} ${closeIt(open)} antes de ${action}.`)
 }
 
 async function waitForGameToClose(dir: string): Promise<void> {
@@ -157,7 +161,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
       return {
         ok: false,
         reason: 'error',
-        message: `${await openMessage(id, open, 'ya está abierto')} Ciérralo y ábrelo desde aquí para que el launcher guarde tus partidas al salir.`
+        message: `${await openMessage(id, open)} ${closeIt(open)} y abre el juego desde aquí para que el launcher guarde tus partidas al salir.`
       }
 
     // Nube: ¿hay una partida más reciente en otro PC?

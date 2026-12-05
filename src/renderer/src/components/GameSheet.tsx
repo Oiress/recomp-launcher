@@ -11,6 +11,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderSearch,
+  History,
   RefreshCw,
   RotateCcw,
   Save,
@@ -23,20 +24,34 @@ import { api, type SaveTargetInfo } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
 import { ago, bytes, consoleInfo, dateTime, reasonLabel } from '../lib/format'
+import { AchievementsTab } from './sheet/AchievementsTab'
+import { ModsTab } from './sheet/ModsTab'
+import { VersionsTab } from './sheet/VersionsTab'
 import { Seg, Stepper, Toggle, VerdictLine } from './ui'
 
 export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: SheetTab; onTab: (t: SheetTab) => void; onClose: () => void }) {
   const e = game.entry
   const installed = !!game.installed
   const icon = artUrl(e.art?.icon ?? e.art?.cover)
+  const ex = game.extras
   const tabs: { id: SheetTab; label: string }[] = installed
     ? [
         { id: 'saves', label: 'Partidas' },
+        ...(ex?.achievements ? [{ id: 'achievements' as const, label: 'Logros' }] : []),
+        ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods' }] : []),
+        { id: 'versions', label: 'Versiones' },
         { id: 'settings', label: 'Ajustes' },
         { id: 'manage', label: 'Gestionar' }
       ]
-    : [{ id: 'manage', label: 'Información' }]
-  const current: SheetTab = installed ? tab : 'manage'
+    : [
+        { id: 'manage', label: 'Información' },
+        { id: 'versions', label: 'Versiones' }
+      ]
+  const current: SheetTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 })
+  }, [current])
 
   return (
     <>
@@ -59,10 +74,13 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
             <Seg value={current} options={tabs} onChange={onTab} />
           </div>
         )}
-        <div className="sheet__body">
+        <div className="sheet__body" ref={body}>
           {current === 'saves' && <SavesTab game={game} />}
+          {current === 'achievements' && <AchievementsTab game={game} onMods={() => onTab('mods')} />}
+          {current === 'mods' && <ModsTab game={game} />}
+          {current === 'versions' && <VersionsTab game={game} />}
           {current === 'settings' && <SettingsTab game={game} />}
-          {current === 'manage' && <ManageTab game={game} />}
+          {current === 'manage' && <ManageTab game={game} onVersions={() => onTab('versions')} />}
         </div>
       </aside>
     </>
@@ -474,7 +492,7 @@ function folderLabel(f: string): string {
   return FOLDER_LABELS[f.toLowerCase()] ?? f.charAt(0).toUpperCase() + f.slice(1)
 }
 
-function ManageTab({ game }: { game: GameView }) {
+function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
   const { run, confirm, install, openSetup, openAdopt, tasks } = useApp()
   const e = game.entry
   const inst = game.installed
@@ -611,6 +629,10 @@ function ManageTab({ game }: { game: GameView }) {
               Preparar de nuevo
             </button>
           )}
+          <button type="button" className="btn btn--small btn--ghost" onClick={onVersions}>
+            <History size={15} />
+            Todas las versiones
+          </button>
         </div>
       </section>
 

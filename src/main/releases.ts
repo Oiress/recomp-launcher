@@ -109,6 +109,15 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
   return sorted[0] ? toInfo(sorted[0]) : undefined
 }
 
+/** Todas las releases publicadas, de la más nueva a la más antigua (preliminares incluidas). */
+export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
+  const releases = await listReleases(entry.repo, 50)
+  return releases
+    .filter((r) => !r.draft)
+    .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
+    .map((r) => toInfo(r, pickAsset(r.assets, entry.asset)))
+}
+
 export async function releaseByTag(entry: CatalogEntry, tag: string): Promise<ReleaseInfo | undefined> {
   const r = await api<GhRelease>(`/repos/${entry.repo}/releases/tags/${encodeURIComponent(tag)}`, { useCache: true })
   const a = pickAsset(r.assets, entry.asset)

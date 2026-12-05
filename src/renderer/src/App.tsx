@@ -268,6 +268,12 @@ export function App() {
       case 'lb':
       case 'rb':
         if (!overlay) cycleView(b === 'lb' ? -1 : 1)
+        else if (sheet && !dialog) {
+          // En la ficha del juego, LB/RB pasan de pestaña.
+          const btns = [...document.querySelectorAll<HTMLElement>('.sheet__tabs .seg button')]
+          const i = btns.findIndex((x) => x.classList.contains('is-on'))
+          if (btns.length) btns[(i + (b === 'lb' ? -1 : 1) + btns.length) % btns.length].click()
+        }
         break
       case 'left':
       case 'right':

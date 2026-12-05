@@ -8,10 +8,11 @@ import { cloudInfo, connectCloud, disconnectCloud, listCloud, pullLibrary, pushL
 import { readGameSettings, writeGameSetting } from './config'
 import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
 import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
-import { adoptInstall, detectInstall, installLatest, uninstall } from './installer'
+import { adoptInstall, detectInstall, installLatest, installRelease, uninstall } from './installer'
 import { ensureGameClosed, isRunning, play, runPrepare, type PlayOptions } from './launcher'
 import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize } from './manifest'
-import { latestRelease } from './releases'
+import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
+import { latestRelease, releaseList } from './releases'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
 import { store } from './store'
 import { compareVersions, errorMessage } from './util'
@@ -28,9 +29,11 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   const running = isRunning(entry.id)
   let status: GameStatus = 'not-installed'
   let manifestSummary
+  let extras
   if (installed?.installDir) {
     const manifest = await loadManifest(installed.installDir)
     manifestSummary = await summarize(manifest, entry, installed)
+    extras = await gameExtras(installed.installDir).catch(() => undefined)
     status = 'installed'
     if (manifestSummary.needsPrepare) status = 'needs-setup'
     if (latest?.asset && installed.version && compareVersions(latest.version, installed.version) > 0) status = 'update-available'
@@ -45,7 +48,8 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
     status,
     manifest: manifestSummary,
     running,
-    previewInputs: previews.get(entry.id)
+    previewInputs: previews.get(entry.id),
+    extras
   }
 }
 
@@ -98,6 +102,7 @@ export async function startupSync(): Promise<void> {
     }
   }
   await refreshReleases()
+  void refreshHubIfUsed().catch(() => undefined)
 }
 
 /* ------------------------------- handlers ------------------------------- */
@@ -137,6 +142,24 @@ export function registerIpc(): void {
     await installLatest(id)
   })
   handle('rl:cancel', (id: string) => cancelTask(id))
+  handle('rl:releases', async (id: string) => releaseList(await getEntry(id)))
+  handle('rl:installVersion', (id: string, tag: string) => {
+    if (typeof tag !== 'string' || !tag) throw new Error('Falta la versión.')
+    return installRelease(id, tag)
+  })
+
+  /* logros y mods */
+  handle('rl:achievements', (id: string, profile?: string) => achievementsView(id, profile || undefined))
+  handle('rl:mods', (id: string, profile?: string) => modsView(id, profile || undefined))
+  handle('rl:modsHub', (id: string, refresh?: boolean) => hubView(id, !!refresh))
+  handle('rl:modInstall', (id: string, key: string) => installHubMod(id, key))
+  handle('rl:modEnable', (id: string, modId: string, on: boolean, profile?: string) => setModEnabled(id, modId, !!on, profile || undefined))
+  handle('rl:modMove', (id: string, modId: string, delta: number, profile?: string) => moveMod(id, modId, Number(delta) || 0, profile || undefined))
+  handle('rl:modAllow', (id: string, modId: string, profile?: string) => allowMod(id, modId, profile || undefined))
+  handle('rl:modRemove', (id: string, modId: string, profile?: string) => removeMod(id, modId, profile || undefined))
+  handle('rl:modSetting', (id: string, modId: string, key: string, value: unknown, profile?: string) =>
+    setModSetting(id, modId, key, value, profile || undefined)
+  )
   handle('rl:uninstall', (id: string, deleteFiles: boolean) => uninstall(id, deleteFiles))
   handle('rl:detectInstall', (id: string, dir: string) => detectInstall(id, dir))
   handle('rl:adopt', async (id: string, dir: string) => {

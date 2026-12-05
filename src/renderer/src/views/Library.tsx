@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleArrowUp, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Sparkles } from 'lucide-react'
+import { CircleArrowUp, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
 import type { CatalogEntry, GameView, TaskState } from '@shared/types'
 import { api } from '../lib/api'
 import { artUrl } from '../lib/art'
@@ -123,9 +123,13 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
 }
 
 function HeroMeta({ game }: { game: GameView }) {
+  const { openSheet } = useApp()
   const inst = game.installed
   const latest = game.latest
   if (inst) {
+    const ach = game.extras?.achievements
+    const mods = game.extras?.mods
+    const modsNote = mods && (mods.updates ? `${mods.updates} con versión nueva` : mods.pending ? `${mods.pending} sin permitir` : '')
     return (
       <div className="hero__meta">
         <span>
@@ -142,6 +146,24 @@ function HeroMeta({ game }: { game: GameView }) {
           <span>
             Última partida <b>{ago(inst.lastPlayed)}</b>
           </span>
+        )}
+        {ach?.ready && (
+          <button type="button" className="meta-chip" title="Ver tus logros" onClick={() => openSheet(game.entry.id, 'achievements')}>
+            <Trophy size={14} />
+            <b>{ach.unlocked}</b>
+            <span>de {ach.total} logros</span>
+          </button>
+        )}
+        {mods && (
+          <button type="button" className="meta-chip" title={modsNote ? `Mods: ${modsNote}` : 'Ver tus mods'} onClick={() => openSheet(game.entry.id, 'mods')}>
+            <Puzzle size={14} />
+            <b>{mods.enabled}</b>
+            <span>
+              {mods.installed !== mods.enabled ? `de ${mods.installed} ` : ''}
+              {mods.installed === 1 ? 'mod' : 'mods'}
+            </span>
+            {modsNote && <span className={mods.updates ? 'meta-chip__dot meta-chip__dot--update' : 'meta-chip__dot'} />}
+          </button>
         )}
       </div>
     )
