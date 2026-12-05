@@ -54,27 +54,47 @@ function splitArgs(text: string): string[] {
   return out
 }
 
-/** Procesos que se ejecutan desde la carpeta del juego (el juego y sus lanzadores). */
-function processesUnder(dir: string): Promise<number> {
+/**
+ * Programas abiertos desde la carpeta del juego (el juego y sus lanzadores),
+ * se abrieran desde aquí o por fuera. Si no se puede consultar, devuelve [].
+ */
+function programsOpenIn(dir: string): Promise<string[]> {
   const script =
     "$d = $env:RL_DIR.TrimEnd('\\') + '\\'; " +
-    '@(Get-CimInstance Win32_Process -Property ProcessId,ExecutablePath | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) }).Count'
+    'Get-CimInstance Win32_Process -Property Name,ExecutablePath | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.Name }'
   return new Promise((resolve) => {
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
       { windowsHide: true, timeout: 20000, env: { ...process.env, RL_DIR: dir } },
-      (err, stdout) => resolve(err ? 0 : Number(String(stdout).trim()) || 0)
+      (err, stdout) => resolve(err ? [] : [...new Set(String(stdout).split(/\r?\n/).map((s) => s.trim()).filter(Boolean))])
     )
   })
+}
+
+async function openMessage(id: string, open: string[], what: string): Promise<string> {
+  const name = (await getEntry(id).catch(() => null))?.name ?? 'El juego'
+  return `${name} ${what} (${open.slice(0, 3).join(', ')}).`
+}
+
+/**
+ * Falla si el juego está abierto, también si lo abriste por fuera (con otro
+ * launcher o un acceso directo). Restaurar o actualizar así es peligroso: el
+ * juego volvería a guardar encima o tendría sus ficheros bloqueados.
+ */
+export async function ensureGameClosed(id: string, action: string): Promise<void> {
+  if (sessions.has(id)) throw new Error(`Cierra el juego antes de ${action}.`)
+  const dir = store.game(id)?.installDir
+  if (!dir) return
+  const open = await programsOpenIn(dir)
+  if (open.length) throw new Error(`${await openMessage(id, open, 'está abierto')} Ciérralo antes de ${action}.`)
 }
 
 async function waitForGameToClose(dir: string): Promise<void> {
   // El primer proceso puede ser un lanzador que abre el juego y se cierra.
   await sleep(2500)
   for (;;) {
-    const n = await processesUnder(dir)
-    if (n === 0) return
+    if (!(await programsOpenIn(dir)).length) return
     await sleep(4000)
   }
 }
@@ -127,9 +147,18 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     if (sessions.has(id)) return { ok: false, reason: 'error', message: 'El juego ya se está ejecutando.' }
     if (busy(id)) return { ok: false, reason: 'error', message: 'Espera a que termine la tarea en curso.' }
     if (!(await exists(game.installDir))) return { ok: false, reason: 'error', message: `No encuentro la carpeta ${game.installDir}.` }
+    const openCheck = programsOpenIn(game.installDir)
     const entry = await getEntry(id)
     const manifest = await loadManifest(game.installDir)
     if (await needsPrepare(manifest, game)) return { ok: false, reason: 'needs-setup' }
+    // Abierto por fuera: otra instancia pisaría las partidas y aquí no sabríamos cuándo cierra.
+    const open = await openCheck
+    if (open.length)
+      return {
+        ok: false,
+        reason: 'error',
+        message: `${await openMessage(id, open, 'ya está abierto')} Ciérralo y ábrelo desde aquí para que el launcher guarde tus partidas al salir.`
+      }
 
     // Nube: ¿hay una partida más reciente en otro PC?
     if (store.settings.cloud.enabled && store.settings.cloud.checkBeforePlay && !opts.cloudChoice) {
@@ -212,8 +241,12 @@ function killTree(pid: number | undefined): void {
 export async function runPrepare(id: string, picked: Record<string, string>): Promise<PrepareResult> {
   const game = store.game(id)
   if (!game?.installDir) return { ok: false, message: 'El juego no está instalado.' }
-  if (sessions.has(id)) return { ok: false, message: 'Cierra el juego antes de prepararlo.' }
   if (busy(id)) return { ok: false, message: 'Ya hay una tarea en curso para este juego.' }
+  try {
+    await ensureGameClosed(id, 'prepararlo')
+  } catch (err) {
+    return { ok: false, message: errorMessage(err) }
+  }
   const manifest = await loadManifest(game.installDir)
   const prep = manifest?.prepare
   if (!prep) return { ok: false, message: 'Este recomp no tiene paso de preparación.' }

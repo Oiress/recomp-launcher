@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BackupInfo, CatalogEntry, CloudInfo, CloudSnapshot, SyncVerdict } from '@shared/types'
 import { getEntry } from './catalog'
@@ -221,9 +221,14 @@ export async function downloadSnapshot(gameId: string, snap: CloudSnapshot): Pro
 
 export async function restoreFromCloud(gameId: string, snap: CloudSnapshot): Promise<void> {
   const file = await downloadSnapshot(gameId, snap)
-  const meta = await readSnapshotMeta(file)
-  await restoreSnapshot(gameId, file)
-  await markSynced(gameId, meta.fingerprint, snap.name)
+  try {
+    const meta = await readSnapshotMeta(file)
+    await restoreSnapshot(gameId, file)
+    await markSynced(gameId, meta.fingerprint, snap.name)
+  } finally {
+    // La partida ya está en su sitio (y sigue en la nube): no guardamos el zip.
+    await rm(file, { force: true }).catch(() => undefined)
+  }
 }
 
 /** Compara tus partidas locales con la última copia de la nube. */

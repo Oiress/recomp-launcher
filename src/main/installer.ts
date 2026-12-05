@@ -4,7 +4,7 @@ import { getEntry } from './catalog'
 import { extractArchive, moveOver, unwrapRoot } from './archive'
 import { downloadFile } from './download'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
-import { isRunning } from './launcher'
+import { ensureGameClosed, isRunning } from './launcher'
 import { loadManifest, makeCtx, prepareDone } from './manifest'
 import { paths } from './paths'
 import { latestRelease, listReleases } from './releases'
@@ -33,7 +33,7 @@ function formatBytes(n: number): string {
 /** Instala o actualiza a la última release con fichero para Windows. */
 export async function installLatest(id: string): Promise<void> {
   if (busy(id)) throw new Error('Ya hay una tarea en curso para este juego.')
-  if (isRunning(id)) throw new Error('Cierra el juego antes de actualizarlo.')
+  await ensureGameClosed(id, 'actualizarlo')
   const entry = await getEntry(id)
   const release = await latestRelease(entry)
   if (!release) throw new Error('Este proyecto no tiene releases publicadas.')
@@ -202,6 +202,7 @@ export async function uninstall(id: string, deleteFiles: boolean): Promise<void>
   if (busy(id)) throw new Error('Espera a que termine la tarea en curso.')
   const game = store.game(id)
   if (!game) return
+  if (deleteFiles && !game.adopted) await ensureGameClosed(id, 'borrar sus archivos')
   await createSnapshot(id, 'desinstalar').catch(() => null)
   if (deleteFiles && !game.adopted) {
     const marker = await readJson<Marker | null>(join(game.installDir, MARKER), null)

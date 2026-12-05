@@ -9,7 +9,7 @@ import { readGameSettings, writeGameSetting } from './config'
 import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
 import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
 import { adoptInstall, detectInstall, installLatest, uninstall } from './installer'
-import { isRunning, play, runPrepare, type PlayOptions } from './launcher'
+import { ensureGameClosed, isRunning, play, runPrepare, type PlayOptions } from './launcher'
 import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize } from './manifest'
 import { latestRelease } from './releases'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
@@ -223,7 +223,7 @@ export function registerIpc(): void {
     }
   })
   handle('rl:restoreBackup', async (id: string, file: string) => {
-    if (isRunning(id)) throw new Error('Cierra el juego antes de restaurar.')
+    await ensureGameClosed(id, 'restaurar')
     setTask({ gameId: id, kind: 'restore', label: 'Restaurando partidas', progress: null }, true)
     try {
       await restoreSnapshot(id, file)
@@ -267,7 +267,7 @@ export function registerIpc(): void {
     }
   })
   handle('rl:cloudRestore', async (id: string, snap: CloudSnapshot) => {
-    if (isRunning(id)) throw new Error('Cierra el juego antes de restaurar.')
+    await ensureGameClosed(id, 'restaurar')
     setTask({ gameId: id, kind: 'cloud', label: 'Descargando partida de la nube', progress: null }, true)
     try {
       await restoreFromCloud(id, snap)
