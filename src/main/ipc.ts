@@ -1,0 +1,348 @@
+import { spawn } from 'node:child_process'
+import { mkdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings } from '@shared/types'
+import { addUserEntry, allEntries, curatedCatalog, discover, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
+import { cloudInfo, connectCloud, disconnectCloud, listCloud, pullLibrary, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
+import { readGameSettings, writeGameSetting } from './config'
+import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
+import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
+import { adoptInstall, detectInstall, installLatest, uninstall } from './installer'
+import { isRunning, play, runPrepare, type PlayOptions } from './launcher'
+import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize } from './manifest'
+import { latestRelease } from './releases'
+import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
+import { store } from './store'
+import { compareVersions, errorMessage } from './util'
+
+/* --------------------------- estado agregado --------------------------- */
+
+const releases = new Map<string, ReleaseInfo | undefined>()
+const previews = new Map<string, RLInput[] | undefined>()
+let refreshing: Promise<void> | null = null
+
+async function gameView(entry: CatalogEntry): Promise<GameView> {
+  const installed = store.game(entry.id)
+  const latest = releases.get(entry.id)
+  const running = isRunning(entry.id)
+  let status: GameStatus = 'not-installed'
+  let manifestSummary
+  if (installed?.installDir) {
+    const manifest = await loadManifest(installed.installDir)
+    manifestSummary = await summarize(manifest, entry, installed)
+    status = 'installed'
+    if (manifestSummary.needsPrepare) status = 'needs-setup'
+    if (latest?.asset && installed.version && compareVersions(latest.version, installed.version) > 0) status = 'update-available'
+  }
+  if (busy(entry.id)) status = 'busy'
+  if (running) status = 'running'
+  return {
+    entry,
+    installed,
+    latest,
+    releaseChecked: releases.has(entry.id),
+    status,
+    manifest: manifestSummary,
+    running,
+    previewInputs: previews.get(entry.id)
+  }
+}
+
+async function buildState(): Promise<AppState> {
+  const entries = await allEntries()
+  const games = await Promise.all(entries.map(gameView))
+  const curated = await curatedCatalog()
+  return {
+    settings: store.settings,
+    games,
+    tasks: { ...tasks },
+    github: await githubStatus(),
+    cloud: await cloudInfo(),
+    version: app.getVersion(),
+    catalogUpdated: curated.updated
+  }
+}
+
+/** Consulta las releases de todos los juegos (con caché) y avisa a la interfaz. */
+export function refreshReleases(): Promise<void> {
+  if (refreshing) return refreshing
+  refreshing = (async () => {
+    const entries = await allEntries()
+    await Promise.all(
+      entries.map(async (e) => {
+        try {
+          releases.set(e.id, await latestRelease(e))
+        } catch {
+          /* sin conexión o límite: se mantiene lo anterior */
+        }
+      })
+    )
+    stateChanged()
+  })().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+export async function startupSync(): Promise<void> {
+  const gh = await githubStatus(true)
+  if (gh.connected) {
+    if (await refreshRemoteCatalog()) stateChanged()
+    if (store.settings.cloud.enabled) {
+      try {
+        if (await pullLibrary()) stateChanged()
+      } catch {
+        /* sin conexión */
+      }
+    }
+  }
+  await refreshReleases()
+}
+
+/* ------------------------------- handlers ------------------------------- */
+
+type Handler = (...args: never[]) => unknown
+
+function handle(channel: string, fn: Handler): void {
+  ipcMain.handle(channel, async (_e, ...args: unknown[]) => {
+    try {
+      return { ok: true, value: await (fn as (...a: unknown[]) => unknown)(...args) }
+    } catch (err) {
+      return { ok: false, error: errorMessage(err) }
+    }
+  })
+}
+
+function win(): BrowserWindow | undefined {
+  return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+}
+
+async function savesFolder(id: string): Promise<string | undefined> {
+  const t = (await saveTargets(id))[0]
+  if (!t) return undefined
+  return t.kind === 'dir' ? t.path : dirname(t.path)
+}
+
+export function registerIpc(): void {
+  handle('rl:getState', () => buildState())
+  handle('rl:refresh', async () => {
+    await githubStatus(true)
+    await refreshRemoteCatalog()
+    await refreshReleases()
+  })
+
+  /* biblioteca */
+  handle('rl:install', async (id: string) => {
+    await installLatest(id)
+  })
+  handle('rl:cancel', (id: string) => cancelTask(id))
+  handle('rl:uninstall', (id: string, deleteFiles: boolean) => uninstall(id, deleteFiles))
+  handle('rl:detectInstall', (id: string, dir: string) => detectInstall(id, dir))
+  handle('rl:adopt', async (id: string, dir: string) => {
+    await adoptInstall(id, dir)
+    toast('success', 'Instalación incorporada a tu biblioteca.')
+  })
+  handle('rl:play', (id: string, opts?: PlayOptions) => play(id, opts ?? {}))
+  handle('rl:prepare', (id: string, inputs: Record<string, string>) => runPrepare(id, inputs ?? {}))
+  handle('rl:setExe', async (id: string, exe: string | null) => {
+    await store.updateGame(id, { exeOverride: exe ?? undefined })
+    stateChanged()
+  })
+  handle('rl:setLaunchArgs', async (id: string, args: string) => {
+    await store.updateGame(id, { launchArgs: args || undefined })
+  })
+  handle('rl:setSavesOverride', async (id: string, list: string[] | null) => {
+    await store.updateGame(id, { savesOverride: list?.length ? list : undefined })
+    stateChanged()
+  })
+  handle('rl:previewInputs', async (id: string) => {
+    if (previews.has(id)) return previews.get(id)
+    const inputs = await previewInputs(await getEntry(id))
+    previews.set(id, inputs)
+    return inputs
+  })
+
+  /* carpetas y enlaces */
+  handle('rl:openFolder', async (id: string, which: string) => {
+    const game = store.game(id)
+    if (!game) throw new Error('No instalado.')
+    let target: string | undefined
+    if (which === 'install') target = game.installDir
+    else if (which === 'saves') target = await savesFolder(id)
+    else if (which === 'backups') {
+      target = join(app.getPath('userData'), 'backups', id)
+      await mkdir(target, { recursive: true })
+    } else {
+      const manifest = await loadManifest(game.installDir)
+      const f = manifest?.folders?.[which]
+      target = f ? await resolvePathEntries(f, makeCtx(game.installDir, game.inputs)) : undefined
+    }
+    if (!target) throw new Error('No sé dónde está esa carpeta.')
+    await mkdir(target, { recursive: true }).catch(() => undefined)
+    const err = await shell.openPath(target)
+    if (err) throw new Error(err)
+  })
+  handle('rl:openUrl', async (url: string) => {
+    if (!/^https:\/\//i.test(url)) throw new Error('Enlace no permitido.')
+    await shell.openExternal(url)
+  })
+  handle('rl:openPath', async (p: string) => {
+    const err = await shell.openPath(p)
+    if (err) throw new Error(err)
+  })
+  handle('rl:pickFolder', async (title: string, defaultPath?: string) => {
+    const w = win()
+    const opts = { title, defaultPath, properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'> }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled ? null : r.filePaths[0]
+  })
+  handle('rl:pickFile', async (title: string, extensions?: string[]) => {
+    const w = win()
+    const filters = extensions?.length ? [{ name: extensions.map((e) => `.${e}`).join(', '), extensions }, { name: 'Todos', extensions: ['*'] }] : []
+    const opts = { title, filters, properties: ['openFile'] as Array<'openFile'> }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    return r.canceled ? null : r.filePaths[0]
+  })
+
+  /* copias locales */
+  handle('rl:saveInfo', async (id: string) => {
+    const targets = await saveTargets(id)
+    return targets.map((t) => ({ spec: t.spec, path: t.path, kind: t.kind }))
+  })
+  handle('rl:listBackups', (id: string) => listSnapshots(id))
+  handle('rl:backupNow', async (id: string) => {
+    if (isRunning(id)) throw new Error('Cierra el juego antes de copiar las partidas.')
+    setTask({ gameId: id, kind: 'backup', label: 'Copiando partidas', progress: null }, true)
+    try {
+      const snap = (await createSnapshot(id, 'manual')) ?? null
+      return snap
+    } finally {
+      endTask(id)
+      stateChanged()
+    }
+  })
+  handle('rl:restoreBackup', async (id: string, file: string) => {
+    if (isRunning(id)) throw new Error('Cierra el juego antes de restaurar.')
+    setTask({ gameId: id, kind: 'restore', label: 'Restaurando partidas', progress: null }, true)
+    try {
+      await restoreSnapshot(id, file)
+      toast('success', 'Partidas restauradas. Tu estado anterior quedó guardado como copia.')
+    } finally {
+      endTask(id)
+      stateChanged()
+    }
+  })
+  handle('rl:deleteBackup', (id: string, file: string) => deleteSnapshot(id, file))
+
+  /* nube */
+  handle('rl:cloudConnect', async (name?: string) => {
+    const info = await connectCloud(name || undefined)
+    try {
+      await pullLibrary()
+      await pushLibrary()
+    } catch {
+      /* se reintenta luego */
+    }
+    stateChanged()
+    return info
+  })
+  handle('rl:cloudDisconnect', async () => {
+    await disconnectCloud()
+    stateChanged()
+  })
+  handle('rl:cloudList', (id: string) => listCloud(id))
+  handle('rl:cloudVerdict', (id: string) => syncVerdict(id))
+  handle('rl:cloudPush', async (id: string) => {
+    if (isRunning(id)) throw new Error('Cierra el juego antes de subir las partidas.')
+    setTask({ gameId: id, kind: 'cloud', label: 'Subiendo partidas a GitHub', progress: null }, true)
+    try {
+      const snap = await pushSaves(id, 'manual')
+      if (!snap) throw new Error('No encuentro partidas que subir.')
+      toast('success', 'Partidas subidas a tu GitHub privado.')
+      return snap
+    } finally {
+      endTask(id)
+      stateChanged()
+    }
+  })
+  handle('rl:cloudRestore', async (id: string, snap: CloudSnapshot) => {
+    if (isRunning(id)) throw new Error('Cierra el juego antes de restaurar.')
+    setTask({ gameId: id, kind: 'cloud', label: 'Descargando partida de la nube', progress: null }, true)
+    try {
+      await restoreFromCloud(id, snap)
+      toast('success', 'Partida de la nube restaurada. Tu estado anterior quedó guardado como copia.')
+    } finally {
+      endTask(id)
+      stateChanged()
+    }
+  })
+
+  /* GitHub */
+  handle('rl:githubStatus', () => githubStatus(true))
+  handle('rl:githubLogin', async () => {
+    const gh = await findGh(true)
+    if (!gh) throw new Error('No encuentro GitHub CLI (gh). Instálalo o usa un token personal.')
+    // Abre una consola visible para que inicies sesión en el navegador.
+    spawn('cmd.exe', ['/c', 'start', '"GitHub"', 'cmd', '/k', `"${gh}" auth login --web --hostname github.com --git-protocol https --scopes repo`], {
+      detached: true,
+      stdio: 'ignore',
+      windowsVerbatimArguments: true
+    }).unref()
+  })
+  handle('rl:setToken', async (token: string | null) => {
+    saveTokenEncrypted(token)
+    await store.saveSettings()
+    clearSession()
+    const s = await githubStatus(true)
+    stateChanged()
+    return s
+  })
+
+  /* catálogo */
+  handle('rl:discover', (q: string, scope?: 'consoles' | 'all') => discover(q ?? '', scope === 'all' ? 'all' : 'consoles'))
+  handle('rl:previewAdd', (url: string) => previewAdd(url))
+  handle('rl:addEntry', async (entry: CatalogEntry) => {
+    await addUserEntry(entry)
+    try {
+      releases.set(entry.id, await latestRelease(entry))
+    } catch {
+      /* se reintenta en el siguiente refresco */
+    }
+    if (store.settings.cloud.enabled) void pushLibrary().catch(() => undefined)
+    stateChanged()
+  })
+  handle('rl:removeEntry', async (id: string) => {
+    if (store.game(id)) throw new Error('Desinstálalo o quítalo de la biblioteca primero.')
+    await removeEntry(id)
+    if (store.settings.cloud.enabled) void pushLibrary().catch(() => undefined)
+    stateChanged()
+  })
+
+  /* ajustes */
+  handle('rl:saveSettings', async (patch: Partial<Settings>) => {
+    const cur = store.settings
+    store.settings = {
+      ...cur,
+      ...patch,
+      cloud: { ...cur.cloud, ...(patch.cloud ?? {}) },
+      github: cur.github
+    }
+    await store.saveSettings()
+    if (patch.includePrereleases !== undefined) {
+      releases.clear()
+      void refreshReleases()
+    }
+    stateChanged()
+  })
+  handle('rl:gameSettings', (id: string) => readGameSettings(id))
+  handle('rl:setGameSetting', async (id: string, settingId: string, choice: number) => {
+    if (isRunning(id)) throw new Error('Cierra el juego para cambiar sus ajustes.')
+    await writeGameSetting(id, settingId, choice)
+  })
+  handle('rl:resolveSpec', async (id: string, spec: string) => {
+    const game = store.game(id)
+    if (!game) return null
+    return expandPath(spec, makeCtx(game.installDir, game.inputs))
+  })
+}

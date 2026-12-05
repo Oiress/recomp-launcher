@@ -1,0 +1,68 @@
+{
+  "name": "recomp-launcher",
+  "productName": "Recomp Launcher",
+  "version": "0.1.0",
+  "description": "Launcher personal de recompilaciones (PC recomps): instala y actualiza desde GitHub y guarda tus partidas en un repositorio privado.",
+  "main": "out/main/index.js",
+  "author": "Sergio J. Pérez",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:debug": "electron-vite dev --remoteDebuggingPort 9222",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist": "electron-vite build && electron-builder --win dir",
+    "dist:portable": "electron-vite build && electron-builder --win portable",
+    "drive": "node scripts/drive.mjs",
+    "postinstall": "node node_modules/electron/install.js"
+  },
+  "build": {
+    "appId": "dev.recomp-launcher.personal",
+    "productName": "Recomp Launcher",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**",
+      "catalog/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/7zip-bin/**"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ]
+    },
+    "portable": {
+      "artifactName": "RecompLauncher-${version}-portable.exe"
+    }
+  },
+  "dependencies": {
+    "7zip-bin": "^5.2.0",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource-variable/fredoka": "^5.3.0",
+    "@fontsource/dm-mono": "^5.3.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.88.0",
+    "playwright-core": "^1.65.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

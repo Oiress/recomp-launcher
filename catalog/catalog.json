@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "updated": "2026-12-05",
+  "recomps": [
+    {
+      "id": "recompia",
+      "name": "Pokémon Pokopia",
+      "project": "Recompia",
+      "repo": "Dittobyte/Recompia",
+      "console": "switch2",
+      "description": "Pokopia de Switch 2 recompilado para ejecutarse de forma nativa en Windows: multijugador, eventos, mods y mejoras de calidad de vida.",
+      "requires": "Tu volcado de Pokémon Pokopia para Switch 2, versión 2.0.1a (update 655360), como un único .nup descifrado. El DLC es opcional.",
+      "tags": ["Multijugador", "Mods", "FSR 3 / DLSS"],
+      "asset": "^Recompia-.*-windows-x64\\.zip$",
+      "exe": ["Recompia.exe", "PokopiaLauncher.exe"],
+      "saves": ["{install}/save"],
+      "links": [{ "label": "Discord", "url": "https://discord.gg/VyRcUUQNKH" }],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-recompia-cover-d645f304.jpg",
+        "hero": "https://recomplauncher.com/media/pc-recompia-hero_web-4123f847.jpg",
+        "logo": "https://recomplauncher.com/media/pc-recompia-logo-f9edf857.png",
+        "icon": "https://recomplauncher.com/media/pc-recompia-icon-6944f0ca.png",
+        "accent": "#4fd1a1"
+      }
+    },
+    {
+      "id": "totk-pc-recomp",
+      "name": "Zelda: Tears of the Kingdom",
+      "project": "TotK Recomp",
+      "repo": "valentderah/totk-pc-recomp",
+      "console": "switch",
+      "description": "Tears of the Kingdom recompilado estáticamente como juego nativo de Windows, con resoluciones personalizadas, FSR y hasta 144 fps.",
+      "tags": ["Hasta 144 fps", "Teclado y ratón", "Giroscopio"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-totk-pc-recomp-cover-6974b84d.jpg",
+        "hero": "https://recomplauncher.com/media/pc-totk-pc-recomp-hero_web-cfa777a7.jpg",
+        "logo": "https://recomplauncher.com/media/pc-totk-pc-recomp-logo-19e5bf89.png",
+        "icon": "https://recomplauncher.com/media/pc-totk-pc-recomp-icon-b8ba6ec9.png",
+        "accent": "#3fc1a8"
+      }
+    },
+    {
+      "id": "super-odyssey-pc-recomp",
+      "name": "Super Mario Odyssey",
+      "project": "Super Odyssey PC Recomp",
+      "repo": "Simon3Sarkis/super-odyssey-pc-recomp",
+      "console": "switch",
+      "description": "Port nativo de Super Mario Odyssey creado por recompilación estática a partir de tu copia, con DLSS, ultrapanorámico y hasta 120 fps.",
+      "tags": ["Ultrapanorámico", "Hasta 120 fps", "Mods"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-cover-e7260635.jpg",
+        "hero": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-hero_web-9bd86476.jpg",
+        "logo": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-logo-1a7ff554.png",
+        "icon": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-icon-44e9a43b.png",
+        "accent": "#ef4444"
+      }
+    },
+    {
+      "id": "mkw-recomp",
+      "name": "Mario Kart World",
+      "project": "MKW Recomp",
+      "repo": "adriadam10/mkw-recomp",
+      "console": "switch2",
+      "description": "Recompilación estática de Mario Kart World (Switch 2) a un programa nativo de PC.",
+      "tags": ["Carreras"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-mkw-recomp-cover-d309da51.jpg",
+        "hero": "https://recomplauncher.com/media/pc-mkw-recomp-hero_web-ba319d3b.jpg",
+        "logo": "https://recomplauncher.com/media/pc-mkw-recomp-logo-83a63c18.png",
+        "icon": "https://recomplauncher.com/media/pc-mkw-recomp-icon-fc55a1c9.png",
+        "accent": "#ff7a2f"
+      }
+    },
+    {
+      "id": "dkb-pc-recomp",
+      "name": "Donkey Kong Bananza",
+      "project": "DKB PC Recomp",
+      "repo": "Lucas-blip-png/dkb-pc-recomp",
+      "console": "switch2",
+      "description": "Recompilación estática de Donkey Kong Bananza (Switch 2) a Windows nativo con Vulkan. Jugable; sin archivos del juego.",
+      "tags": ["Vulkan"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-dkb-pc-recomp-cover-90978345.jpg",
+        "hero": "https://recomplauncher.com/media/pc-dkb-pc-recomp-hero_web-ea6b648e.jpg",
+        "logo": "https://recomplauncher.com/media/pc-dkb-pc-recomp-logo-f548333c.png",
+        "icon": "https://recomplauncher.com/media/pc-dkb-pc-recomp-icon-0c57cca1.png",
+        "accent": "#f5b301"
+      }
+    },
+    {
+      "id": "pokez-arecomp",
+      "name": "Pokémon Legends: Z-A",
+      "project": "ZA Recomp",
+      "repo": "Hexveil404/PokeZ-ARecomp",
+      "console": "switch",
+      "description": "Recompilación de Pokémon Legends: Z-A para PC.",
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-pokez-arecomp-cover-e2a665a5.jpg",
+        "hero": "https://recomplauncher.com/media/pc-pokez-arecomp-hero_web-be4e3b66.jpg",
+        "logo": "https://recomplauncher.com/media/pc-pokez-arecomp-logo-6c1fa564.png",
+        "icon": "https://recomplauncher.com/media/pc-pokez-arecomp-icon-ac323dc2.png",
+        "accent": "#38bdf8"
+      }
+    },
+    {
+      "id": "acnhrecomp",
+      "name": "Animal Crossing: New Horizons",
+      "project": "ACNHRecomp",
+      "repo": "Nycolazs/ProjectDodo",
+      "console": "switch",
+      "description": "Recompilación de Animal Crossing: New Horizons para PC.",
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-acnhrecomp-cover-55696cc0.jpg",
+        "hero": "https://recomplauncher.com/media/pc-acnhrecomp-hero_web-404e7723.jpg",
+        "logo": "https://recomplauncher.com/media/pc-acnhrecomp-logo-2c368446.png",
+        "icon": "https://recomplauncher.com/media/pc-acnhrecomp-icon-6d7e4932.png",
+        "accent": "#7ccf5b"
+      }
+    },
+    {
+      "id": "zelda64recomp",
+      "name": "Zelda: Majora's Mask",
+      "project": "Zelda 64: Recompiled",
+      "repo": "Zelda64Recomp/Zelda64Recomp",
+      "console": "n64",
+      "description": "Majora's Mask como juego nativo de PC: panorámico, altas tasas de fotogramas, mods y controles modernos.",
+      "requires": "Tu ROM de The Legend of Zelda: Majora's Mask (N64, versión USA).",
+      "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Texturas HD"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-zelda64recomp-cover-3c1c37be.jpg",
+        "hero": "https://recomplauncher.com/media/pc-zelda64recomp-hero_web-3ffc0b23.jpg",
+        "logo": "https://recomplauncher.com/media/pc-zelda64recomp-logo-3fbf28fa.png",
+        "icon": "https://recomplauncher.com/media/pc-zelda64recomp-icon-9515132a.png",
+        "accent": "#9b6bff"
+      }
+    },
+    {
+      "id": "unleashedrecomp",
+      "name": "Sonic Unleashed",
+      "project": "Unleashed Recompiled",
+      "repo": "hedge-dev/UnleashedRecomp",
+      "console": "x360",
+      "description": "La versión de Xbox 360 de Sonic Unleashed, recompilada para ejecutarse de forma nativa en PC.",
+      "tags": ["60 fps", "Panorámico", "Logros", "Mods"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-unleashedrecomp-cover-5ce42ae0.jpg",
+        "hero": "https://recomplauncher.com/media/pc-unleashedrecomp-hero_web-0f975826.jpg",
+        "logo": "https://recomplauncher.com/media/pc-unleashedrecomp-logo-3ca562d4.png",
+        "icon": "https://recomplauncher.com/media/pc-unleashedrecomp-icon-c3826133.png",
+        "accent": "#3b82f6"
+      }
+    },
+    {
+      "id": "skate3recomp",
+      "name": "Skate 3",
+      "project": "Skate 3 Recomp",
+      "repo": "mchughalex/skate3recomp",
+      "console": "x360",
+      "description": "Recompilación nativa de Skate 3 para Windows, Linux y macOS.",
+      "tags": ["Panorámico", "Teclado y ratón"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-skate3recomp-cover-d2d6710a.jpg",
+        "hero": "https://recomplauncher.com/media/pc-skate3recomp-hero_web-8c167cc3.jpg",
+        "logo": "https://recomplauncher.com/media/pc-skate3recomp-logo-bef0458e.png",
+        "icon": "https://recomplauncher.com/media/pc-skate3recomp-icon-6c94bd99.png",
+        "accent": "#f0544f"
+      }
+    },
+    {
+      "id": "nsmbu-recomp",
+      "name": "New Super Mario Bros. U",
+      "project": "NSMBU Recomp",
+      "repo": "nsmbu-recomp/nsmbu-recomp",
+      "console": "wiiu",
+      "description": "Port nativo / recompilación de New Super Mario Bros. U, con cooperativo local y estados de guardado.",
+      "tags": ["Cooperativo local", "Estados de guardado", "Mods"],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-nsmbu-recomp-cover-aba34541.jpg",
+        "hero": "https://recomplauncher.com/media/pc-nsmbu-recomp-hero_web-8593a5a4.jpg",
+        "logo": "https://recomplauncher.com/media/pc-nsmbu-recomp-logo-61f93878.png",
+        "icon": "https://recomplauncher.com/media/pc-nsmbu-recomp-icon-66b07adf.png",
+        "accent": "#22b8f0"
+      }
+    }
+  ]
+}

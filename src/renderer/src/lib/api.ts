@@ -1,0 +1,88 @@
+import type {
+  AddPreview,
+  AppState,
+  BackupInfo,
+  CatalogEntry,
+  CloudInfo,
+  CloudSnapshot,
+  GameSettingRow,
+  GithubStatus,
+  PlayResult,
+  PrepareResult,
+  RLInput,
+  Settings,
+  SyncVerdict
+} from '@shared/types'
+
+const call = <T,>(channel: string, ...args: unknown[]): Promise<T> => window.rl.call<T>(channel, ...args)
+
+export interface DetectResult {
+  ok: boolean
+  version?: string
+  hasManifest: boolean
+  prepared: boolean
+  message?: string
+}
+
+export interface DiscoverItem {
+  entry: CatalogEntry
+  version?: string
+  stars?: number
+  downloads?: number
+  size?: string
+  inLibrary: boolean
+}
+
+export interface SaveTargetInfo {
+  spec: string
+  path: string
+  kind: 'dir' | 'file' | 'glob'
+}
+
+export const api = {
+  getState: () => call<AppState>('rl:getState'),
+  refresh: () => call<void>('rl:refresh'),
+  install: (id: string) => call<void>('rl:install', id),
+  cancel: (id: string) => call<boolean>('rl:cancel', id),
+  uninstall: (id: string, deleteFiles: boolean) => call<void>('rl:uninstall', id, deleteFiles),
+  detectInstall: (id: string, dir: string) => call<DetectResult>('rl:detectInstall', id, dir),
+  adopt: (id: string, dir: string) => call<void>('rl:adopt', id, dir),
+  play: (id: string, cloudChoice?: 'cloud' | 'local') => call<PlayResult>('rl:play', id, { cloudChoice }),
+  prepare: (id: string, inputs: Record<string, string>) => call<PrepareResult>('rl:prepare', id, inputs),
+  setExe: (id: string, exe: string | null) => call<void>('rl:setExe', id, exe),
+  setLaunchArgs: (id: string, args: string) => call<void>('rl:setLaunchArgs', id, args),
+  setSavesOverride: (id: string, list: string[] | null) => call<void>('rl:setSavesOverride', id, list),
+  previewInputs: (id: string) => call<RLInput[] | undefined>('rl:previewInputs', id),
+
+  openFolder: (id: string, which: string) => call<void>('rl:openFolder', id, which),
+  openUrl: (url: string) => call<void>('rl:openUrl', url),
+  openPath: (p: string) => call<void>('rl:openPath', p),
+  pickFolder: (title: string, defaultPath?: string) => call<string | null>('rl:pickFolder', title, defaultPath),
+  pickFile: (title: string, extensions?: string[]) => call<string | null>('rl:pickFile', title, extensions),
+
+  saveInfo: (id: string) => call<SaveTargetInfo[]>('rl:saveInfo', id),
+  listBackups: (id: string) => call<BackupInfo[]>('rl:listBackups', id),
+  backupNow: (id: string) => call<BackupInfo | null>('rl:backupNow', id),
+  restoreBackup: (id: string, file: string) => call<void>('rl:restoreBackup', id, file),
+  deleteBackup: (id: string, file: string) => call<void>('rl:deleteBackup', id, file),
+
+  cloudConnect: (name?: string) => call<CloudInfo>('rl:cloudConnect', name),
+  cloudDisconnect: () => call<void>('rl:cloudDisconnect'),
+  cloudList: (id: string) => call<CloudSnapshot[]>('rl:cloudList', id),
+  cloudVerdict: (id: string) => call<SyncVerdict>('rl:cloudVerdict', id),
+  cloudPush: (id: string) => call<CloudSnapshot>('rl:cloudPush', id),
+  cloudRestore: (id: string, snap: CloudSnapshot) => call<void>('rl:cloudRestore', id, snap),
+
+  githubStatus: () => call<GithubStatus>('rl:githubStatus'),
+  githubLogin: () => call<void>('rl:githubLogin'),
+  setToken: (token: string | null) => call<GithubStatus>('rl:setToken', token),
+
+  discover: (q: string, scope: 'consoles' | 'all' = 'consoles') => call<DiscoverItem[]>('rl:discover', q, scope),
+  previewAdd: (url: string) => call<AddPreview>('rl:previewAdd', url),
+  addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),
+  removeEntry: (id: string) => call<void>('rl:removeEntry', id),
+
+  saveSettings: (patch: Partial<Settings>) => call<void>('rl:saveSettings', patch),
+  gameSettings: (id: string) => call<GameSettingRow[]>('rl:gameSettings', id),
+  setGameSetting: (id: string, settingId: string, choice: number) => call<void>('rl:setGameSetting', id, settingId, choice)
+}

@@ -1,0 +1,363 @@
+// Tipos compartidos entre el proceso principal (Electron) y la interfaz (React).
+
+/** Imágenes de un juego. Pueden ser URLs http(s) o rutas locales absolutas. */
+export interface CatalogArt {
+  /** Carátula vertical (2:3). */
+  cover?: string
+  /** Fondo panorámico (16:9). */
+  hero?: string
+  /** Logo con transparencia. */
+  logo?: string
+  /** Icono cuadrado. */
+  icon?: string
+  /** Color de acento en hexadecimal (#rrggbb). */
+  accent?: string
+}
+
+/** Una recompilación del catálogo (la curada del repo o una añadida por ti). */
+export interface CatalogEntry {
+  id: string
+  /** Nombre del juego tal y como se muestra. */
+  name: string
+  /** Nombre del proyecto de recompilación (p. ej. "Recompia"). */
+  project?: string
+  /** Repositorio de GitHub, "owner/name". */
+  repo: string
+  /** Consola original: switch, switch2, n64, x360, ps2, gc, wiiu... */
+  console: string
+  description?: string
+  /** Qué juego base necesitas (nunca se descarga desde el launcher). */
+  requires?: string
+  tags?: string[]
+  art?: CatalogArt
+  /** Expresión regular para elegir el fichero de Windows de cada release. */
+  asset?: string
+  /** Programas a probar (en orden) si la release no trae recomplauncher.json. */
+  exe?: string[]
+  /** Dónde guarda las partidas, si la release no trae recomplauncher.json. */
+  saves?: string[]
+  links?: { label: string; url: string }[]
+  /** Acepta versiones preliminares (pre-releases). */
+  prerelease?: boolean
+  /** De dónde viene la entrada. */
+  source?: 'builtin' | 'user'
+  addedAt?: string
+}
+
+export interface CatalogFile {
+  version: number
+  updated: string
+  recomps: CatalogEntry[]
+}
+
+/* ------------------------------------------------------------------ */
+/* recomplauncher.json (formato abierto de RecompLauncher, subconjunto) */
+/* ------------------------------------------------------------------ */
+
+export interface RLInputFormat {
+  type: 'file' | 'folder'
+  extensions?: string[]
+  requires?: string[]
+}
+
+export interface RLInput {
+  id: string
+  label?: string
+  help?: string
+  role?: string
+  optional?: boolean
+  formats?: RLInputFormat[]
+  check?: Record<string, unknown>
+  shared?: string
+}
+
+export interface RLProgram {
+  program?: string[] | string
+  args?: string[]
+  env?: Record<string, string>
+}
+
+export interface RLPrepare extends RLProgram {
+  label?: string
+  done?: string[]
+  keeps_copy?: boolean
+}
+
+export interface RLPathEntry {
+  path: string
+  if?: string
+}
+
+export interface RLConfig {
+  id?: string
+  format: 'ini' | 'toml' | 'json'
+  file: string | RLPathEntry[]
+  ensure?: Record<string, string>
+  always?: Record<string, string>
+  new?: Record<string, string>
+  game_path?: string
+}
+
+export interface RLChoice {
+  label: string
+  set?: Record<string, string>
+  args?: string[]
+}
+
+export interface RLSetting {
+  id: string
+  label: string
+  group?: string
+  help?: string
+  in?: string
+  advanced?: boolean
+  when?: Record<string, string>
+  choices?: RLChoice[]
+  slider?: { key: string; min: number; max: number; step: number; format?: string }
+  defaults?: Record<string, string>
+}
+
+export interface RLAction {
+  id: string
+  label: string
+  open?: string
+  clear?: string
+}
+
+export interface RecompManifest {
+  format?: number
+  name?: string
+  repo?: string
+  inputs?: RLInput[]
+  start?: RLProgram
+  prepare?: RLPrepare
+  saves?: string[]
+  folders?: Record<string, RLPathEntry[] | string>
+  config?: RLConfig[]
+  groups?: { id: string; advanced?: boolean }[]
+  settings?: RLSetting[]
+  actions?: RLAction[]
+  exit_codes?: Record<string, string>
+}
+
+/* ------------------------------------------------------------------ */
+/* Estado de la biblioteca                                              */
+/* ------------------------------------------------------------------ */
+
+export interface CloudSyncState {
+  /** Huella de las partidas la última vez que local y nube coincidieron. */
+  fingerprint?: string
+  at?: string
+  asset?: string
+}
+
+export interface InstalledGame {
+  id: string
+  installDir: string
+  /** Versión instalada (sin la "v" inicial). */
+  version?: string
+  /** Etiqueta de la release de GitHub instalada. */
+  tag?: string
+  assetName?: string
+  installedAt?: string
+  /** Carpeta que ya existía y se ha incorporado tal cual. */
+  adopted?: boolean
+  /** Ficheros/carpetas que elegiste para el paso de preparación. */
+  inputs?: Record<string, string>
+  /** Etiqueta para la que la preparación terminó bien. */
+  preparedTag?: string
+  playSeconds?: number
+  sessions?: number
+  lastPlayed?: string
+  exeOverride?: string
+  launchArgs?: string
+  /** Carpetas de partidas elegidas a mano (si el juego no lo dice). */
+  savesOverride?: string[]
+  lastBackupFingerprint?: string
+  cloud?: CloudSyncState
+  /** Elecciones para ajustes que van por línea de comandos ("in": "args"). */
+  argSettings?: Record<string, number>
+}
+
+export interface ReleaseAsset {
+  id: number
+  name: string
+  size: number
+  url: string
+  digest?: string
+}
+
+export interface ReleaseInfo {
+  tag: string
+  version: string
+  name: string
+  publishedAt: string
+  prerelease: boolean
+  htmlUrl: string
+  body?: string
+  asset?: ReleaseAsset
+}
+
+export type GameStatus =
+  | 'not-installed'
+  | 'installed'
+  | 'update-available'
+  | 'needs-setup'
+  | 'running'
+  | 'busy'
+
+export interface TaskState {
+  gameId: string
+  kind: 'install' | 'update' | 'prepare' | 'backup' | 'restore' | 'cloud' | 'adopt'
+  label: string
+  /** 0..1, o null si no se sabe. */
+  progress: number | null
+  detail?: string
+  bytes?: number
+  total?: number
+  speed?: number
+  cancellable?: boolean
+}
+
+export interface ManifestSummary {
+  hasManifest: boolean
+  inputs: RLInput[]
+  prepareLabel?: string
+  needsPrepare: boolean
+  saves: string[]
+  folders: string[]
+  actions: RLAction[]
+  hasSettings: boolean
+}
+
+export interface GameView {
+  entry: CatalogEntry
+  installed?: InstalledGame
+  latest?: ReleaseInfo
+  /** Ya se consultaron sus releases (aunque no haya ninguna para Windows). */
+  releaseChecked: boolean
+  status: GameStatus
+  manifest?: ManifestSummary
+  running: boolean
+  /** Inputs del recomplauncher.json del repo (antes de instalar). */
+  previewInputs?: RLInput[]
+}
+
+export interface GithubStatus {
+  connected: boolean
+  login?: string
+  name?: string
+  avatarUrl?: string
+  source?: 'gh' | 'token'
+  ghFound: boolean
+  error?: string
+}
+
+export interface CloudInfo {
+  enabled: boolean
+  repo?: string
+  repoExists?: boolean
+  error?: string
+}
+
+export interface Settings {
+  libraryDir: string
+  keepBackups: number
+  includePrereleases: boolean
+  useRecompLauncherMetadata: boolean
+  deviceName: string
+  /** Repositorio (owner/name) con el catálogo actualizado del launcher. */
+  launcherRepo?: string
+  cloud: {
+    enabled: boolean
+    repo?: string
+    keep: number
+    autoUpload: boolean
+    checkBeforePlay: boolean
+  }
+  github: {
+    /** Token personal cifrado con el almacén seguro del sistema (opcional). */
+    tokenEncrypted?: string
+  }
+}
+
+export interface AppState {
+  settings: Settings
+  games: GameView[]
+  tasks: Record<string, TaskState>
+  github: GithubStatus
+  cloud: CloudInfo
+  version: string
+  catalogUpdated?: string
+}
+
+export interface BackupInfo {
+  file: string
+  name: string
+  createdAt: string
+  reason: string
+  bytes: number
+  files: number
+  fingerprint: string
+  version?: string
+}
+
+export interface CloudSnapshot {
+  assetId: number
+  name: string
+  createdAt: string
+  device: string
+  fingerprint: string
+  bytes: number
+  version?: string
+}
+
+export type SyncVerdict =
+  | { kind: 'in-sync' }
+  | { kind: 'no-cloud' }
+  | { kind: 'local-newer' }
+  | { kind: 'cloud-newer'; snapshot: CloudSnapshot }
+  | { kind: 'conflict'; snapshot: CloudSnapshot }
+  | { kind: 'error'; message: string }
+
+export type PlayResult =
+  | { ok: true }
+  | { ok: false; reason: 'needs-setup' }
+  | { ok: false; reason: 'pick-exe'; candidates: string[] }
+  | { ok: false; reason: 'cloud'; verdict: SyncVerdict }
+  | { ok: false; reason: 'error'; message: string }
+
+export interface PrepareResult {
+  ok: boolean
+  code?: number
+  wrongInput?: { id: string; reason: string }
+  lastLines?: string[]
+  message?: string
+}
+
+export interface GameSettingRow {
+  id: string
+  label: string
+  group?: string
+  help?: string
+  advanced?: boolean
+  disabled?: boolean
+  choices: string[]
+  current: number
+  /** Valor actual cuando no coincide con ninguna opción. */
+  raw?: string
+}
+
+export interface AddPreview {
+  entry: CatalogEntry
+  latest?: ReleaseInfo
+  stars?: number
+  fromRecompLauncher: boolean
+  warning?: string
+}
+
+export type LauncherEvent =
+  | { type: 'state' }
+  | { type: 'task'; task: TaskState | null; gameId: string }
+  | { type: 'toast'; level: 'info' | 'success' | 'error'; message: string }
+  | { type: 'session-ended'; gameId: string; seconds: number }

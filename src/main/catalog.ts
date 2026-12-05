@@ -1,0 +1,290 @@
+import { join } from 'node:path'
+import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
+import { api, fetchRaw, USER_AGENT } from './github'
+import { normalizeManifest } from './manifest'
+import { paths } from './paths'
+import { latestRelease } from './releases'
+import { store } from './store'
+import { errorMessage, readJson, writeJson } from './util'
+
+/**
+ * Catálogo = catálogo curado (catalog/catalog.json del repo del launcher)
+ *          + lo que tú añades desde la app (user-catalog.json, se sincroniza).
+ */
+
+let bundled: CatalogFile | null = null
+let remote: CatalogFile | null = null
+
+async function bundledCatalog(): Promise<CatalogFile> {
+  if (!bundled) bundled = await readJson<CatalogFile>(paths.bundledCatalog(), { version: 1, updated: '', recomps: [] })
+  return bundled
+}
+
+async function remoteCatalog(): Promise<CatalogFile | null> {
+  if (!remote) remote = await readJson<CatalogFile | null>(paths.remoteCatalog(), null)
+  return remote
+}
+
+/** El catálogo curado más reciente: el que viaja con la app o el del repo en GitHub. */
+export async function curatedCatalog(): Promise<CatalogFile> {
+  const b = await bundledCatalog()
+  const r = await remoteCatalog()
+  if (r && r.recomps?.length && (r.updated ?? '') >= (b.updated ?? '')) return r
+  return b
+}
+
+export async function allEntries(): Promise<CatalogEntry[]> {
+  const curated = await curatedCatalog()
+  const hidden = new Set(store.userCatalog.hidden)
+  const byId = new Map<string, CatalogEntry>()
+  for (const e of curated.recomps) if (!hidden.has(e.id)) byId.set(e.id, { ...e, source: 'builtin' })
+  for (const e of store.userCatalog.recomps) byId.set(e.id, { ...e, source: 'user' })
+  return [...byId.values()]
+}
+
+export async function getEntry(id: string): Promise<CatalogEntry> {
+  const e = (await allEntries()).find((x) => x.id === id)
+  if (!e) throw new Error(`No encuentro "${id}" en el catálogo.`)
+  return e
+}
+
+/** Descarga catalog/catalog.json del repo del launcher (privado: va con tu sesión). */
+export async function refreshRemoteCatalog(): Promise<boolean> {
+  const repo = store.settings.launcherRepo
+  if (!repo) return false
+  try {
+    const text = await api<string>(`/repos/${repo}/contents/catalog/catalog.json`, {
+      headers: { Accept: 'application/vnd.github.raw+json' }
+    }).catch(async () => {
+      // Algunas versiones de la API devuelven JSON con el contenido en base64.
+      const j = await api<{ content: string }>(`/repos/${repo}/contents/catalog/catalog.json`)
+      return Buffer.from(j.content, 'base64').toString('utf8')
+    })
+    const parsed = (typeof text === 'string' ? JSON.parse(text) : text) as CatalogFile
+    if (!Array.isArray(parsed?.recomps)) return false
+    remote = parsed
+    await writeJson(paths.remoteCatalog(), parsed)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/* ---------------- catálogo público de recomplauncher.com ---------------- */
+
+interface RLApp {
+  id: string
+  name: string
+  game?: string
+  origin?: string
+  repo?: string
+  blurb?: string
+  tags?: string[]
+  systems?: string[]
+  cover?: string
+  hero?: string
+  logo?: string
+  icon?: string
+  version?: string
+  stars?: number
+  downloads?: number
+  genre?: string
+  size?: string
+}
+
+const RL_BASE = 'https://recomplauncher.com'
+let rlApps: { apps: RLApp[]; at: number } | null = null
+
+export async function recompLauncherApps(): Promise<RLApp[]> {
+  if (rlApps && Date.now() - rlApps.at < 6 * 3600_000) return rlApps.apps
+  const file = join(paths.cache(), 'recomplauncher-catalog.json')
+  const cached = await readJson<{ apps: RLApp[]; at: number } | null>(file, null)
+  if (cached && Date.now() - cached.at < 24 * 3600_000) {
+    rlApps = cached
+    return cached.apps
+  }
+  try {
+    const res = await fetch(`${RL_BASE}/pc-catalog-web.json`, { headers: { 'User-Agent': USER_AGENT } })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const j = (await res.json()) as { apps: RLApp[] }
+    const apps = (j.apps ?? []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      game: a.game,
+      origin: a.origin,
+      repo: a.repo,
+      blurb: a.blurb,
+      tags: a.tags,
+      systems: a.systems,
+      cover: a.cover,
+      hero: a.hero,
+      logo: a.logo,
+      icon: a.icon,
+      version: a.version,
+      stars: a.stars,
+      downloads: a.downloads,
+      genre: a.genre,
+      size: a.size
+    }))
+    rlApps = { apps, at: Date.now() }
+    await writeJson(file, rlApps)
+    return apps
+  } catch {
+    return cached?.apps ?? []
+  }
+}
+
+function abs(u?: string): string | undefined {
+  if (!u) return undefined
+  return u.startsWith('http') ? u : `${RL_BASE}${u}`
+}
+
+function rlToEntry(a: RLApp): CatalogEntry {
+  return {
+    id: a.id,
+    name: a.game || a.name,
+    project: a.name,
+    repo: a.repo ?? '',
+    console: a.origin ?? 'other',
+    description: a.blurb || undefined,
+    tags: a.tags?.length ? a.tags : undefined,
+    art: { cover: abs(a.cover), hero: abs(a.hero), logo: abs(a.logo), icon: abs(a.icon) }
+  }
+}
+
+export interface DiscoverItem {
+  entry: CatalogEntry
+  version?: string
+  stars?: number
+  downloads?: number
+  size?: string
+  inLibrary: boolean
+}
+
+/** Orígenes que no son juegos de consola (ports de PC, móviles...). */
+const NOT_CONSOLE = new Set(['pc', 'mobile', 'dos', 'windows', 'linux', 'mac'])
+
+export type DiscoverScope = 'consoles' | 'all'
+
+export async function discover(query: string, scope: DiscoverScope = 'consoles'): Promise<DiscoverItem[]> {
+  const apps = await recompLauncherApps()
+  const have = new Set((await allEntries()).map((e) => e.repo.toLowerCase()))
+  const q = query.trim().toLowerCase()
+  return apps
+    .filter((a) => a.repo && a.systems?.includes('windows'))
+    .filter((a) => scope === 'all' || !NOT_CONSOLE.has((a.origin ?? '').toLowerCase()))
+    .filter((a) => !q || `${a.name} ${a.game ?? ''} ${a.repo} ${a.origin ?? ''}`.toLowerCase().includes(q))
+    .sort((a, b) => (b.downloads ?? 0) - (a.downloads ?? 0))
+    .slice(0, q ? 60 : 36)
+    .map((a) => ({
+      entry: rlToEntry(a),
+      version: a.version,
+      stars: a.stars,
+      downloads: a.downloads,
+      size: a.size,
+      inLibrary: have.has((a.repo ?? '').toLowerCase())
+    }))
+}
+
+/* ---------------------- añadir un recomp desde GitHub ---------------------- */
+
+export function parseRepo(input: string): string | null {
+  const t = input.trim().replace(/\.git$/, '')
+  const m = /github\.com[/:]([\w.-]+)\/([\w.-]+)/i.exec(t) ?? /^([\w.-]+)\/([\w.-]+)$/.exec(t)
+  return m ? `${m[1]}/${m[2]}` : null
+}
+
+function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+interface GhRepo {
+  full_name: string
+  name: string
+  description: string | null
+  stargazers_count: number
+  owner: { avatar_url: string }
+  topics?: string[]
+  archived: boolean
+}
+
+export async function previewAdd(input: string): Promise<AddPreview> {
+  const repo = parseRepo(input)
+  if (!repo) throw new Error('Pega la dirección de un repositorio de GitHub (https://github.com/usuario/proyecto).')
+  const info = await api<GhRepo>(`/repos/${repo}`, { useCache: true })
+  let entry: CatalogEntry = {
+    id: slug(info.name),
+    name: info.name,
+    project: info.name,
+    repo: info.full_name,
+    console: 'other',
+    description: info.description ?? undefined,
+    art: { icon: info.owner.avatar_url },
+    source: 'user'
+  }
+  let fromRecompLauncher = false
+  if (store.settings.useRecompLauncherMetadata) {
+    const apps = await recompLauncherApps()
+    const hit = apps.find((a) => a.repo?.toLowerCase() === info.full_name.toLowerCase())
+    if (hit) {
+      entry = { ...rlToEntry(hit), repo: info.full_name, source: 'user' }
+      fromRecompLauncher = true
+    }
+  }
+  const manifestText = await fetchRaw(info.full_name, 'recomplauncher.json')
+  if (manifestText) {
+    try {
+      const m = normalizeManifest(JSON.parse(manifestText))
+      const game = m?.inputs?.find((i) => i.id === 'game' || i.role === 'game' || i.role === 'disc')
+      if (game?.label) entry.requires = game.label
+    } catch {
+      /* manifiesto ilegible */
+    }
+  }
+  let latest
+  let warning: string | undefined
+  try {
+    latest = await latestRelease(entry)
+    if (!latest) warning = 'Este repositorio no tiene releases publicadas todavía.'
+    else if (!latest.asset) warning = 'La última release no trae un fichero para Windows (zip/7z/exe).'
+  } catch (err) {
+    warning = errorMessage(err)
+  }
+  if (info.archived) warning = 'El repositorio está archivado: puede que no reciba más actualizaciones.'
+  return { entry, latest, stars: info.stargazers_count, fromRecompLauncher, warning }
+}
+
+export async function addUserEntry(entry: CatalogEntry): Promise<void> {
+  const clean: CatalogEntry = { ...entry, source: 'user', addedAt: entry.addedAt ?? new Date().toISOString() }
+  const list = store.userCatalog.recomps.filter((e) => e.id !== clean.id)
+  list.push(clean)
+  store.userCatalog.recomps = list
+  store.userCatalog.hidden = store.userCatalog.hidden.filter((h) => h !== clean.id)
+  await store.saveUserCatalog()
+}
+
+export async function removeEntry(id: string): Promise<void> {
+  const isUser = store.userCatalog.recomps.some((e) => e.id === id)
+  store.userCatalog.recomps = store.userCatalog.recomps.filter((e) => e.id !== id)
+  const curated = await curatedCatalog()
+  if (!isUser || curated.recomps.some((e) => e.id === id)) {
+    if (!store.userCatalog.hidden.includes(id)) store.userCatalog.hidden.push(id)
+  }
+  await store.saveUserCatalog()
+}
+
+/** Requisitos del recomplauncher.json del repo, para enseñarlos antes de instalar. */
+export async function previewInputs(entry: CatalogEntry): Promise<RLInput[] | undefined> {
+  const text = await fetchRaw(entry.repo, 'recomplauncher.json')
+  if (!text) return undefined
+  try {
+    return normalizeManifest(JSON.parse(text))?.inputs
+  } catch {
+    return undefined
+  }
+}

@@ -1,0 +1,74 @@
+# Recomp Launcher
+
+Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). Descarga cada recomp desde las releases de GitHub, la prepara con tu propia copia del juego y guarda tus partidas: en tu PC y, si quieres, en un repositorio **privado** de tu GitHub.
+
+> Este launcher **nunca descarga juegos**. Cada recomp necesita tu propia copia (dump) del juego original.
+
+## Qué hace
+
+- **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección).
+- **Instala y actualiza desde GitHub**: elige el fichero de Windows de la última release, comprueba su SHA-256 cuando GitHub lo publica y copia tus partidas antes de actualizar.
+- **Entiende `recomplauncher.json`**, el formato abierto de RecompLauncher: preparación con tu dump, qué programa abrir, dónde se guardan las partidas, carpetas útiles y ajustes del juego (se editan desde el panel del juego).
+- **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
+- **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
+- **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC.
+- **Descubrir**: busca en el catálogo público de RecompLauncher o pega la URL de cualquier repositorio de GitHub que encuentres.
+
+## Empezar
+
+Requisitos: Windows 10/11 y Node.js 22 o superior.
+
+```powershell
+npm install
+npm run dev
+```
+
+Para la nube y para descargar sin límites hace falta tu cuenta de GitHub, de una de estas dos formas:
+
+- **GitHub CLI** (recomendado): `gh auth login`. El launcher usa esa sesión.
+- **Token personal** con permiso `repo`: pégalo en la sección Nube. Se guarda cifrado con el almacén seguro de Windows.
+
+## Crear el ejecutable
+
+```powershell
+npm run dist           # carpeta release\win-unpacked
+npm run dist:portable  # un único .exe portable en release\
+```
+
+## Añadir recomps
+
+- Desde la app: **Descubrir → pega el repositorio** (`github.com/usuario/proyecto`). Lo que añades se guarda en tu biblioteca y, con la nube activada, se sincroniza entre PCs.
+- En el catálogo incluido: `catalog/catalog.json`. Si en **Ajustes → Repositorio del launcher** pones este repositorio (`usuario/recomp-launcher`), la app descarga al arrancar la versión más reciente de ese fichero.
+
+Campos principales de cada entrada:
+
+| campo | para qué |
+|---|---|
+| `id`, `name`, `repo`, `console` | identidad del juego y repositorio `owner/name` |
+| `requires` | qué copia del juego necesitas (se muestra antes de instalar) |
+| `asset` | expresión regular para elegir el fichero de Windows si hay varios |
+| `exe`, `saves` | programa y carpetas de partidas, solo si la recomp no trae `recomplauncher.json` |
+| `art` | `cover`, `hero`, `logo`, `icon` y `accent` (color #rrggbb) |
+
+## Dónde guarda las cosas
+
+| qué | dónde |
+|---|---|
+| Ajustes, biblioteca y caché | `%APPDATA%\Recomp Launcher` |
+| Copias locales de partidas | `%APPDATA%\Recomp Launcher\backups\<juego>` |
+| Registros de preparación | `%APPDATA%\Recomp Launcher\logs` |
+| Recomps instaladas | la carpeta de recomps (por defecto `D:\Games\Recomps`) |
+| Nube | `github.com/<tú>/recomp-launcher-data` (privado) |
+
+## Desarrollo
+
+- `npm run typecheck`: comprueba tipos del proceso principal y de la interfaz.
+- `npm run dev:debug` arranca con depuración remota en el puerto 9222; con la app abierta, `npm run drive -- ss captura.png` hace capturas y `npm run drive -- click "<selector>"` pulsa botones (útil para pruebas).
+
+Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes).
+
+## Créditos
+
+- Formato `recomplauncher.json` y catálogo de descubrimiento: [RecompLauncher](https://recomplauncher.com).
+- Inspiración visual: iiSU.
+- Cada recomp pertenece a sus autores; consulta su licencia en su repositorio.
