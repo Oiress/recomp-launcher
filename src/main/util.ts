@@ -79,6 +79,32 @@ export function compareVersions(a: string, b: string): number {
   return 0
 }
 
+/** Una versión publicada: su etiqueta, su número y cuándo salió. */
+export interface VersionPoint {
+  tag?: string
+  version?: string
+  /** Fecha de publicación (ISO). */
+  date?: string
+}
+
+/**
+ * Ordena dos versiones publicadas (<0, 0 o >0). Por número de versión; si alguna no lo es (las nocturnas de
+ * Longshot: «nightly-1300-568c1307»), por fecha de publicación: «4.1.0» contra «nightly-…» no se puede comparar
+ * como texto.
+ */
+export function compareReleases(a: VersionPoint, b: VersionPoint): number {
+  if (a.tag && b.tag && a.tag === b.tag) return 0
+  const va = a.version ?? ''
+  const vb = b.version ?? ''
+  const numeric = (v: string): boolean => /^\d/.test(versionFromTag(v))
+  if (!numeric(va) || !numeric(vb)) {
+    const da = Date.parse(a.date ?? '')
+    const db = Date.parse(b.date ?? '')
+    if (!Number.isNaN(da) && !Number.isNaN(db) && da !== db) return da - db
+  }
+  return compareVersions(va, vb)
+}
+
 export function stamp(date = new Date()): string {
   const p = (n: number): string => String(n).padStart(2, '0')
   return `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`

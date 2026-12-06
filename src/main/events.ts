@@ -16,8 +16,16 @@ export function toast(level: 'info' | 'success' | 'error', message: string): voi
   emit({ type: 'toast', level, message })
 }
 
+const stateListeners: (() => void)[] = []
+
+/** Avisa también al proceso principal cuando algo cambia (p. ej. poner al día tus juegos en Sunshine). */
+export function onStateChanged(fn: () => void): void {
+  stateListeners.push(fn)
+}
+
 export function stateChanged(): void {
   emit({ type: 'state' })
+  for (const fn of stateListeners) fn()
 }
 
 let lastTaskEmit: Record<string, number> = {}

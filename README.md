@@ -1,13 +1,15 @@
 # Recomp Launcher
 
-Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). Descarga cada recomp desde las releases de GitHub, la prepara con tu propia copia del juego y guarda tus partidas: en tu PC y, si quieres, en un repositorio **privado** de tu GitHub.
+Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). Descarga cada recomp desde las releases de GitHub (o de un servidor Gitea o Forgejo, como Codeberg), la prepara con tu propia copia del juego y guarda tus partidas: en tu PC y, si quieres, en un repositorio **privado** de tu GitHub.
 
 > Este launcher **nunca descarga juegos**. Cada recomp necesita tu propia copia (dump) del juego original.
 
 ## Qué hace
 
 - **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección o, con la ficha de un juego abierta, de pestaña).
-- **Instala y actualiza desde GitHub**: elige el fichero de Windows de la última release, comprueba su SHA-256 cuando GitHub lo publica y copia tus partidas antes de actualizar.
+- **Big Picture**, para jugar en la tele con el mando, con ideas de iiSU, del menú de la Switch y de Xbox. Todo el launcher se usa sin ratón, y abajo una leyenda dice qué hace cada botón, con los de tu mando o con las teclas. Ver [Big Picture](#big-picture).
+- **Instala y actualiza desde GitHub, Gitea o Forgejo**: elige el fichero de Windows de la última release, comprueba su SHA-256 y copia tus partidas antes de actualizar. El SHA-256 es el que publica GitHub o el de la lista de sumas de la release; si el proyecto firma esa lista, como Longshot, también comprueba la firma, y sin ella no instala nada.
+- **Tu copia del juego se elige una vez**: al actualizar, la recomp se vuelve a preparar sola con la copia que elegiste la otra vez. Solo te la pide de nuevo si ya no está donde estaba.
 - **Entiende `recomplauncher.json`**, el formato abierto de RecompLauncher: preparación con tu dump, qué programa abrir, dónde se guardan las partidas, carpetas útiles y ajustes del juego (se editan desde el panel del juego).
 - **Versiones**: lista todas las releases de la recomp con sus novedades y deja instalar cualquiera, más nueva o anterior (copia tus partidas antes).
 - **Mods** (recomps con [Modtopia](https://github.com/Dittobyte/modtopia), como Pokopia): encender y apagar, orden de carga, ajustes de cada mod (generales o de tu perfil), permitir el código de un mod, quitar, y un catálogo para instalar y actualizar comprobando el SHA-256 de cada paquete. El código de un mod nunca se permite solo: lo decides tú.
@@ -15,7 +17,8 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
 - **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC.
-- **Descubrir**: busca en el catálogo público de RecompLauncher o pega la URL de cualquier repositorio de GitHub que encuentres.
+- **Descubrir**: busca en el catálogo público de RecompLauncher o pega el enlace de cualquier repositorio que encuentres: de GitHub, o de un servidor Gitea o Forgejo (Codeberg, git.magicbean.dev…). A esos servidores no se les manda tu cuenta de GitHub.
+- **Jugar en Android**, por tu red local y sin pasar por internet: en el PC, [Sunshine]; en el móvil, la tableta o la tele, [Moonlight]. El launcher deja Sunshine listo, pone tus juegos en Moonlight con su portada y empareja el Android con un PIN. Al abrir una sesión, el launcher entra en Big Picture.
 - **Se actualiza solo**: al abrir, y luego cada 6 horas, mira si hay una versión nueva del launcher. Si la hay, avisa arriba con sus novedades. La descarga, la comprueba con su SHA-256 y la instala al reiniciar.
 
 ## Descargar
@@ -40,9 +43,66 @@ Para la nube y para descargar sin límites hace falta tu cuenta de GitHub, de un
 - **GitHub CLI** (recomendado): `gh auth login`. El launcher usa esa sesión.
 - **Token personal** con permiso `repo`: pégalo en la sección Nube. Se guarda cifrado con el almacén seguro de Windows.
 
+## Big Picture
+
+Es el launcher entero a pantalla grande, para usarlo en la tele con el mando, como el menú de una consola.
+
+- **Entrar.** Pulsa el botón Vista o Guía del mando, o ve a **Ajustes → Big picture**. Si el PC está conectado a la tele, activa «Abrir el launcher en big picture».
+- **Salir.** Desde la guía, con «Volver al escritorio».
+
+Tiene todo lo del escritorio: instalar, preparar, versiones, partidas, mods, logros, Descubrir, Nube, Android y Ajustes. Abajo, una leyenda dice qué hace cada botón donde estás. Usa los dibujos de tu mando (Xbox, PlayStation o Nintendo) o, si usas el teclado, sus teclas.
+
+| Mando | Teclado | Qué hace |
+| --- | --- | --- |
+| Cruceta o stick izquierdo | Flechas | Moverse |
+| Stick derecho | — | Desplazar los textos y las listas largas |
+| A | Intro o espacio | Aceptar |
+| B | Retroceso | Atrás |
+| X, Y | X, Y | Lo que diga la leyenda: la ficha, el filtro, buscar… |
+| LB, RB | Q, E | Cambiar de sección o, en la ficha de un juego, de pestaña |
+| LT, RT | Re Pág, Av Pág | Saltar una página en las listas largas |
+| Menú | M | Opciones del juego elegido |
+| Guía o Vista | Esc | La guía |
+
+La guía tiene:
+
+- lo que está abierto: el juego, con «Forzar cierre» por si se cuelga, y las descargas y preparaciones en curso;
+- tus juegos recientes;
+- la pantalla completa (también con F11);
+- volver al escritorio;
+- cerrar el launcher.
+
+Para escribir sale un teclado en pantalla. Con el teclado del PC se escribe directamente: Intro acepta y Esc cancela. Para elegir una carpeta o un archivo, como tu copia del juego, sale un explorador que se maneja igual. Ese explorador solo lee nombres: no mueve ni sube nada.
+
+Pulsar A sobre un juego que no tienes abre su ficha: nada se descarga por accidente.
+
+## Jugar en Android
+
+Funciona como Steam Link, pero solo por tu red local. El PC retransmite con [Sunshine] y el Android recibe con [Moonlight]; los dos son gratis y de código abierto. Todo se hace en la sección **Android** del launcher:
+
+1. **Instala Sunshine en el PC.** «Instalar Sunshine» abre una ventana con `winget install LizardByte.Sunshine`, a la vista, o su página de descargas si no tienes winget. El launcher no lo instala por su cuenta: la ventana queda a la vista y Windows te pide permiso.
+2. **Crea su usuario** o entra con el tuyo. Se guarda cifrado con el almacén seguro de Windows y solo se usa dentro del PC (127.0.0.1).
+3. **Solo en tu red local.** El launcher comprueba que Sunshine no abre puertos en el router (UPnP), que escucha solo por IPv4 y que su panel solo se abre desde tu red. Si algo no está así, «Dejarlo solo en tu red local» lo corrige y reinicia Sunshine; el resto de su configuración se queda como estaba.
+4. **Añade tus juegos a Moonlight.** Salen «Recomp Launcher», que abre Big Picture para elegir con el mando, y cada juego instalado, que va directo al juego. Con «Ponerlos al día solos», la lista cambia sola cuando instalas o quitas un juego. Las demás aplicaciones de Sunshine no se tocan.
+5. **Empareja el Android.**
+   - Instala **Moonlight Game Streaming** desde Google Play.
+   - Ábrelo con el Android en tu red y toca el PC. Si no aparece, toca **+** y escribe la IP que enseña el launcher.
+   - Escribe en el launcher el PIN de 4 cifras que te enseña Moonlight.
+
+Al abrir una entrada en Moonlight, el launcher entra en Big Picture. Si abres un juego, lo lanza como siempre: comprueba la nube, lo prepara si hace falta y guarda tus partidas al cerrar.
+
+Para terminar, en Moonlight mantén pulsada la entrada y cierra la sesión: el launcher sale de Big Picture. El juego no se cierra solo, así que guarda y sal de él antes. Si solo sales de la app de Moonlight, todo sigue abierto en el PC y puedes volver.
+
+Para que vaya fino:
+
+- Mejor el PC por cable y el Android en la wifi de 5 GHz.
+- En Moonlight, empieza con 1080p a 60 FPS y, si tu Android lo admite, el códec H.265 (HEVC).
+- El mando del Android llega a los juegos gracias al controlador de mandos virtuales de Sunshine. El launcher avisa si falta.
+- En los ajustes del juego, mejor la pantalla completa sin bordes («Borderless») que la exclusiva («Fullscreen»). Con la exclusiva, el juego se minimiza cada vez que pierde el foco y en el móvil ves el escritorio y la barra de tareas.
+
 ## App para Android
 
-Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN Odin, Anbernic…). Su catálogo solo tiene juegos que publican un APK para Android en GitHub:
+Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN Odin, Anbernic…). Con ella, el juego va en el propio Android, sin el PC; para jugar desde el móvil a lo que tienes en el PC, mira [Jugar en Android](#jugar-en-android). Su catálogo solo tiene juegos que publican un APK para Android en GitHub:
 
 - decompilaciones de juegos de consola;
 - recompilaciones;
@@ -151,6 +211,8 @@ Campos principales de cada entrada:
 | Copias locales de partidas | `%APPDATA%\Recomp Launcher\backups\<juego>` |
 | Registros de preparación | `%APPDATA%\Recomp Launcher\logs` |
 | Versión nueva del launcher, mientras se instala | `%APPDATA%\Recomp Launcher\updates` (se borra al abrir) |
+| Portadas para Moonlight (las lee Sunshine) | `%APPDATA%\Recomp Launcher\remote\covers` |
+| Usuario de Sunshine | en los ajustes, cifrado con el almacén seguro de Windows |
 | Recomps instaladas | la carpeta de recomps (por defecto `D:\Games\Recomps`) |
 | Nube | `github.com/<tú>/recomp-launcher-data` (privado) |
 | App Android: biblioteca, ajustes y token (cifrado) | dentro de la propia app; se borran al desinstalarla |
@@ -158,7 +220,7 @@ Campos principales de cada entrada:
 
 ## Desarrollo
 
-- `npm run typecheck`: comprueba tipos del proceso principal y de la interfaz.
+- `npm run typecheck`: comprueba tipos del proceso principal, de la interfaz y de la app Android.
 - `npm run dev:debug` arranca con depuración remota en el puerto 9222; con la app abierta, `npm run drive -- ss captura.png` hace capturas y `npm run drive -- click "<selector>"` pulsa botones (útil para pruebas).
 
 Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube, mods y logros), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes). La app Android está en `src/android` (su interfaz, en React) y `android/` (el proyecto nativo, con Capacitor). `src/main/modtopia.ts` y `src/main/achievements.ts` no dependen de Electron: se pueden probar con Node sobre una copia de la carpeta de un juego.
@@ -168,4 +230,8 @@ Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube, mods y l
 - Formato `recomplauncher.json` y catálogo de descubrimiento: [RecompLauncher](https://recomplauncher.com).
 - Mods y su catálogo: [Modtopia](https://github.com/Dittobyte/modtopia) (contrato para launchers en su `docs/HOST.md`).
 - Inspiración visual: iiSU.
+- Jugar en Android: [Sunshine] (LizardByte) en el PC y [Moonlight] en el móvil; el launcher solo los configura.
 - Cada recomp pertenece a sus autores; consulta su licencia en su repositorio.
+
+[Sunshine]: https://github.com/LizardByte/Sunshine
+[Moonlight]: https://moonlight-stream.org

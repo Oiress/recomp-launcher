@@ -3,7 +3,8 @@ import { createWriteStream } from 'node:fs'
 import { mkdir, stat, statfs } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { app } from 'electron'
-import type { BuildInfo, PlayResult, PrepareResult, RecompManifest } from '@shared/types'
+import type { BuildInfo, PlayResult, PrepareResult, RecompManifest, RLInput } from '@shared/types'
+import { inBigPicture } from './bigpicture'
 import { BuildTracker, countFromLogs, decodeLine, makeTranslator, stripAnsi, type TrackerOptions } from './build'
 import { getEntry } from './catalog'
 import { checkSwitchBuild } from './copycheck'
@@ -58,7 +59,8 @@ function launcherEnv(installDir: string, manifest: RecompManifest | undefined): 
     // sus actualizaciones y no debe actualizarse solo.
     RECOMPLAUNCHER: '1',
     RECOMPLAUNCHER_VERSION: app.getVersion(),
-    RECOMPLAUNCHER_MODE: 'desktop',
+    // En big picture (también al jugar desde Moonlight), el juego arranca a pantalla completa y sin ventanas suyas encima.
+    RECOMPLAUNCHER_MODE: inBigPicture() ? 'bigpicture' : 'desktop',
     RECOMPLAUNCHER_PAD: 'xbox'
   }
   if (manifest) env.RECOMPLAUNCHER_DATA = join(installDir, 'recompdata')
@@ -594,7 +596,7 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
 
   try {
     if (stuck) return { ok: false, lastLines, logFile, message: 'La preparación llevaba una hora sin imprimir nada ni usar el procesador y la he parado.' }
-    if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines, logFile }
+    if (ctrl.signal.aborted) return { ok: false, cancelled: true, message: 'Preparación cancelada.', lastLines, logFile }
     if (code !== 0)
       return {
         ok: false,
@@ -643,7 +645,7 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
         for (;;) {
           waitingFor = family.names(child.pid)
           publish(true)
-          if (ctrl.signal.aborted) return { ok: false, message: 'Preparación cancelada.', lastLines, logFile }
+          if (ctrl.signal.aborted) return { ok: false, cancelled: true, message: 'Preparación cancelada.', lastLines, logFile }
           if (!(await notRewritten()).length) break
           await sleep(3000)
           s = await family.sample()
@@ -686,4 +688,29 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
     await rmrf(tmp).catch(() => undefined)
     stateChanged()
   }
+}
+
+/** Tu copia y lo que va con ella (actualización, DLC): al reconstruir sin tu copia no se vuelven a pasar. */
+function partOfCopy(inp: RLInput): boolean {
+  return inp.id === 'game' || inp.role === 'update' || inp.role === 'dlc' || inp.id === 'update' || inp.id === 'dlc'
+}
+
+/**
+ * Después de actualizar, el juego se prepara solo con lo que elegiste la última vez: mientras tu copia siga
+ * donde estaba, no hay que volver a elegirla. Si falta algo (la moviste, o la versión nueva pide otro
+ * fichero), se queda en «Falta prepararlo», un aviso dice qué y la ventana de preparar sale ya rellenada.
+ */
+export async function prepareAfterUpdate(id: string): Promise<void> {
+  const game = store.game(id)
+  // La primera vez se elige en la ventana de preparar: aquí solo se repite lo que ya funcionó.
+  if (!game?.installDir || !game.preparedTag) return
+  const entry = await getEntry(id)
+  const manifest = await loadManifest(game.installDir, entry.manifest)
+  if (!manifest?.prepare || !(await needsPrepare(manifest, game))) return
+  const inputs = { ...(game.inputs ?? {}) }
+  // Igual que la ventana: si la preparación anterior guardó lo que necesita de tu copia, se reconstruye sin ella.
+  if (await rebuildsWithoutCopy(manifest, game)) for (const inp of manifest.inputs ?? []) if (partOfCopy(inp)) delete inputs[inp.id]
+  const r = await runPrepare(id, inputs, game.prepareOptions)
+  if (r.ok || r.cancelled) return
+  toast('info', `${entry.name} ya tiene la versión nueva, pero no he podido prepararlo solo. ${r.wrongInput?.reason ?? r.message ?? ''} Pulsa «Preparar».`.replace(/\s+/g, ' '))
 }

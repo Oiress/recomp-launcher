@@ -21,8 +21,10 @@ export interface CatalogEntry {
   name: string
   /** Nombre del proyecto de recompilación (p. ej. "Recompia"). */
   project?: string
-  /** Repositorio de GitHub, "owner/name". */
+  /** Repositorio, "owner/name": de GitHub, o del servidor de `host`. */
   repo: string
+  /** Servidor Gitea o Forgejo del repositorio (p. ej. "git.magicbean.dev"), si no está en GitHub. */
+  host?: string
   /** Consola original: switch, switch2, n64, x360, ps2, gc, wiiu... */
   console: string
   description?: string
@@ -41,6 +43,11 @@ export interface CatalogEntry {
   links?: { label: string; url: string }[]
   /** Acepta versiones preliminares (pre-releases). */
   prerelease?: boolean
+  /**
+   * Clave pública (SPKI en base64) con la que el proyecto firma el SHA256SUMS de sus releases (SHA256SUMS.sig).
+   * Con ella, solo se instala lo que ese SHA256SUMS firmado nombra con su SHA-256.
+   */
+  sumsKey?: string
   /**
    * Lo que el catálogo añade o corrige al recomplauncher.json del juego (sale de su informe
    * en catalog/inspecciones). Si el juego no trae manifiesto, hace de manifiesto.
@@ -239,8 +246,10 @@ export interface InstalledGame {
   installDir: string
   /** Versión instalada (sin la "v" inicial). */
   version?: string
-  /** Etiqueta de la release de GitHub instalada. */
+  /** Etiqueta de la release instalada. */
   tag?: string
+  /** Cuándo se publicó esa release (para comparar una nocturna con una estable). */
+  releasedAt?: string
   assetName?: string
   installedAt?: string
   /** Carpeta que ya existía y se ha incorporado tal cual. */
@@ -283,6 +292,8 @@ export interface ReleaseInfo {
   htmlUrl: string
   body?: string
   asset?: ReleaseAsset
+  /** El SHA256SUMS de la release y su firma (.sig), si los trae. */
+  sums?: { url: string; sig?: string }
 }
 
 export type GameStatus =
@@ -521,6 +532,18 @@ export interface CloudInfo {
   error?: string
 }
 
+/** Modo big picture: la interfaz para la tele y el mando. */
+export interface BigPictureSettings {
+  /** Abrir el launcher directamente en big picture. */
+  startIn: boolean
+  /** Pantalla completa mientras dura. */
+  fullscreen: boolean
+  /** Sonidos al moverse y elegir. */
+  sounds: boolean
+  /** Distribución de botones: según el mando que pulses o una fija. Con la de Nintendo, acepta la A (la de la derecha). */
+  buttons: 'auto' | 'xbox' | 'playstation' | 'nintendo'
+}
+
 export interface Settings {
   libraryDir: string
   keepBackups: number
@@ -531,6 +554,17 @@ export interface Settings {
   launcherRepo?: string
   /** Al abrir (y cada 6 horas), mirar si hay una versión nueva del launcher. */
   checkLauncherUpdates: boolean
+  /** Jugar en Android: Sunshine en este PC y Moonlight en el móvil (ver src/main/remote.ts). */
+  remote?: {
+    /** Usuario y contraseña de Sunshine, cifrados con el almacén seguro del sistema. */
+    sunshineAuth?: string
+    /** El usuario, para enseñarlo (la contraseña no sale del proceso principal). */
+    sunshineUser?: string
+    /** Poner al día tus juegos en Moonlight al instalar o quitar uno. */
+    syncGames?: boolean
+    /** De qué imagen sale cada portada que el launcher ha dejado para Sunshine (clave: id del juego o «@launcher»). */
+    covers?: Record<string, string>
+  }
   cloud: {
     enabled: boolean
     repo?: string
@@ -544,6 +578,7 @@ export interface Settings {
   }
   /** Ficheros que valen para varios juegos (p. ej. `switch.prod-keys`): la ruta que elegiste la última vez. */
   sharedInputs?: Record<string, string>
+  bigPicture: BigPictureSettings
 }
 
 export interface AppState {
@@ -554,6 +589,8 @@ export interface AppState {
   cloud: CloudInfo
   version: string
   catalogUpdated?: string
+  /** Sesión remota (Moonlight → Sunshine → este launcher) en curso. */
+  remoteSession?: RemoteSession
   /** Versión nueva del propio launcher, si la hay. */
   launcherUpdate?: LauncherUpdate
 }
@@ -619,6 +656,8 @@ export type PlayResult =
 
 export interface PrepareResult {
   ok: boolean
+  /** La cancelaste tú. */
+  cancelled?: boolean
   code?: number
   wrongInput?: { id: string; reason: string }
   lastLines?: string[]
@@ -648,9 +687,86 @@ export interface AddPreview {
   warning?: string
 }
 
+/* ------------------------------------------------------------------ */
+/* Jugar en Android: Sunshine en el PC, Moonlight en el móvil           */
+/* ------------------------------------------------------------------ */
+
+/** Una sesión remota en curso: Moonlight (en Android) → Sunshine (en este PC) → el launcher. */
+export interface RemoteSession {
+  active: boolean
+  /** Cuándo empezó (ms desde 1970). */
+  since?: number
+  /** El juego que se abrió desde Moonlight, si fue uno. */
+  play?: string
+}
+
+/** Cómo está Sunshine: sin instalar, apagado, recién instalado (sin usuario), sin entrar o listo. */
+export type SunshineState = 'missing' | 'offline' | 'needs-user' | 'needs-login' | 'ready'
+
+export interface RemoteStatus {
+  sunshine: {
+    state: SunshineState
+    version?: string
+    /** El servicio de Windows «Sunshine Service». */
+    service?: 'running' | 'stopped' | 'missing'
+    /** Si tiene el controlador de mandos virtuales (sin él, el mando del Android no llega a los juegos). Sin dato: no lo dice. */
+    gamepads?: boolean
+    message?: string
+  }
+  /** El usuario de Sunshine guardado en el launcher. */
+  user?: string
+  /** Lo que mantiene a Sunshine dentro de tu red. */
+  lan?: { ok: boolean; checks: { id: string; label: string; ok: boolean }[] }
+  /** Las entradas del launcher en Sunshine. `stale`: no coinciden con tu biblioteca. */
+  apps?: { launcher: boolean; games: number; stale: boolean }
+  syncGames: boolean
+  /** Juegos instalados (los que irían a Moonlight). */
+  games: number
+  clients?: { name: string; uuid: string }[]
+  /** Moonlight esperando su PIN. `null`: este Sunshine es de antes de enseñarlos. */
+  pending?: { id: string; name: string; address: string }[] | null
+  host: { name: string; addresses: { name: string; address: string; wired: boolean }[] }
+  session: RemoteSession
+}
+
 export type LauncherEvent =
   | { type: 'state' }
   | { type: 'task'; task: TaskState | null; gameId: string }
   | { type: 'toast'; level: 'info' | 'success' | 'error'; message: string }
   | { type: 'session-ended'; gameId: string; seconds: number }
+  | { type: 'remote'; session: RemoteSession }
   | { type: 'launcher-update'; update: LauncherUpdate | null }
+
+/* ------------------------------------------------------------------ */
+/* Explorador de archivos (big picture: elegir con el mando)            */
+/* ------------------------------------------------------------------ */
+
+/** Un sitio por donde empezar a buscar: una unidad o una carpeta conocida. */
+export interface FsPlace {
+  label: string
+  path: string
+  kind: 'drive' | 'home' | 'desktop' | 'downloads' | 'documents' | 'library'
+  /** Espacio libre (bytes), en las unidades. */
+  free?: number
+  total?: number
+}
+
+export interface FsEntry {
+  name: string
+  path: string
+  dir: boolean
+  size?: number
+  /** Última modificación (ISO). */
+  modified?: string
+}
+
+export interface FsListing {
+  path: string
+  /** La carpeta de arriba; sin ella, es la raíz de la unidad. */
+  parent?: string
+  entries: FsEntry[]
+  /** No se pudo leer (sin permiso, ya no existe…), en llano. */
+  error?: string
+  /** Había más de las que se enseñan. */
+  truncated?: boolean
+}

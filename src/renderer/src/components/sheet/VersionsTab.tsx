@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, CircleAlert, Download, ExternalLink, RefreshCw, RotateCcw } from 'lucide-react'
+import { forgeName } from '@shared/forge'
 import type { GameView, ReleaseInfo } from '@shared/types'
 import { api } from '../../lib/api'
 import { errMsg, useApp } from '../../lib/context'
@@ -25,6 +26,7 @@ function cmp(a: string, b: string): number {
 export function VersionsTab({ game }: { game: GameView }) {
   const { run, confirm, tasks } = useApp()
   const e = game.entry
+  const site = forgeName(e)
   const inst = game.installed
   const [list, setList] = useState<ReleaseInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -65,20 +67,25 @@ export function VersionsTab({ game }: { game: GameView }) {
   const install = async (r: ReleaseInfo) => {
     const size = r.asset ? ` (${bytes(r.asset.size)})` : ''
     const keep = 'Tus partidas, ajustes y mods se quedan donde están, y antes se hace una copia de tus partidas.'
-    const setup = needsSetupAfter ? ' Después tendrás que prepararlo de nuevo con tu copia del juego.' : ''
+    // Si ya se preparó otra vez, se vuelve a preparar solo con la misma copia (ver prepareAfterUpdate).
+    const setup = !needsSetupAfter
+      ? ''
+      : inst?.preparedTag
+        ? ' Después se prepara solo con la copia del juego que elegiste la otra vez.'
+        : ' Después tendrás que prepararlo con tu copia del juego.'
     let opts: { title: string; body: string; confirmLabel: string }
     if (!inst) {
-      opts = { title: `Instalar la ${r.version}`, body: `Se descarga de GitHub${size} y se instala en tu biblioteca.`, confirmLabel: 'Instalar' }
+      opts = { title: `Instalar la ${r.version}`, body: `Se descarga de ${site}${size} y se instala en tu biblioteca.`, confirmLabel: 'Instalar' }
     } else if (isInstalled(r)) {
       opts = { title: `Volver a descargar la ${r.version}`, body: `Se descarga otra vez${size} y se sobrescriben los archivos del programa. ${keep}`, confirmLabel: 'Descargar' }
     } else if (inst.version && cmp(r.version, inst.version) < 0) {
       opts = {
         title: `Volver a la ${r.version}`,
-        body: `Se descarga de GitHub${size} y se instala encima de la ${inst.version}. ${keep} Ojo: una partida guardada con una versión más nueva puede no abrirse en una anterior; si pasa, restaura la copia desde Partidas.${setup}`,
+        body: `Se descarga de ${site}${size} y se instala encima de la ${inst.version}. ${keep} Ojo: una partida guardada con una versión más nueva puede no abrirse en una anterior; si pasa, restaura la copia desde Partidas.${setup}`,
         confirmLabel: `Volver a la ${r.version}`
       }
     } else {
-      opts = { title: `Cambiar a la ${r.version}`, body: `Se descarga de GitHub${size} y se instala encima de la ${inst.version ?? 'que tienes'}. ${keep}${setup}`, confirmLabel: `Instalar la ${r.version}` }
+      opts = { title: `Cambiar a la ${r.version}`, body: `Se descarga de ${site}${size} y se instala encima de la ${inst.version ?? 'que tienes'}. ${keep}${setup}`, confirmLabel: `Instalar la ${r.version}` }
     }
     const c = await confirm(opts)
     if (c.ok) await run(() => api.installVersion(e.id, r.tag))
@@ -89,7 +96,7 @@ export function VersionsTab({ game }: { game: GameView }) {
       <section className="section">
         <h3 className="section__title">
           Versiones publicadas
-          <button type="button" className="btn btn--small btn--ghost" onClick={load} title="Volver a consultar GitHub">
+          <button type="button" className="btn btn--small btn--ghost" onClick={load} title={`Volver a consultar ${site}`}>
             <RefreshCw size={14} />
             Actualizar
           </button>
@@ -114,7 +121,7 @@ export function VersionsTab({ game }: { game: GameView }) {
           </div>
         )}
         {list === null ? (
-          <div className="empty card--spaced">Consultando GitHub…</div>
+          <div className="empty card--spaced">Consultando {site}…</div>
         ) : !usable.length ? (
           !error && <div className="empty card--spaced">No hay versiones con descarga para Windows.</div>
         ) : (
@@ -157,7 +164,7 @@ export function VersionsTab({ game }: { game: GameView }) {
                     </button>
                     <button type="button" className="ver__toggle" onClick={() => void run(() => api.openUrl(r.htmlUrl))}>
                       <ExternalLink size={13} />
-                      GitHub
+                      {site}
                     </button>
                   </div>
                   {expanded && r.body?.trim() && <Markdown className="ver__notes" text={r.body} open={(url) => void run(() => api.openUrl(url))} />}

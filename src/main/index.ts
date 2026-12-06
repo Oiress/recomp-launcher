@@ -1,25 +1,37 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { registerArtProtocol, registerArtScheme } from './art'
+import { startInBigPicture, watchBigPicture } from './bigpicture'
 import { refreshReleases, registerIpc, startupSync } from './ipc'
+import { handleRemoteArgs, startRemote } from './remote'
+import { parseRemoteArgs } from './remotecore'
 import { startLauncherUpdates } from './selfupdate'
 import { store } from './store'
 
 app.setName('Recomp Launcher')
 registerArtScheme()
 
-if (!app.requestSingleInstanceLock()) {
+// Sunshine abre el launcher al empezar y al acabar una sesión desde Android (ver remote.ts).
+const remoteArgs = parseRemoteArgs(process.argv)
+// Sin el launcher abierto, «se acabó la sesión» no tiene nada que hacer: no se abre.
+const primary = app.requestSingleInstanceLock() && remoteArgs?.action !== 'end'
+if (!primary) {
   app.quit()
 }
 
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
+  // Abrir ya en big picture: la ventana nace a pantalla completa, sin pasar por la de escritorio.
+  const bp = store.settings.bigPicture
+  const bpFullscreen = bp.startIn && bp.fullscreen
+  if (bp.startIn) startInBigPicture(bpFullscreen)
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 1080,
     minHeight: 680,
+    fullscreen: bpFullscreen,
     show: false,
     backgroundColor: '#0b0c14',
     title: 'Recomp Launcher',
@@ -34,6 +46,7 @@ function createWindow(): void {
     }
   })
 
+  watchBigPicture(mainWindow)
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url)
@@ -50,7 +63,12 @@ function createWindow(): void {
   }
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', (_e, argv) => {
+  const remote = parseRemoteArgs(argv)
+  if (remote) {
+    handleRemoteArgs(remote)
+    return
+  }
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.focus()
@@ -58,10 +76,14 @@ app.on('second-instance', () => {
 })
 
 app.whenReady().then(async () => {
+  if (!primary) return
   await store.load()
   registerArtProtocol()
   registerIpc()
   createWindow()
+  // Abierto por Sunshine: la interfaz lo recoge al cargar (Big Picture y, si se pidió, el juego).
+  if (remoteArgs) handleRemoteArgs(remoteArgs)
+  startRemote()
   void startupSync()
   // Busca actualizaciones de los recomps cada 30 minutos.
   setInterval(() => void refreshReleases(), 30 * 60_000)

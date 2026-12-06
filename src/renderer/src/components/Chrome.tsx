@@ -1,4 +1,4 @@
-import { CircleAlert, CircleArrowUp, CircleCheck, Cloud, Compass, Gamepad2, Info, RefreshCw, Settings2, X, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleArrowUp, CircleCheck, Cloud, Compass, Gamepad2, Info, MonitorPlay, RefreshCw, Settings2, Smartphone, X, type LucideIcon } from 'lucide-react'
 import type { AppState } from '@shared/types'
 import { artUrl } from '../lib/art'
 import { launcherUpdateLabel } from './LauncherUpdate'
@@ -21,13 +21,15 @@ export function TopBar({
   refreshing,
   onRefresh,
   onAccount,
-  onLauncherUpdate
+  onLauncherUpdate,
+  onBigPicture
 }: {
   state: AppState
   refreshing: boolean
   onRefresh: () => void
   onAccount: () => void
   onLauncherUpdate: () => void
+  onBigPicture: () => void
 }) {
   const gh = state.github
   const lu = state.launcherUpdate
@@ -67,6 +69,10 @@ export function TopBar({
         {gh.connected ? gh.login : 'Conectar GitHub'}
         {gh.connected && state.cloud.enabled && <Cloud size={14} aria-label="Nube activada" />}
       </button>
+      <button type="button" className="chip chip--bp" onClick={onBigPicture} title="Big picture: la interfaz para la tele y el mando (también con el botón Vista o Guía del mando)">
+        <MonitorPlay size={14} />
+        Big picture
+      </button>
     </header>
   )
 }
@@ -75,8 +81,12 @@ const DOCK: { id: ViewId; label: string; Icon: LucideIcon; gem: string }[] = [
   { id: 'library', label: 'Biblioteca', Icon: Gamepad2, gem: 'gem--library' },
   { id: 'discover', label: 'Descubrir', Icon: Compass, gem: 'gem--discover' },
   { id: 'cloud', label: 'Nube', Icon: Cloud, gem: 'gem--cloud' },
+  { id: 'remote', label: 'Android', Icon: Smartphone, gem: 'gem--remote' },
   { id: 'settings', label: 'Ajustes', Icon: Settings2, gem: 'gem--settings' }
 ]
+
+/** Las secciones en el orden del dock (big picture usa el mismo, con sus mismos nombres y gemas). */
+export const SECTIONS = DOCK
 
 export function Dock({ view, onChange }: { view: ViewId; onChange: (v: ViewId) => void }) {
   return (

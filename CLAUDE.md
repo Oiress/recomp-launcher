@@ -1,8 +1,8 @@
 # Recomp Launcher — notas para trabajar en el proyecto
 
-Launcher personal (Electron + React, interfaz en español) para recompilaciones de juegos de consola a PC: las instala y actualiza desde las releases de GitHub, las prepara (compila con la copia del jugador), lanza los juegos, guarda las partidas en un repositorio privado del usuario y trae mods y logros cuando el juego los tiene.
+Launcher personal (Electron + React, interfaz en español) para recompilaciones de juegos de consola a PC: las instala y actualiza desde las releases de GitHub, las prepara (compila con la copia del jugador), lanza los juegos, guarda las partidas en un repositorio privado del usuario y trae mods y logros cuando el juego los tiene. También deja jugar desde Android por la red local, con Sunshine en el PC y Moonlight en el móvil.
 
-Tiene también una app para Android (ver «App Android»): instala y actualiza las decompilaciones, recompilaciones y ports que publican un APK.
+Aparte, hay una app para Android (ver «App Android»): instala y actualiza en el propio móvil las decompilaciones, recompilaciones y ports que publican un APK, sin pasar por el PC.
 
 ## Regla fija: cada juego del catálogo se inspecciona a fondo
 
@@ -13,6 +13,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    node scripts/inspect-repo.mjs owner/repo --out <carpeta temporal>
    ```
    Sirve para ver las releases y sus ficheros. Lee el zip de Windows por rangos sin descargarlo entero, saca el `recomplauncher.json`, el README y la lista de ficheros, y propone el `asset`. Lee el `report.md` que genera.
+   Si el repositorio está en un Gitea o un Forgejo, pásale el enlace (`https://git.magicbean.dev/MagicBeanDev/Longshot`). Lo consulta sin sesión y junta las estables que las preliminares dejan fuera.
 2. **Lectura a mano del código y la documentación.** Revisa el README, la wiki y los docs, el `recomplauncher.json` del repo y el del zip, y el script de preparación (qué imprime, qué escribe y si pasa el testigo a otro programa). Mira también:
    - dónde guarda las partidas y la configuración;
    - si tiene mods: formato, carpeta, cargador y comunidad (Thunderstore, GameBanana, catálogo propio);
@@ -38,6 +39,8 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `asset`: la variante normal, no la `noavx` ni la de depuración;
    - `requires`, `links` y `tags`;
    - `exe` y `saves` cuando el juego no trae manifiesto o el manifiesto no las dice;
+   - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
+   - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
    - `console`, con un id de `src/shared/consoles.ts`.
 
    Si el juego trae `recomplauncher.json`, el manifiesto manda; el catálogo solo completa lo que falte.
@@ -50,10 +53,17 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 
 - **Copia del juego.** Nunca se descargan ficheros del juego base, actualizaciones ni keys: los pone siempre el jugador desde su propia copia.
 - **Partidas.** Van solo a repositorios **privados** del usuario (`recomp-launcher-data`).
-- **Credenciales.** No se extraen, no se imprimen y no se guardan en claro. Los códigos de un solo uso y las aprobaciones son del usuario.
+- **Credenciales.** No se extraen, no se imprimen y no se guardan en claro. Los códigos de un solo uso y las aprobaciones son del usuario. La sesión de GitHub solo va a GitHub: a un Gitea o un Forgejo se le pregunta siempre sin sesión.
 - **Juego del usuario.** No se lanza, no se actualiza y no se cambia su configuración sin que el usuario lo decida. Las pruebas de mods se hacen sobre una copia temporal, nunca sobre la carpeta real del juego.
 - **Mods.** El código de un mod nunca se permite solo: es siempre una acción explícita del usuario.
 - **Logros de RecompLauncher** (biblioteca «Recomp Achievements», canal `RL_SESSION`). Su licencia exige permiso por escrito para que otro launcher reciba esos mensajes o use sus listas. Hasta tenerlo, solo se leen los ficheros que escribe el propio juego.
+- **Jugar en Android (Sunshine).**
+  - Solo por la red local: UPnP apagado, solo IPv4 y el panel de Sunshine cerrado fuera de la red. El launcher no abre puertos ni ofrece jugar por internet.
+  - Sunshine no se instala solo: «Instalar Sunshine» abre winget en una ventana a la vista (o su página de descargas).
+  - Su configuración solo cambia cuando el usuario pulsa «Dejarlo solo en tu red local», y solo esas tres claves. `POST /api/config` sustituye el fichero entero: se manda siempre todo lo demás tal cual.
+  - De sus aplicaciones solo se tocan las que llevan la marca `recomp-launcher`.
+  - Su usuario se guarda cifrado (`safeStorage`) y su API solo se llama en 127.0.0.1.
+  - Al cerrar la sesión de Moonlight, el juego no se cierra: podría perder la partida.
 - **App del usuario.** No se cierra ni se sobrescribe la app empaquetada mientras está abierta (`release\win-unpacked`). `npm run dist` necesita que esté cerrada: se le pide antes.
 - **Este repositorio es público** (`Oiress/recomp-launcher`), y sus releases también. No se sube nada privado: ni partidas, ni credenciales, ni datos de la cuenta. Lo privado va a `recomp-launcher-data`.
 
@@ -65,14 +75,49 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/proctree.ts`: procesos;
   - `src/main/modtopia.ts` y `src/main/achievements.ts`;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales).
+  - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
+  - `src/renderer/src/lib/gamepad.ts`: `padFamily`, el tipo de mando según su nombre (Xbox, PlayStation o Nintendo).
+  - `src/shared/forge.ts`: `parseRepoInput` con lo que se pega en Descubrir (enlaces de GitHub, Gitea y Forgejo, aunque apunten a una página de dentro, SSH y «usuario/proyecto»), y `repoUrl`, `forgeName` y `repoLabel`.
+  - `src/main/checksums.ts`: `parseSums`, `signatureOk` (con el `SHA256SUMS` y la firma reales de una release de Longshot, y con uno cambiado en un bit) y `expectedSha256` (con clave, sin clave, con el SHA-256 de GitHub).
+  - `src/main/util.ts`: `compareReleases`, que ordena las estables por número y una nocturna contra una estable por fecha.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
   ```
   Llévala con `playwright-core` (`chromium.connectOverCDP`) y mira las capturas. Así no se toca el perfil del usuario.
   - **La nube, apagada en el perfil de prueba** (`cloud.enabled: false` y sin `repo` en su `settings.json`). La sesión de GitHub sale de `gh`, así que una prueba con la nube encendida subiría partidas y `data/library.json` al repositorio real del usuario.
-  - Cierra la app de prueba al acabar: abierta, sigue sincronizando.
+  - Cierra la app de prueba al acabar: abierta, sigue sincronizando. Cierra solo tus procesos, por su `--user-data-dir` en la línea de órdenes. Nunca todos los `electron.exe`: pueden ser la prueba de otra sesión.
+  - **Si otra sesión prueba a la vez** en esta carpeta, no le pises el `out/` ni el puerto CDP.
+    - Compila aparte: `npx electron-vite build --outDir <carpeta>\out`.
+    - En `<carpeta>` pon `package.json`, `catalog/` y en `node_modules/` las dependencias del proceso principal: `yauzl`, `yazl`, `7zip-bin`, `buffer-crc32` y `pend`.
+    - Arranca `electron.exe <carpeta>` con otro puerto (9334).
+  - **Big picture, con un mando falso.**
+    - Las capturas se hacen con CDP (`Page.captureScreenshot`). El `page.screenshot` de Playwright las recorta mal por el zoom de big picture.
+    - El mando se simula así:
+      - se sustituye `navigator.getGamepads` por un mando `standard` con el nombre de uno de Xbox;
+      - se sustituye `document.hasFocus`;
+      - se activa `Emulation.setFocusEmulationEnabled`. Si la ventana no tiene el foco, big picture no hace caso del mando.
+    - El mando se lee en cada fotograma. Si la ventana de prueba queda tapada por otras, Chromium le frena los fotogramas y el mando simulado pierde pulsaciones (el teclado no). Arráncala con `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling`.
+    - Con `bigPicture.startIn: true` en el `settings.json` de prueba, la app arranca ya en big picture.
 - **Juego falso para la preparación.** Una carpeta con su `recomplauncher.json` y un `recomplauncher.cmd` que imprime `progress <0..1> <texto>`. Hay que cubrir cuatro casos: el normal, una compilación larga, uno que pasa el testigo a otro programa y uno que falla.
+  - Y al actualizar: se vuelve a preparar solo con la copia de la otra vez; si ya no está donde estaba, avisa y la ventana de preparar sale rellenada.
+- **Repositorios fuera de GitHub, con un Gitea falso** en 127.0.0.1 (el launcher solo usa http en este PC). Imita `/api/v1/repos/<o>/<r>`, `/releases?limit=N` (con `pre-release=false`), `/releases/tags/<tag>`, `/raw/<fichero>` y la descarga de los ficheros de la release.
+  - En Descubrir se pega `http://127.0.0.1:<puerto>/<o>/<r>`.
+  - Comprueba que ninguna petición lleva credenciales.
+  - Ponle varias preliminares más nuevas que la estable, como las nocturnas de Longshot.
+  - Publica en las releases un `SHA256SUMS`: uno bueno, y uno con el SHA-256 del zip mal (no se instala).
+  - Con `sumsKey` en la entrada (en el `user-catalog.json` del perfil de prueba vale igual), firma su `SHA256SUMS` con una clave de prueba: una firma mala no se instala, ni se hace la copia de seguridad de antes; una buena, sí.
+  - Contesta algún 429 (con `Retry-After`) antes de servir un fichero: el launcher espera y lo vuelve a pedir.
+- **Jugar en Android, con un Sunshine falso.** Nunca contra el Sunshine de verdad del usuario sin preguntarle: le cambiaría la configuración y las apps de Moonlight.
+  - `src/main/remotecore.ts` y `src/main/sunshine.ts` se prueban con Node contra un servidor en 127.0.0.1 que imite la API de Sunshine:
+    - Basic auth; sin usuario, 307 a `/welcome`, y `POST /api/password` funciona sin auth;
+    - `POST /api/config` sustituye el fichero entero, y `POST /api/restart` lo deja unos segundos sin contestar;
+    - `POST /api/apps` guarda el JSON tal cual (con la marca), `index` -1 añade y luego ordena por nombre; `DELETE /api/apps/<i>`;
+    - `/api/pin` (GET, POST y DELETE), `/api/clients/list`, `/api/clients/unpair` y `/api/virtual-input/status`.
+  - En la app, `RL_SUNSHINE_URL=http://127.0.0.1:<puerto>` la lleva a ese Sunshine falso. Solo vale para localhost.
+  - La sesión se prueba como la abre Sunshine: su `detached` y el `undo` de `prep-cmd`, con `cmd /d /s /c "<línea>"`.
+    - Con el launcher abierto, la segunda instancia sale y el launcher entra en Big Picture (y abre el juego si lleva `--rl-play`).
+    - Con el launcher cerrado, `--rl-remote=start` lo abre y `--rl-remote=end` sale sin abrir nada.
 - **Actualización del propio launcher.**
   - `src/main/updatecore.ts` se prueba con Node: elegir el zip, las comillas de Windows, el script que instala y cómo se arranca.
     - El arranque se prueba lanzándolo de verdad (`spawn` y luego `starterScript`), con rutas con espacios, comillas, `&` y `%`.
@@ -102,25 +147,53 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
 ## Dónde está cada cosa
 
 - `src/main/`
-  - `launcher.ts`: lanzar y preparar, con barra de progreso y espera del testigo;
+  - `launcher.ts`: lanzar y preparar, con barra de progreso y espera del testigo. Tras actualizar, `prepareAfterUpdate` vuelve a preparar solo con la copia que se eligió la otra vez;
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio;
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
+  - `checksums.ts`: el SHA-256 con que se comprueba lo descargado. Puede ser el de GitHub o el del `SHA256SUMS` de la release; si el catálogo da `sumsKey`, solo el de ese fichero firmado. `download.ts` espera y lo vuelve a pedir si el servidor contesta 429;
   - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
   - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar);
-  - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`).
-- `src/shared/`: `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir).
+  - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`);
+  - `remote.ts`, `remotecore.ts` y `sunshine.ts`: jugar en Android (Sunshine y Moonlight). `remotecore.ts` (las apps de Moonlight, solo red local, argumentos `--rl-remote`) y `sunshine.ts` (su API) no dependen de Electron;
+  - `assets/`: imágenes que viajan con la app, como la portada de «Recomp Launcher» para Moonlight. Se importan con `?asset`. Lo que esté fuera de `src/` no se empaqueta.
+  - `bigpicture.ts`: la ventana en big picture. Pone la pantalla completa y un zoom que deja la interfaz en 720 px lógicos de alto, sea cual sea la pantalla;
+  - `browse.ts`: lo que enseña el explorador de archivos de big picture (sitios, unidades con su espacio libre y carpetas). Solo lee nombres, tamaños y fechas, nunca el contenido;
+- `src/shared/`: `types.ts`, `consoles.ts` (consolas, marcas y orden de Descubrir) y `forge.ts`, que dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres.
 - `src/renderer/src/`:
-  - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Ajustes;
-  - componentes: `BuildProgress.tsx` es la barra de compilación.
+  - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
+  - componentes: `BuildProgress.tsx` es la barra de compilación;
+  - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
+  - `bigpicture/`: big picture, la interfaz para la tele y el mando.
+    - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón.
+    - `nav.ts`: el foco.
+      - Se mueve por la pantalla con las reglas de Android (`fit` y `beats`).
+      - Cada capa devuelve el foco a donde estaba al cerrarse.
+      - Cada grupo recuerda dónde estabas.
+    - `keys.ts`: lo que hace cada botón donde está el foco (`useBindings`). Sirve a la vez para actuar y para la leyenda.
+    - Pantallas:
+      - `Home.tsx`: la portada;
+      - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
+      - `Discover.tsx`: Descubrir;
+      - `Guide.tsx`: la guía;
+      - `Menu.tsx`: el menú de opciones;
+      - `Keyboard.tsx`: el teclado en pantalla;
+      - `FileBrowser.tsx`: el explorador de archivos.
+    - `Glyph.tsx`: los botones de cada mando, o las teclas.
+    - `sounds.ts`: los sonidos, sintetizados al momento.
+    - Las vistas, las pestañas de la ficha y los diálogos de escritorio se usan dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando: un botón, no solo un `title` o un clic derecho.
+  - `lib/gameActions.ts`: las acciones de un juego que piden confirmación (forzar cierre, desinstalar y quitar). Son las mismas en la ficha de escritorio y en big picture.
+  - `lib/gamepad.ts`: lee el mando (repetición al mantener, sticks y tipo de mando).
+  - `styles/bigpicture.css`: el estilo de big picture, sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en blanco.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
 - `scripts/release.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego.
 
 ## App Android
 
-Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con Vite) y el proyecto nativo en `android/`, con el plugin `RecompNative` en Kotlin. Con la de escritorio solo comparte los tipos (`src/shared/android.ts` y `consoles.ts`), `format.ts`, `markdown.tsx` y el catálogo.
+Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con Vite) y el proyecto nativo en `android/`, con el plugin `RecompNative` en Kotlin. Con la de escritorio solo comparte los tipos (`src/shared/android.ts` y `consoles.ts`), `format.ts`, `markdown.tsx` y el catálogo. No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
 
 - **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo.
 - **Descubrir** añade los proyectos con APK del catálogo público de recomplauncher.com que vienen de una consola. Los de PC solo entran por el catálogo curado.

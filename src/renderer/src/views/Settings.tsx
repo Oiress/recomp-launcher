@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Archive, Compass, HardDrive, Info } from 'lucide-react'
+import { Archive, Compass, HardDrive, Info, MonitorPlay } from 'lucide-react'
 import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
-import type { Settings } from '@shared/types'
-import { api } from '../lib/api'
+import type { BigPictureSettings } from '@shared/types'
+import { api, type SettingsPatch } from '../lib/api'
 import { useApp } from '../lib/context'
-import { NumberField, Toggle } from '../components/ui'
+import { NumberField, Stepper, Toggle } from '../components/ui'
+
+const PAD_LAYOUTS: { id: BigPictureSettings['buttons']; label: string }[] = [
+  { id: 'auto', label: 'Según el mando' },
+  { id: 'xbox', label: 'Xbox' },
+  { id: 'playstation', label: 'PlayStation' },
+  { id: 'nintendo', label: 'Nintendo' }
+]
 
 export function SettingsView() {
-  const { state, run, notify, openLauncherUpdate } = useApp()
+  const { state, run, notify, openLauncherUpdate, mode, setBigPicture } = useApp()
   const s = state.settings
   const lu = state.launcherUpdate
   const [device, setDevice] = useState(s.deviceName)
@@ -30,7 +37,9 @@ export function SettingsView() {
   useEffect(() => setDevice(s.deviceName), [s.deviceName])
   useEffect(() => setRepo(s.launcherRepo ?? ''), [s.launcherRepo])
 
-  const save = (patch: Partial<Settings>) => run(() => api.saveSettings(patch))
+  const save = (patch: SettingsPatch) => run(() => api.saveSettings(patch))
+  const bp = s.bigPicture
+  const layoutIndex = Math.max(0, PAD_LAYOUTS.findIndex((l) => l.id === bp.buttons))
   const pickLibrary = async () => {
     const p = await run(() => api.pickFolder('Carpeta para instalar recomps', s.libraryDir))
     if (p) await save({ libraryDir: p })
@@ -135,6 +144,57 @@ export function SettingsView() {
                 }}
               />
             </div>
+          </div>
+        </section>
+
+        <section className="card">
+          <h3 className="section__title">
+            <MonitorPlay size={18} />
+            Big picture
+          </h3>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">{mode === 'bigpicture' ? 'Estás en big picture' : 'Para la tele y el mando'}</div>
+              <div className="row__sub">
+                Todo el launcher a pantalla grande y con el mando. También se entra con el botón Vista o Guía del mando, y se sale desde la guía.
+              </div>
+            </div>
+            <button type="button" className="btn btn--small" onClick={() => setBigPicture(mode !== 'bigpicture')}>
+              {mode === 'bigpicture' ? 'Volver al escritorio' : 'Entrar'}
+            </button>
+          </div>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Abrir el launcher en big picture</div>
+              <div className="row__sub">Útil si el PC está conectado a la tele.</div>
+            </div>
+            <Toggle on={bp.startIn} onChange={(v) => void save({ bigPicture: { startIn: v } })} label="Abrir el launcher en big picture" />
+          </div>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Pantalla completa</div>
+              <div className="row__sub">Al entrar en big picture. Al salir, la ventana vuelve como estaba.</div>
+            </div>
+            <Toggle on={bp.fullscreen} onChange={(v) => void save({ bigPicture: { fullscreen: v } })} label="Pantalla completa en big picture" />
+          </div>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Sonidos</div>
+              <div className="row__sub">Un toque suave al moverte y al elegir.</div>
+            </div>
+            <Toggle on={bp.sounds} onChange={(v) => void save({ bigPicture: { sounds: v } })} label="Sonidos de big picture" />
+          </div>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Botones del mando</div>
+              <div className="row__sub">Con la de Nintendo, la A (la de la derecha) acepta, como en la consola.</div>
+            </div>
+            <Stepper
+              label="Botones del mando"
+              choices={PAD_LAYOUTS.map((l) => l.label)}
+              index={layoutIndex}
+              onChange={(i) => void save({ bigPicture: { buttons: PAD_LAYOUTS[i].id } })}
+            />
           </div>
         </section>
 

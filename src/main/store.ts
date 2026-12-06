@@ -26,7 +26,8 @@ function defaultSettings(): Settings {
     deviceName: hostname(),
     checkLauncherUpdates: true,
     cloud: { enabled: false, keep: 10, autoUpload: true, checkBeforePlay: true },
-    github: {}
+    github: {},
+    bigPicture: { startIn: false, fullscreen: true, sounds: true, buttons: 'auto' }
   }
 }
 
@@ -42,7 +43,8 @@ class Store {
       ...d,
       ...s,
       cloud: { ...d.cloud, ...(s.cloud ?? {}) },
-      github: { ...d.github, ...(s.github ?? {}) }
+      github: { ...d.github, ...(s.github ?? {}) },
+      bigPicture: { ...d.bigPicture, ...(s.bigPicture ?? {}) }
     }
     this.library = await readJson<LibraryFile>(paths.library(), { games: {} })
     this.library.games ??= {}

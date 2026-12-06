@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import type { CatalogEntry } from '@shared/types'
+
 /** URL de una imagen servida (y cacheada) por el proceso principal. */
 export function artUrl(u?: string): string | undefined {
   if (!u) return undefined
@@ -72,4 +75,30 @@ export function extractAccent(src: string): Promise<string | null> {
     img.onerror = () => resolve(null)
     img.src = src
   })
+}
+
+/** El acento de un juego: el que fija el catálogo o, si no, el que sale de su carátula. */
+export function useAccent(entry: CatalogEntry | null | undefined): string | null {
+  const fixed = entry?.art?.accent
+  const cover = entry?.art?.cover
+  const [accent, setAccent] = useState<string | null>(fixed ?? null)
+  useEffect(() => {
+    if (fixed) {
+      setAccent(fixed)
+      return
+    }
+    const src = artUrl(cover)
+    if (!src) {
+      setAccent(null)
+      return
+    }
+    let alive = true
+    void extractAccent(src).then((c) => {
+      if (alive) setAccent(c)
+    })
+    return () => {
+      alive = false
+    }
+  }, [fixed, cover])
+  return accent
 }

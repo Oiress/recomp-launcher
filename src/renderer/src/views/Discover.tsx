@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Link, Plus, Search } from 'lucide-react'
 import { consoleInfo, FAMILIES } from '@shared/consoles'
+import { repoLabel, repoUrl } from '@shared/forge'
 import { api, type DiscoverGroup, type DiscoverItem, type DiscoverResult } from '../lib/api'
 import { errMsg, useApp } from '../lib/context'
 import { Cover, cssVars, Seg } from '../components/ui'
@@ -63,10 +64,10 @@ export function DiscoverView() {
 
   const card = (it: DiscoverItem) => (
     <button
-      key={`${it.entry.id}-${it.entry.repo}`}
+      key={`${it.entry.id}-${it.entry.host ?? ''}${it.entry.repo}`}
       type="button"
       className="disc-card"
-      onClick={() => (it.inLibrary ? goTo('library', it.entry.repo) : openAdd(`https://github.com/${it.entry.repo}`))}
+      onClick={() => (it.inLibrary ? goTo('library', repoLabel(it.entry)) : openAdd(repoUrl(it.entry)))}
       title={it.inLibrary ? 'Ya está en tu biblioteca' : `Añadir ${it.entry.name}`}
     >
       <span className="disc-card__cover">
@@ -104,7 +105,7 @@ export function DiscoverView() {
       <div className="page__head">
         <div>
           <h1 className="page__title">Descubrir</h1>
-          <p className="page__lead">Recompilaciones para PC publicadas en GitHub, ordenadas por consola. Añade las que quieras a tu biblioteca; el juego base siempre lo pones tú.</p>
+          <p className="page__lead">Recompilaciones para PC publicadas en GitHub, Gitea o Forgejo, ordenadas por consola. Añade las que quieras a tu biblioteca; el juego base siempre lo pones tú.</p>
         </div>
       </div>
 
@@ -118,7 +119,7 @@ export function DiscoverView() {
         <Link size={18} />
         <input
           className="input"
-          placeholder="¿Has encontrado otra? Pega su repositorio: github.com/usuario/proyecto"
+          placeholder="¿Has encontrado otra? Pega el enlace de su repositorio (GitHub, Gitea o Forgejo)"
           value={url}
           onChange={(ev) => setUrl(ev.target.value)}
           spellCheck={false}

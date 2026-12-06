@@ -3,6 +3,53 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.3.0
+
+### Big Picture, para la tele y el mando
+
+- **Todo el launcher a pantalla grande**, para jugar en la tele con el mando, como el menú de una consola:
+  instalar, preparar, versiones, partidas, mods, logros, Descubrir, Nube, Android y Ajustes.
+- Abajo, una leyenda dice qué hace cada botón donde estás, con los dibujos de tu mando (Xbox, PlayStation o
+  Nintendo) o con las teclas.
+- Entra con el botón Vista o Guía del mando, o desde Ajustes → Big picture. Si el PC está conectado a la tele,
+  activa «Abrir el launcher en big picture».
+- Para escribir sale un teclado en pantalla, y para elegir tu copia del juego, un explorador que se maneja
+  con el mando.
+- Pulsar A sobre un juego que no tienes abre su ficha: nada se descarga por accidente.
+
+### Jugar en Android, por tu red local
+
+- **Como Steam Link, pero sin salir de tu red local**: el PC retransmite con Sunshine y el móvil, la tableta o
+  la tele reciben con Moonlight. Todo se hace en la nueva sección Android.
+- El launcher deja Sunshine solo para tu red local (no abre puertos en el router), pone tus juegos en
+  Moonlight con su portada y empareja el Android con un PIN.
+- Sunshine no se instala solo: «Instalar Sunshine» abre su instalación a la vista.
+- Al abrir una sesión en Moonlight, el launcher entra en Big Picture, y al cerrarla, sale. El juego no se
+  cierra solo: guarda y sal de él antes.
+
+### Recomps de Gitea y Forgejo
+
+- **Además de GitHub, servidores Gitea y Forgejo** (Codeberg, git.magicbean.dev…): pega en Descubrir el
+  enlace de cualquier repositorio suyo. A esos servidores no se les manda tu cuenta de GitHub.
+- **Nuevo en el catálogo: Zelda: Ocarina of Time** (Longshot), con tu copia de Switch 2.
+- Si un servidor pide esperar porque le llegan demasiadas consultas, el launcher espera y lo vuelve a pedir.
+
+### Tu copia del juego, una sola vez
+
+- **Al actualizar una recomp, se vuelve a preparar sola** con la copia del juego que elegiste la otra vez.
+  Solo te la pide si ya no está donde estaba, y entonces la ventana de preparar sale rellenada.
+- Las versiones nocturnas se comparan por fecha con las estables, así que el aviso de versión nueva también
+  acierta con ellas.
+
+### Descargas comprobadas
+
+- Lo descargado se comprueba con el SHA-256 que publica GitHub o con la lista de sumas de la release
+  (`SHA256SUMS`). Si el proyecto firma esa lista, como Longshot, también se comprueba la firma, y sin ella
+  no se instala nada.
+- **Recomps que solo traen un setup.exe**, como ssrecomp (Pokémon SoulSilver): si es un programa que prepara
+  el juego con tu copia, se instala; si es un instalador (NSIS, Inno Setup…), no lo instala y te explica
+  por qué.
+
 ## 0.2.1
 
 - **El catálogo se actualiza solo**, sin cuenta de GitHub y sin tocar Ajustes. Al abrir, el launcher trae

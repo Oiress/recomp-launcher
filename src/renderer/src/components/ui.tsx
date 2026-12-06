@@ -58,15 +58,29 @@ export function Stepper({
     onChange((base + d + n) % n)
   }
   const off = disabled || n === 0 || (n < 2 && index >= 0)
+  // Se enfoca entero y cambia con ← →: con el teclado y en big picture con el mando.
   return (
-    <div className="stepper" role="group" aria-label={label}>
-      <button type="button" aria-label="Opción anterior" disabled={off} onClick={() => go(-1)}>
+    <div
+      className="stepper"
+      role="group"
+      aria-label={label}
+      tabIndex={off ? -1 : 0}
+      data-nav-value=""
+      onKeyDown={(e) => {
+        if (off || e.target !== e.currentTarget) return
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          go(e.key === 'ArrowLeft' ? -1 : 1)
+        }
+      }}
+    >
+      <button type="button" tabIndex={-1} aria-label="Opción anterior" disabled={off} onClick={() => go(-1)}>
         <ChevronLeft size={16} />
       </button>
       <span className="stepper__value" title={value}>
         {value}
       </span>
-      <button type="button" aria-label="Opción siguiente" disabled={off} onClick={() => go(1)}>
+      <button type="button" tabIndex={-1} aria-label="Opción siguiente" disabled={off} onClick={() => go(1)}>
         <ChevronRight size={16} />
       </button>
     </div>

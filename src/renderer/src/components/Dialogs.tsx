@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, CloudDownload, FileText, FolderOpen, LoaderCircle, Play, Plus, Search, Sparkles, TriangleAlert } from 'lucide-react'
+import { repoLabel } from '@shared/forge'
 import type { AddPreview, CatalogEntry, GameView, PrepareResult, RLInput, SyncVerdict } from '@shared/types'
 import { api, type DetectResult } from '../lib/api'
 import { errMsg, useApp, type ConfirmOptions, type ConfirmResult } from '../lib/context'
@@ -125,6 +126,9 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
   }
 
   const working = running || background
+  // Lo primero que falta por elegir se lleva el foco al abrir: con el mando (o Intro), lo primero
+  // es elegir tu copia, no preparar sin ella. Con todo elegido, el foco va a «Preparar».
+  const missing = inputs.find((i) => !values[i.id] && !i.optional && !onlyFor(i.id).length && !(rebuild && partOfCopy(i)))?.id
   return (
     <Modal onClose={onClose} wide labelledBy="setup-title">
       <h2 className="modal__title" id="setup-title">
@@ -173,13 +177,27 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
                 title={values[inp.id]}
               />
               {kinds.has('file') && (
-                <button type="button" className="btn btn--small" disabled={working} onClick={() => void pick(inp, 'file')}>
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  disabled={working}
+                  autoFocus={inp.id === missing}
+                  data-nav-default={inp.id === missing ? '' : undefined}
+                  onClick={() => void pick(inp, 'file')}
+                >
                   <FileText size={15} />
                   Archivo
                 </button>
               )}
               {kinds.has('folder') && (
-                <button type="button" className="btn btn--small" disabled={working} onClick={() => void pick(inp, 'folder')}>
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  disabled={working}
+                  autoFocus={inp.id === missing && !kinds.has('file')}
+                  data-nav-default={inp.id === missing && !kinds.has('file') ? '' : undefined}
+                  onClick={() => void pick(inp, 'folder')}
+                >
                   <FolderOpen size={15} />
                   Carpeta
                 </button>
@@ -272,7 +290,7 @@ export function SetupDialog({ game, onClose }: { game: GameView; onClose: () => 
           {working ? 'Seguir en segundo plano' : 'Cancelar'}
         </button>
         {!working && (
-          <button type="button" className="btn btn--primary btn--modal" onClick={() => void start()} autoFocus>
+          <button type="button" className="btn btn--primary btn--modal" onClick={() => void start()} autoFocus={!missing}>
             <Sparkles size={18} />
             {failure ? 'Reintentar' : 'Preparar'}
           </button>
@@ -549,7 +567,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
       <h2 className="modal__title" id="add-title">
         Añadir una recomp
       </h2>
-      <p className="modal__lead">Pega el enlace de su repositorio de GitHub. El launcher descargará sus versiones para Windows; el juego base lo pones tú.</p>
+      <p className="modal__lead">Pega el enlace de su repositorio de GitHub, o de un servidor Gitea o Forgejo (como Codeberg). El launcher descargará sus versiones para Windows; el juego base lo pones tú.</p>
       <form
         className="field"
         onSubmit={(ev) => {
@@ -561,7 +579,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
           className="input input--mono"
           value={query}
           onChange={(ev) => setQuery(ev.target.value)}
-          placeholder="github.com/usuario/proyecto"
+          placeholder="github.com/usuario/proyecto · codeberg.org/usuario/proyecto"
           autoFocus={!initial}
           spellCheck={false}
         />
@@ -594,7 +612,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
             />
             <dl>
               <dt>Repositorio</dt>
-              <dd className="mono">{draft.repo}</dd>
+              <dd className="mono">{repoLabel(draft)}</dd>
               <dt>Consola</dt>
               <dd>
                 <select className="select" value={draft.console} onChange={(ev) => setDraft({ ...draft, console: ev.target.value })}>

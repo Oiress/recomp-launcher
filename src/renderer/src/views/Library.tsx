@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleArrowUp, CircleStop, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
+import { forgeName, repoLabel } from '@shared/forge'
 import type { CatalogEntry, GameView, TaskState } from '@shared/types'
 import { api } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { useApp } from '../lib/context'
+import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, playTime } from '../lib/format'
 import { ConsolePill, Cover, ProgressPill, Seg } from '../components/ui'
 
@@ -38,7 +40,7 @@ export function LibraryView({
         ) : (
           <div className="hero__body">
             <h1 className="hero__title">Tu biblioteca está vacía</h1>
-            <p className="hero__desc">Añade recompilaciones desde Descubrir o pegando el enlace de su repositorio de GitHub.</p>
+            <p className="hero__desc">Añade recompilaciones desde Descubrir o pegando el enlace de su repositorio (GitHub, Gitea o Forgejo).</p>
           </div>
         )}
       </section>
@@ -76,14 +78,14 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
   const inst = game.installed
   const logo = artUrl(e.art?.logo)
   const [logoFailed, setLogoFailed] = useState(false)
-  const needsGame = (!inst || game.status === 'needs-setup') && !!e.requires
+  const needsGame = (!inst || needsSetup(game)) && !!e.requires
 
   return (
     <div className="hero__body">
       <div className="hero__eyebrow">
         <ConsolePill id={e.console} />
         {e.project && e.project !== e.name && <span>{e.project}</span>}
-        <span className="mono">{e.repo}</span>
+        <span className="mono">{repoLabel(e)}</span>
       </div>
       {logo && !logoFailed ? (
         <img className="hero__logo" src={logo} alt={e.name} draggable={false} onError={() => setLogoFailed(true)} />
@@ -169,7 +171,7 @@ function HeroMeta({ game }: { game: GameView }) {
     )
   }
   if (!latest) {
-    return <div className="hero__meta">{game.releaseChecked ? <span>No hay versiones para Windows publicadas en GitHub.</span> : <span>Consultando GitHub…</span>}</div>
+    return <div className="hero__meta">{game.releaseChecked ? <span>No hay versiones para Windows publicadas en {forgeName(game.entry)}.</span> : <span>Consultando {forgeName(game.entry)}…</span>}</div>
   }
   return (
     <div className="hero__meta">
@@ -187,18 +189,12 @@ function HeroMeta({ game }: { game: GameView }) {
   )
 }
 
-function PrimaryAction({ game, task }: { game: GameView; task?: TaskState }) {
-  const { play, install, openSetup, openAdopt, run, confirm } = useApp()
+/** El botón principal de un juego (Jugar, Preparar, Instalar…) o su progreso. También lo usa big picture. */
+export function PrimaryAction({ game, task }: { game: GameView; task?: TaskState }) {
+  const { play, install, openSetup, openAdopt, run } = useApp()
+  const actions = useGameActions()
   const e = game.entry
-  const forceClose = async () => {
-    const c = await confirm({
-      title: `¿Forzar el cierre de ${e.name}?`,
-      body: 'Úsalo solo si el juego se ha quedado colgado. Lo que no hayas guardado dentro del juego se pierde. Después se hace la copia de tus partidas, como al cerrar.',
-      confirmLabel: 'Forzar cierre',
-      danger: true
-    })
-    if (c.ok) await run(() => api.forceClose(e.id))
-  }
+  const forceClose = () => actions.forceClose(game)
   if (task)
     return (
       <ProgressPill
@@ -239,10 +235,17 @@ function PrimaryAction({ game, task }: { game: GameView; task?: TaskState }) {
     case 'update-available':
       return (
         <>
-          <button type="button" className="btn btn--primary" onClick={() => void play(e.id)}>
-            <Play size={20} fill="currentColor" />
-            Jugar
-          </button>
+          {needsSetup(game) ? (
+            <button type="button" className="btn btn--primary" onClick={() => openSetup(e.id)}>
+              <Sparkles size={20} />
+              Preparar
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary" onClick={() => void play(e.id)}>
+              <Play size={20} fill="currentColor" />
+              Jugar
+            </button>
+          )}
           <button type="button" className="btn btn--update" onClick={() => void install(e.id)}>
             <CircleArrowUp size={18} />
             Actualizar a {game.latest?.version}
@@ -359,8 +362,8 @@ function Tile({
   const e = game.entry
   let badge = null
   if (game.running) badge = <span className="tile__badge tile__badge--play" title="Jugando"><Play size={11} fill="currentColor" /></span>
+  else if (needsSetup(game)) badge = <span className="tile__badge tile__badge--setup" title="Falta prepararlo"><Sparkles size={12} /></span>
   else if (game.status === 'update-available') badge = <span className="tile__badge tile__badge--update" title="Actualización disponible"><CircleArrowUp size={13} /></span>
-  else if (game.status === 'needs-setup') badge = <span className="tile__badge tile__badge--setup" title="Falta prepararlo"><Sparkles size={12} /></span>
 
   const pct = task?.progress != null ? Math.round(task.progress * 100) : null
   return (
