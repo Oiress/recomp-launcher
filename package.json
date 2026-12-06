@@ -1,7 +1,7 @@
 {
   "name": "recomp-launcher",
   "productName": "Recomp Launcher",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Launcher personal de recompilaciones (PC recomps): instala y actualiza desde GitHub y guarda tus partidas en un repositorio privado.",
   "main": "out/main/index.js",
   "author": "Sergio J. Pérez",

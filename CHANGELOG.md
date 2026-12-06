@@ -3,6 +3,13 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.2.1
+
+- **El catálogo se actualiza solo**, sin cuenta de GitHub y sin tocar Ajustes. Al abrir, el launcher trae
+  los juegos nuevos del catálogo sin esperar a la siguiente versión.
+- En Ajustes, «Repositorio del launcher» dice cuál se usa si lo dejas vacío. Si usas tu propia copia del
+  repositorio, ponla ahí: de ella salen el catálogo y las versiones nuevas.
+
 ## 0.2.0
 
 La primera versión publicada. Si aún no tienes el launcher, descarga `RecompLauncher-0.2.0-win-x64.zip`,
