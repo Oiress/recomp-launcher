@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "recomps": [
     {
       "id": "recompia",
@@ -1460,6 +1460,208 @@
             }
           ]
         }
+      }
+    },
+    {
+      "id": "longshot",
+      "name": "Zelda: Ocarina of Time",
+      "project": "Longshot",
+      "repo": "MagicBeanDev/Longshot",
+      "host": "git.magicbean.dev",
+      "console": "switch2",
+      "description": "Ocarina of Time de Switch 2 recompilado a un programa nativo de Windows con Vulkan a partir de tu copia: cualquier resolución, ultrapanorámico, más de 60 fps, DLSS, FSR o XeSS, trazado de rayos experimental y mods.",
+      "requires": "Tu copia de The Legend of Zelda: Ocarina of Time para Switch 2 (programa 0400486024DEC000) con la actualización v131072 (build e0f3ccfa): un .nup o .nx descifrado, o una carpeta con romfs y exefs. El juego lee sus archivos de tu copia: déjala donde está. Procesador con AVX2, gráfica Vulkan 1.3 con 6 GB, 12 GB de RAM y unos 10 GB libres.",
+      "tags": ["Ultrapanorámico", "Más de 60 fps", "DLSS / FSR / XeSS", "Mods"],
+      "asset": "^longshot-builder-.*-windows-x64-recomplauncher\\.zip$",
+      "sumsKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5PKAyo4V9MLugswS3bMuUstnNAeNqaQBHbrDfpyhHu58osA/N8hEFI7WXqMwFh1oUFYfLaCe+AkTQ5IlTWirCQ==",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/magicbean"},
+        {"label": "Web y guía", "url": "https://longshot.magicbean.dev/"},
+        {"label": "Si el antivirus lo bloquea", "url": "https://longshot.magicbean.dev/help/antivirus/"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-hookshot-cover-1fae90af.jpg",
+        "icon": "https://git.magicbean.dev/MagicBeanDev/Longshot/raw/branch/main/assets/longshot-window.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia de Ocarina of Time para Switch 2, versión 131072 (build e0f3ccfa): un .nup (o .nx), o la carpeta que tiene su romfs y su exefs.",
+            "help": "Longshot no copia tu juego: lo lee de ahí cada vez que compilas y cada vez que juegas. Déjalo donde está; si lo mueves, prepara otra vez eligiéndolo en su sitio nuevo."
+          }
+        ],
+        "saves_add": ["{config}/Longshot/saves/modstore"],
+        "folders": {"mods": [{"path": "{config}/Longshot/mods"}]},
+        "exit_codes": {
+          "120": "Longshot aún no está compilado. Pulsa «Preparar» para compilarlo con tu copia del juego.",
+          "121": "Longshot no ha podido compilar, actualizar o arrancar el juego. El motivo está en logs\\longshot_update.log, dentro de la carpeta del juego (botón «Carpeta del juego»).",
+          "123": "Longshot ya está abierto con este perfil. Cierra el juego, o espera a que acabe su compilación, y vuelve a abrirlo."
+        },
+        "prepare": {
+          "label": "Compilando el juego con tu copia (de 10 a 20 minutos la primera vez)",
+          "texts": {
+            "Unpacking the builder's tools (once for this release)": "Desempaquetando las herramientas de compilación (una vez por versión)",
+            "Reading your game files": "Leyendo los archivos de tu juego",
+            "Indexing the game's romfs": "Indexando el romfs del juego",
+            "/^Translating\\b.*$/": "Traduciendo el código del juego",
+            "Compiling the game": "Compilando el juego",
+            "Putting the game folder together": "Montando la carpeta del juego",
+            "Preparing the shaders": "Preparando los shaders",
+            "Done": "Listo"
+          },
+          "wrong_input": [
+            {
+              "match": "This is build [0-9a-f]+\\. Longshot supports build",
+              "input": "game",
+              "reason": "Esa copia no es la versión que pide Longshot: hace falta la actualización v131072 (build e0f3ccfa). Actualiza el juego en tu Switch 2 y vuelve a volcarlo."
+            },
+            {
+              "match": "is not a \\.nup package|Choose your \\.nup, or the dump's exefs folder",
+              "input": "game",
+              "reason": "Eso no es una copia del juego: elige el .nup (o .nx) que escribió tu volcador, o la carpeta que tiene romfs y exefs."
+            },
+            {
+              "match": "has no game executable|is not a game executable",
+              "input": "game",
+              "reason": "A esa copia le falta el ejecutable del juego (exefs/main) o no está descifrada: vuelve a volcarla."
+            },
+            {
+              "match": "\\.nup file is incomplete|\\.nup file ends early|does not hold (all of )?the game's files|damaged files? with no replacement",
+              "input": "game",
+              "reason": "Tu copia está incompleta o dañada: espera a que termine de copiarse, o vuelve a volcar el juego y elige el volcado completo."
+            },
+            {
+              "match": "Could not open your \\.nup file",
+              "input": "game",
+              "reason": "No puedo abrir tu .nup: quizá lo moviste, lo borraste o su disco no está conectado. Elígelo otra vez."
+            },
+            {
+              "match": "another program has that part of the file locked",
+              "input": "game",
+              "reason": "Windows no deja leer tu .nup: un programa de copias de seguridad, de sincronización o el antivirus lo tiene bloqueado. Ciérralo y prepara otra vez, o copia el .nup a otra carpeta."
+            }
+          ],
+          "exit_codes": {
+            "1": "Longshot no ha podido compilar el juego: el motivo está en la línea «error …» de abajo. Si es un fallo del propio compilador, el registro completo es build.log, en la carpeta work de su caché (normalmente %LOCALAPPDATA%\\Longshot\\cache\\longshot-builder\\work).",
+            "2": "Longshot no ha entendido la orden de preparación: la línea de abajo dice qué opción no conoce.",
+            "123": "Longshot ya está abierto o compilando con este perfil. Cierra el juego, o espera a que acabe esa compilación, y prepara otra vez."
+          },
+          "eta_span": [0.9, 1],
+          "min_free_gb": 3,
+          "options": [
+            {
+              "id": "all_shaders",
+              "label": "Compilar todos los shaders",
+              "note": "Prepara también los pipelines previstos: tarda un 40 % más, por pipelines que casi nunca se usan al jugar."
+            },
+            {
+              "id": "dlss",
+              "label": "NVIDIA DLSS y generación de fotogramas",
+              "note": "Descarga los ficheros de DLSS de NVIDIA durante la compilación para que el menú del juego ofrezca DLSS. No compartas nunca la carpeta del juego."
+            },
+            {
+              "id": "xess",
+              "label": "Intel XeSS",
+              "note": "Descarga la biblioteca XeSS de Intel durante la compilación para que el menú del juego ofrezca XeSS, pensada para las gráficas Intel Arc. No compartas nunca la carpeta del juego."
+            },
+            {
+              "id": "fsr4",
+              "label": "AMD FSR 4",
+              "note": "Descarga durante la compilación las dos DLL de FSR 4 de AMD para que el menú del juego ofrezca FSR 4. No compartas nunca la carpeta del juego.",
+              "gpu": "amd",
+              "os": ["windows"],
+              "args": ["--upscaler", "fsr4", "--accept-licenses", "amd"],
+              "license": {
+                "name": "AMD FSR SDK license",
+                "url": "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX/docs/license.md"
+              }
+            }
+          ]
+        },
+        "settings": [
+          {
+            "id": "preset",
+            "label": "Calidad",
+            "help": "Ajusta a la vez la resolución, el escalado, la generación de fotogramas y los límites de memoria de vídeo para una gráfica con esa memoria. Si cambias a mano casi cualquier otra fila, vuelve a Custom."
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "help": "Llena la pantalla con el juego, sin el borde de la ventana."
+          },
+          {
+            "id": "framegen",
+            "label": "Generación de fotogramas",
+            "help": "Crea fotogramas extra entre los del juego para que el movimiento sea más suave. Añade un poco de retraso a los controles y en los movimientos rápidos pueden verse defectos."
+          },
+          {
+            "id": "pacing",
+            "label": "Ritmo de fotogramas",
+            "help": "Muestra cada fotograma a intervalos iguales: menos tirones, a cambio de hasta un fotograma de retraso."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolución del 3D",
+            "help": "Con qué nitidez se dibuja el 3D. Auto deja que el juego la baje cuando la gráfica va justa."
+          },
+          {
+            "id": "output",
+            "label": "Resolución de salida",
+            "help": "El tamaño del fotograma entero antes de escalarlo a tu ventana. Cuenta al volver a abrir el juego."
+          },
+          {
+            "id": "upscaling",
+            "label": "Filtro de escalado",
+            "help": "El filtro que escala la imagen a tu ventana. Lanczos es el más nítido."
+          },
+          {
+            "id": "sharpness",
+            "label": "Nitidez",
+            "help": "Enfoca la escena 3D, no el HUD, los menús ni los vídeos. Demasiada deja halos en los bordes."
+          },
+          {
+            "id": "handheld",
+            "label": "Perfil portátil",
+            "help": "Ejecuta el juego como si la consola estuviera fuera de la base: menos resolución y menos carga para la gráfica. Cuenta al volver a abrir el juego."
+          },
+          {
+            "id": "ultrawide",
+            "label": "Relación de aspecto",
+            "help": "La forma de la imagen: la de tu monitor (por defecto; más ancha en un ultrapanorámico, más estrecha en 4:3 o 16:10) o el 16:9 del juego. Cuenta al volver a abrir el juego."
+          },
+          {"id": "fps", "label": "Contador de FPS", "help": "Muestra los fotogramas por segundo en la esquina superior derecha."},
+          {
+            "id": "speed",
+            "label": "Velocidad del juego",
+            "help": "Per frame ralentiza el juego cuando va por debajo de 60 fps. Real time mantiene la velocidad normal hasta 15 fps."
+          },
+          {
+            "id": "text",
+            "label": "Velocidad del texto",
+            "help": "Lo rápido que aparecen los diálogos. Instant enseña cada página de golpe."
+          },
+          {
+            "id": "background",
+            "label": "Mando en segundo plano",
+            "help": "El mando sigue funcionando aunque otra ventana tenga el foco."
+          },
+          {
+            "id": "mousecam",
+            "label": "Cámara con el ratón",
+            "help": "Native gira la cámara con el ratón uno a uno. As the stick usa el ratón como si fuera el stick derecho."
+          }
+        ],
+        "actions": [
+          {"id": "saves", "label": "Partidas", "help": "Dónde se guardan tus partidas."},
+          {"id": "game", "label": "Carpeta del juego", "help": "El juego compilado y sus registros (logs). Los mods no van aquí."},
+          {
+            "id": "mods",
+            "label": "Carpeta de mods",
+            "help": "Los mods de tu perfil (%APPDATA%\\Longshot\\mods). Un mod que copies aquí empieza apagado: actívalo en el juego, menú F1, pestaña Mods.",
+            "open": "mods"
+          }
+        ]
       }
     }
   ]

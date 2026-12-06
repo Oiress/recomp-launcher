@@ -1091,6 +1091,10 @@ button.chip--update:hover:not(:disabled) {
   --g1: #93d5ff;
   --g2: #2f7cf6;
 }
+.gem--remote {
+  --g1: #d9f99d;
+  --g2: #4d9a12;
+}
 .gem--settings {
   --g1: #ffe08a;
   --g2: #f59e0b;

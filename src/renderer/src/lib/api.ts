@@ -3,9 +3,12 @@ import type {
   AddPreview,
   AppState,
   BackupInfo,
+  BigPictureSettings,
   CatalogEntry,
   CloudInfo,
   CloudSnapshot,
+  FsListing,
+  FsPlace,
   GameSettingRow,
   GithubStatus,
   HubView,
@@ -15,12 +18,26 @@ import type {
   PlayResult,
   PrepareResult,
   ReleaseInfo,
+  RemoteStatus,
   RLInput,
   Settings,
   SyncVerdict
 } from '@shared/types'
 
 const call = <T,>(channel: string, ...args: unknown[]): Promise<T> => window.rl.call<T>(channel, ...args)
+
+/** Quien elige archivos y carpetas en lugar del diálogo de Windows (big picture: su explorador, que va con el mando). */
+export interface Picker {
+  file: (title: string, extensions?: string[]) => Promise<string | null>
+  folder: (title: string, defaultPath?: string) => Promise<string | null>
+}
+
+let picker: Picker | null = null
+
+/** Big picture pone aquí su explorador al entrar y lo quita al salir; todo lo que pide archivos lo usa sin enterarse. */
+export function setPicker(p: Picker | null): void {
+  picker = p
+}
 
 export interface DetectResult {
   ok: boolean
@@ -97,8 +114,8 @@ export const api = {
   openFolder: (id: string, which: string) => call<void>('rl:openFolder', id, which),
   openUrl: (url: string) => call<void>('rl:openUrl', url),
   openPath: (p: string) => call<void>('rl:openPath', p),
-  pickFolder: (title: string, defaultPath?: string) => call<string | null>('rl:pickFolder', title, defaultPath),
-  pickFile: (title: string, extensions?: string[]) => call<string | null>('rl:pickFile', title, extensions),
+  pickFolder: (title: string, defaultPath?: string) => (picker ? picker.folder(title, defaultPath) : call<string | null>('rl:pickFolder', title, defaultPath)),
+  pickFile: (title: string, extensions?: string[]) => (picker ? picker.file(title, extensions) : call<string | null>('rl:pickFile', title, extensions)),
 
   saveInfo: (id: string) => call<SaveTargetInfo[]>('rl:saveInfo', id),
   listBackups: (id: string) => call<BackupInfo[]>('rl:listBackups', id),
@@ -113,6 +130,22 @@ export const api = {
   cloudPush: (id: string) => call<CloudSnapshot>('rl:cloudPush', id),
   cloudRestore: (id: string, snap: CloudSnapshot) => call<void>('rl:cloudRestore', id, snap),
 
+  /* jugar en Android: Sunshine en este PC, Moonlight en el móvil */
+  remoteStatus: () => call<RemoteStatus>('rl:remoteStatus'),
+  remoteInstall: () => call<'winget' | 'web'>('rl:remoteInstall'),
+  remoteOpenPanel: () => call<void>('rl:remoteOpenPanel'),
+  remoteCreateUser: (user: string, pass: string) => call<void>('rl:remoteCreateUser', user, pass),
+  remoteLogin: (user: string, pass: string) => call<void>('rl:remoteLogin', user, pass),
+  remoteForget: () => call<void>('rl:remoteForget'),
+  remoteLanOnly: () => call<void>('rl:remoteLanOnly'),
+  remoteSync: () => call<number>('rl:remoteSync'),
+  remoteClear: () => call<void>('rl:remoteClear'),
+  remoteSetSync: (on: boolean) => call<void>('rl:remoteSetSync', on),
+  remotePair: (pairingId: string | null, pin: string, name?: string) => call<void>('rl:remotePair', pairingId, pin, name),
+  remoteCancelPairing: (pairingId: string) => call<void>('rl:remoteCancelPairing', pairingId),
+  remoteUnpair: (uuid: string) => call<void>('rl:remoteUnpair', uuid),
+  remoteTakePlay: () => call<string | null>('rl:remoteTakePlay'),
+
   githubStatus: () => call<GithubStatus>('rl:githubStatus'),
   githubLogin: () => call<void>('rl:githubLogin'),
   setToken: (token: string | null) => call<GithubStatus>('rl:setToken', token),
@@ -122,7 +155,17 @@ export const api = {
   addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),
   removeEntry: (id: string) => call<void>('rl:removeEntry', id),
 
-  saveSettings: (patch: Partial<Settings>) => call<void>('rl:saveSettings', patch),
+  saveSettings: (patch: SettingsPatch) => call<void>('rl:saveSettings', patch),
   gameSettings: (id: string) => call<GameSettingRow[]>('rl:gameSettings', id),
-  setGameSetting: (id: string, settingId: string, choice: number) => call<void>('rl:setGameSetting', id, settingId, choice)
+  setGameSetting: (id: string, settingId: string, choice: number) => call<void>('rl:setGameSetting', id, settingId, choice),
+
+  /* big picture */
+  bigPicture: (on: boolean) => call<{ fullscreen: boolean }>('rl:bigPicture', on),
+  fullScreen: (on: boolean) => call<boolean>('rl:fullScreen', on),
+  fsPlaces: () => call<FsPlace[]>('rl:fsPlaces'),
+  fsList: (dir: string) => call<FsListing>('rl:fsList', dir),
+  quit: () => call<void>('rl:quit')
 }
+
+/** Lo que se cambia de los ajustes: en `bigPicture`, solo lo que se nombra (el resto se queda). */
+export type SettingsPatch = Partial<Omit<Settings, 'bigPicture'>> & { bigPicture?: Partial<BigPictureSettings> }

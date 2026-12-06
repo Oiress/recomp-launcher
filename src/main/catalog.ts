@@ -1,9 +1,11 @@
 import { join } from 'node:path'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
+import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
 import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
 import { isSetupExe } from './assetpick'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
-import { api, fetchRaw, USER_AGENT } from './github'
+import { ForgeError, repoFile, repoInfo, type RepoInfo } from './forge'
+import { api, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
 import { latestRelease } from './releases'
@@ -145,11 +147,14 @@ function abs(u?: string): string | undefined {
 }
 
 function rlToEntry(a: RLApp): CatalogEntry {
+  // Los que no están en GitHub llevan el servidor delante: «git.magicbean.dev/MagicBeanDev/Longshot».
+  const ref = parseRepoInput(a.repo ?? '')
   return {
     id: a.id,
     name: a.game || a.name,
     project: a.name,
-    repo: a.repo ?? '',
+    repo: ref?.repo ?? a.repo ?? '',
+    ...(ref?.host ? { host: ref.host } : {}),
     console: consoleId(a.origin),
     description: a.blurb || undefined,
     tags: a.tags?.length ? a.tags : undefined,
@@ -190,7 +195,8 @@ const PER_ROW = 14
  */
 export async function discover(query: string, scope: DiscoverScope = 'consoles', only?: string): Promise<DiscoverResult> {
   const apps = await recompLauncherApps()
-  const have = new Set((await allEntries()).map((e) => e.repo.toLowerCase()))
+  // Por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
+  const have = new Set((await allEntries()).map((e) => repoLabel(e).toLowerCase()))
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const byConsole = new Map<string, RLApp[]>()
   for (const a of apps) {
@@ -206,14 +212,10 @@ export async function discover(query: string, scope: DiscoverScope = 'consoles',
     if (list) list.push(a)
     else byConsole.set(c, [a])
   }
-  const toItem = (a: RLApp): DiscoverItem => ({
-    entry: rlToEntry(a),
-    version: a.version,
-    stars: a.stars,
-    downloads: a.downloads,
-    size: a.size,
-    inLibrary: have.has((a.repo ?? '').toLowerCase())
-  })
+  const toItem = (a: RLApp): DiscoverItem => {
+    const entry = rlToEntry(a)
+    return { entry, version: a.version, stars: a.stars, downloads: a.downloads, size: a.size, inLibrary: have.has(repoLabel(entry).toLowerCase()) }
+  }
   const groups = [...byConsole]
     .map(([c, list]) => {
       list.sort((x, y) => (y.downloads ?? 0) - (x.downloads ?? 0))
@@ -224,13 +226,7 @@ export async function discover(query: string, scope: DiscoverScope = 'consoles',
   return { total: groups.reduce((n, g) => n + g.count, 0), groups }
 }
 
-/* ---------------------- añadir un recomp desde GitHub ---------------------- */
-
-export function parseRepo(input: string): string | null {
-  const t = input.trim().replace(/\.git$/, '')
-  const m = /github\.com[/:]([\w.-]+)\/([\w.-]+)/i.exec(t) ?? /^([\w.-]+)\/([\w.-]+)$/.exec(t)
-  return m ? `${m[1]}/${m[2]}` : null
-}
+/* ------------------ añadir un recomp desde GitHub, Gitea o Forgejo ------------------ */
 
 function slug(text: string): string {
   return text
@@ -241,25 +237,24 @@ function slug(text: string): string {
     .replace(/^-|-$/g, '')
 }
 
-interface GhRepo {
-  full_name: string
-  name: string
-  description: string | null
-  stargazers_count: number
-  owner: { avatar_url: string }
-  topics?: string[]
-  archived: boolean
-}
-
 export async function previewAdd(input: string): Promise<AddPreview> {
-  const repo = parseRepo(input)
-  if (!repo) throw new Error('Pega la dirección de un repositorio de GitHub (https://github.com/usuario/proyecto).')
-  const info = await api<GhRepo>(`/repos/${repo}`, { useCache: true })
+  const ref = parseRepoInput(input)
+  if (!ref) throw new Error('Pega la dirección de un repositorio de GitHub, Gitea o Forgejo (https://github.com/usuario/proyecto).')
+  let info: RepoInfo
+  try {
+    info = await repoInfo(ref)
+  } catch (err) {
+    // Otro servidor que no contesta como Gitea o Forgejo (GitLab, una web cualquiera...).
+    if (!isGithub(ref) && err instanceof ForgeError && err.status !== 0)
+      throw new Error(`No encuentro ese repositorio en ${ref.host}. El launcher entiende GitHub, Gitea y Forgejo (como Codeberg).`)
+    throw err
+  }
   let entry: CatalogEntry = {
     id: slug(info.name),
     name: info.name,
     project: info.name,
     repo: info.full_name,
+    ...(ref.host && !isGithub(ref) ? { host: ref.host } : {}),
     console: 'other',
     description: info.description ?? undefined,
     art: { icon: info.owner.avatar_url },
@@ -268,13 +263,17 @@ export async function previewAdd(input: string): Promise<AddPreview> {
   let fromRecompLauncher = false
   if (store.settings.useRecompLauncherMetadata) {
     const apps = await recompLauncherApps()
-    const hit = apps.find((a) => a.repo?.toLowerCase() === info.full_name.toLowerCase())
+    const here = { repo: info.full_name, host: ref.host }
+    const hit = apps.find((a) => {
+      const r = parseRepoInput(a.repo ?? '')
+      return !!r && sameRepo(r, here)
+    })
     if (hit) {
       entry = { ...rlToEntry(hit), repo: info.full_name, source: 'user' }
       fromRecompLauncher = true
     }
   }
-  const manifestText = await fetchRaw(info.full_name, 'recomplauncher.json')
+  const manifestText = await repoFile(entry, 'recomplauncher.json')
   if (manifestText) {
     try {
       const m = normalizeManifest(JSON.parse(manifestText))
@@ -322,7 +321,7 @@ export async function removeEntry(id: string): Promise<void> {
 
 /** Requisitos del recomplauncher.json del repo, para enseñarlos antes de instalar. */
 export async function previewInputs(entry: CatalogEntry): Promise<RLInput[] | undefined> {
-  const text = await fetchRaw(entry.repo, 'recomplauncher.json')
+  const text = await repoFile(entry, 'recomplauncher.json')
   if (!text) return undefined
   try {
     return normalizeManifest(JSON.parse(text))?.inputs

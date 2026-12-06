@@ -1,19 +1,21 @@
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
+import { forgeName } from '@shared/forge'
 import { getEntry } from './catalog'
 import { extractArchive, moveOver, unwrapRoot } from './archive'
 import { isSetupExe } from './assetpick'
-import { downloadFile } from './download'
+import { expectedSha256 } from './checksums'
+import { downloadFile, fetchSmall } from './download'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { USER_AGENT } from './github'
-import { ensureGameClosed, isRunning } from './launcher'
+import { ensureGameClosed, isRunning, prepareAfterUpdate } from './launcher'
 import { loadManifest, makeCtx, prepareDone } from './manifest'
 import { paths } from './paths'
-import { latestRelease, listReleases, releaseByTag } from './releases'
+import { latestRelease, releaseByTag, releaseList } from './releases'
 import { createSnapshot } from './saves'
 import { store } from './store'
-import { compareVersions, errorMessage, exists, isDir, readJson, rmrf, versionFromTag } from './util'
+import { compareReleases, errorMessage, exists, isDir, readJson, rmrf } from './util'
 
 /** Marca que deja el launcher en cada carpeta que instala él mismo. */
 const MARKER = '.recomp-launcher.json'
@@ -48,7 +50,7 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
   await ensureGameClosed(id, !existing ? 'instalarlo' : tag ? 'cambiar de versión' : 'actualizarlo')
   const entry = await getEntry(id)
   const release = tag ? await releaseByTag(entry, tag) : await latestRelease(entry)
-  if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en GitHub.` : 'Este proyecto no tiene releases publicadas.')
+  if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en ${forgeName(entry)}.` : 'Este proyecto no tiene releases publicadas.')
   if (!release.asset) throw new Error(`La release ${release.tag} no trae un fichero para Windows.`)
   const asset = release.asset
   // Un «setup.exe» puede ser un programa que se usa tal cual (el de ssrecomp compila el juego con tu copia
@@ -59,24 +61,41 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
   }
 
   const isUpdate = !!existing?.installDir
-  const older = isUpdate && !!existing.version && compareVersions(release.version, existing.version) < 0
+  const older =
+    isUpdate &&
+    !!existing.version &&
+    compareReleases(
+      { tag: release.tag, version: release.version, date: release.publishedAt },
+      { tag: existing.tag, version: existing.version, date: existing.releasedAt ?? existing.installedAt }
+    ) < 0
   const installDir = existing?.installDir || join(store.settings.libraryDir, id)
   const kind = isUpdate ? 'update' : 'install'
   const ctrl = abortControllerFor(id)
   const dl = join(paths.downloads(), `${id}-${release.tag}-${asset.name}`.replace(/[<>:"/\\|?*]+/g, '_'))
   const staging = join(installDir, '.recomp-launcher-staging')
+  let updated = false
 
   try {
+    // El SHA-256 que debe tener: el de GitHub o el SHA256SUMS de la release. Si el catálogo fija la clave del
+    // proyecto, solo vale su SHA256SUMS firmado, y sin él no se instala (antes de tocar nada).
+    const expected = await expectedSha256({
+      file: asset.name,
+      digest: asset.digest,
+      sums: release.sums,
+      key: entry.sumsKey,
+      site: forgeName(entry),
+      get: (url) => fetchSmall(url, ctrl.signal)
+    })
     if (isUpdate) {
       setTask({ gameId: id, kind, label: 'Copia de seguridad antes de cambiar de versión', progress: null }, true)
       await createSnapshot(id, older ? 'antes-de-volver-atras' : 'antes-de-actualizar').catch(() => null)
     }
     setTask({ gameId: id, kind, label: `Descargando ${release.version}`, progress: 0, total: asset.size, cancellable: true }, true)
-    const expected = asset.digest?.toLowerCase().startsWith('sha256:') ? asset.digest.slice(7) : undefined
     await downloadFile(asset.url, dl, {
       signal: ctrl.signal,
       totalHint: asset.size,
-      expectedSha256: expected,
+      expectedSha256: expected?.sha256,
+      hashFrom: expected?.from,
       onProgress: (p) =>
         setTask({
           gameId: id,
@@ -118,11 +137,13 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
       installDir,
       version: release.version,
       tag: release.tag,
+      releasedAt: release.publishedAt,
       assetName: asset.name,
       installedAt: marker.installedAt,
       adopted: existing?.adopted ?? false
     })
     toast('success', !isUpdate ? `${entry.name} instalado (${release.version}).` : older ? `${entry.name} ha vuelto a la ${release.version}.` : `${entry.name} actualizado a la ${release.version}.`)
+    updated = isUpdate
   } catch (err) {
     await rmrf(staging).catch(() => undefined)
     if (ctrl.signal.aborted) {
@@ -135,6 +156,9 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
     endTask(id)
     stateChanged()
   }
+  // Con la copia que elegiste la otra vez se prepara solo, en segundo plano y con su barra: no hay que volver a
+  // elegirla. La instalación ya ha terminado; la preparación lleva su propia tarea.
+  if (updated) void prepareAfterUpdate(id).catch((err) => toast('error', errorMessage(err)))
 }
 
 /* ---------------------- incorporar una instalación ---------------------- */
@@ -183,11 +207,14 @@ export async function adoptInstall(id: string, dir: string): Promise<void> {
   if (!det.ok) throw new Error(det.message ?? 'Carpeta no válida.')
   const entry = await getEntry(id)
   let tag = det.version ? `v${det.version}` : undefined
+  let releasedAt: string | undefined
   if (det.version) {
     try {
-      const rels = await listReleases(entry.repo, 30)
-      const hit = rels.find((r) => versionFromTag(r.tag_name) === det.version)
-      if (hit) tag = hit.tag_name
+      const hit = (await releaseList(entry)).find((r) => r.version === det.version)
+      if (hit) {
+        tag = hit.tag
+        releasedAt = hit.publishedAt
+      }
     } catch {
       /* sin conexión: nos quedamos con la etiqueta deducida */
     }
@@ -196,6 +223,7 @@ export async function adoptInstall(id: string, dir: string): Promise<void> {
     installDir: dir,
     version: det.version,
     tag,
+    releasedAt,
     adopted: true,
     installedAt: new Date().toISOString(),
     preparedTag: det.prepared ? tag ?? 'local' : undefined

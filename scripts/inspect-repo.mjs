@@ -2,6 +2,7 @@
 // Inspección a fondo de un repositorio de recomp antes de meterlo en el catálogo.
 //
 //   node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta]
+//   node scripts/inspect-repo.mjs https://git.magicbean.dev/MagicBeanDev/Longshot   (Gitea o Forgejo)
 //
 // Para cada repositorio deja en <out>/<owner>__<repo>/:
 //   report.md   resumen para leer (releases, fichero de Windows, qué hay dentro del zip,
@@ -10,9 +11,9 @@
 //   README.md   el README completo
 //   files/      recomplauncher.json y los ficheros de texto pequeños del zip
 //
-// No descarga los zips: pide a GitHub solo el índice del zip (peticiones Range) y
-// los ficheros pequeños que interesan. Usa `gh` si está (con tu sesión) o la API
-// pública (con GITHUB_TOKEN si existe).
+// No descarga los zips: pide solo el índice del zip (peticiones Range) y los ficheros
+// pequeños que interesan. En GitHub usa `gh` si está (con tu sesión) o la API pública
+// (con GITHUB_TOKEN si existe). Un Gitea o un Forgejo se consulta siempre sin sesión.
 
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -59,6 +60,29 @@ async function api(path) {
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`GitHub ${res.status} en ${path}`)
   return res.json()
+}
+
+/* --------------------------- Gitea y Forgejo --------------------------- */
+
+/** Su API (/api/v1) contesta repos y releases con los campos de la de GitHub. Sin sesión. */
+async function forgeApi(host, path) {
+  const res = await fetch(`https://${host}/api/v1/${path}`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30_000) })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`${host} ${res.status} en ${path}`)
+  return res.json()
+}
+
+async function forgeRaw(host, repo, file) {
+  const res = await fetch(`https://${host}/api/v1/repos/${repo}/raw/${file}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30_000) })
+  return res.ok ? res.text() : null
+}
+
+/** «owner/repo» o un enlace de GitHub: GitHub. Un enlace a otro servidor: un Gitea o un Forgejo. */
+function parseTarget(arg) {
+  const t = arg.trim().replace(/\/+$/, '').replace(/\.git$/i, '')
+  const m = /^(?:https?:\/\/)?([^/\s]+\.[^/\s]+)\/([\w.-]+)\/([\w.-]+)/i.exec(t)
+  if (m && !/^(www\.)?github\.com$/i.test(m[1])) return { host: m[1].toLowerCase(), repo: `${m[2]}/${m[3]}`.replace(/\.git$/i, '') }
+  return { repo: t.replace(/^(?:https?:\/\/)?(www\.)?github\.com\//i, '').split('/').slice(0, 2).join('/') }
 }
 
 /* ------------------------- zip remoto por trozos ------------------------- */
@@ -209,27 +233,34 @@ function summarizeManifest(m) {
 
 /* ------------------------------- inspección ------------------------------- */
 
-async function inspect(repo, outRoot) {
-  const dir = join(outRoot, repo.replace('/', '__'))
+async function inspect({ repo, host }, outRoot) {
+  const dir = join(outRoot, `${host ? `${host}__` : ''}${repo.replace('/', '__')}`)
   await mkdir(join(dir, 'files'), { recursive: true })
-  const r = { repo, notes: [] }
+  const r = { repo, host, notes: [] }
+  const get = (path) => (host ? forgeApi(host, path) : api(path))
 
-  const info = await api(`repos/${repo}`)
-  if (!info) throw new Error(`no existe ${repo} (o es privado)`)
+  const info = await get(`repos/${repo}`)
+  if (!info) throw new Error(`no existe ${repo}${host ? ` en ${host}` : ''} (o es privado)`)
   r.info = {
     description: info.description,
-    homepage: info.homepage,
-    license: info.license?.spdx_id,
-    stars: info.stargazers_count,
+    homepage: info.homepage ?? info.website,
+    license: info.license?.spdx_id ?? (info.licenses?.length ? info.licenses.join(', ') : undefined),
+    stars: info.stargazers_count ?? info.stars_count,
     archived: info.archived,
-    pushed: info.pushed_at,
+    pushed: info.pushed_at ?? info.updated_at,
     topics: info.topics,
     branch: info.default_branch,
     wiki: info.has_wiki,
-    renamedTo: info.full_name !== repo ? info.full_name : undefined
+    renamedTo: info.full_name && info.full_name.toLowerCase() !== repo.toLowerCase() ? info.full_name : undefined
   }
 
-  const releases = ((await api(`repos/${repo}/releases?per_page=40`)) ?? []).filter((x) => !x.draft)
+  let releases = ((await get(host ? `repos/${repo}/releases?limit=50` : `repos/${repo}/releases?per_page=40`)) ?? []).filter((x) => !x.draft)
+  if (host) {
+    // Con muchas preliminares (las nocturnas de Longshot), las estables se quedan fuera de esas 50.
+    const seen = new Set(releases.map((x) => x.tag_name))
+    const stableOnes = ((await forgeApi(host, `repos/${repo}/releases?limit=50&pre-release=false`)) ?? []).filter((x) => !x.draft && !seen.has(x.tag_name))
+    releases = releases.concat(stableOnes).sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
+  }
   r.releases = releases.map((x, idx) => ({
     tag: x.tag_name,
     name: x.name,
@@ -293,12 +324,17 @@ async function inspect(repo, outRoot) {
   }
 
   // README y árbol del repositorio
-  const readme = await api(`repos/${repo}/readme`)
-  if (readme?.content) {
-    r.readme = Buffer.from(readme.content, 'base64').toString('utf8')
-    await writeFile(join(dir, 'README.md'), r.readme)
+  if (host) {
+    for (const f of ['README.md', 'readme.md', 'README', 'README.txt']) {
+      r.readme = await forgeRaw(host, repo, f).catch(() => null)
+      if (r.readme) break
+    }
+  } else {
+    const readme = await api(`repos/${repo}/readme`)
+    if (readme?.content) r.readme = Buffer.from(readme.content, 'base64').toString('utf8')
   }
-  const tree = await api(`repos/${repo}/git/trees/${info.default_branch}?recursive=1`).catch(() => null)
+  if (r.readme) await writeFile(join(dir, 'README.md'), r.readme)
+  const tree = await get(`repos/${repo}/git/trees/${info.default_branch}?recursive=${host ? 'true&per_page=10000' : '1'}`).catch(() => null)
   if (tree?.tree) {
     const paths = tree.tree.map((t) => t.path)
     r.tree = {
@@ -320,7 +356,8 @@ async function inspect(repo, outRoot) {
 function toMarkdown(r) {
   const L = []
   const i = r.info
-  L.push(`# ${r.repo}`, '')
+  L.push(`# ${r.host ? `${r.host}/` : ''}${r.repo}`, '')
+  if (r.host) L.push(`> En un Gitea o un Forgejo, no en GitHub: en el catálogo, \`"repo": "${r.repo}"\` y \`"host": "${r.host}"\`.`, '')
   if (i.renamedTo) L.push(`> Ahora se llama **${i.renamedTo}**.`, '')
   L.push(`${i.description ?? '(sin descripción)'}`, '')
   L.push(`- Web: ${i.homepage || '—'} · Licencia: ${i.license ?? '—'} · Estrellas: ${i.stars} · Último cambio: ${day(i.pushed)}${i.archived ? ' · **ARCHIVADO**' : ''}`)
@@ -336,7 +373,7 @@ function toMarkdown(r) {
   if (r.windows) {
     L.push('## Fichero de Windows', '')
     L.push(`- ${r.windows.name} (${mb(r.windows.size)}) de ${r.windows.release}${r.windows.prerelease ? ' (preliminar)' : ''}`)
-    L.push(`- SHA-256 publicado por GitHub: ${r.windows.digest ?? 'no'}`)
+    L.push(`- SHA-256 publicado por ${r.host ?? 'GitHub'}: ${r.windows.digest ?? 'no'}`)
     L.push(`- Regex sugerida para \`asset\`: \`${r.windows.regex}\``, '')
   } else L.push('## Sin fichero de Windows en ninguna release', '')
 
@@ -381,19 +418,20 @@ function toMarkdown(r) {
 const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
 const outRoot = resolve(outIdx >= 0 ? args[outIdx + 1] : join(tmpdir(), 'recomp-inspect'))
-const repos = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1)).map((a) => a.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/$/g, ''))
+const repos = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1)).map(parseTarget)
 if (!repos.length) {
-  console.error('Uso: node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta]')
+  console.error('Uso: node scripts/inspect-repo.mjs owner/repo|https://servidor/owner/repo [...] [--out carpeta]')
   process.exit(2)
 }
 let failed = 0
-for (const repo of repos) {
+for (const target of repos) {
+  const name = `${target.host ? `${target.host}/` : ''}${target.repo}`
   try {
-    const dir = await inspect(repo, outRoot)
-    console.log(`OK    ${repo} -> ${dir}`)
+    const dir = await inspect(target, outRoot)
+    console.log(`OK    ${name} -> ${dir}`)
   } catch (err) {
     failed++
-    console.log(`FALLA ${repo}: ${err.message}`)
+    console.log(`FALLA ${name}: ${err.message}`)
   }
 }
 process.exit(failed ? 1 : 0)

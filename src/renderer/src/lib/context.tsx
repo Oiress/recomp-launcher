@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { AppState, TaskState } from '@shared/types'
 import type { Toast } from './useLauncher'
 
-export type ViewId = 'library' | 'discover' | 'cloud' | 'settings'
+export type ViewId = 'library' | 'discover' | 'cloud' | 'remote' | 'settings'
 export type SheetTab = 'saves' | 'achievements' | 'mods' | 'versions' | 'settings' | 'manage'
 
 export interface ConfirmOptions {
@@ -36,7 +36,17 @@ export interface AppCtx {
   confirm: (opts: ConfirmOptions) => Promise<ConfirmResult>
   /** Cambia de sección; en la biblioteca puede seleccionar un juego (por id o repo). */
   goTo: (view: ViewId, select?: string) => void
+  /** Escritorio (ratón) o big picture (tele y mando). */
+  mode: UiMode
+  /**
+   * Entra o sale de big picture. `remote`: lo pide el modo remoto; al apagarlo, solo sale
+   * si entró por él (si ya estabas en big picture, te quedas).
+   */
+  setBigPicture: (on: boolean, source?: BigPictureSource) => void
 }
+
+export type UiMode = 'desktop' | 'bigpicture'
+export type BigPictureSource = 'user' | 'remote'
 
 export const AppContext = createContext<AppCtx | null>(null)
 

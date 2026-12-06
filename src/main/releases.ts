@@ -1,6 +1,9 @@
 import { execFile } from 'node:child_process'
+import { isGithub, type RepoRef } from '@shared/forge'
 import type { CatalogEntry, ReleaseAsset, ReleaseInfo } from '@shared/types'
 import { pickAsset, pickAssetDetail } from './assetpick'
+import { findSums } from './checksums'
+import { giteaApi } from './forge'
 import { api } from './github'
 import { store } from './store'
 import { versionFromTag } from './util'
@@ -53,6 +56,7 @@ function toInfo(r: GhRelease, a?: GhAsset): ReleaseInfo {
   const asset: ReleaseAsset | undefined = a
     ? { id: a.id, name: a.name, size: a.size, url: a.browser_download_url, digest: a.digest ?? undefined }
     : undefined
+  const { sums, sig } = findSums(r.assets ?? [])
   return {
     tag: r.tag_name,
     version: versionFromTag(r.tag_name),
@@ -61,18 +65,26 @@ function toInfo(r: GhRelease, a?: GhAsset): ReleaseInfo {
     prerelease: r.prerelease,
     htmlUrl: r.html_url,
     body: r.body ?? undefined,
-    asset
+    asset,
+    ...(sums ? { sums: { url: sums.browser_download_url, sig: sig?.browser_download_url } } : {})
   }
 }
 
-export async function listReleases(repo: string, perPage = 15): Promise<GhRelease[]> {
-  return api<GhRelease[]>(`/repos/${repo}/releases?per_page=${perPage}`, { useCache: true, maxAge: 5 * 60_000 })
+/**
+ * Las releases de GitHub, o de un Gitea o Forgejo (contestan con los mismos campos; allí, 50 como mucho).
+ * Con `stable`, Gitea y Forgejo las dan ya sin las preliminares: Longshot publica varias nocturnas al día y
+ * su última estable se queda enseguida fuera de la primera página. En GitHub se filtran después.
+ */
+export async function listReleases(ref: RepoRef, perPage = 15, stable = false): Promise<GhRelease[]> {
+  if (!isGithub(ref))
+    return giteaApi<GhRelease[]>(ref.host!, `/repos/${ref.repo}/releases?limit=${Math.min(perPage, 50)}${stable ? '&pre-release=false' : ''}`)
+  return api<GhRelease[]>(`/repos/${ref.repo}/releases?per_page=${perPage}`, { useCache: true, maxAge: 5 * 60_000 })
 }
 
 /** La release más reciente que tiene un fichero para Windows. */
 export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | undefined> {
-  const releases = await listReleases(entry.repo)
-  const allowPre = entry.prerelease || store.settings.includePrereleases
+  const allowPre = !!(entry.prerelease || store.settings.includePrereleases)
+  const releases = await listReleases(entry, 15, !allowPre)
   const sorted = releases
     .filter((r) => !r.draft && (allowPre || !r.prerelease))
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
@@ -94,7 +106,12 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
 
 /** Todas las releases publicadas, de la más nueva a la más antigua (preliminares incluidas). */
 export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
-  const releases = await listReleases(entry.repo, 50)
+  let releases = await listReleases(entry, 50)
+  // Fuera de GitHub, también las estables que las nocturnas hayan dejado fuera de esas 50.
+  if (!isGithub(entry)) {
+    const seen = new Set(releases.map((r) => r.tag_name))
+    releases = releases.concat((await listReleases(entry, 50, true).catch(() => [])).filter((r) => !seen.has(r.tag_name)))
+  }
   const pattern = await assetPattern(entry)
   return releases
     .filter((r) => !r.draft)
@@ -103,7 +120,8 @@ export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
 }
 
 export async function releaseByTag(entry: CatalogEntry, tag: string): Promise<ReleaseInfo | undefined> {
-  const r = await api<GhRelease>(`/repos/${entry.repo}/releases/tags/${encodeURIComponent(tag)}`, { useCache: true })
+  const path = `/repos/${entry.repo}/releases/tags/${encodeURIComponent(tag)}`
+  const r = isGithub(entry) ? await api<GhRelease>(path, { useCache: true }) : await giteaApi<GhRelease>(entry.host!, path)
   const a = pickAsset(r.assets, await assetPattern(entry))
   return toInfo(r, a)
 }

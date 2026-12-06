@@ -549,9 +549,26 @@ function NumStep({ s, disabled, onCommit }: { s: ModSetting; disabled: boolean; 
     setText(fmt(c))
     if (c !== value) onCommit(c)
   }
+  const atMin = s.min !== undefined && value <= s.min
+  const atMax = s.max !== undefined && value >= s.max
+  // Con el mando (big picture) se enfoca entero: ← → cambian el valor y A abre el teclado para escribirlo.
   return (
-    <div className="numstep" role="group" aria-label={s.label}>
-      <button type="button" aria-label="Menos" disabled={disabled || (s.min !== undefined && value <= s.min)} onClick={() => commit(value - step)}>
+    <div
+      className="numstep"
+      role="group"
+      aria-label={s.label}
+      tabIndex={-1}
+      data-nav={disabled ? undefined : ''}
+      data-nav-value=""
+      onKeyDown={(ev) => {
+        if (disabled || ev.target !== ev.currentTarget) return
+        if (ev.key === 'ArrowLeft' && !atMin) commit(value - step)
+        else if (ev.key === 'ArrowRight' && !atMax) commit(value + step)
+        else return
+        ev.preventDefault()
+      }}
+    >
+      <button type="button" tabIndex={-1} aria-label="Menos" disabled={disabled || atMin} onClick={() => commit(value - step)}>
         −
       </button>
       <input
@@ -566,7 +583,7 @@ function NumStep({ s, disabled, onCommit }: { s: ModSetting; disabled: boolean; 
           if (ev.key === 'Enter') ev.currentTarget.blur()
         }}
       />
-      <button type="button" aria-label="Más" disabled={disabled || (s.max !== undefined && value >= s.max)} onClick={() => commit(value + step)}>
+      <button type="button" tabIndex={-1} aria-label="Más" disabled={disabled || atMax} onClick={() => commit(value + step)}>
         +
       </button>
     </div>

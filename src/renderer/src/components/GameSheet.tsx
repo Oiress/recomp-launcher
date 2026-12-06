@@ -20,10 +20,12 @@ import {
   Wrench,
   X
 } from 'lucide-react'
+import { forgeName, repoLabel, repoUrl } from '@shared/forge'
 import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, SyncVerdict } from '@shared/types'
 import { api, type SaveTargetInfo } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
+import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, consoleInfo, dateTime, reasonLabel } from '../lib/format'
 import { AchievementsTab } from './sheet/AchievementsTab'
 import { ModsTab } from './sheet/ModsTab'
@@ -63,7 +65,7 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
           <div className="sheet__title">
             <h2>{e.name}</h2>
             <p>
-              {consoleInfo(e.console).name} · <span className="mono">{e.repo}</span>
+              {consoleInfo(e.console).name} · <span className="mono">{repoLabel(e)}</span>
             </p>
           </div>
           <button type="button" className="icon-btn" aria-label="Cerrar" title="Cerrar" onClick={onClose}>
@@ -90,7 +92,7 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
 
 /* -------------------------------- partidas -------------------------------- */
 
-function SavesTab({ game }: { game: GameView }) {
+export function SavesTab({ game }: { game: GameView }) {
   const { state, tasks, run, confirm, goTo, notify } = useApp()
   const id = game.entry.id
   const inst = game.installed
@@ -347,7 +349,7 @@ function SavesTab({ game }: { game: GameView }) {
 
 /* --------------------------------- ajustes --------------------------------- */
 
-function SettingsTab({ game }: { game: GameView }) {
+export function SettingsTab({ game }: { game: GameView }) {
   const { run, notify } = useApp()
   const id = game.entry.id
   const inst = game.installed
@@ -523,8 +525,9 @@ function folderLabel(f: string): string {
   return FOLDER_LABELS[f.toLowerCase()] ?? f.charAt(0).toUpperCase() + f.slice(1)
 }
 
-function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
+export function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
   const { run, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
+  const actions = useGameActions()
   const e = game.entry
   const inst = game.installed
   const latest = game.latest
@@ -553,29 +556,8 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
     })
     if (c.ok) await install(e.id)
   }
-  const uninstall = async () => {
-    if (!inst) return
-    const adopted = !!inst.adopted
-    const c = await confirm({
-      title: `¿Desinstalar ${e.name}?`,
-      body: adopted
-        ? 'Esta carpeta la incorporaste tú, así que no se borra nada: solo deja de aparecer como instalada. Antes se hace una copia de tus partidas.'
-        : 'Antes se hace una copia de tus partidas, que seguirá disponible aquí.',
-      confirmLabel: 'Desinstalar',
-      danger: true,
-      checkbox: adopted ? undefined : 'Borrar también los archivos del juego'
-    })
-    if (c.ok) await run(() => api.uninstall(e.id, c.checked), 'Desinstalado.')
-  }
-  const remove = async () => {
-    const c = await confirm({
-      title: `¿Quitar ${e.name} de tu biblioteca?`,
-      body: 'Podrás volver a añadirlo desde Descubrir.',
-      confirmLabel: 'Quitar',
-      danger: true
-    })
-    if (c.ok) await run(() => api.removeEntry(e.id), 'Quitado de tu biblioteca.')
-  }
+  const uninstall = () => actions.uninstall(game)
+  const remove = () => actions.removeFromLibrary(game)
 
   const canPrepare = !!inst && (!!needs?.length || !!game.manifest?.prepareLabel)
   // Herramientas del propio juego: programas que abre (gestor de mods, configuración…) y carpetas que vacía.
@@ -623,7 +605,7 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
           )}
           <div className="row">
             <div className="row__main">
-              <div className="row__label">Última en GitHub {latest && <span className="mono">{latest.version}</span>}</div>
+              <div className="row__label">Última en {forgeName(e)} {latest && <span className="mono">{latest.version}</span>}</div>
               <div className="row__sub">
                 {latest
                   ? `${ago(latest.publishedAt)}${latest.asset ? ` · ${latest.asset.name} · ${bytes(latest.asset.size)}` : ' · sin descarga para Windows'}`
@@ -720,7 +702,7 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
                   {a.help && <div className="row__sub">{a.help}</div>}
                 </div>
                 {a.run ? (
-                  <button type="button" className="btn btn--small" disabled={busy || game.status === 'needs-setup'} onClick={() => void play(e.id, undefined, a.id)}>
+                  <button type="button" className="btn btn--small" disabled={busy || needsSetup(game)} onClick={() => void play(e.id, undefined, a.id)}>
                     <Wrench size={14} />
                     Abrir
                   </button>
@@ -757,9 +739,9 @@ function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => voi
       <section className="section">
         <h3 className="section__title">Enlaces</h3>
         <div className="btn-row btn-row--flush">
-          <button type="button" className="btn btn--small" onClick={() => void run(() => api.openUrl(`https://github.com/${e.repo}`))}>
+          <button type="button" className="btn btn--small" onClick={() => void run(() => api.openUrl(repoUrl(e)))}>
             <ExternalLink size={14} />
-            Proyecto en GitHub
+            Proyecto en {forgeName(e)}
           </button>
           {e.links?.map((l) => (
             <button key={l.url} type="button" className="btn btn--small" onClick={() => void run(() => api.openUrl(l.url))}>

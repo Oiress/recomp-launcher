@@ -4,6 +4,8 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings } from '@shared/types'
+import { setBigPicture, setFullScreen } from './bigpicture'
+import { listDir, places } from './browse'
 import { addUserEntry, allEntries, curatedCatalog, discover, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
 import { cloudInfo, connectCloud, disconnectCloud, listCloud, pullLibrary, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
 import { readGameSettings, writeGameSetting } from './config'
@@ -14,11 +16,28 @@ import { ensureGameClosed, forceClose, isRunning, play, runPrepare, type PlayOpt
 import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize, untouchedUntilPrepared } from './manifest'
 import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
 import { latestRelease, releaseList } from './releases'
+import {
+  remoteCancelPairing,
+  remoteClear,
+  remoteCreateUser,
+  remoteForget,
+  remoteInstallSunshine,
+  remoteLanOnly,
+  remoteLogin,
+  remoteOpenPanel,
+  remotePair,
+  remoteSession,
+  remoteSetSync,
+  remoteStatus,
+  remoteSync,
+  remoteUnpair,
+  takeRemotePlay
+} from './remote'
 import { clearAllowed, escapes } from './safepaths'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
 import { checkLauncherUpdate, downloadLauncherUpdate, installLauncherUpdate, launcherUpdateView, openLauncherRelease, takeStartupNotice } from './selfupdate'
 import { store } from './store'
-import { compareVersions, errorMessage, exists, rmrf } from './util'
+import { compareReleases, errorMessage, exists, rmrf } from './util'
 
 /* --------------------------- estado agregado --------------------------- */
 
@@ -39,7 +58,13 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
     extras = await gameExtras(installed.installDir).catch(() => undefined)
     status = 'installed'
     if (manifestSummary.needsPrepare) status = 'needs-setup'
-    if (latest?.asset && installed.version && compareVersions(latest.version, installed.version) > 0) status = 'update-available'
+    const newer =
+      !!installed.version &&
+      compareReleases(
+        { tag: latest?.tag, version: latest?.version, date: latest?.publishedAt },
+        { tag: installed.tag, version: installed.version, date: installed.releasedAt ?? installed.installedAt }
+      ) > 0
+    if (latest?.asset && newer) status = 'update-available'
   }
   if (busy(entry.id)) status = 'busy'
   if (running) status = 'running'
@@ -68,6 +93,7 @@ async function buildState(): Promise<AppState> {
     cloud: await cloudInfo(),
     version: app.getVersion(),
     catalogUpdated: curated.updated,
+    remoteSession: remoteSession(),
     launcherUpdate: launcherUpdateView()
   }
 }
@@ -365,6 +391,22 @@ export function registerIpc(): void {
     }
   })
 
+  /* jugar en Android: Sunshine en este PC, Moonlight en el móvil */
+  handle('rl:remoteStatus', () => remoteStatus())
+  handle('rl:remoteInstall', () => remoteInstallSunshine())
+  handle('rl:remoteOpenPanel', () => remoteOpenPanel())
+  handle('rl:remoteCreateUser', (user: string, pass: string) => remoteCreateUser(user, pass))
+  handle('rl:remoteLogin', (user: string, pass: string) => remoteLogin(user, pass))
+  handle('rl:remoteForget', () => remoteForget())
+  handle('rl:remoteLanOnly', () => remoteLanOnly())
+  handle('rl:remoteSync', () => remoteSync())
+  handle('rl:remoteClear', () => remoteClear())
+  handle('rl:remoteSetSync', (on: boolean) => remoteSetSync(!!on))
+  handle('rl:remotePair', (pairingId: string | null, pin: string, name?: string) => remotePair(pairingId ?? null, pin, name))
+  handle('rl:remoteCancelPairing', (pairingId: string) => remoteCancelPairing(pairingId))
+  handle('rl:remoteUnpair', (uuid: string) => remoteUnpair(uuid))
+  handle('rl:remoteTakePlay', () => takeRemotePlay())
+
   /* GitHub */
   handle('rl:githubStatus', () => githubStatus(true))
   handle('rl:githubLogin', async () => {
@@ -415,7 +457,8 @@ export function registerIpc(): void {
       ...cur,
       ...patch,
       cloud: { ...cur.cloud, ...(patch.cloud ?? {}) },
-      github: cur.github
+      github: cur.github,
+      bigPicture: { ...cur.bigPicture, ...(patch.bigPicture ?? {}) }
     }
     await store.saveSettings()
     if (patch.includePrereleases !== undefined) {
@@ -433,5 +476,32 @@ export function registerIpc(): void {
     const game = store.game(id)
     if (!game) return null
     return expandPath(spec, makeCtx(game.installDir, game.inputs))
+  })
+
+  /* big picture: la ventana, el explorador de archivos del mando y cerrar el launcher */
+  handle('rl:bigPicture', (on: boolean) => {
+    const w = win()
+    return w ? setBigPicture(w, !!on, store.settings.bigPicture.fullscreen) : { fullscreen: false }
+  })
+  handle('rl:fullScreen', (on: boolean) => {
+    const w = win()
+    return w ? setFullScreen(w, !!on) : false
+  })
+  handle('rl:fsPlaces', () =>
+    places({
+      home: app.getPath('home'),
+      desktop: app.getPath('desktop'),
+      downloads: app.getPath('downloads'),
+      documents: app.getPath('documents'),
+      library: store.settings.libraryDir
+    })
+  )
+  handle('rl:fsList', (dir: string) => {
+    if (typeof dir !== 'string' || !dir.trim()) throw new Error('Carpeta no válida.')
+    return listDir(dir)
+  })
+  // Como cerrar la ventana: lo que pase con un juego abierto o una tarea es lo mismo que con la X.
+  handle('rl:quit', () => {
+    setImmediate(() => app.quit())
   })
 }

@@ -1,0 +1,308 @@
+/* ------------------------------ jugar en Android ------------------------------ */
+
+/* El camino PC → red local → Android: lo que ya está listo, encendido. */
+.remote-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+  border-radius: var(--r-l);
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+
+.remote-node {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  opacity: 0.6;
+  transition: opacity 0.3s var(--out);
+}
+.remote-node.is-on {
+  opacity: 1;
+}
+.remote-node--end {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.remote-node__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  color: var(--haze);
+  background: color-mix(in oklab, var(--haze) 12%, transparent);
+  transition:
+    color 0.3s,
+    background 0.3s,
+    box-shadow 0.3s;
+}
+.remote-node.is-on .remote-node__icon {
+  color: var(--leaf);
+  background: color-mix(in oklab, var(--leaf) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--leaf) 38%, transparent);
+}
+
+.remote-node__text {
+  min-width: 0;
+}
+.remote-node__label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--moon);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.remote-node__sub {
+  font-size: 12.5px;
+  color: var(--haze);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.remote-wire {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 50px;
+  margin: 0 16px;
+}
+.remote-wire::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px dashed color-mix(in oklab, var(--haze) 32%, transparent);
+}
+.remote-wire.is-on::before {
+  border-top-style: solid;
+  border-color: color-mix(in oklab, var(--leaf) 50%, transparent);
+}
+
+.remote-wire__chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--abyss);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--haze);
+  white-space: nowrap;
+}
+.remote-wire.is-on .remote-wire__chip {
+  color: var(--leaf);
+  border-color: color-mix(in oklab, var(--leaf) 40%, transparent);
+}
+.remote-wire.is-live .remote-wire__chip {
+  color: var(--lagoon);
+  border-color: color-mix(in oklab, var(--lagoon) 45%, transparent);
+}
+
+/* En directo: un paquete que va del PC al Android. */
+.remote-wire.is-live::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lagoon);
+  box-shadow: 0 0 12px 2px color-mix(in oklab, var(--lagoon) 70%, transparent);
+  animation: remote-packet 1.6s linear infinite;
+}
+@keyframes remote-packet {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 8px);
+  }
+}
+
+/* Las tarjetas que esperan a Sunshine. */
+.remote-card.is-locked {
+  opacity: 0.55;
+}
+
+.remote-card > .status-line + .status-line,
+.remote-card > .status-line + .btn-row,
+.remote-card > .card__text + .status-line {
+  margin-top: 10px;
+}
+
+.remote-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.remote-form .btn {
+  justify-self: start;
+}
+
+.remote-checks {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 0;
+}
+.remote-checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.remote-checks svg {
+  flex: none;
+}
+.remote-checks .is-ok svg {
+  color: var(--leaf);
+}
+.remote-checks .is-bad svg {
+  color: var(--coral);
+}
+
+.remote-net {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--haze);
+}
+.remote-net .hint {
+  margin-top: 0;
+}
+
+/* Pasos para emparejar: el orden importa. */
+.remote-steps {
+  list-style: none;
+  counter-reset: remote-step;
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 14px;
+  padding: 0;
+}
+.remote-steps li {
+  counter-increment: remote-step;
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--haze);
+}
+.remote-steps li::before {
+  content: counter(remote-step);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.remote-steps b,
+.remote-tips b,
+.remote-card .card__text b {
+  color: var(--moon);
+  font-weight: 600;
+}
+
+.remote-request {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background: color-mix(in oklab, var(--lagoon) 9%, transparent);
+  border: 1px solid color-mix(in oklab, var(--lagoon) 32%, transparent);
+}
+.remote-request__who {
+  flex: 1;
+  min-width: 120px;
+}
+
+.remote-pinform {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.input.remote-pin {
+  flex: none;
+  width: 8ch;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.3em;
+}
+
+.remote-waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--haze);
+}
+.remote-waiting::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lagoon);
+  animation: remote-wait 1.4s ease-in-out infinite;
+}
+@keyframes remote-wait {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.remote-tips {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--haze);
+}
+
+@media (max-width: 1180px) {
+  .remote-link {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.9fr) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remote-wire.is-live::after {
+    animation: none;
+    left: calc(50% - 4px);
+  }
+  .remote-waiting::before {
+    animation: none;
+  }
+}

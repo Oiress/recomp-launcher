@@ -1,18 +1,32 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { repoLabel } from '@shared/forge'
 import type { GameView, SyncVerdict } from '@shared/types'
+import { BigPicture, type BigPictureInput, type BigPictureNav } from './bigpicture/BigPicture'
 import { Ambient, Dock, Toasts, TopBar } from './components/Chrome'
 import { AddDialog, AdoptDialog, CloudChoiceDialog, ConfirmDialog, PickExeDialog, SetupDialog } from './components/Dialogs'
 import { LauncherUpdateDialog } from './components/LauncherUpdate'
 import { GameSheet } from './components/GameSheet'
 import { cssVars } from './components/ui'
 import { api } from './lib/api'
-import { artUrl, extractAccent } from './lib/art'
-import { AppContext, type AppCtx, type ConfirmOptions, type ConfirmResult, type SheetTab, type ViewId } from './lib/context'
-import { useGamepad, type PadButton } from './lib/gamepad'
+import { useAccent } from './lib/art'
+import {
+  AppContext,
+  type AppCtx,
+  type BigPictureSource,
+  type ConfirmOptions,
+  type ConfirmResult,
+  type SheetTab,
+  type UiMode,
+  type ViewId
+} from './lib/context'
+import { needsSetup } from './lib/gameActions'
+import { useGamepad, type PadButton, type PadPress } from './lib/gamepad'
+import { useRemoteSession } from './lib/useRemote'
 import { useAction, useLauncher } from './lib/useLauncher'
 import { CloudView } from './views/Cloud'
 import { DiscoverView } from './views/Discover'
 import { LibraryView, type ShelfFilter } from './views/Library'
+import { RemoteView } from './views/Remote'
 import { SettingsView } from './views/Settings'
 
 type Dialog =
@@ -24,7 +38,7 @@ type Dialog =
   | { kind: 'launcher-update' }
   | { kind: 'confirm'; opts: ConfirmOptions; resolve: (r: ConfirmResult) => void }
 
-const VIEWS: ViewId[] = ['library', 'discover', 'cloud', 'settings']
+const VIEWS: ViewId[] = ['library', 'discover', 'cloud', 'remote', 'settings']
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function lastActivity(g: GameView): string {
@@ -54,8 +68,14 @@ export function App() {
   const [filter, setFilter] = useState<ShelfFilter>(() => (localStorage.getItem('rl:filter') === 'installed' ? 'installed' : 'all'))
   const [sheet, setSheet] = useState<{ id: string; tab: SheetTab } | null>(null)
   const [dialog, setDialogState] = useState<Dialog | null>(null)
-  const [accent, setAccent] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [mode, setMode] = useState<UiMode>('desktop')
+  const modeRef = useRef<UiMode>('desktop')
+  /** Quién abrió big picture: si fue el modo remoto, al acabar la sesión se sale; si fuiste tú, no. */
+  const bpSource = useRef<BigPictureSource | null>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  const bpInput = useRef<BigPictureInput | null>(null)
+  const bpNav = useRef<BigPictureNav | null>(null)
   const dialogSeq = useRef(0)
   const dialogRef = useRef<Dialog | null>(null)
   dialogRef.current = dialog
@@ -67,27 +87,56 @@ export function App() {
 
   /* ------------------------------ acento ------------------------------ */
 
-  const selId = selected?.entry.id
-  const fixedAccent = selected?.entry.art?.accent
-  const coverUrl = selected?.entry.art?.cover
+  const accent = useAccent(selected?.entry)
+
+  /* ---------------------------- big picture ---------------------------- */
+
+  const setBigPicture = useCallback((on: boolean, source: BigPictureSource = 'user') => {
+    const cur = modeRef.current
+    if (on) {
+      if (cur === 'desktop') bpSource.current = source
+      else if (source === 'user') bpSource.current = 'user'
+      if (cur === 'bigpicture') return
+      modeRef.current = 'bigpicture'
+      setSheet(null)
+      setMode('bigpicture')
+    } else {
+      if (cur === 'desktop') return
+      // La sesión remota que acaba no te saca si entraste tú.
+      if (source === 'remote' && bpSource.current !== 'remote') return
+      bpSource.current = null
+      modeRef.current = 'desktop'
+      setMode('desktop')
+    }
+  }, [])
+
+  // «Abrir el launcher en big picture»: en cuanto llegan los ajustes (antes que el modo remoto, que va después).
+  const startChecked = useRef(false)
   useEffect(() => {
-    if (fixedAccent) {
-      setAccent(fixedAccent)
-      return
-    }
-    const src = artUrl(coverUrl)
-    if (!src) {
-      setAccent(null)
-      return
-    }
+    if (!state || startChecked.current) return
+    startChecked.current = true
+    if (state.settings.bigPicture.startIn) setBigPicture(true, 'user')
+  }, [state, setBigPicture])
+
+  // La ventana sigue al modo: pantalla completa (si el ajuste lo pide) y el zoom para la tele.
+  const loaded = !!state
+  useEffect(() => {
+    if (!loaded) return
     let alive = true
-    void extractAccent(src).then((c) => {
-      if (alive) setAccent(c)
-    })
+    api.bigPicture(mode === 'bigpicture').then(
+      (r) => {
+        if (alive) setFullscreen(r.fullscreen)
+      },
+      () => undefined
+    )
     return () => {
       alive = false
     }
-  }, [selId, fixedAccent, coverUrl])
+  }, [mode, loaded])
+
+  const changeFullscreen = useCallback((on: boolean) => {
+    void api.fullScreen(on).then(setFullscreen, () => undefined)
+  }, [])
 
   /* ------------------------------ acciones ------------------------------ */
 
@@ -149,10 +198,12 @@ export function App() {
   const goTo = useCallback(
     (v: ViewId, sel?: string) => {
       setSheet(null)
+      bpNav.current?.closeGame()
       setView(v)
       if (!sel) return
       const needle = sel.toLowerCase()
-      const g = (state?.games ?? []).find((x) => x.entry.id === sel || x.entry.repo.toLowerCase() === needle)
+      // Desde Descubrir se llega por el repositorio, con su servidor delante si no está en GitHub: el mismo nombre en otro servidor es otro juego.
+      const g = (state?.games ?? []).find((x) => x.entry.id === sel || repoLabel(x.entry).toLowerCase() === needle)
       select(g?.entry.id ?? sel)
       if (filter === 'installed' && !g?.installed) changeFilter('all')
     },
@@ -172,15 +223,24 @@ export function App() {
             install,
             openSetup: (id) => setDialog({ kind: 'setup', id }),
             openAdopt: (id) => setDialog({ kind: 'adopt', id }),
-            openSheet: (id, tab = 'saves') => setSheet({ id, tab }),
+            // En big picture, la ficha es su página del juego.
+            openSheet: (id, tab) => {
+              if (modeRef.current === 'bigpicture') bpNav.current?.openGame(id, tab)
+              else setSheet({ id, tab: tab ?? 'saves' })
+            },
             openAdd: (initial) => setDialog({ kind: 'add', initial }),
             openLauncherUpdate: () => setDialog({ kind: 'launcher-update' }),
             confirm,
-            goTo
+            goTo,
+            mode,
+            setBigPicture
           }
         : null,
-    [state, tasks, notify, run, reload, play, install, setDialog, confirm, goTo]
+    [state, tasks, notify, run, reload, play, install, setDialog, confirm, goTo, mode, setBigPicture]
   )
+
+  // Jugar desde Android: al empezar una sesión en Moonlight se entra en big picture (y se abre el juego que pidió).
+  useRemoteSession({ session: state?.remoteSession, setBigPicture, play })
 
   const refresh = async () => {
     setRefreshing(true)
@@ -194,7 +254,7 @@ export function App() {
     if (!g) return
     const id = g.entry.id
     if (tasks[id] || g.running) return
-    if (g.status === 'needs-setup') setDialog({ kind: 'setup', id })
+    if (needsSetup(g)) setDialog({ kind: 'setup', id })
     else if (g.status === 'installed' || g.status === 'update-available') void play(id)
     else if (g.status === 'not-installed' && g.latest?.asset) void install(id)
   }
@@ -306,14 +366,31 @@ export function App() {
     }
   }
 
-  const live = useRef({ onKey, onPad })
-  live.current = { onKey, onPad }
+  // Un solo lector de mando y de teclado: en big picture manda big picture; en el escritorio, lo de siempre.
+  // Los botones Vista y Guía llevan del escritorio a big picture.
+  const routePad = (b: PadButton, info: PadPress) => {
+    if (modeRef.current === 'bigpicture') return bpInput.current?.pad(b, info)
+    if (b === 'select' || b === 'home') return setBigPicture(true, 'user')
+    onPad(b)
+  }
+  const routeKey = (e: KeyboardEvent) => {
+    if (modeRef.current === 'bigpicture') return bpInput.current?.key(e)
+    onKey(e)
+  }
+
+  const live = useRef({ routeKey, routePad })
+  live.current = { routeKey, routePad }
   useEffect(() => {
-    const h = (e: KeyboardEvent) => live.current.onKey(e)
+    const h = (e: KeyboardEvent) => live.current.routeKey(e)
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
-  useGamepad((b) => live.current.onPad(b))
+  useGamepad((b, info) => live.current.routePad(b, info), {
+    layout: state?.settings.bigPicture.buttons ?? 'auto',
+    onScroll: (dx, dy) => {
+      if (modeRef.current === 'bigpicture') bpInput.current?.scroll(dx, dy)
+    }
+  })
 
   /* ------------------------------- render ------------------------------- */
 
@@ -359,6 +436,40 @@ export function App() {
     }
   }
 
+  const dialogNode = <Fragment key={dialogSeq.current}>{renderDialog()}</Fragment>
+
+  if (mode === 'bigpicture') {
+    return (
+      <AppContext.Provider value={ctx}>
+        <div className="app app--bp" style={accent ? cssVars({ '--accent': accent }) : undefined}>
+          <Ambient />
+          <BigPicture
+            games={games}
+            visible={visible}
+            installedCount={installedCount}
+            selected={selected}
+            onSelect={select}
+            filter={filter}
+            setFilter={changeFilter}
+            view={view}
+            setView={setView}
+            dialog={dialogNode}
+            onCloseDialog={closeDialog}
+            toasts={toasts}
+            onDismissToast={dismissToast}
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            fullscreen={fullscreen}
+            onFullscreen={changeFullscreen}
+            onExit={() => setBigPicture(false, 'user')}
+            inputRef={bpInput}
+            navRef={bpNav}
+          />
+        </div>
+      </AppContext.Provider>
+    )
+  }
+
   return (
     <AppContext.Provider value={ctx}>
       <div className="app" style={accent ? cssVars({ '--accent': accent }) : undefined}>
@@ -369,6 +480,7 @@ export function App() {
           onRefresh={() => void refresh()}
           onAccount={() => goTo('cloud')}
           onLauncherUpdate={() => setDialog({ kind: 'launcher-update' })}
+          onBigPicture={() => setBigPicture(true, 'user')}
         />
         <main className="view" key={view}>
           {view === 'library' && (
@@ -385,6 +497,7 @@ export function App() {
           )}
           {view === 'discover' && <DiscoverView />}
           {view === 'cloud' && <CloudView />}
+          {view === 'remote' && <RemoteView />}
           {view === 'settings' && <SettingsView />}
         </main>
         <Dock
@@ -397,7 +510,7 @@ export function App() {
         {sheet && sheetGame && (
           <GameSheet game={sheetGame} tab={sheet.tab} onTab={(tab) => setSheet({ id: sheet.id, tab })} onClose={() => setSheet(null)} />
         )}
-        <Fragment key={dialogSeq.current}>{renderDialog()}</Fragment>
+        {dialogNode}
         <Toasts toasts={toasts} onDismiss={dismissToast} />
       </div>
     </AppContext.Provider>
