@@ -65,7 +65,10 @@ Para publicar una versión hace falta GitHub CLI con tu sesión iniciada:
 ## Añadir recomps
 
 - Desde la app: **Descubrir → pega el repositorio** (`github.com/usuario/proyecto`). Lo que añades se guarda en tu biblioteca y, con la nube activada, se sincroniza entre PCs.
-- En el catálogo incluido: `catalog/catalog.json`, que va dentro de cada versión del launcher. Si quieres el más reciente sin esperar a la siguiente versión, pon este repositorio en **Ajustes → Repositorio del launcher** (`Oiress/recomp-launcher`, o tu copia). La app lo descarga al arrancar.
+- En el catálogo incluido: `catalog/catalog.json`.
+  - Va dentro de cada versión del launcher.
+  - Al arrancar, la app trae además el más reciente de este repositorio, sin esperar a la siguiente versión y sin necesidad de cuenta de GitHub.
+  - Si usas tu propia copia del repositorio, ponla en **Ajustes → Repositorio del launcher**: de ahí salen entonces el catálogo y las versiones nuevas.
 - **Cada juego del catálogo se inspecciona a fondo antes de entrar** para traer todo lo que se pueda: mods, logros, ajustes, partidas, preparación y requisitos.
   - Primero, `node scripts/inspect-repo.mjs owner/repo` y la lectura del repositorio.
   - Después, un informe en `catalog/inspecciones/<id>.md`.

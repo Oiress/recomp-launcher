@@ -527,7 +527,7 @@ export interface Settings {
   includePrereleases: boolean
   useRecompLauncherMetadata: boolean
   deviceName: string
-  /** Repositorio (owner/name) del launcher: de él salen el catálogo actualizado y las versiones nuevas. */
+  /** Repositorio (owner/name) del launcher: de él salen el catálogo actualizado y las versiones nuevas. Vacío: DEFAULT_LAUNCHER_REPO. */
   launcherRepo?: string
   /** Al abrir (y cada 6 horas), mirar si hay una versión nueva del launcher. */
   checkLauncherUpdates: boolean

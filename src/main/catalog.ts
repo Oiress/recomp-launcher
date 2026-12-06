@@ -5,7 +5,7 @@ import { api, fetchRaw, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
 import { latestRelease } from './releases'
-import { store } from './store'
+import { launcherRepo, store } from './store'
 import { errorMessage, readJson, writeJson } from './util'
 
 /**
@@ -49,10 +49,12 @@ export async function getEntry(id: string): Promise<CatalogEntry> {
   return e
 }
 
-/** Descarga catalog/catalog.json del repo del launcher (privado: va con tu sesión). */
+/**
+ * Descarga catalog/catalog.json del repositorio del launcher (el de Ajustes o el de siempre). Va con tu
+ * sesión si la hay; el de siempre es público y también llega sin ella.
+ */
 export async function refreshRemoteCatalog(): Promise<boolean> {
-  const repo = store.settings.launcherRepo
-  if (!repo) return false
+  const repo = launcherRepo()
   try {
     const text = await api<string>(`/repos/${repo}/contents/catalog/catalog.json`, {
       headers: { Accept: 'application/vnd.github.raw+json' }

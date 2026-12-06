@@ -1,4 +1,5 @@
 import { hostname } from 'node:os'
+import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
 import type { CatalogEntry, InstalledGame, Settings } from '@shared/types'
 import { defaultLibraryDir, paths } from './paths'
 import { readJson, writeJson } from './util'
@@ -81,3 +82,8 @@ class Store {
 }
 
 export const store = new Store()
+
+/** El repositorio del launcher: el de Ajustes o, si está vacío, el de siempre. */
+export function launcherRepo(): string {
+  return store.settings.launcherRepo?.trim() || DEFAULT_LAUNCHER_REPO
+}

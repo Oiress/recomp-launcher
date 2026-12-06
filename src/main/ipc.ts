@@ -95,14 +95,13 @@ export function refreshReleases(): Promise<void> {
 
 export async function startupSync(): Promise<void> {
   const gh = await githubStatus(true)
-  if (gh.connected) {
-    if (await refreshRemoteCatalog()) stateChanged()
-    if (store.settings.cloud.enabled) {
-      try {
-        if (await pullLibrary()) stateChanged()
-      } catch {
-        /* sin conexión */
-      }
+  // El catálogo, también sin sesión: el repositorio del launcher es público.
+  if (await refreshRemoteCatalog()) stateChanged()
+  if (gh.connected && store.settings.cloud.enabled) {
+    try {
+      if (await pullLibrary()) stateChanged()
+    } catch {
+      /* sin conexión */
     }
   }
   await refreshReleases()

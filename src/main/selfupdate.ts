@@ -9,7 +9,7 @@ import { api, authHeaders, getToken, GithubError } from './github'
 import { runningIds } from './launcher'
 import { paths } from './paths'
 import { rawFs } from './rawfs'
-import { store } from './store'
+import { launcherRepo, store } from './store'
 import { APPLY_SCRIPT, assetSha256, commandLine, encodePowerShell, parseUpdateResult, pickLauncherAsset, starterScript, type UpdateAsset } from './updatecore'
 import { compareVersions, errorMessage, versionFromTag } from './util'
 
@@ -25,8 +25,6 @@ const present = (p: string): Promise<boolean> => stat(p).then(() => true, () => 
  * launcher se cierre, copia la versión nueva encima y lo vuelve a abrir.
  */
 
-/** El repositorio del launcher si en Ajustes no se ha puesto otro. */
-const DEFAULT_REPO = 'Oiress/recomp-launcher'
 const CHECK_EVERY = 6 * 3600_000
 
 interface GhReleaseLite {
@@ -44,10 +42,6 @@ let checking: Promise<LauncherUpdate | undefined> | null = null
 let downloading: Promise<void> | null = null
 let announced = ''
 let startupNotice: { level: 'success' | 'error'; message: string } | undefined
-
-export function launcherRepo(): string {
-  return store.settings.launcherRepo?.trim() || DEFAULT_REPO
-}
 
 const updatesDir = (): string => join(paths.userData(), 'updates')
 const resultFile = (): string => join(updatesDir(), 'resultado.txt')

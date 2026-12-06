@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Archive, Compass, HardDrive, Info } from 'lucide-react'
+import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
 import type { Settings } from '@shared/types'
 import { api } from '../lib/api'
 import { useApp } from '../lib/context'
@@ -116,10 +117,12 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Repositorio del launcher</div>
-              <div className="row__sub">De aquí salen el catálogo actualizado (catalog/catalog.json) y las versiones nuevas del launcher (sus releases).</div>
+              <div className="row__sub">
+                De aquí salen el catálogo actualizado (catalog/catalog.json) y las versiones nuevas del launcher (sus releases). Si lo dejas vacío, se usa {DEFAULT_LAUNCHER_REPO}.
+              </div>
               <input
                 className="input input--mono input--block"
-                placeholder="usuario/recomp-launcher"
+                placeholder={DEFAULT_LAUNCHER_REPO}
                 value={repo}
                 spellCheck={false}
                 onChange={(ev) => setRepo(ev.target.value)}
