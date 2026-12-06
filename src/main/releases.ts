@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import type { CatalogEntry, ReleaseAsset, ReleaseInfo } from '@shared/types'
+import { pickAsset, pickAssetDetail } from './assetpick'
 import { api } from './github'
 import { store } from './store'
 import { versionFromTag } from './util'
@@ -25,35 +26,6 @@ interface GhRelease {
   assets: GhAsset[]
 }
 
-const REJECT = [
-  /\.(sha256|sha512|md5|sig|asc|txt|md|json|pdb|sym|blockmap|yml|yaml)$/i,
-  /(source|[-_.]src[-_.]|debug|symbols|sha256sums|checksums)/i,
-  /(linux|ubuntu|steam-?deck|flatpak|macos|[-_.]mac[-_.]|osx|darwin|android|ios[-_.]|switch-?homebrew)/i,
-  /\.(apk|appimage|dmg|pkg|deb|rpm|tar\.gz|tar\.xz|tar\.zst|tgz|tar|xz|gz|nro|nsp|vpk)$/i,
-  /\.msi$/i,
-  /(setup|installer).*\.exe$/i,
-  /(server|dedicated|shader-?translator|sdk)[-_.]/i
-]
-
-/** Puntúa un asset para Windows x64. Devuelve -1 si no vale. */
-export function scoreAsset(name: string): number {
-  const n = name.toLowerCase()
-  if (REJECT.some((r) => r.test(n))) return -1
-  const archive = /\.(zip|7z)$/.test(n)
-  const exe = /\.exe$/.test(n)
-  if (!archive && !exe) return -1
-  let s = archive ? 10 : 4
-  if (/\.zip$/.test(n)) s += 1
-  if (/(windows|win64|win-x64|win_x64|[-_.]win[-_.]|-win\.|x64-win)/.test(n)) s += 6
-  if (/(x64|x86_64|amd64|64-?bit|win64)/.test(n)) s += 2
-  const arm = /(arm64|aarch64)/.test(n)
-  if (arm) s += process.arch === 'arm64' ? 4 : -30
-  if (/(x86(?![-_]?64)|32-?bit|i386|i686)/.test(n)) s -= 4
-  // Variantes para procesadores viejos o para depurar: solo si no hay otra.
-  if (/(no-?avx\d*|legacy|compat)/.test(n)) s -= 3
-  return s
-}
-
 let avx2: Promise<boolean> | undefined
 
 /**
@@ -75,29 +47,6 @@ export function hasAvx2(): Promise<boolean> {
 export async function assetPattern(entry: CatalogEntry): Promise<string | undefined> {
   if (entry.assetNoAvx2 && !(await hasAvx2())) return entry.assetNoAvx2
   return entry.asset
-}
-
-export function pickAsset(assets: GhAsset[], pattern?: string): GhAsset | undefined {
-  const ready = assets.filter((a) => !a.state || a.state === 'uploaded')
-  if (pattern) {
-    try {
-      const re = new RegExp(pattern, 'i')
-      const hit = ready.find((a) => re.test(a.name))
-      if (hit) return hit
-    } catch {
-      /* expresión mal escrita: seguimos con la heurística */
-    }
-  }
-  let best: GhAsset | undefined
-  let bestScore = 0
-  for (const a of ready) {
-    const s = scoreAsset(a.name)
-    if (s > bestScore) {
-      best = a
-      bestScore = s
-    }
-  }
-  return best
 }
 
 function toInfo(r: GhRelease, a?: GhAsset): ReleaseInfo {
@@ -128,10 +77,17 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
     .filter((r) => !r.draft && (allowPre || !r.prerelease))
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
   const pattern = await assetPattern(entry)
+  // La más nueva con un zip o el ejecutable del juego. Si ninguna lo trae, la más nueva con un .exe de
+  // instalación o preparación (ssrecomp solo publica «ssrecomp-setup-windows-x86_64.exe»). Así, un
+  // proyecto que pasó del zip a un instalador sigue con su último zip.
+  let setupOnly: ReleaseInfo | undefined
   for (const r of sorted) {
-    const a = pickAsset(r.assets, pattern)
-    if (a) return toInfo(r, a)
+    const hit = pickAssetDetail(r.assets, pattern)
+    if (!hit) continue
+    if (!hit.setupOnly) return toInfo(r, hit.asset)
+    setupOnly ??= toInfo(r, hit.asset)
   }
+  if (setupOnly) return setupOnly
   // Sin binario para Windows: devolvemos la última igualmente para informar.
   return sorted[0] ? toInfo(sorted[0]) : undefined
 }

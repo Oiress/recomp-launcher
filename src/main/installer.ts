@@ -2,8 +2,11 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promi
 import { basename, join, resolve, sep } from 'node:path'
 import { getEntry } from './catalog'
 import { extractArchive, moveOver, unwrapRoot } from './archive'
+import { isSetupExe } from './assetpick'
 import { downloadFile } from './download'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
+import { installerMessage, isInstaller, releaseExeKind } from './exekind'
+import { USER_AGENT } from './github'
 import { ensureGameClosed, isRunning } from './launcher'
 import { loadManifest, makeCtx, prepareDone } from './manifest'
 import { paths } from './paths'
@@ -48,6 +51,12 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
   if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en GitHub.` : 'Este proyecto no tiene releases publicadas.')
   if (!release.asset) throw new Error(`La release ${release.tag} no trae un fichero para Windows.`)
   const asset = release.asset
+  // Un «setup.exe» puede ser un programa que se usa tal cual (el de ssrecomp compila el juego con tu copia
+  // y lo abre) o un instalador, que aquí no sirve: se mira antes de descargarlo.
+  if (isSetupExe(asset.name)) {
+    const kind = await releaseExeKind(asset.url, asset.size, { 'User-Agent': USER_AGENT })
+    if (isInstaller(kind)) throw new Error(installerMessage(release.version, asset.name, kind))
+  }
 
   const isUpdate = !!existing?.installDir
   const older = isUpdate && !!existing.version && compareVersions(release.version, existing.version) < 0

@@ -61,7 +61,8 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 - Las piezas sin Electron se prueban con Node directamente (Node 24 ejecuta `.ts`):
   - `src/main/build.ts`: seguimiento de la compilación;
   - `src/main/proctree.ts`: procesos;
-  - `src/main/modtopia.ts` y `src/main/achievements.ts`.
+  - `src/main/modtopia.ts` y `src/main/achievements.ts`;
+  - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales).
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -104,6 +105,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio;
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
   - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar);
   - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`).
 - `src/shared/`: `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir).

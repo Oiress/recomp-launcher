@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
+import { isSetupExe } from './assetpick'
+import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { api, fetchRaw, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
@@ -288,6 +290,10 @@ export async function previewAdd(input: string): Promise<AddPreview> {
     latest = await latestRelease(entry)
     if (!latest) warning = 'Este repositorio no tiene releases publicadas todavía.'
     else if (!latest.asset) warning = 'La última release no trae un fichero para Windows (zip/7z/exe).'
+    else if (isSetupExe(latest.asset.name)) {
+      const kind = await releaseExeKind(latest.asset.url, latest.asset.size, { 'User-Agent': USER_AGENT })
+      if (isInstaller(kind)) warning = installerMessage(latest.version, latest.asset.name, kind)
+    }
   } catch (err) {
     warning = errorMessage(err)
   }
