@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad de Android (hasta Android 11): la biblioteca y los ajustes sí; el token cifrado no,
+     porque su clave no sale del dispositivo y en otro no se podría leer. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="recomp-launcher-secrets.xml" />
+</full-backup-content>

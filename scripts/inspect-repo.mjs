@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 // Inspección a fondo de un repositorio de recomp antes de meterlo en el catálogo.
 //
-//   node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta]
+//   node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta] [--android]
+//
+// Con --android mira el APK para Android en lugar del zip de Windows: lee por rangos su
+// AndroidManifest.xml (paquete, versión, SDK mínimo, permisos), su certificado de firma
+// (SHA-256), las ABIs y los ficheros grandes que lleva dentro (pistas de datos del juego), y lo
+// compara con la ficha del catálogo público de recomplauncher.com. Si el APK viene dentro de
+// un zip, lo lee dentro del zip.
 //
 // Para cada repositorio deja en <out>/<owner>__<repo>/:
 //   report.md   resumen para leer (releases, fichero de Windows, qué hay dentro del zip,
@@ -16,11 +22,12 @@
 
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { inflateRawSync } from 'node:zlib'
+import { apkContents, apkSigningCert, certFromPkcs7, parseAxml, sha256, summarizeApkManifest } from './apkparse.mjs'
 
 const execFileP = promisify(execFile)
 const UA = 'recomp-launcher-inspector'
@@ -72,9 +79,23 @@ async function range(url, start, end) {
   return Buffer.from(await res.arrayBuffer())
 }
 
+/** Lector por trozos: de un fichero remoto (Range, con un desplazamiento) o de un buffer. */
+function httpReader(url, size, base = 0) {
+  return { size, read: (s, e) => range(url, base + s, base + e) }
+}
+function bufReader(buf) {
+  return { size: buf.length, read: async (s, e) => buf.subarray(s, e + 1) }
+}
+
 async function zipIndex(url, size) {
+  return zipIndexR(httpReader(url, size))
+}
+
+/** Índice de un zip (sus entradas, con `cdOffset`: dónde empieza el directorio central). */
+async function zipIndexR(reader) {
+  const size = reader.size
   const tailLen = Math.min(size, 65557 + 20)
-  const tail = await range(url, size - tailLen, size - 1)
+  const tail = await reader.read(size - tailLen, size - 1)
   let eocd = -1
   for (let i = tail.length - 22; i >= 0; i--) {
     if (tail.readUInt32LE(i) === 0x06054b50) {
@@ -88,13 +109,13 @@ async function zipIndex(url, size) {
   const loc = eocd - 20
   if (loc >= 0 && tail.readUInt32LE(loc) === 0x07064b50) {
     const recOffset = Number(tail.readBigUInt64LE(loc + 8))
-    const rec = await range(url, recOffset, recOffset + 55)
+    const rec = await reader.read(recOffset, recOffset + 55)
     if (rec.readUInt32LE(0) === 0x06064b50) {
       cdSize = Number(rec.readBigUInt64LE(40))
       cdOffset = Number(rec.readBigUInt64LE(48))
     }
   }
-  const cd = await range(url, cdOffset, cdOffset + cdSize - 1)
+  const cd = await reader.read(cdOffset, cdOffset + cdSize - 1)
   const entries = []
   let p = 0
   while (p + 46 <= cd.length && cd.readUInt32LE(p) === 0x02014b50) {
@@ -124,15 +145,25 @@ async function zipIndex(url, size) {
     entries.push({ name, method, comp, size, offset, dir: name.endsWith('/') })
     p += 46 + n + e + c
   }
+  entries.cdOffset = cdOffset
   return entries
 }
 
 async function zipRead(url, entry) {
-  const head = await range(url, entry.offset, entry.offset + 29)
+  return zipReadR(httpReader(url, Infinity), entry)
+}
+
+/** Dónde empiezan los datos de una entrada (tras su cabecera local). */
+async function zipDataStart(reader, entry) {
+  const head = await reader.read(entry.offset, entry.offset + 29)
   if (head.readUInt32LE(0) !== 0x04034b50) throw new Error(`cabecera rara en ${entry.name}`)
-  const start = entry.offset + 30 + head.readUInt16LE(26) + head.readUInt16LE(28)
+  return entry.offset + 30 + head.readUInt16LE(26) + head.readUInt16LE(28)
+}
+
+async function zipReadR(reader, entry) {
+  const start = await zipDataStart(reader, entry)
   if (!entry.comp) return Buffer.alloc(0)
-  const data = await range(url, start, start + entry.comp - 1)
+  const data = await reader.read(start, start + entry.comp - 1)
   if (entry.method === 0) return data
   if (entry.method === 8) return inflateRawSync(data)
   throw new Error(`compresión ${entry.method} no soportada en ${entry.name}`)
@@ -207,37 +238,205 @@ function summarizeManifest(m) {
   return out
 }
 
+/* --------------------------------- Android --------------------------------- */
+
+const APK_SIDE = /\.(sha256|sha1|md5|sig|asc|txt|json|idsig)$/i
+const ANDROID_KEYWORDS =
+  /\b(apk|android|Android\/data|sdcard|storage|internal storage|scoped|SAF|permissions?|vulkan|gles|opengl|touch|controllers?|gamepad|roms?|iso|dumps?|o2r|otr|assets?|extract\w*|first (launch|run|boot|start)|place|copy|saves?|mods?|achievements?|settings?|config\w*|requires?|requirements|devices?|snapdragon|adreno|mali|ram|retroid|ayn|odin|anbernic)\b/i
+const ANDROID_VERSIONS = { 21: '5.0', 22: '5.1', 23: '6', 24: '7', 25: '7.1', 26: '8', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16', 37: '17' }
+const androidName = (sdk) => (sdk ? `API ${sdk}${ANDROID_VERSIONS[sdk] ? ` (Android ${ANDROID_VERSIONS[sdk]})` : ''}` : '?')
+
+function androidScore(a) {
+  const n = a.name
+  let s = /\.apk$/i.test(n) ? 6 : /\.(apks|xapk)$/i.test(n) ? 3 : /\.zip$/i.test(n) ? 2 : -10
+  if (/arm64|aarch64|v8a|universal/i.test(n)) s += 2
+  if (/armeabi|arm32|armv7|v7a|x86/i.test(n)) s -= 3
+  if (/debug|dbg|symbols|unsigned/i.test(n)) s -= 3
+  return s
+}
+
+/** Ficheros de Android de una release, el mejor primero (APK de 64 bits o universal; si no, un zip con «android»). */
+function pickAndroid(assets) {
+  return assets
+    .filter((a) => !APK_SIDE.test(a.name) && (/\.(apk|apks|xapk)$/i.test(a.name) || (/android/i.test(a.name) && /\.zip$/i.test(a.name))))
+    .filter((a) => androidScore(a) > 0)
+    .sort((a, b) => androidScore(b) - androidScore(a))
+}
+
+let publicCatalog = null
+/** Fichas del catálogo público de recomplauncher.com para este repositorio (con sus datos de Android). */
+async function publicEntries(repo, outRoot) {
+  if (!publicCatalog) {
+    const file = join(outRoot, 'recomplauncher-catalog.json')
+    const fresh = await stat(file)
+      .then((s) => Date.now() - s.mtimeMs < 6 * 3600_000)
+      .catch(() => false)
+    if (fresh) publicCatalog = JSON.parse(await readFile(file, 'utf8'))
+    else {
+      const res = await fetch('https://recomplauncher.com/pc-catalog-web.json', { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(90_000) })
+      if (!res.ok) throw new Error(`catálogo público: HTTP ${res.status}`)
+      publicCatalog = await res.json()
+      await mkdir(outRoot, { recursive: true })
+      await writeFile(file, JSON.stringify(publicCatalog))
+    }
+  }
+  const keys = ['id', 'name', 'game', 'origin', 'version', 'downloads', 'stars', 'systems', 'tags', 'ai', 'ez', 'handheld', 'setup_required', 'archived', 'icon', 'cover', 'hero', 'logo']
+  return (publicCatalog.apps ?? [])
+    .filter((a) => a.repo?.toLowerCase() === repo.toLowerCase())
+    .map((a) => Object.fromEntries(Object.entries(a).filter(([k]) => keys.includes(k) || k.startsWith('android_'))))
+}
+
+async function analyzeApk(reader) {
+  const entries = await zipIndexR(reader)
+  const out = { contents: apkContents(entries) }
+  const man = entries.find((e) => e.name === 'AndroidManifest.xml')
+  if (man) out.manifest = summarizeApkManifest(parseAxml(await zipReadR(reader, man)))
+  try {
+    out.signature = await apkSigningCert(reader.read, entries.cdOffset)
+  } catch (err) {
+    out.signatureError = err.message
+  }
+  if (!out.signature?.sha256 && out.contents.v1Certs.length) {
+    try {
+      const cert = certFromPkcs7(await zipReadR(reader, entries.find((e) => e.name === out.contents.v1Certs[0])))
+      if (cert) out.signature = { schemes: ['v1'], sha256: sha256(cert) }
+    } catch (err) {
+      out.signatureError = err.message
+    }
+  }
+  return out
+}
+
+async function inspectAndroid(r, releases, outRoot) {
+  r.mode = 'android'
+  r.androidCount = releases.filter((x) => pickAndroid(x.assets).length).length
+  r.windowsCount = releases.filter((x) => pickWindows(x.assets).length).length
+  try {
+    r.public = await publicEntries(r.repo, outRoot)
+  } catch (err) {
+    r.public = []
+    r.notes.push(`No pude leer el catálogo público: ${err.message}`)
+  }
+  const chosen = releases.find((x) => !x.prerelease && pickAndroid(x.assets).length) ?? releases.find((x) => pickAndroid(x.assets).length)
+  if (!chosen) {
+    r.android = null
+    return
+  }
+  const asset = pickAndroid(chosen.assets)[0]
+  r.android = {
+    release: chosen.tag_name,
+    prerelease: chosen.prerelease,
+    date: chosen.published_at,
+    name: asset.name,
+    size: asset.size,
+    digest: asset.digest ?? null,
+    regex: assetRegex(asset.name),
+    arm32: chosen.assets.filter((a) => a !== asset && /\.(apk|zip)$/i.test(a.name) && /armeabi|arm32|armv7|v7a/i.test(a.name)).map((a) => a.name),
+    others: chosen.assets.filter((a) => a !== asset).map((a) => `${a.name} (${mb(a.size)})`)
+  }
+  try {
+    if (/\.apk$/i.test(asset.name)) Object.assign(r.android, await analyzeApk(httpReader(asset.browser_download_url, asset.size)))
+    else {
+      const outer = httpReader(asset.browser_download_url, asset.size)
+      const entries = await zipIndexR(outer)
+      const files = entries.filter((e) => !e.dir)
+      const apks = files.filter((e) => /\.apk$/i.test(e.name)).sort((x, y) => androidScore(y) - androidScore(x))
+      r.android.zip = { count: files.length, files: files.slice(0, 40).map((e) => `${e.name} (${mb(e.size)})`), apks: apks.map((e) => e.name) }
+      const inner = apks.find((e) => /(^|\/)base\.apk$/i.test(e.name)) ?? apks[0]
+      if (!inner) r.notes.push(`${asset.name} no lleva ningún .apk dentro`)
+      else {
+        r.android.apkInZip = inner.name
+        r.android.apkInZipRegex = assetRegex(inner.name.split('/').pop())
+        const start = await zipDataStart(outer, inner)
+        const reader =
+          inner.method === 0
+            ? httpReader(asset.browser_download_url, inner.size, start)
+            : bufReader(inflateRawSync(await outer.read(start, start + inner.comp - 1)))
+        Object.assign(r.android, await analyzeApk(reader))
+      }
+    }
+  } catch (err) {
+    r.notes.push(`No pude leer el APK ${asset.name}: ${err.message}`)
+  }
+}
+
+function androidMarkdown(r) {
+  const L = []
+  const a = r.android
+  if (!a) {
+    L.push('## Sin APK para Android en ninguna release', '')
+  } else {
+    L.push('## APK para Android', '')
+    L.push(`- ${a.name} (${mb(a.size)}) de ${a.release}${a.prerelease ? ' (preliminar)' : ''}, publicada el ${day(a.date)}`)
+    L.push(`- SHA-256 publicado por GitHub: ${a.digest ?? 'no'}`)
+    L.push(`- Regex sugerida para \`asset\`: \`${a.regex}\``)
+    if (a.arm32.length) L.push(`- Variante de 32 bits: ${a.arm32.join(', ')}`)
+    if (a.others.length) L.push(`- Otros ficheros de la release: ${a.others.join(', ')}`)
+    if (a.zip) {
+      L.push(`- Es un zip con ${a.zip.count} ficheros; APKs dentro: ${a.zip.apks.join(', ') || 'ninguno'}`)
+      if (a.apkInZip) L.push(`- Regex sugerida para \`apkInZip\`: \`${a.apkInZipRegex}\` (${a.apkInZip})`)
+      L.push(`- Contenido: ${a.zip.files.join(', ')}`)
+    }
+    L.push('')
+    const m = a.manifest
+    const c = a.contents
+    if (m || c) {
+      L.push('## Dentro del APK', '')
+      if (m) {
+        L.push(`- Paquete: \`${m.package}\` · versión ${m.versionName ?? '?'} (versionCode ${m.versionCode ?? '?'})`)
+        L.push(`- SDK mínimo: ${androidName(m.minSdk)} · objetivo: ${androidName(m.targetSdk)}`)
+        L.push(`- Nombre: ${m.label ?? '?'} · actividad principal: ${m.launchers.map((x) => `${x.activity}${x.tv ? ' (TV)' : ''}`).join(', ') || 'ninguna'}`)
+        const storage = m.permissions.filter((p) => /STORAGE|MEDIA|MANAGE_EXTERNAL/i.test(p))
+        L.push(`- Permisos (${m.permissions.length}): ${m.permissions.map((p) => p.replace(/^android\.permission\./, '')).join(', ') || 'ninguno'}`)
+        L.push(
+          `- Almacenamiento: ${storage.length ? storage.map((p) => p.replace(/^android\.permission\./, '')).join(', ') : 'sin permisos de almacenamiento'}${m.legacyStorage ? ' · requestLegacyExternalStorage' : ''}`
+        )
+        const gfx = m.features.filter((f) => f.glEs || /vulkan|opengl/i.test(f.name ?? ''))
+        L.push(`- Gráficos: ${gfx.map((f) => (f.glEs ? `OpenGL ES ${f.glEs}` : `${f.name}${f.version != null ? ` ${f.version}` : ''}`) + (f.required ? '' : ' (opcional)')).join(', ') || 'no lo declara'}`)
+        if (m.providers.length) L.push(`- Proveedores: ${m.providers.join(', ')}`)
+        L.push(
+          m.fileHandlers.length
+            ? `- Acepta ficheros de otras apps: ${m.fileHandlers.map((h) => `${h.activity} (${h.actions.join('/')}: ${h.data.join(', ')})`).join('; ')}`
+            : '- No acepta ficheros de otras apps (ningún VIEW/SEND con datos).'
+        )
+        if (m.isGame != null || m.appCategory != null) L.push(`- isGame: ${m.isGame ?? '—'} · appCategory: ${m.appCategory ?? '—'}`)
+      }
+      if (a.signature)
+        L.push(`- Firma: ${a.signature.schemes.join(', ') || '?'} · certificado SHA-256 \`${a.signature.sha256 ?? '?'}\`${a.signature.v2sha256 ? ` (v2: \`${a.signature.v2sha256}\`)` : ''}`)
+      else L.push(`- Firma: no la pude leer${a.signatureError ? ` (${a.signatureError})` : ''}`)
+      if (c) {
+        L.push(`- ABIs: ${c.abis.join(', ') || 'ninguna (sin código nativo)'} · bibliotecas: ${c.libs.slice(0, 20).join(', ')}`)
+        L.push(`- Ficheros: ${c.count} (${mb(c.unpacked)} descomprimido); assets: ${c.assetsCount} (${mb(c.assetsSize)})`)
+        if (c.assetsTop.length) L.push(`- assets/: ${c.assetsTop.join(', ')}`)
+        if (c.bigFiles.length) L.push(`- Ficheros grandes: ${c.bigFiles.map((f) => `${f.name} (${mb(f.size)})`).join(', ')}`)
+        L.push(
+          c.gameDataHints.length
+            ? `- **Pistas de datos del juego dentro del APK (revisar a mano):** ${c.gameDataHints.map((f) => `${f.name} (${mb(f.size)})`).join(', ')}`
+            : '- Sin pistas de datos del juego dentro del APK (por extensión).'
+        )
+      }
+      L.push('')
+    }
+  }
+  L.push(`## Catálogo público (recomplauncher.com): ${r.public?.length ? `${r.public.length} ficha(s)` : 'no está'}`, '')
+  for (const p of r.public ?? []) {
+    const m = a?.manifest
+    const same = (x, y) => (x == null || y == null ? '' : String(x) === String(y) ? ' ✓' : ' ✗ distinto')
+    L.push(`- \`${p.id}\` «${p.game ?? p.name}» (${p.origin}) · ${(p.systems ?? []).join('/')} · versión ${p.version} · ${p.downloads ?? '?'} descargas`)
+    L.push(`  - android_package \`${p.android_package ?? '—'}\`${same(p.android_package, m?.package)} · android_version ${p.android_version ?? '—'} (${p.android_version_code ?? '—'}) · android_tag ${p.android_tag ?? '—'}`)
+    L.push(
+      `  - android_sig \`${p.android_sig ?? '—'}\`${same(p.android_sig, a?.signature?.sha256)} · android_min_sdk ${p.android_min_sdk ?? '—'}${same(p.android_min_sdk, m?.minSdk)} · android_abis ${(p.android_abis ?? []).join(', ') || '—'}`
+    )
+    const extra = Object.entries(p).filter(([k]) => /^android_(saves|saves_shared)$/.test(k) || ['setup_required', 'ai', 'ez', 'handheld', 'archived', 'tags'].includes(k))
+    if (extra.length) L.push(`  - ${extra.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(' · ')}`)
+  }
+  L.push('')
+  return L
+}
+
 /* ------------------------------- inspección ------------------------------- */
 
-async function inspect(repo, outRoot) {
-  const dir = join(outRoot, repo.replace('/', '__'))
-  await mkdir(join(dir, 'files'), { recursive: true })
-  const r = { repo, notes: [] }
-
-  const info = await api(`repos/${repo}`)
-  if (!info) throw new Error(`no existe ${repo} (o es privado)`)
-  r.info = {
-    description: info.description,
-    homepage: info.homepage,
-    license: info.license?.spdx_id,
-    stars: info.stargazers_count,
-    archived: info.archived,
-    pushed: info.pushed_at,
-    topics: info.topics,
-    branch: info.default_branch,
-    wiki: info.has_wiki,
-    renamedTo: info.full_name !== repo ? info.full_name : undefined
-  }
-
-  const releases = ((await api(`repos/${repo}/releases?per_page=40`)) ?? []).filter((x) => !x.draft)
-  r.releases = releases.map((x, idx) => ({
-    tag: x.tag_name,
-    name: x.name,
-    date: x.published_at ?? x.created_at,
-    prerelease: x.prerelease,
-    body: idx < 5 ? clip(x.body ?? '', 6000) : undefined,
-    assets: x.assets.map((a) => ({ name: a.name, size: a.size, digest: a.digest ?? null, downloads: a.download_count, url: a.browser_download_url }))
-  }))
+async function inspectWindows(r, releases, dir) {
   const stable = releases.find((x) => !x.prerelease && pickWindows(x.assets).length)
   const any = releases.find((x) => pickWindows(x.assets).length)
   const chosenRel = stable ?? any
@@ -291,6 +490,39 @@ async function inspect(repo, outRoot) {
   } else if (winAsset) {
     r.notes.push(`${winAsset.name} no es un zip: no se puede mirar dentro sin descargarlo.`)
   }
+}
+
+async function inspect(repo, outRoot, opts = {}) {
+  const dir = join(outRoot, repo.replace('/', '__'))
+  await mkdir(join(dir, 'files'), { recursive: true })
+  const r = { repo, notes: [] }
+
+  const info = await api(`repos/${repo}`)
+  if (!info) throw new Error(`no existe ${repo} (o es privado)`)
+  r.info = {
+    description: info.description,
+    homepage: info.homepage,
+    license: info.license?.spdx_id,
+    stars: info.stargazers_count,
+    archived: info.archived,
+    pushed: info.pushed_at,
+    topics: info.topics,
+    branch: info.default_branch,
+    wiki: info.has_wiki,
+    renamedTo: info.full_name !== repo ? info.full_name : undefined
+  }
+
+  const releases = ((await api(`repos/${repo}/releases?per_page=40`)) ?? []).filter((x) => !x.draft)
+  r.releases = releases.map((x, idx) => ({
+    tag: x.tag_name,
+    name: x.name,
+    date: x.published_at ?? x.created_at,
+    prerelease: x.prerelease,
+    body: idx < 5 ? clip(x.body ?? '', 6000) : undefined,
+    assets: x.assets.map((a) => ({ name: a.name, size: a.size, digest: a.digest ?? null, downloads: a.download_count, url: a.browser_download_url }))
+  }))
+  if (opts.android) await inspectAndroid(r, releases, outRoot)
+  else await inspectWindows(r, releases, dir)
 
   // README y árbol del repositorio
   const readme = await api(`repos/${repo}/readme`)
@@ -308,7 +540,11 @@ async function inspect(repo, outRoot) {
       interesting: paths
         .filter((p) => /(^|\/)(docs?|wiki|mods?|modding|achiev\w*|trophy|saves?|savedata|config\w*|settings?|launcher|recomplauncher\.json|patches)(\/|\.|_|$)/i.test(p))
         .filter((p) => !/node_modules|third_?party|external|vendor|lib\/|\.git\//i.test(p))
-        .slice(0, 80)
+        .slice(0, 80),
+      android: paths
+        .filter((p) => /(^|\/)AndroidManifest\.xml$|(^|\/)build\.gradle(\.kts)?$|\/res\/mipmap-[^/]*\/ic_launcher[^/]*\.(png|webp)$|\/res\/drawable[^/]*\/[^/]*banner[^/]*\.(png|webp)$/i.test(p))
+        .filter((p) => !/node_modules|third_?party|external|vendor|\.git\//i.test(p))
+        .slice(0, 40)
     }
   }
 
@@ -327,18 +563,21 @@ function toMarkdown(r) {
   if (i.topics?.length) L.push(`- Temas: ${i.topics.join(', ')}`)
   L.push('')
 
-  L.push(`## Releases (${r.releases.length}; ${r.windowsCount} con fichero de Windows)`, '')
+  const android = r.mode === 'android'
+  L.push(android ? `## Releases (${r.releases.length}; ${r.androidCount} con APK)` : `## Releases (${r.releases.length}; ${r.windowsCount} con fichero de Windows)`, '')
   for (const x of r.releases.slice(0, 8)) {
-    const win = pickWindows(x.assets.map((a) => ({ ...a, browser_download_url: a.url })))
-    L.push(`- **${x.tag}** ${day(x.date)}${x.prerelease ? ' (preliminar)' : ''}: ${x.assets.map((a) => `${a.name} (${mb(a.size)})`).join(', ') || 'sin ficheros'}${win.length ? '' : ' — sin Windows'}`)
+    const win = (android ? pickAndroid : pickWindows)(x.assets.map((a) => ({ ...a, browser_download_url: a.url })))
+    L.push(`- **${x.tag}** ${day(x.date)}${x.prerelease ? ' (preliminar)' : ''}: ${x.assets.map((a) => `${a.name} (${mb(a.size)})`).join(', ') || 'sin ficheros'}${win.length ? '' : android ? ' — sin APK' : ' — sin Windows'}`)
   }
   L.push('')
-  if (r.windows) {
+  if (android) L.push(...androidMarkdown(r))
+  else if (r.windows) {
     L.push('## Fichero de Windows', '')
     L.push(`- ${r.windows.name} (${mb(r.windows.size)}) de ${r.windows.release}${r.windows.prerelease ? ' (preliminar)' : ''}`)
     L.push(`- SHA-256 publicado por GitHub: ${r.windows.digest ?? 'no'}`)
     L.push(`- Regex sugerida para \`asset\`: \`${r.windows.regex}\``, '')
   } else L.push('## Sin fichero de Windows en ninguna release', '')
+  if (android && r.windowsCount) L.push(`> También publica para Windows (${r.windowsCount} releases).`, '')
 
   if (r.zip) {
     L.push(`## Dentro del zip (${r.zip.count} ficheros, ${mb(r.zip.unpacked)} descomprimido${r.zip.root ? `, todo dentro de \`${r.zip.root}\`` : ''})`, '')
@@ -356,7 +595,8 @@ function toMarkdown(r) {
     const lines = r.readme.split(/\r?\n/)
     const heads = lines.filter((l) => /^#{1,4}\s/.test(l))
     L.push(`Encabezados: ${heads.map((h) => h.replace(/^#+\s*/, '')).join(' · ')}`, '')
-    const hits = lines.filter((l) => !/^#/.test(l) && KEYWORDS.test(l) && l.trim().length > 3).slice(0, 70)
+    const kw = r.mode === 'android' ? ANDROID_KEYWORDS : KEYWORDS
+    const hits = lines.filter((l) => !/^#/.test(l) && kw.test(l) && l.trim().length > 3).slice(0, r.mode === 'android' ? 90 : 70)
     L.push('Líneas con palabras clave:', ...hits.map((h) => `> ${clip(h.trim(), 260)}`), '')
   }
 
@@ -370,6 +610,7 @@ function toMarkdown(r) {
     L.push(`## Árbol del repositorio (${r.tree.total} rutas${r.tree.truncated ? ', truncado' : ''})`, '')
     L.push(`- Primer nivel: ${r.tree.top.join(', ')}`)
     if (r.tree.interesting.length) L.push('- Rutas interesantes:', ...r.tree.interesting.map((p) => `  - ${p}`))
+    if (android && r.tree.android?.length) L.push('- Rutas de Android (manifiesto, gradle, icono):', ...r.tree.android.map((p) => `  - ${p}`))
     L.push('')
   }
   if (r.notes.length) L.push('## Avisos', '', ...r.notes.map((n) => `- ${n}`), '')
@@ -380,16 +621,17 @@ function toMarkdown(r) {
 
 const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
+const androidMode = args.includes('--android')
 const outRoot = resolve(outIdx >= 0 ? args[outIdx + 1] : join(tmpdir(), 'recomp-inspect'))
 const repos = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1)).map((a) => a.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/$/g, ''))
 if (!repos.length) {
-  console.error('Uso: node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta]')
+  console.error('Uso: node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta] [--android]')
   process.exit(2)
 }
 let failed = 0
 for (const repo of repos) {
   try {
-    const dir = await inspect(repo, outRoot)
+    const dir = await inspect(repo, outRoot, { android: androidMode })
     console.log(`OK    ${repo} -> ${dir}`)
   } catch (err) {
     failed++

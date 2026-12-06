@@ -1,0 +1,1538 @@
+{
+  "version": 1,
+  "updated": "2026-12-06",
+  "games": [
+    {
+      "id": "soh",
+      "name": "Zelda: Ocarina of Time",
+      "project": "Ship of Harkinian",
+      "repo": "linkzenic/Shipwright-Ports",
+      "upstream": "HarbourMasters/Shipwright",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Ocarina of Time nativo en el móvil, hecho a partir de la decompilación: alta resolución, pantalla ancha, cientos de mejoras, Randomizer y controles táctiles configurables.",
+      "requires": "Tu ROM de N64 de Ocarina of Time: NTSC 1.0, 1.1 o 1.2 (EE. UU. o Japón), PAL 1.0 o 1.1, la de GameCube o la Master Quest. En .z64, .n64 o .v64, sin comprimir. Lista de SHA-1 en docs/supportedHashes.json del repositorio.",
+      "setup": [
+        "Instala el APK y ábrelo.",
+        "En Android 11 o más nuevo, dale «Acceso a todos los archivos» cuando lo pida.",
+        "Elige dónde guarda sus datos (carpeta SOH en la memoria o en la tarjeta SD) y espera a que copie sus ficheros.",
+        "Cuando pregunte «No O2R files found. Generate one now?», pulsa Yes y elige tu ROM.",
+        "Espera a que cree oot.o2r. Si tienes también la Master Quest, pulsa Yes en «Extract another?» y elígela."
+      ],
+      "tags": [
+        "Aventura",
+        "Mods",
+        "Randomizer"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-shipwright-ports-cover-0bf6e41e.jpg",
+        "hero": "https://recomplauncher.com/media/pc-shipwright-ports-hero_web-9cd2c006.jpg",
+        "logo": "https://recomplauncher.com/media/pc-shipwright-ports-logo-01529ef0.png",
+        "icon": "https://recomplauncher.com/media/pc-shipwright-ports-icon-1468659d.png"
+      },
+      "asset": "^soh[-_](release[-_])?v?[0-9].*\\.apk$",
+      "package": "com.linkzenic.soh",
+      "signature": "f608b8ed8a09fd6c8890dee105f3268ad5577638ec3aa2544ff4618f399efd3e",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{storage}/SOH/Save"
+      ],
+      "data": "La propia app pide la ROM y genera oot.o2r en la carpeta SOH (/storage/emulated/0/SOH o la de la tarjeta SD), que guarda también partidas, ajustes (shipofharkinian.json) y mods.",
+      "mods": "Packs .otr y .o2r en SOH/mods, copiados a mano con un explorador de archivos.",
+      "controls": "Controles táctiles Classic, N64, GameCube y Modern, con editor; mando físico. El menú se abre con Atrás o con el botón de menú del mando.",
+      "notes": "Instálalo encima de la versión anterior, sin desinstalar. Tras algunas actualizaciones el juego borra oot.o2r y vuelve a pedir la ROM. En la 9.3.1 el menú puede no responder al tacto con el esquema Classic: oculta los controles con el botón del ojo antes de usarlo. Si tienes la versión de Waterdish (com.dishii.soh), quítala: usan la misma carpeta SOH y cada una borra el oot.o2r de la otra.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/linkzenic/Shipwright-Ports"
+        },
+        {
+          "label": "Ship of Harkinian (original)",
+          "url": "https://github.com/HarbourMasters/Shipwright"
+        },
+        {
+          "label": "Web",
+          "url": "https://www.shipofharkinian.com/"
+        },
+        {
+          "label": "Comprobar la ROM",
+          "url": "https://ship.equipment/"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.com/invite/harbourmasters"
+        }
+      ]
+    },
+    {
+      "id": "2ship",
+      "name": "Zelda: Majora's Mask",
+      "project": "2 Ship 2 Harkinian",
+      "repo": "linkzenic/2ship2harkinian-Ports",
+      "upstream": "2ship2harkinian/2ship2harkinian",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Majora's Mask nativo en el móvil, hecho a partir de la decompilación: alta resolución, pantalla ancha, mejoras, y controles táctiles y HUD pensados para el móvil.",
+      "requires": "Tu ROM de N64 de Majora's Mask de EE. UU.: la 1.0 (SHA-1 d6133ace5afaa0882cf214cf88daba39e266c078) o la de GameCube (SHA-1 9743aa026e9269b339eb0e3044cd5830a440c1fd). En .z64, .n64 o .v64, sin comprimir.",
+      "setup": [
+        "Instala el APK y ábrelo.",
+        "En Android 11 o más nuevo, dale «Acceso a todos los archivos» cuando lo pida.",
+        "Elige dónde guarda sus datos (carpeta 2S2H en la memoria o en la tarjeta SD) y espera a que copie sus ficheros.",
+        "Cuando pregunte «No O2R files found. Generate one now?», pulsa Yes y elige tu ROM.",
+        "Espera a que cree mm.o2r; las siguientes veces entra directo al juego."
+      ],
+      "tags": [
+        "Aventura",
+        "Mods",
+        "Controles táctiles"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-2ship2harkinian-ports-cover-57cbdcdc.jpg",
+        "hero": "https://recomplauncher.com/media/pc-2ship2harkinian-ports-hero_web-33971d31.jpg",
+        "logo": "https://recomplauncher.com/media/pc-2ship2harkinian-ports-logo-b4f891a4.png",
+        "icon": "https://recomplauncher.com/media/pc-2ship2harkinian-icon-74627781.png"
+      },
+      "asset": "^2Ship-Android-.*\\.apk$",
+      "package": "com.twoshipfork.mm",
+      "signature": "f608b8ed8a09fd6c8890dee105f3268ad5577638ec3aa2544ff4618f399efd3e",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{storage}/2S2H/saves"
+      ],
+      "data": "La propia app pide la ROM y genera mm.o2r en la carpeta 2S2H (/storage/emulated/0/2S2H o la de la tarjeta SD), que guarda también partidas, ajustes (2ship2harkinian.json), mods y presets.",
+      "mods": "Packs .o2r y .otr en 2S2H/mods y presets en 2S2H/presets, copiados a mano. Admite música propia como mod.",
+      "controls": "Controles táctiles Classic, Modern, GameCube y N64, cámara con el dedo y giroscopio; mando físico. HUD de mando a elegir: Original, Project Restoration o Wind Waker HD. El menú se abre con Atrás, Select o −.",
+      "notes": "Solo vale la ROM de EE. UU. Tras algunas actualizaciones el juego borra mm.o2r y vuelve a pedir la ROM. Si tienes una versión de mayo de 2026 (v1.2.x), va firmada con otra clave: desinstálala antes; las partidas siguen en 2S2H. La versión de Waterdish (com.dishii.mm) usa la misma carpeta: mejor quitarla.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/linkzenic/2ship2harkinian-Ports"
+        },
+        {
+          "label": "2 Ship 2 Harkinian (original)",
+          "url": "https://github.com/2ship2harkinian/2ship2harkinian"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.com/invite/sxrPyuh697"
+        }
+      ]
+    },
+    {
+      "id": "dusklight",
+      "name": "Zelda: Twilight Princess",
+      "project": "Dusklight",
+      "repo": "TwilitRealm/dusklight",
+      "console": "gc",
+      "kind": "decomp",
+      "description": "Reimplementación nativa de Twilight Princess hecha a partir de su decompilación, con mejoras gráficas, controles táctiles, logros, gestor de partidas y mods con buscador propio.",
+      "requires": "Tu disco de Zelda: Twilight Princess de GameCube (GZ2E01, GZ2P01 o GZ2J01) o de Wii (RZDE01 rev. 0 o 2, RZDP01 o RZDJ01; la coreana no), volcado por ti en .iso, .gcm, .ciso, .gcz, .nfs, .rvz, .wbfs, .wia o .tgc. El juego comprueba su XXH3-128 al elegirlo.",
+      "setup": [
+        "Copia tu volcado del disco (mejor en .rvz) a una carpeta del móvil, como Descargas.",
+        "Abre Dusklight y elige el ajuste inicial: «Dusklight» (el recomendado) o «Classic».",
+        "Pulsa «Select Disc Image», elige el fichero en el selector de Android y espera a que lo compruebe.",
+        "Sin mando: entra en Settings → Input y activa Touch Controls antes de pulsar Play.",
+        "Si la imagen sale negra o rota, prueba Settings → Prelaunch → Graphics Backend → OpenGL ES y reinicia."
+      ],
+      "tags": [
+        "Logros",
+        "Mods",
+        "Táctil",
+        "Aleatorizador"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-dusklight-icon-2abff11b.png",
+        "cover": "https://recomplauncher.com/media/pc-dusklight-cover-c58ce17f.jpg",
+        "hero": "https://recomplauncher.com/media/pc-dusklight-hero_web-279eabec.jpg",
+        "logo": "https://recomplauncher.com/media/pc-dusklight-logo-fb061ad1.png"
+      },
+      "asset": "^Dusklight-v[0-9.]+-android-arm64\\.apk$",
+      "package": "dev.twilitrealm.dusk",
+      "signature": "aa162c0df5ae18b0e72e2b16e29768bd28eaf60ef8bb09d0d486df7dd2b99702",
+      "minSdk": 28,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.1 (OpenGL ES experimental)",
+      "saves": [
+        "{internal}/USA/Card A",
+        "{internal}/EUR/Card A",
+        "{internal}/JAP/Card A"
+      ],
+      "data": "La app pide el disco con el selector de Android y lo lee donde esté, sin copiarlo. Partidas, ajustes, logros y mods van en su carpeta interna, que aparece como «Dusklight» en el selector de archivos; se puede mover a una carpeta del móvil desde Settings → Prelaunch → Data Folder (pide acceso a todos los archivos).",
+      "mods": "Paquetes .dusk de twilitrealm.dev/mods, con buscador, instalación y actualizaciones dentro del juego (botón Mods): 87 sirven en Android y 58 llevan código nativo. Trae de serie el aleatorizador y Cosmetics. Los packs de texturas van en texture_replacements.",
+      "achievements": "50 logros propios, solo en la partida normal y en Speedrun; se guardan en achievements.json de su carpeta de datos.",
+      "controls": "Mandos USB y Bluetooth (hasta 4, con giroscopio y vibración) y controles táctiles configurables, apagados de serie: se activan en Settings → Input. En partida, tres dedos abren el menú.",
+      "notes": "Pide un móvil potente con Vulkan 1.1: en GPU Mali y Adreno de gama baja hay fallos gráficos o pantalla negra, y en Android 10 puede quedarse en negro. Desinstalar borra las partidas: expórtalas antes desde Settings → Prelaunch → Save Files.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/TwilitRealm/dusklight"
+        },
+        {
+          "label": "Web oficial",
+          "url": "https://twilitrealm.dev"
+        },
+        {
+          "label": "Guía de instalación",
+          "url": "https://twilitrealm.dev/install/"
+        },
+        {
+          "label": "Preguntas frecuentes",
+          "url": "https://twilitrealm.dev/faq/"
+        },
+        {
+          "label": "Mods",
+          "url": "https://twilitrealm.dev/mods/"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/6NpMhefCK9"
+        },
+        {
+          "label": "Decompilación (zeldaret/tp)",
+          "url": "https://github.com/zeldaret/tp"
+        }
+      ]
+    },
+    {
+      "id": "ghostship",
+      "name": "Super Mario 64",
+      "project": "Ghostship",
+      "repo": "HarbourMasters/Ghostship",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Super Mario 64 nativo, de HarbourMasters, hecho a partir de la decompilación: pantalla ancha, alta tasa de fotogramas, mejoras, logros y mods.",
+      "requires": "Tu ROM de N64 de Super Mario 64 de EE. UU. (SHA-1 9bef1128717f958171a4afac3ed78ee2bb4e86ce) o de Japón (SHA-1 8a20a5c83d6ceb0f0506cfc9fa20d8f438cafe51), en .z64. Un .n64 o .v64 no vale.",
+      "setup": [
+        "Instala el APK y ábrelo.",
+        "Pulsa «Choose Super Mario 64 ROM» y elige tu ROM .z64.",
+        "Espera a que la convierta (unos minutos, con la pantalla encendida); el juego arranca solo.",
+        "Las partidas y los mods se gestionan con el botón Mods, que aparece junto a Menu con el menú abierto."
+      ],
+      "tags": [
+        "Plataformas",
+        "Mods",
+        "Logros"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-ghostship-cover-3b20034f.jpg",
+        "hero": "https://recomplauncher.com/media/pc-ghostship-hero_web-ad7a0c09.jpg",
+        "logo": "https://recomplauncher.com/media/pc-ghostship-logo-35131f2f.png",
+        "icon": "https://recomplauncher.com/media/pc-ghostship-icon-b544e2b2.png"
+      },
+      "asset": "-Android\\.zip$",
+      "apkInZip": "\\.apk$",
+      "package": "dev.net64.ghostship",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{data}/saves"
+      ],
+      "data": "La propia app pide la ROM, la guarda en su carpeta y genera sm64.o2r en el móvil. Todo vive en Android/data/dev.net64.ghostship/files.",
+      "mods": "Packs .o2r, .otr, .zip o carpetas en {data}/mods. Gestor dentro del juego (botón Mods: importar, ordenar, apagar). Los mods de código (C) no funcionan en Android.",
+      "achievements": "45 logros propios, encendidos por defecto. Se guardan dentro de cada partida (saves/save_N.json).",
+      "controls": "Controles táctiles propios, encendidos por defecto y con editor; mando físico. No los apagues si tu mando no abre el menú: te quedas sin él.",
+      "notes": "Va firmado con una clave de depuración, que puede cambiar en la próxima versión. Si cambia, habrá que desinstalar, y eso borra las partidas: expórtalas antes desde Mods → Saves. Hay cierres conocidos en Whomp's Fortress y en la trampilla del primer Bowser.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/HarbourMasters/Ghostship"
+        },
+        {
+          "label": "Web",
+          "url": "https://ghostship.net64.dev/"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.com/invite/harbourmasters"
+        }
+      ]
+    },
+    {
+      "id": "sm64coopdx",
+      "name": "Super Mario 64",
+      "project": "sm64coopdx",
+      "repo": "ManIsCat2/sm64coopdx",
+      "upstream": "coop-deluxe/sm64coopdx",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Super Mario 64 en línea para hasta 16 jugadores en el mismo mundo, con mods de Lua. Es el port a Android de sm64coopdx que reconoce el propio proyecto, con controles táctiles.",
+      "requires": "Tu ROM de Super Mario 64 de N64, versión USA, en .z64 sin cambiar el orden de bytes (MD5 20b854b239203baf6c961b850a4a51a2, SHA-1 9bef1128717f958171a4afac3ed78ee2bb4e86ce). No valen la europea, la japonesa ni la Shindou, ni un .n64, .v64 o .zip.",
+      "setup": [
+        "Ábrelo y dale el permiso de almacenamiento (en Android 11 o más nuevo, «Acceso a todos los archivos»). Así su carpeta queda en el almacenamiento compartido (com.maniscat2.sm64coopdx); si lo deniegas, usa Android/data y no podrás llegar a ella.",
+        "Espera a que copie sus idiomas y mods integrados y, cuando se abra el selector de archivos, elige tu ROM USA en .z64. La guarda como user/baserom.us.z64 y no te la vuelve a pedir; si no vale, avisa y vuelve a abrir el selector.",
+        "En el selector de idioma que sale la primera vez, elige «Español» (después está en Opciones → Otros → Idioma)."
+      ],
+      "tags": [
+        "Multijugador en línea",
+        "Mods de Lua",
+        "Controles táctiles"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-sm64coopdx-2-icon-aef4c22f.png",
+        "cover": "https://recomplauncher.com/media/pc-sm64coopdx-2-cover-092951d5.jpg",
+        "hero": "https://recomplauncher.com/media/pc-sm64coopdx-2-hero_web-eb7ca536.jpg",
+        "logo": "https://recomplauncher.com/media/pc-sm64coopdx-2-logo-8fc5ede8.png"
+      },
+      "asset": "^sm64coopdx\\.apk$",
+      "package": "com.maniscat2.sm64coopdx",
+      "signature": "bed31c3f1591322059422343d7b7e8c9a52e052c3fb67821a0eb7e1302f05636",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin",
+        "{storage}/com.maniscat2.sm64coopdx/user/sav",
+        "{data}/user/sm64_save_file.bin",
+        "{data}/user/sav"
+      ],
+      "data": "La propia app pide la ROM con el selector de archivos al abrirla y la guarda como user/baserom.us.z64 en su carpeta: /storage/emulated/0/com.maniscat2.sm64coopdx con el permiso de almacenamiento, o Android/data/com.maniscat2.sm64coopdx/files sin él. También la encuentra si dejas un .z64 en esa carpeta o en user/.",
+      "mods": "Mods de Lua (un .lua suelto o una carpeta con main.lua) en user/mods de su carpeta; packs DynOS en user/dynos/packs y paletas .ini en user/palettes. Se activan al crear partida (Crear → Mods) y quien se une descarga solo los del anfitrión. En Android no se pueden arrastrar: se copian con un gestor de archivos, y solo si la carpeta está en el almacenamiento compartido. Comunidad: mods.sm64coopdx.com.",
+      "controls": "Controles táctiles configurables en Opciones → Controles → Control Táctil (posición y tamaño de cada botón, esconderlos solos). Mando por Bluetooth o USB, y teclado y ratón; la cámara se gira arrastrando el dedo. También sale en Android TV.",
+      "notes": "Las salas públicas de CoopNet solo muestran partidas de Android: para jugar con gente de PC, usa una sala privada con contraseña o la conexión directa (UDP 7777), con la misma versión que el anfitrión. Si el menú no cabe y no puedes aceptar las normas de CoopNet, baja Opciones → Otros → Opciones del menú → Tamaño de DJUI a x0.75.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/ManIsCat2/sm64coopdx"
+        },
+        {
+          "label": "Discord de CoopDX Android",
+          "url": "https://discord.gg/WzQSRfHh6g"
+        },
+        {
+          "label": "Mods",
+          "url": "https://mods.sm64coopdx.com"
+        },
+        {
+          "label": "Web de sm64coopdx",
+          "url": "https://sm64coopdx.com"
+        },
+        {
+          "label": "Proyecto original",
+          "url": "https://github.com/coop-deluxe/sm64coopdx"
+        },
+        {
+          "label": "Guía de mods de Lua",
+          "url": "https://github.com/coop-deluxe/sm64coopdx/blob/main/docs/lua/lua.md"
+        }
+      ]
+    },
+    {
+      "id": "spaghettikart",
+      "name": "Mario Kart 64",
+      "project": "SpaghettiKart",
+      "repo": "izzy2lost/SpaghettiKart",
+      "upstream": "HarbourMasters/SpaghettiKart",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Mario Kart 64 nativo, hecho a partir de la decompilación: pantalla ancha, alta tasa de fotogramas, circuitos nuevos y mods.",
+      "requires": "Tu ROM de N64 de Mario Kart 64 de EE. UU., en .z64 (SHA-1 579c48e211ae952530ffc8738709f078d5dd215e). Un .n64 no vale.",
+      "setup": [
+        "Instala el APK y ábrelo.",
+        "Elige tu ROM .z64 cuando la pida.",
+        "Espera a que la convierta; el juego arranca solo.",
+        "Las partidas y los mods se gestionan con el botón Mods del mando táctil."
+      ],
+      "tags": [
+        "Carreras",
+        "Mods"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-spaghettikart-2-cover-269ce7aa.jpg",
+        "hero": "https://recomplauncher.com/media/pc-spaghettikart-2-hero_web-b4595208.jpg",
+        "logo": "https://recomplauncher.com/media/pc-spaghettikart-2-logo-5762d4ee.png",
+        "icon": "https://recomplauncher.com/media/pc-spaghettikart-2-icon-5df28b48.png"
+      },
+      "asset": "\\.apk$",
+      "package": "com.izzy.kart",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{data}/default.sav",
+        "{data}/controllerPak_*.sav"
+      ],
+      "data": "La propia app pide la ROM, la guarda en su carpeta y genera mk64.o2r en el móvil. Todo vive en Android/data/com.izzy.kart/files.",
+      "mods": "Packs .o2r, .zip sin comprimir o carpetas en {data}/mods (los .otr no valen). Gestor dentro del juego (botón Mods). Comunidad en GameBanana (Spaghetti Hub).",
+      "controls": "Mando táctil propio, con botones Menu y Mods; mando físico.",
+      "notes": "Cada versión ha salido firmada con una clave distinta (la 1.0.0 y la 2.0.0). Si vuelve a cambiar, habrá que desinstalar antes, y eso borra las partidas: expórtalas desde Mods → Saves. El proyecto no tiene issues abiertos al público.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/izzy2lost/SpaghettiKart"
+        },
+        {
+          "label": "SpaghettiKart (original)",
+          "url": "https://github.com/HarbourMasters/SpaghettiKart"
+        },
+        {
+          "label": "Web y documentación",
+          "url": "https://harbourmasters.github.io/SpaghettiKart/"
+        },
+        {
+          "label": "Mods en GameBanana",
+          "url": "https://gamebanana.com/games/22970"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.com/invite/harbourmasters"
+        }
+      ]
+    },
+    {
+      "id": "starship",
+      "name": "Star Fox 64",
+      "project": "Starship",
+      "repo": "izzy2lost/Starship",
+      "upstream": "HarbourMasters/Starship",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Star Fox 64 nativo, hecho a partir de la decompilación: pantalla ancha, alta tasa de fotogramas y mods.",
+      "requires": "Tu ROM de N64 de Star Fox 64 de EE. UU., versión 1.0 o 1.1, en .z64 (SHA-1 d8b1088520f7c5f81433292a9258c1184afa1457 o 09f0d105f476b00efa5303a3ebc42e60a7753b7a, o sus versiones descomprimidas). Un .n64 no vale.",
+      "setup": [
+        "Instala el APK y ábrelo.",
+        "Elige tu ROM .z64 cuando la pida.",
+        "Espera a que la convierta; el juego arranca solo.",
+        "La partida y los mods se gestionan con el botón Mods del mando táctil."
+      ],
+      "tags": [
+        "Disparos",
+        "Mods"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-starship-2-cover-ecc66989.jpg",
+        "hero": "https://recomplauncher.com/media/pc-starship-2-hero_web-1f6d1542.jpg",
+        "logo": "https://recomplauncher.com/media/pc-starship-2-logo-ade298d3.png",
+        "icon": "https://recomplauncher.com/media/pc-starship-2-icon-3dce43e8.png"
+      },
+      "asset": "^starship-.*\\.apk$",
+      "package": "com.starship.android",
+      "signature": "2c4df788694d3b60b078e6b87e459ed6a0322a8c05638d3eddd34531bea57fc7",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{data}/default.sav"
+      ],
+      "data": "La propia app pide la ROM, la guarda en su carpeta y genera sf64.o2r en el móvil. Todo vive en Android/data/com.starship.android/files.",
+      "mods": "Packs .o2r, .otr, .zip o carpetas en {data}/mods. Gestor dentro del juego (botón Mods). Las voces japonesas o europeas van como mod, pero hay que generarlas en PC.",
+      "controls": "Mando táctil propio, con botones Menu (abre la barra de menú) y Mods; mando físico.",
+      "notes": "Al desinstalar se borra la partida: expórtala antes desde Mods → Saves. Si vienes de la v1.0.0, tu partida de entonces seguramente no aparece. El proyecto no tiene issues abiertos al público.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/izzy2lost/Starship"
+        },
+        {
+          "label": "Starship (original)",
+          "url": "https://github.com/HarbourMasters/Starship"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.com/invite/harbourmasters"
+        }
+      ]
+    },
+    {
+      "id": "battleship",
+      "name": "Super Smash Bros.",
+      "project": "BattleShip",
+      "repo": "JRickey/BattleShip",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Port nativo de Super Smash Bros. de N64 hecho sobre su decompilación, con panorámico, hasta 240 fps interpolados, Clásico cooperativo y packs de texturas HD. Saca los gráficos y el sonido de tu ROM en el propio móvil.",
+      "requires": "Tu ROM de Super Smash Bros. para N64, versión USA v1.0 (NALE), en .z64, .v64 o .n64 y sin comprimir: SHA-1 e2929e10fccc0aa84e5776227e798abc07cedabf (MD5 f7c52568a31aadf26e14dc2b6416b2ed). La japonesa no vale en Android.",
+      "setup": [
+        "Abre BattleShip y pulsa «Choose your SSB64 ROM (.z64)».",
+        "Elige tu ROM USA en el selector de Android (.z64, .v64 o .n64; un .zip no vale).",
+        "Espera unos segundos mientras crea BattleShip.o2r: luego borra su copia de la ROM y arranca el juego.",
+        "Si sale «Torch returned success but BattleShip.o2r is not in…», tu ROM no es la USA v1.0 buena: cierra, vuelve a abrir y elige otra.",
+        "El menú del juego se abre con el botón ≡ de arriba a la izquierda, con Atrás o con Select del mando.",
+        "Pack HD (opcional): mantén pulsado el icono → «Import texture pack», elige el .zip y actívalo en Assets → Mods."
+      ],
+      "tags": [
+        "Lucha",
+        "Multijugador local",
+        "Panorámico",
+        "Texturas HD"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-battleship-icon-6232fae8.png",
+        "cover": "https://recomplauncher.com/media/pc-battleship-cover-5bfadec3.jpg",
+        "hero": "https://recomplauncher.com/media/pc-battleship-hero_web-faa33250.jpg",
+        "logo": "https://recomplauncher.com/media/pc-battleship-logo-3936ee07.png"
+      },
+      "asset": "^BattleShip-android\\.apk$",
+      "assetArm32": "^BattleShip-android-armeabi-v7a\\.apk$",
+      "package": "com.jrickey.battleship",
+      "signature": "fcf996399e5f2e81e88d2070515cb0424a3e355e7bd6ca0775a16d2d4ffafa2e",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{data}/ssb64_save.bin"
+      ],
+      "data": "La propia app pide la ROM al abrirla (selector de Android) y guarda lo que extrae, BattleShip.o2r (unos 12 MB), en Android/data/com.jrickey.battleship/files. La ROM no se queda en el móvil.",
+      "mods": "Solo packs de texturas HD en .zip (PNG al estilo GLideN64, como «SSB Reloaded» de GhostlyDark). Se importan manteniendo pulsado el icono → «Import texture pack» (hasta 1 GB; van a {data}/mods) y se activan en Assets → Mods, que en Android viene apagado. Los mods en C (TinyCC) son solo de escritorio.",
+      "controls": "Mando por Bluetooth o USB (SDL2, hasta 4 jugadores, con vibración); al conectarlo se ocultan los controles táctiles. Táctil: stick, A, B, Z, R y Start (sin botones C, cruceta ni L). Atrás o Select abren el menú.",
+      "notes": "Desinstalar borra la partida (va en Android/data; solo se salva con la copia de seguridad de Google). La v1.6 da un error confuso si la ROM no es la buena (#259, arreglado pero sin publicar). Todas las versiones del APK se llaman «0.1.0-spike». El juego en línea aún no existe.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/JRickey/BattleShip"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/bAE73kxKXY"
+        },
+        {
+          "label": "Pack HD «SSB Reloaded» (GhostlyDark)",
+          "url": "https://evilgames.eu/texture-packs/ssb-reloaded.htm#pc"
+        },
+        {
+          "label": "Decompilación (ssb-decomp-re)",
+          "url": "https://github.com/VetriTheRetri/ssb-decomp-re"
+        }
+      ]
+    },
+    {
+      "id": "perfect-dark",
+      "name": "Perfect Dark",
+      "project": "Perfect Dark Android",
+      "repo": "Mr4xd3mn/perfect-dark-android",
+      "upstream": "perfect-dark-pc-port/perfect_dark",
+      "console": "n64",
+      "kind": "decomp",
+      "description": "Perfect Dark de N64 como juego nativo de Android: la decompilación con el port de PC (panorámico, 60 fps, apuntado libre) y controles táctiles. Pones tu ROM la primera vez que juegas.",
+      "requires": "Tu ROM de Perfect Dark para N64, versión USA 1.1 (MD5 e03b088b6ac9e0080440efed07c1e40f), en .z64 de 32 MB sin comprimir. La USA 1.0 también arranca, pero no se recomienda; la PAL y la japonesa no valen.",
+      "setup": [
+        "Pasa tu ROM al móvil (por ejemplo, a Descargas). Tiene que ser el .z64 de 32 MB: si está en .zip, descomprímela antes.",
+        "Abre Perfect Dark y pulsa Play: se abre el selector de archivos. Elige la ROM; la app la copia y no vuelve a pedirla.",
+        "Si te equivocas de fichero, el juego dirá «Wrong ROM file» cada vez que lo abras: borra el almacenamiento de la app en los ajustes de Android y vuelve a elegirla.",
+        "Para un mod (opcional): descomprímelo, pulsa «Choose mod folder» y elige su carpeta (la que tiene modconfig.txt o files/textures). «Disable mod» vuelve al juego normal."
+      ],
+      "tags": [
+        "Controles táctiles",
+        "Mods",
+        "Panorámico",
+        "60 fps"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-perfect-dark-android-icon-412cae8b.png",
+        "cover": "https://recomplauncher.com/media/pc-perfect-dark-android-cover-7f6635d4.jpg",
+        "hero": "https://recomplauncher.com/media/pc-perfect-dark-android-hero_web-85bc781b.jpg",
+        "logo": "https://recomplauncher.com/media/pc-perfect-dark-android-logo-aee1fab0.png"
+      },
+      "asset": "^perfect-dark-android-v[0-9.]+\\.apk$",
+      "package": "org.sdl2.perfectdark",
+      "signature": "fa64481444339f10d8e8cb822cac7c277957b00d0225fb0294467299af3c9fd1",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 3.0",
+      "saves": [
+        "{internal}/eeprom.bin",
+        "{internal}/mpsetups.bin",
+        "{internal}/mpsetups-ext.bin",
+        "{internal}/pd.ini"
+      ],
+      "data": "La propia app pide la ROM con el selector de archivos del sistema la primera vez que pulsas Play y la copia a su almacenamiento interno (pd.ntsc-final.z64). No hay que preparar ninguna carpeta ni dar permisos.",
+      "mods": "Mods de datos del port de PC: una carpeta con modconfig.txt o con files/, textures/, animations/, sequences/ o segs/ (formato en la wiki del port). Se descomprimen y se importan con «Choose mod folder»; uno a la vez y hasta 2 GB. No valen los que piden otro ejecutable ni los de netplay. No hay catálogo: son niveles sueltos, como los de N64 Vault.",
+      "controls": "Táctil: stick que aparece bajo el dedo en la mitad izquierda, zona para mirar en la derecha y botones Z, A, B, R, L, START y RELOAD, con diseños Gamepad, Arc y Minimal y editor en Options → Extended Options → Touch. Mando Bluetooth o USB a la vez, con los controles de PC (doble stick). Atrás hace de Escape. Sin giroscopio.",
+      "notes": "Port de Android hecho por un tercero sobre el port de PC (su autor no quiere Android en su repositorio). Partida, ajustes y mods van en el almacenamiento interno de la app: ninguna otra app llega a ellos y desinstalar los borra. Los ajustes se guardan al salir del juego con Atrás.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/Mr4xd3mn/perfect-dark-android"
+        },
+        {
+          "label": "Guía para jugar en Android",
+          "url": "https://github.com/Mr4xd3mn/perfect-dark-android/blob/main/android/PLAY_ON_ANDROID.md"
+        },
+        {
+          "label": "Port de PC original",
+          "url": "https://github.com/perfect-dark-pc-port/perfect_dark"
+        },
+        {
+          "label": "Wiki del port: mods y ajustes",
+          "url": "https://github.com/perfect-dark-pc-port/perfect_dark/wiki"
+        }
+      ]
+    },
+    {
+      "id": "banjorecomp",
+      "name": "Banjo-Kazooie",
+      "project": "Banjo: Recompiled for Android",
+      "repo": "AurelioB/BanjoRecomp-Android",
+      "upstream": "BanjoRecomp/BanjoRecomp",
+      "console": "n64",
+      "kind": "recomp",
+      "description": "Port a Android de Banjo: Recompiled, la recompilación de Banjo-Kazooie para PC: panorámico, más fotogramas, notas que se guardan y mods. Pensado para consolas Android con mando; en las de dos pantallas, la de abajo enseña las estadísticas de la partida.",
+      "requires": "Tu ROM de Banjo-Kazooie de N64, versión USA 1.0 (NTSC-U). No vale la USA 1.1 ni la europea o la japonesa. En .z64, .n64 o .v64, sin comprimir. SHA-1 de la .z64: 1fe1632098865f639e22c11b9a81ee8f29c75d7a.",
+      "setup": [
+        "Conecta un mando: el juego no tiene controles táctiles.",
+        "Abre el juego, pulsa «Load ROM» y elige tu ROM USA 1.0. Se guarda una copia y la opción pasa a «Start Game».",
+        "Si al elegirla no pasa nada, no es la USA 1.0 (suele ser la 1.1): el juego no avisa.",
+        "Empieza una partida. Después, en Settings → Save Management → «Choose Save Folder», crea y elige una carpeta vacía, Documents/BanjoRecompiled: ahí guardará banjo-kazooie.bin cada vez que salgas del juego.",
+        "Mods: baja el .zip de Thunderstore y añádelo en Mods → «Install Mods»."
+      ],
+      "tags": [
+        "Pantalla doble",
+        "Panorámico",
+        "Más fps",
+        "Mods"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-banjorecomp-android-icon-a2c27808.png",
+        "cover": "https://recomplauncher.com/media/pc-banjorecomp-android-cover-9d27689c.jpg",
+        "hero": "https://recomplauncher.com/media/pc-banjorecomp-android-hero_web-b67fb4bf.jpg",
+        "logo": "https://recomplauncher.com/media/pc-banjorecomp-android-logo-86028ed4.png"
+      },
+      "asset": "^BanjoRecompiled-v.+-Android-ARM64\\.apk$",
+      "package": "com.aure.banjorecomp",
+      "signature": "e49ebdad718b4621a57512c196382922add5617b6fc200ec0e050c75b26fbe60",
+      "minSdk": 24,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.2",
+      "saves": [
+        "{storage}/Documents/BanjoRecompiled/banjo-kazooie.bin",
+        "{internal}/data/saves/bk.n64.us.1.0.bin"
+      ],
+      "data": "La propia app pide la ROM con el selector de Android («Load ROM») y la guarda en su espacio privado ({internal}/data/bk.n64.us.1.0.z64), con otra copia en su caché. Desde fuera no se ve.",
+      "mods": "Mods de código (.nrm) y packs de texturas (.rtz) de Thunderstore (banjo-recompiled), en .zip. Se instalan desde el propio juego (Mods → «Install Mods») y quedan en su espacio privado. Los packs de texturas funcionan; los mods de código cierran el juego en muchos móviles, los romhacks no arrancan y los que traen una biblioteca de Windows (.dll) no cargan esa parte.",
+      "controls": "Solo con mando (SDL): botones reasignables, vibración y cámara analógica opcional. No tiene controles táctiles. El autor lo prueba en una AYN Thor; en las consolas de dos pantallas, la de abajo enseña las estadísticas (doble toque para apagarla).",
+      "notes": "Es una versión preliminar y el proyecto está parado desde julio de 2026. Se cierra al abrir en bastantes móviles (Snapdragon 865, Helio G85, Mali G52…) y con GPU Mali puede salir sin texturas; donde mejor va es en Snapdragon 8 Gen 2 o posterior. Si no eliges carpeta de partidas, desinstalar el juego borra la partida.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/AurelioB/BanjoRecomp-Android"
+        },
+        {
+          "label": "Banjo: Recompiled (PC)",
+          "url": "https://github.com/BanjoRecomp/BanjoRecomp"
+        },
+        {
+          "label": "Mods en Thunderstore",
+          "url": "https://thunderstore.io/c/banjo-recompiled/"
+        },
+        {
+          "label": "Discord de N64: Recompiled",
+          "url": "https://discord.gg/AWZThJ4dPf"
+        }
+      ],
+      "prerelease": true
+    },
+    {
+      "id": "snap64recomp",
+      "name": "Pokémon Snap",
+      "project": "Snap64 Recomp",
+      "repo": "JackandBeans/Snap64Recomp",
+      "console": "n64",
+      "kind": "recomp",
+      "description": "Pokémon Snap de N64 recompilado de forma estática a una app nativa, dibujada con RT64 y Vulkan: juega como el cartucho y trae panorámico, más fotogramas, giroscopio y mods. Es una beta en Android.",
+      "requires": "Tu ROM de Pokémon Snap de N64, versión USA (SHA-1 edc7c49cc568c045fe48be0d18011c30f393cbaf), en .z64, .v64 o .n64, sin comprimir. Las versiones japonesa, europea y australiana no valen.",
+      "setup": [
+        "Abre Snap64 Recomp. En la primera pregunta (en inglés) pulsa «Allow» y activa «Acceso a todos los archivos»: así su carpeta será Almacenamiento interno > Snap64.",
+        "Cuando pida la ROM, pulsa «Choose the file» y elígela en el selector de Android: la comprueba y la copia como Snap64/pokemonsnap.z64. También puedes copiarla tú ahí con ese nombre.",
+        "Si eliges «Not now» o «Don't ask again», todo queda en Android/data/io.github.jackandbeans.snap64recomp/files: el launcher no lo ve y se borra al desinstalar.",
+        "El primer arranque tarda un poco más: prepara los shaders durante los logos."
+      ],
+      "tags": [
+        "Ultrapanorámico",
+        "Giroscopio",
+        "Mods",
+        "Beta"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-snap64recomp-icon-86fb5b5f.png",
+        "cover": "https://recomplauncher.com/media/pc-snap64recomp-cover-35d746b2.jpg",
+        "hero": "https://recomplauncher.com/media/pc-snap64recomp-hero_web-916efe65.jpg",
+        "logo": "https://recomplauncher.com/media/pc-snap64recomp-logo-cb0c0f75.png"
+      },
+      "asset": "^Snap64Recomp-\\d+\\.\\d+\\.\\d+-android\\.apk$",
+      "package": "io.github.jackandbeans.snap64recomp",
+      "signature": "3bf45f49832f6a8b57c181c2838c5306d4ae4f69de01ad56ffa41c778fbcc1bb",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "graphics": "Vulkan 1.2",
+      "saves": [
+        "{storage}/Snap64/saves",
+        "{data}/saves"
+      ],
+      "data": "La propia app pide la ROM al abrirla (selector de Android) y la guarda como pokemonsnap.z64 en su carpeta: Almacenamiento interno > Snap64 si tiene «Acceso a todos los archivos»; si no, Android/data/io.github.jackandbeans.snap64recomp/files.",
+      "mods": "Mods .nrm de N64Recomp en Snap64/mods y packs de texturas de RT64 (.rtz) en Snap64/texture_packs. Se instalan abriendo el .nrm, el .rtz o el .zip de Thunderstore con la app, o desde Options > Mods > Install Mods; se activan en Options > Mods y cargan al reiniciar. Comunidad: Thunderstore (pokemon-snap-recompiled), hoy con 3 mods del autor. No admite código nativo.",
+      "controls": "Táctil: A, B y Start siempre; en un recorrido también Z, R y los cuatro C, y se apunta arrastrando el dedo. Tamaño, opacidad, modo zurdo, desvanecido y posición se cambian en Options > Controls. Mando Bluetooth o USB como en PC (Select abre las opciones y R3 guarda la foto) y apuntado con el giroscopio del móvil (Gyro Aim).",
+      "notes": "Beta: se ha probado en pocos dispositivos (Snapdragon 8 Elite, Adreno 740, Exynos 2400) y con ningún mando Bluetooth. Sin «Acceso a todos los archivos», las partidas quedan en Android/data y se borran al desinstalar. En Android no hay impresión de la Snap Station.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/JackandBeans/Snap64Recomp"
+        },
+        {
+          "label": "Guía de Android",
+          "url": "https://github.com/JackandBeans/Snap64Recomp/blob/main/docs/ANDROID.md"
+        },
+        {
+          "label": "Manual",
+          "url": "https://github.com/JackandBeans/Snap64Recomp/blob/main/docs/MANUAL.md"
+        },
+        {
+          "label": "Mods en Thunderstore",
+          "url": "https://thunderstore.io/c/pokemon-snap-recompiled/"
+        },
+        {
+          "label": "Mods del autor",
+          "url": "https://github.com/JackandBeans/Snap64RecompMods/releases"
+        },
+        {
+          "label": "Discusiones",
+          "url": "https://github.com/JackandBeans/Snap64Recomp/discussions"
+        }
+      ]
+    },
+    {
+      "id": "wwhd-recomp",
+      "name": "Zelda: The Wind Waker HD",
+      "project": "Wind Waker HD Recomp",
+      "repo": "ZeldaWWHDRecomp/ZeldaWWHDRecomp",
+      "console": "wiiu",
+      "kind": "recomp",
+      "description": "Recompilación estática de la versión de Wii U que corre nativa en Android con Vulkan. La app prepara el juego en el propio móvil a partir de tu copia: no hace falta PC.",
+      "requires": "Tu copia de The Wind Waker HD para Wii U, versión 0 (disco o eShop, sin la actualización), de EE. UU. (00050000-10143500), Europa (00050000-10143600) o Japón (00050000-10143400). Vale la carpeta extraída (con code, content y meta), un archivo .wua de Cemu o una imagen .wud/.wux con la clave del disco y la clave común (el keys.txt de Cemu sirve para las dos). La app la reconoce por su ejecutable, code/cking.rpx.",
+      "setup": [
+        "Instala el APK y abre «Wind Waker HD».",
+        "Pulsa «Elegir mi juego» y elige tu copia: la carpeta extraída (dentro de una carpeta propia, como Download/WindWakerHD), un .wua de Cemu o una imagen .wud/.wux con sus dos claves. Mejor la carpeta o el .wua: la app guarda una copia de lo que elijas, y una .wud ocupa unos 25 GB.",
+        "Pulsa «Empezar»: el móvil copia, traduce y compila el juego una sola vez (unos minutos y unos pocos GB libres). Puedes salir de la app mientras tanto; si se pausa por calor, pulsa «Continuar» cuando se enfríe.",
+        "Deja marcado «Preparar los shaders de los modelos (recomendado)»: unos 40 minutos más, con la pantalla encendida, y luego muchos menos tirones.",
+        "Cuando diga «Tu juego está listo», pulsa «Jugar». Desde entonces el icono de la app abre el juego."
+      ],
+      "tags": [
+        "Se compila en el móvil",
+        "Mods",
+        "Aleatorizador",
+        "60 fps"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-icon-c6e80f15.png",
+        "cover": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-cover-50fd118a.jpg",
+        "hero": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-hero_web-59136fd3.jpg",
+        "logo": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-logo-7adbed8e.png"
+      },
+      "asset": "^WindWakerHD-v[0-9.]+-android-arm64\\.apk$",
+      "package": "org.wwhdrecomp.wwhd",
+      "signature": "7ff6d35e4e45115ee49365ef5b40c0eb83eaf76cc11ce967f2645c504f58b213",
+      "minSdk": 33,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.3",
+      "saves": [
+        "{data}/save",
+        "{data}/save-randomizer-*",
+        "{data}/config/wwhd/states"
+      ],
+      "data": "La propia app pide tu copia al abrirla («Elegir mi juego», con el selector de Android) y la copia a su almacenamiento privado, donde prepara el juego. No hace falta dejar nada en una carpeta concreta.",
+      "mods": "Gestor dentro del juego (Ajustes › Mods): mods integrados, el catálogo de la comunidad (ZeldaWWHDRecomp/ZeldaWWHDMods: 15 mods de código, 11 experimentales, solo para las copias de EE. UU. y Europa), paquetes .wwhdmod o carpetas desde un archivo, packs gráficos de Cemu y modelos de GameCube. Los mods de código necesitan activar «Mods de código» en la instalación (vuelve a compilar el juego) y piden confirmación. Se guardan en {data}/config/wwhd/ModManager.",
+      "achievements": "Mod integrado «Achievements», apagado de serie (Ajustes › Mods › Integrados): 99 logros leídos de la partida, guardados en {data}/config/wwhd/achievements.json.",
+      "controls": "Controles táctiles (estilos Flexible o Clásico, editables), mando Bluetooth o USB, giroscopio del móvil y vibración. Atrás abre los ajustes. La pantalla del GamePad puede ir en una segunda pantalla (portátiles dobles, plegables o pantalla externa). En Meta Quest, pantalla flotante (vista previa).",
+      "notes": "Desinstalar borra las partidas: antes, mantén pulsado el icono y usa «Exportar partida» (deja un zip en Descargas). Al actualizar, el móvil vuelve a preparar el juego solo si la versión nueva lo pide (unos minutos, en segundo plano). No instales la versión de desarrollo (devel-build): lleva un número de versión mayor y no se vuelve a la estable sin desinstalar hasta que sale la siguiente. Un APK compilado en tu PC va firmado con otra clave: exporta la partida y desinstálalo antes.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp"
+        },
+        {
+          "label": "Guía de Android (español)",
+          "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/blob/main/docs/android.es.md"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/dhFYzCJUAm"
+        },
+        {
+          "label": "Mods",
+          "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDMods"
+        },
+        {
+          "label": "Decompilación",
+          "url": "https://github.com/ZeldaWWHDDecomp/wwhd"
+        }
+      ]
+    },
+    {
+      "id": "unleashed-android",
+      "name": "Sonic Unleashed",
+      "project": "Unleashed Recompiled para Android",
+      "repo": "SansNope/UnleashedRecomp-Android",
+      "upstream": "hedge-dev/UnleashedRecomp",
+      "console": "x360",
+      "kind": "recomp",
+      "description": "Port no oficial a Android de Unleashed Recompiled, la recompilación estática de Sonic Unleashed de Xbox 360. Trae su propio lanzador para instalar el juego desde el móvil, elegir el controlador gráfico (Turnip para Adreno) y gestionar mods, con controles táctiles, mando y los logros del juego.",
+      "requires": "Tu Sonic Unleashed de Xbox 360 (US o EU; no la japonesa ni la de PS3) volcado de tu consola: el juego (ISO, contenedor o carpeta), la actualización TU_19KA20I… (obligatoria) y, si los tienes, los 6 Adventure Packs. Unos 6 GB libres (10 GB con DLC), y casi el doble mientras se instalan paquetes sueltos.",
+      "setup": [
+        "Vuelca el juego, su actualización y los DLC desde tu Xbox 360 (guía en los enlaces). También vale la carpeta del juego ya instalado en el PC con Unleashed Recompiled.",
+        "Copia el volcado al móvil: un zip, una carpeta con game, update y dlc, o los ficheros sueltos (ISO, actualización y DLC).",
+        "Abre el juego y, en «Archivos del juego», pulsa «Instalar juego / DLC (.zip / carpeta)» y elige el zip o la carpeta. Si son ficheros sueltos, usa «Desde ISO / paquetes de actualización / DLC» y elígelos todos a la vez.",
+        "Pulsa «Iniciar juego». La primera vez instala y comprueba los paquetes, o crea el ejecutable parcheado si copiaste un volcado en carpetas.",
+        "Si va lento, baja la escala de resolución o la calidad de las texturas en las opciones de vídeo, o limítalo a 30 fps. En «Gráficos» puedes probar otro controlador."
+      ],
+      "tags": [
+        "Logros",
+        "Mods",
+        "Controles táctiles"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-unleashedrecomp-android-icon-29b0722c.png",
+        "cover": "https://recomplauncher.com/media/pc-unleashedrecomp-android-cover-233789fc.jpg",
+        "hero": "https://recomplauncher.com/media/pc-unleashedrecomp-android-hero_web-c03a35b9.jpg",
+        "logo": "https://recomplauncher.com/media/pc-unleashedrecomp-android-logo-a168ba9e.png"
+      },
+      "asset": "^UnleashedRecomp(iled)?[-_]v?[0-9][0-9.]*\\.apk$",
+      "package": "com.sega.sonicunr",
+      "signature": "a7856dc08093f92e9187d0d3bcb88e8cdfc1d104ff137a42e9855b897fa70eb0",
+      "minSdk": 29,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.2, o 1.1 con scalarBlockLayout y bufferDeviceAddress. Pensado para Adreno (sobre todo 710, 725, 732, 750 y 830); Mali Valhall o posterior, en pruebas; Mali Bifrost (G52, G72, G76…), no",
+      "saves": [
+        "{data}/UnleashedRecomp/.config/UnleashedRecomp/save",
+        "{storage}/Android/media/com.sega.sonicunr/UnleashedRecomp/.config/UnleashedRecomp/save",
+        "{internal}/UnleashedRecomp/.config/UnleashedRecomp/save"
+      ],
+      "data": "La propia app los pide. En su lanzador, «Archivos del juego» › «Instalar juego / DLC (.zip / carpeta)» o «Desde ISO / paquetes de actualización / DLC». Los copia a {data}/UnleashedRecomp, o a la carpeta que elijas en «Elegir almacenamiento del juego» (memoria interna, Android/media o tarjeta SD). A mano: en la app Archivos, en la raíz «Archivos del juego Unleashed Recomp», o en Android/media/com.sega.sonicunr/UnleashedRecomp/ (carpetas game, update y dlc).",
+      "mods": "Mods de datos de HedgeModManager (con mod.ini), de GameBanana. Se instalan desde el lanzador del juego (Mods › «Instalar un mod (.zip / carpeta)») en la carpeta mods del juego; los 7z y rar hay que descomprimirlos antes. Se activan y ordenan en «Gestionar mods», que escribe cpkredir.ini y android_mods_db.ini. Trae además 11 «Códigos», parches ya incluidos. Los mods de código o con DLL de Windows no funcionan.",
+      "achievements": "Los 50 logros del juego, con aviso en pantalla y menú propio. Se guardan en ACH-DATA, junto a la partida (.config/UnleashedRecomp/save); los nombres salen del patched/default.xex del jugador.",
+      "controls": "Mando táctil que aparece al tocar la pantalla: stick (cruceta en los menús y el mapa), A, B, X, Y, LB, RB, LT, RT, Start y Back; la cámara se mueve deslizando a la derecha o con un stick derecho, y en las escenas hay un botón SKIP. Se recoloca y cambia de tamaño en «Controles». Mandos USB y Bluetooth compatibles con SDL; al usar uno, el táctil se esconde.",
+      "notes": "No es una app de SEGA aunque su paquete sea com.sega.sonicunr: es un port de aficionados, sin cambios desde octubre de 2026. Va firmado con la clave de depuración del autor: si algún día la cambia, habrá que desinstalar, y desinstalar borra el juego, los mods y las partidas. Copia antes la carpeta save. Hay un fallo abierto con los DLC: al instalarlos en el móvil dicen que el fichero está dañado y el juego arranca sin ellos.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/SansNope/UnleashedRecomp-Android"
+        },
+        {
+          "label": "Unleashed Recompiled (original)",
+          "url": "https://github.com/hedge-dev/UnleashedRecomp"
+        },
+        {
+          "label": "Cómo volcar el juego (memoria USB)",
+          "url": "https://github.com/SansNope/UnleashedRecomp-Android/blob/main/docs/DUMPING-USB-en.md"
+        },
+        {
+          "label": "Mods en GameBanana",
+          "url": "https://gamebanana.com/games/21975"
+        },
+        {
+          "label": "Problemas conocidos",
+          "url": "https://github.com/SansNope/UnleashedRecomp-Android/issues"
+        }
+      ]
+    },
+    {
+      "id": "recompia-android",
+      "name": "Pokémon Pokopia",
+      "project": "Recompia",
+      "repo": "Dittobyte/Recompia",
+      "console": "switch2",
+      "kind": "recomp",
+      "description": "Pokopia de Switch 2 recompilado, que se compila en el propio móvil a partir de tu volcado: si lo tienes en carpetas, no hace falta PC. Controles táctiles o mando, Link Play y cooperativo.",
+      "requires": "Tu volcado descifrado de Pokémon Pokopia para Switch 2, versión 2.0.1a (update 655360), en carpetas: base y updates/655360, o exefs y romfs (unos 7,3 GB). En el móvil no vale un .nup, .nx, .nsp ni .xci: desempaquétalo antes con Recompia en el PC. El DLC es opcional y va dentro de la misma carpeta, en aoc/<id>/romfs.",
+      "setup": [
+        "Copia la carpeta entera de tu volcado al móvil (por ejemplo, a Download) con un cable USB en modo «Transferencia de archivos», con una microSD o con una memoria USB. Si solo tienes un .nup o un .nx, desempaquétalo antes con Recompia en el PC: la carpeta que sirve es nup_dump.",
+        "Abre Recompia, pulsa «Get started» y, en «Storage access», pulsa «Allow storage access» y concede «Acceso a todos los archivos».",
+        "En «Game files», elige tu volcado en «Found on this phone» o con «Choose a folder». Se lee donde está, sin copiarlo.",
+        "En «Build», pulsa «Start building». Tarda unos 45 minutos en un Snapdragon 8 Gen 3, y más en móviles lentos o calientes: déjalo enchufado y en un sitio fresco. Sigue aunque cierres la app, y «Pause» guarda lo hecho.",
+        "Si tu móvil tiene GPU Adreno, en «Graphics driver» pulsa «Use the included Turnip driver»: con el driver del móvil la imagen sale negra.",
+        "En «Shaders», pulsa «Translate on this phone» (de 1,5 a 2 horas; necesita 12 GB libres). Si tienes Recompia en el PC, puedes copiar su carpeta shader_cache, sin corpus, a /sdcard/Recompia/shader_cache y pulsar «Import a shader cache from a PC install». Luego, pulsa «Play»."
+      ],
+      "tags": [
+        "Se compila en el móvil",
+        "Multijugador",
+        "Controles táctiles"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-recompia-icon-6944f0ca.png",
+        "cover": "https://recomplauncher.com/media/pc-recompia-cover-d645f304.jpg",
+        "hero": "https://recomplauncher.com/media/pc-recompia-hero_web-4123f847.jpg",
+        "logo": "https://recomplauncher.com/media/pc-recompia-logo-f9edf857.png",
+        "accent": "#4fd1a1"
+      },
+      "asset": "^Recompia-.*-android-arm64\\.apk$",
+      "package": "org.recompia.pkp",
+      "signature": "dc0aed262352f23193c1fcbbbf8a44267ada2e827f5237a94ccd9a69f0508c47",
+      "minSdk": 30,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.3 (con GPU Adreno, usa el driver Turnip que trae la app)",
+      "saves": [
+        "{storage}/Recompia/save",
+        "{storage}/Recompia/coop-saves"
+      ],
+      "data": "La app pide «Acceso a todos los archivos» y lee tu volcado donde lo dejes: Download, la raíz del almacenamiento o una microSD. Si no puede leerlo en su sitio, lo copia a /sdcard/Recompia/dump. Sus datos van a /sdcard/Recompia: partidas, pkp.ini, controls.ini, logs y los shaders (unos 6,6 GB). El juego compilado, la toolchain y el driver Turnip se quedan dentro de la app.",
+      "mods": "La app no tiene página de mods. Los mods de ficheros de Modtopia se copian a /sdcard/Recompia/mods y se encienden en la pestaña Mods del menú del juego; los que llevan código no se pueden activar en el móvil. También vale una carpeta con la forma del romfs (textos, texturas, traducciones), escrita a mano en [fs] romfs_mod de /sdcard/Recompia/pkp.ini. Nada de esto está probado en el móvil.",
+      "controls": "Controles táctiles editables («Edit layout»), que se ocultan al conectar un mando por USB o Bluetooth. La cámara se gira arrastrando en una zona vacía de la pantalla. El menú en pantalla lleva «Exit to Recompia».",
+      "notes": "Todo se prepara en el móvil: unos 45 minutos de compilación y de 1,5 a 2 horas de shaders, con unos 20 GB libres. Algunas versiones piden «Set up again», es decir, compilar otra vez (lo dicen las notas de la release); las partidas y los shaders se quedan. Desinstalar borra el juego compilado y el driver, pero no /sdcard/Recompia. La app está en inglés (el juego se puede poner en español) y se actualiza sola. En móviles con Mali o Exynos está poco probado.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/Dittobyte/Recompia"
+        },
+        {
+          "label": "Instrucciones para Android (en español)",
+          "url": "https://github.com/Dittobyte/Recompia/blob/main/docs/i18n/README.es.md#android"
+        },
+        {
+          "label": "Problemas habituales (en español)",
+          "url": "https://github.com/Dittobyte/Recompia/blob/main/docs/i18n/README.es.md#problemas-habituales"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/VyRcUUQNKH"
+        }
+      ]
+    },
+    {
+      "id": "precursor",
+      "name": "Jak and Daxter",
+      "project": "Precursor",
+      "repo": "thebardockgames/Precursor",
+      "upstream": "open-goal/jak-project",
+      "console": "ps2",
+      "kind": "decomp",
+      "description": "Port no oficial a Android de OpenGOAL, la decompilación de la trilogía de Jak and Daxter de PS2. La app comprueba tu ISO y compila el juego en el propio móvil, sin PC: Jak and Daxter es jugable, y Jak II y Jak 3 siguen en pruebas.",
+      "requires": "La ISO de tu disco de PS2, sin modificar y en .iso (no .bin, .chd ni comprimida): Jak and Daxter: The Precursor Legacy (SCUS-97124, SCES-50361, SCPS-15021 o SCPS-56003), Jak II (SCUS-97265, SCES-51608, SCPS-15057 o SCKA-20010) o Jak 3 (SCUS-97330, SCUS-97516, SCES-52460 o SCKA-20040). Las versiones de PS3, PS4 y PS5 no sirven.",
+      "setup": [
+        "Copia la .iso de tu disco al móvil, por ejemplo a Descargas, con un cable USB o una tarjeta SD.",
+        "Deja libres unas tres veces su tamaño más 3 GB: unos 8 GB para Jak and Daxter y 17 GB para Jak II o Jak 3.",
+        "Abre Precursor, elige el juego y pulsa «Elegir mi ISO». La app la comprueba, la copia, extrae los datos y compila el juego en el móvil. Tarda varios minutos; puedes salir y te avisa al terminar.",
+        "Al acabar borra su copia y tu ISO no se toca. Guárdala: algunas actualizaciones piden volver a prepararlo con ella.",
+        "Antes de desinstalar, exporta tus partidas en «Partidas y opciones › Partidas»: desinstalar las borra."
+      ],
+      "tags": [
+        "Se compila en el móvil",
+        "Controles táctiles",
+        "Beta"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-precursor-icon-fa4b0a6b.png",
+        "cover": "https://recomplauncher.com/media/pc-precursor-cover-e41af776.jpg",
+        "hero": "https://recomplauncher.com/media/pc-precursor-hero_web-29fda8fe.jpg",
+        "logo": "https://recomplauncher.com/media/pc-precursor-logo-a1daa40e.png"
+      },
+      "asset": "^Precursor-[0-9][0-9.]*(-(alpha|beta|rc)([.][0-9]+)?)?[.]apk$",
+      "package": "io.github.thebardockgames.precursor",
+      "signature": "88f5391fcd3f9ae97d9ecdfc05d552612dd3fbe5fcbe0fa2fc6e4638b005d806",
+      "minSdk": 28,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "OpenGL ES 3.2",
+      "saves": [
+        "{internal}/config/jak1/OpenGOAL/jak1/saves",
+        "{internal}/config/jak2/OpenGOAL/jak2/saves",
+        "{internal}/config/jak3/OpenGOAL/jak3/saves"
+      ],
+      "data": "La propia app pide la ISO al elegir el juego («Elegir mi ISO», con el selector de archivos de Android). La copia a su almacenamiento privado mientras prepara el juego y la borra al acabar, así que no hace falta dejarla en ninguna carpeta concreta. No acepta ficheros de otras apps.",
+      "mods": "Paquetes .zip con un mod.json que sustituyen ficheros ya compilados del juego (por ejemplo, GAME.CGO). Se importan y se activan en «Partidas y opciones › Mods», con el juego cerrado. Tienen que estar compilados para ARM64 en un PC: los mods de OpenGOAL para PC no sirven, y no hay catálogo ni comunidad de mods para Precursor.",
+      "controls": "Controles táctiles (dos sticks, cruceta, ✕ ○ □ △, L1, R1, L2, R2, L3, R3, Select y Start) que se ocultan solos al conectar un mando, o siempre visibles u ocultos. Mandos Bluetooth o USB, también en el menú de Precursor, con los botones de Xbox, PlayStation o Nintendo. Atrás o Select + Start abren el menú para volver a Precursor.",
+      "notes": "Beta experimental, sin cambios desde el 25 de octubre de 2026: Jak and Daxter es jugable, Jak II se cierra en algunas zonas y Jak 3 se queda en blanco tras la primera cinemática (y su preparación se cierra por falta de RAM incluso con 12 GB). Cuando una versión cambia cómo se preparan los juegos, hay que volver a prepararlos con tu ISO; las partidas se conservan. La app se actualiza sola desde GitHub.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/thebardockgames/Precursor"
+        },
+        {
+          "label": "Problemas conocidos",
+          "url": "https://github.com/thebardockgames/Precursor/issues"
+        },
+        {
+          "label": "OpenGOAL (proyecto original)",
+          "url": "https://github.com/open-goal/jak-project"
+        }
+      ]
+    },
+    {
+      "id": "ico",
+      "name": "ICO",
+      "project": "ico-pc",
+      "repo": "nathanialf/ico-pc",
+      "upstream": "nathanialf/ico",
+      "console": "ps2",
+      "kind": "decomp",
+      "description": "La decompilación completa de ICO (PS2), nativa en el móvil con Vulkan: pantalla panorámica, 60 fps o más, logros, packs de texturas y modelos, y dos jugadores con un segundo mando.",
+      "requires": "Tu imagen del disco de ICO para PS2: europeo (SCES-50760), japonés (SCPS-11003), coreano (SCPS-56001), norteamericano (SCUS-97113), asiático (SCPS-55001), el preview de agosto de 2001 o la demo de revista de junio de 2001 (SCUS-97158, con la imagen del disco entero). En .iso, .chd completo o .bin; con .bin y .cue, se elige el .bin. Otras ediciones no valen.",
+      "setup": [
+        "Copia al móvil la imagen de tu disco (.iso, .chd o .bin), por ejemplo a Descargas. Deja libre su tamaño más 1,2 GB.",
+        "Abre ICO. La primera vez prepara los gráficos («Preparing graphics»), y en algunos móviles tarda unos minutos: no cambies de app.",
+        "Cuando te la pida, elige la imagen en el selector de archivos (con .bin y .cue, el .bin). La copia, la comprueba y extrae los datos del juego, alrededor de 1 GB.",
+        "Al acabar borra su copia: tu fichero no se toca y ya puedes borrarlo.",
+        "Guarda copias de tus partidas con Opciones > Extras > Back up your data: desinstalar el juego las borra."
+      ],
+      "tags": [
+        "Panorámico",
+        "Texturas HD",
+        "Cooperativo local",
+        "Logros"
+      ],
+      "art": {
+        "icon": "https://recomplauncher.com/media/pc-ico-pc-icon-78306ed6.png",
+        "cover": "https://recomplauncher.com/media/pc-ico-pc-cover-01386be0.jpg",
+        "hero": "https://recomplauncher.com/media/pc-ico-pc-hero_web-0aa6cb75.jpg",
+        "logo": "https://recomplauncher.com/media/pc-ico-pc-logo-60fc8f18.png"
+      },
+      "asset": "^ico-pc-v[0-9.]+-android\\.apk$",
+      "package": "com.defnf.icopc",
+      "signature": "24a2d3f7a3f1f09e606d49769330091e0d36f2484856e8a1d4727cfddae464ac",
+      "minSdk": 26,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "Vulkan 1.1, o 1.0 con VK_KHR_maintenance1",
+      "saves": [
+        "{data}/memcard",
+        "{data}/memcard-preview",
+        "{data}/states",
+        "{data}/difficulty.toml",
+        "{data}/achievements.toml"
+      ],
+      "data": "La propia app pide la imagen del disco con el selector de archivos de Android en el primer arranque, la copia a su carpeta, la comprueba (SHA-1), extrae alrededor de 1 GB ({data}/ico.o2r, o el de su disco) y borra la copia. También la usa sin preguntar si ya está en Android/data/com.defnf.icopc/files con su nombre (Ico_PAL.iso, Ico_JPN.bin…), pero ahí solo se llega con un cable USB desde un PC.",
+      "mods": "Packs de texturas de PCSX2 (DDS o PNG) en {data}/textures/<número del disco>/replacements, y packs de modelos glTF (.glb, o .gltf con su .bin) en {data}/models/<número del disco>/replacements. En Android solo se copian con un cable USB desde un PC. No hay cargador de código ni web de mods; el pack conocido es ICO PAL HD, de Sad Origami (Ko-fi).",
+      "achievements": "30 logros propios del port (2 secretos), en Opciones > Achievements, guardados en {data}/achievements.toml. No cuentan con el modo desarrollador. La copia de Opciones > Extras > Back up your data los incluye.",
+      "controls": "Botones táctiles con disposición editable (tamaño, opacidad, plegables), mando Bluetooth o USB con vibración, y teclado. Atrás abre la pausa. Tras acabar el juego, un segundo mando puede llevar a Yorda (dos jugadores).",
+      "notes": "No se actualiza sola: el aviso de versión nueva es el del launcher. Desinstalarla borra Android/data/com.defnf.icopc/files, partidas incluidas: antes, Opciones > Extras > Back up your data. Tras una actualización que cambia los gráficos, el primer arranque vuelve a prepararlos durante unos minutos.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/nathanialf/ico-pc"
+        },
+        {
+          "label": "Guía de Android",
+          "url": "https://github.com/nathanialf/ico-pc/blob/main/docs/ANDROID.md"
+        },
+        {
+          "label": "Página de descargas",
+          "url": "https://nathanialf.github.io/ico-pc/"
+        },
+        {
+          "label": "Decompilación original",
+          "url": "https://github.com/nathanialf/ico"
+        },
+        {
+          "label": "Pack de texturas ICO PAL HD (Sad Origami)",
+          "url": "https://ko-fi.com/s/7c0e3e044f"
+        }
+      ]
+    },
+    {
+      "id": "zelda3",
+      "name": "The Legend of Zelda: A Link to the Past",
+      "project": "Moon Pearl",
+      "repo": "DoutorRaposo/moonpearl",
+      "upstream": "snesrev/zelda3",
+      "console": "snes",
+      "kind": "decomp",
+      "description": "A Link to the Past reconstruido en C (zelda3) y hecho app de Android: pantalla panorámica, rebobinado, bandas sonoras MSU-1 y controles táctiles o con mando. Crea los datos del juego en el móvil a partir de tu ROM, sin PC.",
+      "requires": "Tu ROM de Super Nintendo de A Link to the Past, versión de EE. UU. (1 MiB, CRC32 777AAC2F), en .sfc o .smc, suelta o dentro de un .zip. Si lleva la cabecera de 512 bytes, la app la quita. Otras regiones y las traducciones no valen.",
+      "setup": [
+        "Abre Moon Pearl y pulsa «Select ROM».",
+        "Elige tu ROM en el selector de Android. La app la comprueba y crea los datos del juego en unos segundos; la ROM no se guarda.",
+        "Pulsa «Play»."
+      ],
+      "tags": [
+        "Aventura",
+        "Panorámico",
+        "MSU-1",
+        "Controles táctiles"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-moonpearl-cover-d6498531.jpg",
+        "hero": "https://recomplauncher.com/media/pc-moonpearl-hero_web-91ca3f20.jpg",
+        "logo": "https://recomplauncher.com/media/pc-moonpearl-logo-03d2e6c8.png",
+        "icon": "https://recomplauncher.com/media/pc-zelda-3-launcher-icon-b12421a5.png"
+      },
+      "asset": "^moonpearl-[0-9.]+\\.apk$",
+      "package": "io.github.doutorraposo.moonpearl",
+      "signature": "f134e83bc236438a70ca5ac6151820ce8c3b336b08c4277097d694ba98ff885a",
+      "minSdk": 26,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{internal}/saves/sram.dat",
+        "{internal}/saves/save*.sav"
+      ],
+      "data": "La propia app pide la ROM al abrirla y guarda lo que crea con ella en su almacenamiento privado. No hay que copiar nada a ninguna carpeta.",
+      "mods": "Aspectos de Link (.zspr) de la galería de zelda3, bandas sonoras MSU-1 (en PCM u OPUZ, de la versión de EE. UU.), shaders de RetroArch y trucos. Todo se elige desde los ajustes de la app.",
+      "controls": "Táctiles, que se pueden mover y cambiar de tamaño, y mandos de Xbox, PlayStation, Switch Pro y casi cualquier otro, con los botones reasignables. Con mando, los táctiles se ocultan.",
+      "notes": "Las partidas se guardan dentro de la app y se borran al desinstalarla: antes, cópialas con «Manage saves» → «Export». Hay un cierre conocido al elegir la ROM en la Retroid Pocket Classic.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/DoutorRaposo/moonpearl"
+        },
+        {
+          "label": "Aspectos de Link",
+          "url": "https://snesrev.github.io/sprites-gfx/snes/zelda3/link/"
+        }
+      ]
+    },
+    {
+      "id": "sonic-1-2",
+      "name": "Sonic the Hedgehog 1 y 2",
+      "project": "RSDKv4 Decompilation",
+      "repo": "RSDKModding/RSDKv4-Decompilation",
+      "console": "genesis",
+      "kind": "decomp",
+      "description": "El motor de las versiones de 2013 de Sonic 1 y Sonic 2 (las rehechas para móvil), reconstruido en C++. Se juega con el paquete de datos de tu copia oficial.",
+      "requires": "El Data.rsdk de tu copia oficial de Sonic 1 o de Sonic 2 (2013). El mejor es el de las apps de Android o iOS: ya no se venden, pero quien las compró puede volver a descargarlas. El de Sonic Origins necesita retoques. Un juego cada vez.",
+      "setup": [
+        "Abre la app una vez y dale el permiso de archivos: crea la carpeta RSDK/v4 en el almacenamiento interno.",
+        "Copia tu Data.rsdk en RSDK/v4, con un gestor de archivos o desde el PC por cable.",
+        "Vuelve a abrir la app."
+      ],
+      "tags": [
+        "Plataformas",
+        "Mods",
+        "Logros",
+        "Controles táctiles"
+      ],
+      "asset": "^v4-android\\.zip$",
+      "apkInZip": "^app-debug\\.apk$",
+      "package": "com.decomp.rsdkv4",
+      "minSdk": 23,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{storage}/RSDK/v4/SData.bin",
+        "{storage}/RSDK/v4/UData.bin"
+      ],
+      "data": "En la carpeta RSDK/v4 del almacenamiento interno, que crea la app la primera vez: ahí va tu Data.rsdk.",
+      "mods": "Cargador propio: cada mod va en RSDK/v4/mods/<carpeta> con su mod.ini y se activa en mods/modconfig.ini. Son scripts y datos, sin código. Los scripts decompilados arreglan los fallos de los datos «Sega Forever».",
+      "achievements": "12 por juego. Se ven en el menú principal (Achievements) y se guardan en RSDK/v4/UData.bin.",
+      "controls": "Los táctiles del propio juego (cruceta y botón) y mando por Bluetooth o USB, configurable en settings.ini.",
+      "notes": "Cada versión sale firmada con una clave distinta: para actualizar hay que desinstalar la anterior. Las partidas no se pierden, porque están en RSDK/v4. Para pasar de Sonic 1 a Sonic 2, cambia Data.rsdk y aparta antes SData.bin y UData.bin: los dos juegos usan los mismos.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/RSDKModding/RSDKv4-Decompilation"
+        },
+        {
+          "label": "Cómo sacar los datos de tu copia",
+          "url": "https://rsdkmodding.com/Guides/Games/Sonic1-2/Datapack/"
+        },
+        {
+          "label": "Preguntas frecuentes",
+          "url": "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/main/FAQ.md"
+        },
+        {
+          "label": "Mods de Sonic 1",
+          "url": "https://gamebanana.com/games/6620"
+        },
+        {
+          "label": "Mods de Sonic 2",
+          "url": "https://gamebanana.com/games/6526"
+        },
+        {
+          "label": "Scripts decompilados",
+          "url": "https://github.com/RSDKModding/RSDKv4-Script-Decompilation"
+        }
+      ]
+    },
+    {
+      "id": "sonic-cd",
+      "name": "Sonic CD",
+      "project": "RSDKv3 Decompilation",
+      "repo": "RSDKModding/RSDKv3-Decompilation",
+      "console": "genesis",
+      "kind": "decomp",
+      "description": "El motor de Sonic CD (2011), la versión rehecha para PC, consolas y móvil, reconstruido en C++. Se juega con el paquete de datos de tu copia oficial.",
+      "requires": "El Data.rsdk de tu copia oficial de Sonic CD (2011): de Steam o de las apps de Android o iOS (ya no se venden, pero quien las compró puede volver a descargarlas). El de Sonic Origins necesita retoques. Las escenas de vídeo solo funcionan con los .ogv de la versión original de Steam; sin ellos, el juego va igual.",
+      "setup": [
+        "Abre la app una vez y dale el permiso de archivos: crea la carpeta RSDK/v3 en el almacenamiento interno.",
+        "Copia tu Data.rsdk en RSDK/v3 y, si tu copia es de Steam, también la carpeta videos.",
+        "Vuelve a abrir la app."
+      ],
+      "tags": [
+        "Plataformas",
+        "Mods",
+        "Controles táctiles"
+      ],
+      "asset": "^v3-android\\.zip$",
+      "apkInZip": "^app-debug\\.apk$",
+      "package": "com.decomp.rsdkv3",
+      "minSdk": 23,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{storage}/RSDK/v3/SData.bin",
+        "{storage}/RSDK/v3/UData.bin"
+      ],
+      "data": "En la carpeta RSDK/v3 del almacenamiento interno, que crea la app la primera vez: ahí va tu Data.rsdk, y los vídeos, en RSDK/v3/videos.",
+      "mods": "Cargador propio: cada mod va en RSDK/v3/mods/<carpeta> con su mod.ini y se activa en mods/modconfig.ini. Son scripts y datos, sin código. Los scripts decompilados arreglan los fallos de los datos «Sega Forever».",
+      "achievements": "12. El juego no los enseña, pero los guarda en RSDK/v3/UData.bin.",
+      "controls": "Los táctiles del propio juego (cruceta y botón; DisableTouchControls los quita en settings.ini) y mando por Bluetooth o USB, con los botones reasignables.",
+      "notes": "Cada versión sale firmada con una clave distinta: para actualizar hay que desinstalar la anterior. Las partidas no se pierden, porque están en RSDK/v3.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/RSDKModding/RSDKv3-Decompilation"
+        },
+        {
+          "label": "Cómo sacar los datos de tu copia",
+          "url": "https://rsdkmodding.com/Guides/Games/SonicCD/Datapack/"
+        },
+        {
+          "label": "Preguntas frecuentes",
+          "url": "https://github.com/RSDKModding/RSDKv3-Decompilation/blob/master/FAQ.md"
+        },
+        {
+          "label": "Mods",
+          "url": "https://gamebanana.com/games/6108"
+        },
+        {
+          "label": "Scripts decompilados",
+          "url": "https://github.com/RSDKModding/RSDKv3-Script-Decompilation"
+        }
+      ]
+    },
+    {
+      "id": "sonic-mania",
+      "name": "Sonic Mania",
+      "project": "RSDKv5 Decompilation",
+      "repo": "RSDKModding/RSDKv5-Decompilation",
+      "upstream": "RSDKModding/Sonic-Mania-Decompilation",
+      "console": "pc",
+      "kind": "decomp",
+      "description": "El motor RSDKv5 y Sonic Mania reconstruidos en C++. La release trae como mods los controles táctiles y el modo panorámico.",
+      "requires": "El Data.rsdk de tu Sonic Mania de Steam o Epic: está en la carpeta del juego. La versión de Netflix no vale. Lo de Mania Plus (Encore, Mighty y Ray) va apagado en esta versión, aunque tengas el DLC.",
+      "setup": [
+        "Abre la app: pide una carpeta para el juego. Crea una nueva desde el propio selector (por ejemplo, Documents/SonicMania) y elígela. No valen la raíz del almacenamiento ni la de Download.",
+        "Descarga v5-android.zip de la release en GitHub y copia su carpeta mods en esa carpeta, junto con tu Data.rsdk. Sin ella no hay controles táctiles ni modo panorámico.",
+        "Vuelve a abrir la app: arranca sola a los 5 segundos. «Change Path» deja elegir otra carpeta."
+      ],
+      "tags": [
+        "Plataformas",
+        "Mods",
+        "Panorámico",
+        "Controles táctiles"
+      ],
+      "asset": "^v5-android\\.zip$",
+      "apkInZip": "^rsdkv5_mania\\.apk$",
+      "package": "org.rems.rsdkv5",
+      "signature": "be55f5dcb20b5c43788de9de3b77afa87c70792c21cf2198184c6c1b0865fce9",
+      "minSdk": 21,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{storage}/<tu carpeta>/SaveData.bin",
+        "{storage}/<tu carpeta>/Options.bin",
+        "{storage}/<tu carpeta>/Achievements.bin"
+      ],
+      "data": "En la carpeta que elijas al abrir la app (por ejemplo, Documents/SonicMania): tu Data.rsdk y la carpeta mods de la release.",
+      "mods": "Cargador propio, en la carpeta mods de tu carpeta del juego: cada mod lleva su mod.ini y se activa en mods/modconfig.ini. En Android solo valen los de datos (sprites, paletas…); los que traen DLL no funcionan. La release trae tres: controles táctiles (MTC), panorámico (UWM) y shaders.",
+      "achievements": "Los 18 de Mania. Sale un aviso al conseguir cada uno, pero no hay lista. Se guardan en Achievements.bin, en tu carpeta del juego.",
+      "controls": "Táctiles con el mod MTC de la release (sin la carpeta mods no hay) y mando por Bluetooth o USB.",
+      "notes": "Sin la carpeta mods del zip de la release no hay controles táctiles, ni modo panorámico, ni filtros: al actualizar, cámbiala por la de la versión nueva. Si desinstalas, las partidas siguen en tu carpeta, pero tendrás que volver a elegirla.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/RSDKModding/RSDKv5-Decompilation"
+        },
+        {
+          "label": "Zip de la release (con la carpeta mods)",
+          "url": "https://github.com/RSDKModding/RSDKv5-Decompilation/releases/latest"
+        },
+        {
+          "label": "Preguntas frecuentes",
+          "url": "https://github.com/RSDKModding/RSDKv5-Decompilation/blob/master/FAQ.md"
+        },
+        {
+          "label": "Mods",
+          "url": "https://gamebanana.com/games/6045"
+        },
+        {
+          "label": "Mods de ejemplo (MTC y UWM)",
+          "url": "https://github.com/RSDKModding/RSDKv5-Example-Mods"
+        }
+      ]
+    },
+    {
+      "id": "devilutionx",
+      "name": "Diablo",
+      "project": "DevilutionX",
+      "repo": "diasurgical/DevilutionX",
+      "console": "pc",
+      "kind": "decomp",
+      "description": "Diablo y su expansión Hellfire con resolución panorámica, arreglos, mejoras de calidad de vida y multijugador. Necesita los MPQ de tu copia del juego.",
+      "requires": "DIABDAT.MPQ de tu Diablo (CD, GOG o Battle.net). Para Hellfire, además hellfire.mpq, hfmonk.mpq, hfmusic.mpq y hfvoice.mpq. El proyecto no publica hashes.",
+      "setup": [
+        "Saca DIABDAT.MPQ de tu Diablo: está en el CD y en la carpeta de GOG. Del instalador de GOG se saca con innoextract en el PC o con la app Inno Setup Extractor en el móvil (Android 8 o superior).",
+        "Para Hellfire, saca también hellfire.mpq, hfmonk.mpq, hfmusic.mpq y hfvoice.mpq (en el instalador de GOG van en la carpeta hellfire).",
+        "Copia esos ficheros al móvil, por ejemplo a Descargas.",
+        "Abre el juego. En la pantalla «Game Data», pulsa «Import Data», luego OK, y elige los MPQ (se pueden marcar varios a la vez).",
+        "Si no arranca solo, pulsa «Check again». Después puedes borrar la copia de Descargas.",
+        "Sin copia del juego, «Download Demo Data» baja la demo gratuita (lo hace la propia app)."
+      ],
+      "tags": [
+        "Panorámico",
+        "Multijugador",
+        "Mando",
+        "Android TV"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-devilutionx-cover-62152314.jpg",
+        "hero": "https://recomplauncher.com/media/pc-devilutionx-hero_web-602cba52.jpg",
+        "logo": "https://recomplauncher.com/media/pc-devilutionx-logo-839ba60b.png",
+        "icon": "https://recomplauncher.com/media/pc-devilutionx-icon-07cc7b7d.png"
+      },
+      "asset": "^devilutionx-android\\.apk$",
+      "package": "org.diasurgical.devilutionx",
+      "signature": "f944673f7a194bc17bc690cf2fb2dc3a27967bb2add4c57d54f39096ad10843d",
+      "minSdk": 21,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{data}/*.sv",
+        "{data}/*.hsv",
+        "{data}/diablo.ini"
+      ],
+      "data": "Android/data/org.diasurgical.devilutionx/files (o la misma ruta en la tarjeta SD). La propia app copia ahí los MPQ con «Import Data»; también se pueden copiar por cable desde un PC.",
+      "mods": "No tiene en la 1.5.5. La 1.6, en desarrollo, traerá mods en Lua en Android/data/org.diasurgical.devilutionx/files/mods, que se activan en Ajustes → Mods.",
+      "controls": "Mando completo (Bluetooth o USB, con botones configurables), táctil con un mando virtual que se oculta si no se usa, y ratón y teclado. En Android TV hace falta mando.",
+      "notes": "Lleva la misma firma que la versión de Google Play: una se instala encima de la otra. Desinstalar borra partidas, ajustes y MPQ; la copia de seguridad de Google guarda las partidas y diablo.ini, pero no los MPQ.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/diasurgical/DevilutionX"
+        },
+        {
+          "label": "Instalación (Android)",
+          "url": "https://github.com/diasurgical/DevilutionX/blob/master/docs/installing.md"
+        },
+        {
+          "label": "Sacar los MPQ del instalador de GOG",
+          "url": "https://github.com/diasurgical/DevilutionX/wiki/Extracting-MPQs-from-the-GoG-installer"
+        },
+        {
+          "label": "Ajustes (diablo.ini)",
+          "url": "https://github.com/diasurgical/DevilutionX/wiki/Config-File"
+        },
+        {
+          "label": "Wiki",
+          "url": "https://github.com/diasurgical/DevilutionX/wiki"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/devilutionx-518540764754608128"
+        },
+        {
+          "label": "Google Play",
+          "url": "https://play.google.com/store/apps/details?id=org.diasurgical.devilutionx"
+        },
+        {
+          "label": "Comprar en GOG",
+          "url": "https://www.gog.com/game/diablo"
+        }
+      ]
+    },
+    {
+      "id": "fallout1-ce",
+      "name": "Fallout",
+      "project": "Fallout Community Edition",
+      "repo": "alexbatalov/fallout1-ce",
+      "console": "pc",
+      "kind": "decomp",
+      "description": "El motor de Fallout reescrito, con arreglos y algunas mejoras de calidad de vida. Necesita los ficheros de tu copia de PC.",
+      "requires": "master.dat, critter.dat y la carpeta data de tu Fallout para Windows (GOG o Steam). CE reproduce la versión 1.1, en inglés. El proyecto no publica hashes.",
+      "setup": [
+        "Copia al móvil, en una carpeta propia (por ejemplo Download/Fallout), master.dat, critter.dat y la carpeta data de tu Fallout para Windows, mejor con los nombres en minúsculas.",
+        "Opcional: crea en esa carpeta f1_res.ini con [MAIN], SCR_HEIGHT=480 y SCR_WIDTH = 480 × ancho ÷ alto de tu pantalla (1067 en una 20:9). Sin él, el juego va a 640×480.",
+        "Abre el juego: sale el selector de carpetas. Entra en esa carpeta y pulsa «Usar esta carpeta» y luego «Permitir».",
+        "Espera unos 30 segundos a que copie los ficheros («PLEASE STAND BY»): el juego arranca solo.",
+        "Cuando funcione, puedes borrar la copia de Download/Fallout."
+      ],
+      "tags": [
+        "Panorámico",
+        "Ratón",
+        "Táctil"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-fallout1-ce-cover-f4d4397c.jpg",
+        "hero": "https://recomplauncher.com/media/pc-fallout1-ce-hero_web-bbef0f9e.jpg",
+        "logo": "https://recomplauncher.com/media/pc-fallout1-ce-logo-9fc3513d.png",
+        "icon": "https://recomplauncher.com/media/pc-fallout1-ce-icon-a5747d37.png"
+      },
+      "asset": "^fallout-ce-android\\.apk$",
+      "package": "com.alexbatalov.falloutce",
+      "signature": "293cb4e650cf7bc27bde72aee8ddafdaedee73e0c3bf6fe4d1a234f026e54412",
+      "minSdk": 21,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{data}/data/SAVEGAME",
+        "{data}/fallout.cfg"
+      ],
+      "data": "Android/data/com.alexbatalov.falloutce/files. La app pide la carpeta del juego la primera vez (selector de carpetas de Android) y la copia entera ahí; solo lo hace mientras no exista fallout.cfg.",
+      "controls": "Táctil como un trackpad: un dedo mueve el cursor, un toque es clic izquierdo, un toque con dos dedos es clic derecho y arrastrar con dos dedos desplaza la vista. Admite ratón. Sin mando.",
+      "notes": "El APK dice 1.0.0 en todas las releases: la versión se sigue por la etiqueta. La app pide la carpeta solo una vez; para repetirlo hay que borrar sus datos, y eso borra las partidas (desinstalar, también). Puede no arrancar en móviles con páginas de memoria de 16 KB.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/alexbatalov/fallout1-ce"
+        },
+        {
+          "label": "Instrucciones para Android",
+          "url": "https://github.com/alexbatalov/fallout1-ce#android"
+        },
+        {
+          "label": "Configuración (fallout.cfg y f1_res.ini)",
+          "url": "https://github.com/alexbatalov/fallout1-ce#configuration"
+        },
+        {
+          "label": "Problemas conocidos",
+          "url": "https://github.com/alexbatalov/fallout1-ce/issues"
+        },
+        {
+          "label": "Comprar en GOG",
+          "url": "https://www.gog.com/game/fallout"
+        },
+        {
+          "label": "Comprar en Steam",
+          "url": "https://store.steampowered.com/app/38400"
+        }
+      ]
+    },
+    {
+      "id": "fallout2-ce",
+      "name": "Fallout 2",
+      "project": "Fallout 2 Community Edition",
+      "repo": "alexbatalov/fallout2-ce",
+      "console": "pc",
+      "kind": "decomp",
+      "description": "El motor de Fallout 2 reescrito, con arreglos, parte de sfall y mejoras de calidad de vida. Necesita los ficheros de tu copia de PC.",
+      "requires": "master.dat, critter.dat, patch000.dat y la carpeta data de tu Fallout 2 para Windows (GOG, Steam o Epic). El proyecto no publica hashes.",
+      "setup": [
+        "Copia al móvil, en una carpeta propia (por ejemplo Download/Fallout2), master.dat, critter.dat, patch000.dat y la carpeta data de tu Fallout 2 para Windows, mejor con los nombres en minúsculas.",
+        "Si quieres mods, ponlos ya en esa carpeta (en data o como patchNNN.dat): después no se pueden añadir sin borrar las partidas.",
+        "Opcional: crea ahí f2_res.ini con [MAIN], SCR_HEIGHT=480 y SCR_WIDTH = 480 × ancho ÷ alto de tu pantalla (1067 en una 20:9). Sin él, el juego va a 640×480.",
+        "Abre el juego: sale el selector de carpetas. Entra en esa carpeta y pulsa «Usar esta carpeta» y luego «Permitir».",
+        "Espera a que copie los ficheros («PLEASE STAND BY»): unos 30 segundos, o hasta 20 minutos con mods grandes. El juego arranca solo.",
+        "Cuando funcione, puedes borrar la copia de Download/Fallout2."
+      ],
+      "tags": [
+        "Panorámico",
+        "Mods",
+        "Ratón",
+        "Táctil"
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-fallout2-ce-cover-876a5e06.jpg",
+        "hero": "https://recomplauncher.com/media/pc-fallout2-ce-hero_web-55816989.jpg",
+        "logo": "https://recomplauncher.com/media/pc-fallout2-ce-logo-632e4172.png",
+        "icon": "https://recomplauncher.com/media/pc-fallout2-ce-icon-cfa5d22d.png"
+      },
+      "asset": "^fallout2-ce-android\\.apk$",
+      "package": "com.alexbatalov.fallout2ce",
+      "signature": "293cb4e650cf7bc27bde72aee8ddafdaedee73e0c3bf6fe4d1a234f026e54412",
+      "minSdk": 21,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "graphics": "OpenGL ES 2.0",
+      "saves": [
+        "{data}/data/SAVEGAME",
+        "{data}/fallout2.cfg"
+      ],
+      "data": "Android/data/com.alexbatalov.fallout2ce/files. La app pide la carpeta del juego la primera vez (selector de carpetas de Android) y la copia entera ahí; solo lo hace mientras no exista fallout2.cfg.",
+      "mods": "Mods de datos: ficheros sueltos en data/ y paquetes patch000.dat a patch999.dat, que se ponen en la carpeta antes de importarla, y parte de las opciones de sfall en ddraw.ini. Los mods grandes que piden sfall entero (Restoration Project, Et Tu, Nevada) tienen fallos abiertos.",
+      "controls": "Táctil como un trackpad: un dedo mueve el cursor, un toque es clic izquierdo, un toque con dos dedos es clic derecho y arrastrar con dos dedos desplaza la vista. Admite ratón. Sin mando.",
+      "notes": "La app pide la carpeta solo una vez; para repetirlo (por ejemplo, para añadir un mod) hay que borrar sus datos, y eso borra las partidas (desinstalar, también). El proyecto ya no se mantiene (último cambio, febrero de 2025). Puede no arrancar en móviles con páginas de memoria de 16 KB.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/alexbatalov/fallout2-ce"
+        },
+        {
+          "label": "Instrucciones para Android",
+          "url": "https://github.com/alexbatalov/fallout2-ce#android"
+        },
+        {
+          "label": "Configuración (fallout2.cfg, f2_res.ini y ddraw.ini)",
+          "url": "https://github.com/alexbatalov/fallout2-ce#configuration"
+        },
+        {
+          "label": "Problemas conocidos",
+          "url": "https://github.com/alexbatalov/fallout2-ce/issues"
+        },
+        {
+          "label": "Comprar en GOG",
+          "url": "https://www.gog.com/game/fallout_2"
+        },
+        {
+          "label": "Comprar en Steam",
+          "url": "https://store.steampowered.com/app/38410"
+        },
+        {
+          "label": "Comprar en Epic",
+          "url": "https://store.epicgames.com/p/fallout-2"
+        }
+      ]
+    }
+  ]
+}

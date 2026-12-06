@@ -1,14 +1,16 @@
-// Publica una versión del launcher en GitHub: compila, empaqueta el zip de Windows y crea la release
-// con las notas de su apartado en CHANGELOG.md. El launcher busca esa release al abrir y se actualiza.
+// Publica una versión del launcher en GitHub: compila, empaqueta el zip de Windows (y el APK de
+// Android, si tienes la clave de firma) y crea la release con las notas de su apartado en CHANGELOG.md.
+// El launcher (en Windows y en Android) busca esa release al abrir y se actualiza.
 //
 //   npm run release                  compila y publica la versión de package.json
 //   npm run release -- --solo-zip    solo compila el zip (para probarlo), sin publicar nada
+//   npm run release -- --sin-android publica sin la app Android
 //
 // Se compila en release/publish, no en release/win-unpacked: la app que tengas abierta no se toca.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -98,12 +100,27 @@ const mb = (statSync(zip).size / 1024 / 1024).toFixed(1)
 console.log(`\n✓ ${zipName} (${mb} MB)\n  SHA-256 ${sha}\n  ${zip}`)
 if (zipOnly) process.exit(0)
 
+// 2b. La app Android (RecompLauncher-<versión>-android.apk), firmada con tu clave. Sin clave, la release
+// sale solo con el zip: la clave no se crea sola (npm run android -- clave).
+const apkName = `RecompLauncher-${version}-android.apk`
+const apk = join(outDir, apkName)
+const keystore = process.env.RL_ANDROID_KEYSTORE || join(homedir(), '.recomp-launcher', 'android-release.jks')
+const assets = [zip]
+if (process.argv.includes('--sin-android')) console.log('\n· Sin la app Android (--sin-android).')
+else if (!existsSync(keystore)) console.log('\n· Sin la app Android: no hay clave de firma (créala con «npm run android -- clave»).')
+else {
+  console.log('\n· Compilando la app Android…')
+  run('node', ['scripts/android.mjs', 'release'])
+  if (!existsSync(apk)) fail(`No encuentro ${apkName} en release/publish.`)
+  assets.push(apk)
+}
+
 // 3. Publicar la release con el zip y las notas.
 const tmp = mkdtempSync(join(tmpdir(), 'rl-release-'))
 const notesFile = join(tmp, 'notas.md')
 writeFileSync(notesFile, notes)
 console.log(`\n· Publicando ${tag} en ${repo}…`)
-const r = spawnSync(gh, ['release', 'create', tag, zip, '--repo', repo, '--target', head, '--title', `Recomp Launcher ${version}`, '--notes-file', notesFile], {
+const r = spawnSync(gh, ['release', 'create', tag, ...assets, '--repo', repo, '--target', head, '--title', `Recomp Launcher ${version}`, '--notes-file', notesFile], {
   cwd: root,
   encoding: 'utf8'
 })

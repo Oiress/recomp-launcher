@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La versión de pruebas (npm run android) se llama distinto para no confundirla con la publicada. -->
+<resources>
+    <string name="app_name">Recomp Launcher (pruebas)</string>
+    <string name="title_activity_main">Recomp Launcher (pruebas)</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono: un botón de jugar dentro de un aro, con el degradado de «Recomp» de la interfaz.
+     Todo cabe en el círculo central de 66 dp que Android respeta al recortar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,27a27,27 0,1 1,0 54a27,27 0,1 1,0 -54"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.7"
+        android:trimPathStart="0"
+        android:trimPathEnd="0.86"
+        android:trimPathOffset="0.16">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="27"
+                android:startY="40"
+                android:endX="81"
+                android:endY="68">
+                <item android:offset="0" android:color="#FFC9BFFF" />
+                <item android:offset="0.45" android:color="#FF8B7CFF" />
+                <item android:offset="1" android:color="#FF4FB6FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M44,41.5Q44,37 47.88,39.28L69.12,51.72Q73,54 69.12,56.28L47.88,68.72Q44,71 44,66.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="42"
+                android:startY="42"
+                android:endX="73"
+                android:endY="64">
+                <item android:offset="0" android:color="#FFC9BFFF" />
+                <item android:offset="0.45" android:color="#FF8B7CFF" />
+                <item android:offset="1" android:color="#FF4FB6FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Los mismos colores que la interfaz (src/renderer/src/styles/app.css) -->
+    <color name="abyss">#0B0C1A</color>
+    <color name="dusk">#15172B</color>
+    <color name="iris">#8B7CFF</color>
+    <color name="lagoon">#4FB6FF</color>
+</resources>

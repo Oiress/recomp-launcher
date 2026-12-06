@@ -1,0 +1,120 @@
+// Puente con el plugin nativo RecompNative (android/app/src/main/java/.../RecompNativePlugin.kt).
+// En el navegador (npm run android:dev) lo sustituye una imitación (native-web.ts) para probar la interfaz.
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+
+export interface DeviceInfo {
+  /** API de Android (34 = Android 14). */
+  sdk: number
+  release: string
+  /** ABIs que admite, la preferida primero (arm64-v8a, armeabi-v7a, x86_64…). */
+  abis: string[]
+  model: string
+  manufacturer: string
+  /** Android TV (o una consola que se presenta como tal). */
+  tv: boolean
+  ramBytes: number
+  /** OpenGL ES, «3.2». */
+  glEs: string
+  /** Vulkan, «1.3», si lo tiene. */
+  vulkan?: string
+  /** Paquete del propio launcher (el de pruebas acaba en .debug). */
+  packageName: string
+  appVersion: string
+  appVersionCode: number
+  /** Si el usuario ya le ha dado al launcher el permiso «Instalar apps desconocidas». */
+  canInstall: boolean
+  freeBytes: number
+}
+
+export interface PackageState {
+  installed: boolean
+  versionName?: string
+  versionCode?: number
+  label?: string
+  enabled?: boolean
+  /** SHA-256 del certificado de firma, en hexadecimal y minúsculas. */
+  signature?: string
+  /** Última instalación o actualización (ms). */
+  updated?: number
+  /** Quién lo instaló (com.android.vending = Play Store). */
+  installer?: string
+}
+
+export interface ApkInfo {
+  package: string
+  versionName: string
+  versionCode: number
+  minSdk?: number
+  targetSdk?: number
+  label?: string
+  signature?: string
+  abis: string[]
+  size: number
+}
+
+export type InstallStatus = 'success' | 'aborted' | 'blocked' | 'conflict' | 'incompatible' | 'invalid' | 'storage' | 'failure'
+
+export interface DownloadProgress {
+  id: string
+  done: number
+  total: number
+  status: 'running' | 'paused' | 'done'
+}
+
+export interface DownloadOptions {
+  id: string
+  url: string
+  fileName: string
+  title?: string
+  headers?: Record<string, string>
+  /** Solo para la imitación del navegador: qué paquete «trae» el APK. */
+  package?: string
+  /** Solo para la imitación del navegador: el SHA-256 que «tiene» lo descargado. */
+  sha256?: string
+}
+
+export interface RecompNativePlugin {
+  device(): Promise<DeviceInfo>
+  packages(options: { names: string[] }): Promise<{ packages: Record<string, PackageState> }>
+  icon(options: { package: string }): Promise<{ data: string }>
+  launch(options: { package: string }): Promise<void>
+  uninstall(options: { package: string }): Promise<{ removed: boolean }>
+  openAppSettings(options: { package?: string }): Promise<void>
+  openUrl(options: { url: string }): Promise<void>
+  download(options: DownloadOptions): Promise<{ path: string; size: number }>
+  cancelDownload(options: { id: string }): Promise<void>
+  extractApk(options: { zip: string; pattern?: string }): Promise<{ path: string; entry: string }>
+  apkInfo(options: { path: string }): Promise<ApkInfo>
+  /** SHA-256 de un fichero de la app, en hexadecimal y minúsculas. */
+  fileSha256(options: { path: string }): Promise<{ sha256: string }>
+  install(options: { path: string }): Promise<{ status: InstallStatus; message?: string; package?: string }>
+  openInstallPermission(): Promise<{ granted: boolean }>
+  deleteFile(options: { path: string }): Promise<{ deleted: boolean }>
+  clearDownloads(): Promise<{ freed: number }>
+  secretGet(options: { name: string }): Promise<{ value?: string }>
+  secretSet(options: { name: string; value: string }): Promise<void>
+  addListener(eventName: 'downloadProgress', listener: (event: DownloadProgress) => void): Promise<PluginListenerHandle>
+}
+
+export const isNative = Capacitor.isNativePlatform()
+
+export const RecompNative = registerPlugin<RecompNativePlugin>('RecompNative', {
+  web: () => import('./native-web').then((m) => new m.RecompNativeWeb())
+})
+
+/** Código de error de una llamada rechazada por el plugin (NO_PERMISSION, CANCELLED…). */
+export function errorCode(e: unknown): string | undefined {
+  return typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : undefined
+}
+
+export function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message
+  if (typeof e === 'object' && e && 'message' in e) return String((e as { message: unknown }).message)
+  return String(e)
+}
+
+/** Abre un enlace https en el navegador del móvil. */
+export function openUrl(url: string): void {
+  if (!/^https:\/\//i.test(url)) return
+  void RecompNative.openUrl({ url }).catch(() => window.open(url, '_blank', 'noopener'))
+}

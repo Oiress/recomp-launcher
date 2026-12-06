@@ -1,0 +1,552 @@
+package io.github.oiress.recomplauncher
+
+import android.app.ActivityManager
+import android.app.DownloadManager
+import android.app.PendingIntent
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.StatFs
+import android.provider.Settings
+import android.util.Base64
+import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
+import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
+
+/**
+ * Lo que la interfaz (React) no puede hacer sola en Android:
+ * - descargar con el DownloadManager del sistema (sigue aunque la app pase a segundo plano);
+ * - leer un APK descargado (paquete, versión, SDK mínimo, ABIs y certificado de firma);
+ * - instalarlo con PackageInstaller: Android enseña siempre su diálogo y el usuario decide;
+ * - ver qué versión de cada juego hay instalada, abrirlo y desinstalarlo (con el diálogo del sistema);
+ * - guardar el token de GitHub cifrado con el Keystore.
+ * Solo toca ficheros dentro de las carpetas de la propia app.
+ */
+@CapacitorPlugin(name = "RecompNative")
+class RecompNativePlugin : Plugin() {
+
+    private val io = Executors.newCachedThreadPool()
+    private val ticker = Executors.newSingleThreadScheduledExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    /** Descargas en marcha: id de la interfaz → id del DownloadManager. */
+    private val downloads = ConcurrentHashMap<String, Long>()
+
+    private val pm: PackageManager get() = context.packageManager
+    private val dm: DownloadManager get() = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+
+    /* ------------------------------ dispositivo ------------------------------ */
+
+    @PluginMethod
+    fun device(call: PluginCall) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        var vulkan = 0
+        for (f in pm.systemAvailableFeatures) {
+            if (f.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION && f.version > vulkan) vulkan = f.version
+        }
+        val self = packageInfo(context.packageName, 0)
+        val ret = JSObject()
+        ret.put("sdk", Build.VERSION.SDK_INT)
+        ret.put("release", Build.VERSION.RELEASE)
+        ret.put("abis", JSArray(Build.SUPPORTED_ABIS.toList()))
+        ret.put("model", Build.MODEL)
+        ret.put("manufacturer", Build.MANUFACTURER)
+        ret.put("tv", pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+        ret.put("ramBytes", mem.totalMem)
+        ret.put("glEs", am.deviceConfigurationInfo.glEsVersion)
+        if (vulkan > 0) ret.put("vulkan", "${vulkan shr 22}.${(vulkan shr 12) and 0x3ff}")
+        ret.put("packageName", context.packageName)
+        ret.put("appVersion", self?.versionName ?: "")
+        ret.put("appVersionCode", self?.let { versionCode(it) } ?: 0)
+        ret.put("canInstall", pm.canRequestPackageInstalls())
+        ret.put("freeBytes", freeBytes())
+        call.resolve(ret)
+    }
+
+    /* ------------------------------- paquetes ------------------------------- */
+
+    /** Qué hay instalado de cada paquete: versión, nombre, firma y quién lo instaló. */
+    @PluginMethod
+    fun packages(call: PluginCall) {
+        val names = try {
+            call.getArray("names")?.toList<String>() ?: emptyList()
+        } catch (t: Throwable) {
+            emptyList()
+        }
+        io.execute {
+            val out = JSObject()
+            for (name in names) {
+                val o = JSObject()
+                val info = packageInfo(name, signingFlags())
+                if (info == null) {
+                    o.put("installed", false)
+                } else {
+                    o.put("installed", true)
+                    o.put("versionName", info.versionName ?: "")
+                    o.put("versionCode", versionCode(info))
+                    info.applicationInfo?.let { app ->
+                        o.put("label", app.loadLabel(pm).toString())
+                        o.put("enabled", app.enabled)
+                    }
+                    signatureOf(info)?.let { o.put("signature", it) }
+                    o.put("updated", info.lastUpdateTime)
+                    installerOf(name)?.let { o.put("installer", it) }
+                }
+                out.put(name, o)
+            }
+            call.resolve(JSObject().put("packages", out))
+        }
+    }
+
+    /** Icono de una app instalada, como data URL PNG. */
+    @PluginMethod
+    fun icon(call: PluginCall) {
+        val name = call.getString("package") ?: return call.reject("Falta el paquete.")
+        io.execute {
+            try {
+                val d = pm.getApplicationIcon(name)
+                val size = 192
+                val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                d.setBounds(0, 0, size, size)
+                d.draw(Canvas(bmp))
+                val png = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                call.resolve(JSObject().put("data", "data:image/png;base64," + Base64.encodeToString(png, Base64.NO_WRAP)))
+            } catch (t: Throwable) {
+                call.reject("No tiene icono.", "NO_ICON")
+            }
+        }
+    }
+
+    @PluginMethod
+    fun launch(call: PluginCall) {
+        val name = call.getString("package") ?: return call.reject("Falta el paquete.")
+        val intent = pm.getLaunchIntentForPackage(name) ?: pm.getLeanbackLaunchIntentForPackage(name)
+            ?: return call.reject("Ese juego no está instalado o no se puede abrir.", "NOT_INSTALLED")
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        main.post {
+            try {
+                (activity ?: context).startActivity(intent)
+                call.resolve()
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido abrirlo.")
+            }
+        }
+    }
+
+    /** Diálogo de Android para desinstalar: el usuario confirma (o no). */
+    @PluginMethod
+    fun uninstall(call: PluginCall) {
+        val name = call.getString("package") ?: return call.reject("Falta el paquete.")
+        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$name")).putExtra(Intent.EXTRA_RETURN_RESULT, true)
+        startActivityForResult(call, intent, "uninstallDone")
+    }
+
+    @ActivityCallback
+    private fun uninstallDone(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val name = call.getString("package") ?: ""
+        call.resolve(JSObject().put("removed", packageInfo(name, 0) == null))
+    }
+
+    /** Ficha del sistema de una app (almacenamiento, permisos, borrar datos). */
+    @PluginMethod
+    fun openAppSettings(call: PluginCall) {
+        val name = call.getString("package") ?: context.packageName
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$name"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        main.post {
+            try {
+                (activity ?: context).startActivity(intent)
+                call.resolve()
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido abrir los ajustes.")
+            }
+        }
+    }
+
+    @PluginMethod
+    fun openUrl(call: PluginCall) {
+        val url = call.getString("url") ?: return call.reject("Falta la dirección.")
+        if (!url.startsWith("https://")) return call.reject("Solo se abren direcciones https.")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        main.post {
+            try {
+                (activity ?: context).startActivity(intent)
+                call.resolve()
+            } catch (t: ActivityNotFoundException) {
+                call.reject("No hay ningún navegador para abrir el enlace.")
+            }
+        }
+    }
+
+    /* ------------------------------- descargas ------------------------------- */
+
+    /**
+     * Descarga con el DownloadManager a Android/data/<launcher>/files/downloads. Avisa del avance con el
+     * evento «downloadProgress» y se resuelve al terminar con la ruta del fichero.
+     */
+    @PluginMethod
+    fun download(call: PluginCall) {
+        val id = call.getString("id") ?: return call.reject("Falta el id.")
+        val url = call.getString("url") ?: return call.reject("Falta la dirección.")
+        if (!url.startsWith("https://")) return call.reject("Solo se descarga por https.")
+        val name = (call.getString("fileName") ?: "descarga.apk").replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val dir = File(context.getExternalFilesDir(null), "downloads").apply { mkdirs() }
+        val target = File(dir, name)
+        target.delete()
+        val req = DownloadManager.Request(Uri.parse(url))
+            .setTitle(call.getString("title") ?: name)
+            .setDescription("Recomp Launcher")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+            .setDestinationInExternalFilesDir(context, "downloads", name)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
+        req.addRequestHeader("User-Agent", "RecompLauncher-Android")
+        call.getObject("headers")?.let { h ->
+            val keys = h.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                req.addRequestHeader(k, h.getString(k))
+            }
+        }
+        val dmId = try {
+            dm.enqueue(req)
+        } catch (t: Throwable) {
+            return call.reject(t.message ?: "No he podido empezar la descarga.")
+        }
+        downloads[id] = dmId
+        watch(call, id, dmId, target)
+    }
+
+    private fun watch(call: PluginCall, id: String, dmId: Long, target: File) {
+        ticker.schedule({
+            var again = true
+            try {
+                dm.query(DownloadManager.Query().setFilterById(dmId)).use { c ->
+                    if (c == null || !c.moveToFirst()) {
+                        downloads.remove(id)
+                        call.reject("Descarga cancelada.", "CANCELLED")
+                        again = false
+                        return@use
+                    }
+                    val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val event = JSObject().put("id", id).put("done", done).put("total", total)
+                    when (status) {
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            downloads.remove(id)
+                            var file = target
+                            if (!file.exists()) {
+                                val local = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                                Uri.parse(local ?: "").path?.let { file = File(it) }
+                            }
+                            notifyListeners("downloadProgress", event.put("status", "done"))
+                            call.resolve(JSObject().put("path", file.absolutePath).put("size", file.length()))
+                            again = false
+                        }
+                        DownloadManager.STATUS_FAILED -> {
+                            downloads.remove(id)
+                            val reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                            dm.remove(dmId)
+                            call.reject(downloadError(reason), "DOWNLOAD_FAILED")
+                            again = false
+                        }
+                        else -> {
+                            val state = if (status == DownloadManager.STATUS_PAUSED) "paused" else "running"
+                            notifyListeners("downloadProgress", event.put("status", state))
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                downloads.remove(id)
+                call.reject(t.message ?: "La descarga ha fallado.")
+                again = false
+            }
+            if (again) watch(call, id, dmId, target)
+        }, 500, TimeUnit.MILLISECONDS)
+    }
+
+    private fun downloadError(reason: Int): String = when (reason) {
+        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "No queda espacio en el móvil."
+        DownloadManager.ERROR_DEVICE_NOT_FOUND -> "No encuentro el almacenamiento."
+        DownloadManager.ERROR_HTTP_DATA_ERROR, DownloadManager.ERROR_CANNOT_RESUME -> "Se ha cortado la conexión."
+        DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "Demasiadas redirecciones."
+        DownloadManager.ERROR_FILE_ERROR -> "No he podido guardar el fichero."
+        in 400..599 -> "El servidor ha respondido con un error $reason."
+        else -> "La descarga ha fallado ($reason)."
+    }
+
+    @PluginMethod
+    fun cancelDownload(call: PluginCall) {
+        val id = call.getString("id") ?: return call.reject("Falta el id.")
+        downloads.remove(id)?.let { dm.remove(it) }
+        call.resolve()
+    }
+
+    /* --------------------------------- APKs --------------------------------- */
+
+    /** Saca el APK de un zip descargado (el primero que case con `pattern`, o el único). */
+    @PluginMethod
+    fun extractApk(call: PluginCall) {
+        val zip = call.getString("zip") ?: return call.reject("Falta el zip.")
+        val pattern = call.getString("pattern")
+        io.execute {
+            try {
+                val src = safeFile(zip)
+                ZipFile(src).use { zf ->
+                    val apks = zf.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".apk", true) }.toList()
+                    val re = pattern?.let { Regex(it, RegexOption.IGNORE_CASE) }
+                    val entry = re?.let { r -> apks.firstOrNull { r.containsMatchIn(it.name.substringAfterLast('/')) } }
+                        ?: apks.firstOrNull()
+                        ?: throw IllegalStateException("El zip no lleva ningún APK dentro.")
+                    val out = File(src.parentFile, src.nameWithoutExtension + "-" + entry.name.substringAfterLast('/'))
+                    zf.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it, 1 shl 16) } }
+                    call.resolve(JSObject().put("path", out.absolutePath).put("entry", entry.name))
+                }
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido abrir el zip.")
+            }
+        }
+    }
+
+    /** SHA-256 de un fichero descargado (en hexadecimal), para compararlo con el que publica GitHub. */
+    @PluginMethod
+    fun fileSha256(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("Falta la ruta.")
+        io.execute {
+            try {
+                val md = MessageDigest.getInstance("SHA-256")
+                safeFile(path).inputStream().use { input ->
+                    val buf = ByteArray(1 shl 16)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        md.update(buf, 0, n)
+                    }
+                }
+                call.resolve(JSObject().put("sha256", md.digest().joinToString("") { "%02x".format(it) }))
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido leer el fichero.")
+            }
+        }
+    }
+
+    /** Lo que dice un APK descargado: paquete, versión, SDK mínimo, ABIs y firma. */
+    @PluginMethod
+    fun apkInfo(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("Falta la ruta.")
+        io.execute {
+            try {
+                val f = safeFile(path)
+                val info = archiveInfo(f.absolutePath) ?: throw IllegalStateException("Ese fichero no es un APK que Android pueda leer.")
+                val o = JSObject()
+                o.put("package", info.packageName)
+                o.put("versionName", info.versionName ?: "")
+                o.put("versionCode", versionCode(info))
+                info.applicationInfo?.let { app ->
+                    app.sourceDir = f.absolutePath
+                    app.publicSourceDir = f.absolutePath
+                    o.put("minSdk", app.minSdkVersion)
+                    o.put("targetSdk", app.targetSdkVersion)
+                    o.put("label", app.loadLabel(pm).toString())
+                }
+                signatureOf(info)?.let { o.put("signature", it) }
+                o.put("abis", JSArray(apkAbis(f)))
+                o.put("size", f.length())
+                call.resolve(o)
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido leer el APK.")
+            }
+        }
+    }
+
+    /** Instala un APK descargado. Android enseña su diálogo y el usuario decide. */
+    @PluginMethod
+    fun install(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("Falta la ruta.")
+        if (!pm.canRequestPackageInstalls()) return call.reject("Falta el permiso para instalar apps.", "NO_PERMISSION")
+        io.execute {
+            try {
+                val f = safeFile(path)
+                val installer = pm.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+                params.setSize(f.length())
+                val sessionId = installer.createSession(params)
+                installer.openSession(sessionId).use { session ->
+                    session.openWrite("base.apk", 0, f.length()).use { out ->
+                        f.inputStream().use { it.copyTo(out, 1 shl 16) }
+                        session.fsync(out)
+                    }
+                    InstallBus.wait(sessionId) { status, message, pkg -> resolveInstall(call, status, message, pkg) }
+                    val intent = Intent(context, InstallResultReceiver::class.java).setAction(InstallResultReceiver.ACTION)
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    val pending = PendingIntent.getBroadcast(context, sessionId, intent, flags)
+                    session.commit(pending.intentSender)
+                }
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido instalar el APK.")
+            }
+        }
+    }
+
+    private fun resolveInstall(call: PluginCall, status: Int, message: String?, pkg: String?) {
+        val code = when (status) {
+            PackageInstaller.STATUS_SUCCESS -> "success"
+            PackageInstaller.STATUS_FAILURE_ABORTED -> "aborted"
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> "blocked"
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> "conflict"
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "incompatible"
+            PackageInstaller.STATUS_FAILURE_INVALID -> "invalid"
+            PackageInstaller.STATUS_FAILURE_STORAGE -> "storage"
+            else -> "failure"
+        }
+        val ret = JSObject().put("status", code)
+        message?.let { ret.put("message", it) }
+        pkg?.let { ret.put("package", it) }
+        call.resolve(ret)
+    }
+
+    /** Ajuste «Instalar apps desconocidas» del launcher; se resuelve al volver con si ya está permitido. */
+    @PluginMethod
+    fun openInstallPermission(call: PluginCall) {
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+        startActivityForResult(call, intent, "installPermissionDone")
+    }
+
+    @ActivityCallback
+    private fun installPermissionDone(call: PluginCall?, result: ActivityResult) {
+        call?.resolve(JSObject().put("granted", pm.canRequestPackageInstalls()))
+    }
+
+    /** Borra un fichero de la propia app (un APK ya instalado o una descarga a medias). */
+    @PluginMethod
+    fun deleteFile(call: PluginCall) {
+        val path = call.getString("path") ?: return call.reject("Falta la ruta.")
+        try {
+            call.resolve(JSObject().put("deleted", safeFile(path).delete()))
+        } catch (t: Throwable) {
+            call.reject(t.message ?: "No he podido borrarlo.")
+        }
+    }
+
+    /** Vacía la carpeta de descargas (menos lo que se esté descargando). */
+    @PluginMethod
+    fun clearDownloads(call: PluginCall) {
+        val dir = File(context.getExternalFilesDir(null), "downloads")
+        var freed = 0L
+        if (downloads.isEmpty()) {
+            dir.listFiles()?.forEach { f ->
+                freed += f.length()
+                f.delete()
+            }
+        }
+        call.resolve(JSObject().put("freed", freed))
+    }
+
+    /* -------------------------------- secretos -------------------------------- */
+
+    @PluginMethod
+    fun secretGet(call: PluginCall) {
+        val name = call.getString("name") ?: return call.reject("Falta el nombre.")
+        val ret = JSObject()
+        Secrets.get(context, name)?.let { ret.put("value", it) }
+        call.resolve(ret)
+    }
+
+    @PluginMethod
+    fun secretSet(call: PluginCall) {
+        val name = call.getString("name") ?: return call.reject("Falta el nombre.")
+        val value = call.getString("value")
+        try {
+            if (value.isNullOrEmpty()) Secrets.delete(context, name) else Secrets.put(context, name, value)
+            call.resolve()
+        } catch (t: Throwable) {
+            call.reject(t.message ?: "No he podido guardarlo.")
+        }
+    }
+
+    /* ------------------------------- utilidades ------------------------------- */
+
+    private fun packageInfo(name: String, flags: Int): PackageInfo? = try {
+        if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(name, PackageManager.PackageInfoFlags.of(flags.toLong()))
+        else @Suppress("DEPRECATION") pm.getPackageInfo(name, flags)
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun archiveInfo(path: String): PackageInfo? =
+        if (Build.VERSION.SDK_INT >= 33) pm.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(signingFlags().toLong()))
+        else @Suppress("DEPRECATION") pm.getPackageArchiveInfo(path, signingFlags())
+
+    private fun signingFlags(): Int =
+        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+
+    private fun versionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+
+    /** SHA-256 del certificado con el que está firmado (el actual, si ha rotado la clave). */
+    private fun signatureOf(info: PackageInfo): String? {
+        val sigs = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners
+        else @Suppress("DEPRECATION") info.signatures
+        val first = sigs?.firstOrNull() ?: return null
+        return MessageDigest.getInstance("SHA-256").digest(first.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun installerOf(name: String): String? = try {
+        if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(name).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(name)
+    } catch (t: Throwable) {
+        null
+    }
+
+    private fun apkAbis(f: File): List<String> = try {
+        ZipFile(f).use { zf ->
+            zf.entries().asSequence()
+                .map { it.name }
+                .filter { it.startsWith("lib/") && it.endsWith(".so") }
+                .map { it.split('/')[1] }
+                .distinct()
+                .sorted()
+                .toList()
+        }
+    } catch (t: Throwable) {
+        emptyList()
+    }
+
+    private fun freeBytes(): Long = try {
+        StatFs((context.getExternalFilesDir(null) ?: context.filesDir).path).availableBytes
+    } catch (t: Throwable) {
+        -1
+    }
+
+    /** Solo ficheros dentro de las carpetas de la app. */
+    private fun safeFile(path: String): File {
+        val f = File(path).canonicalFile
+        val roots = listOfNotNull(context.getExternalFilesDir(null), context.cacheDir, context.filesDir).map { it.canonicalPath }
+        require(roots.any { f.path.startsWith(it + File.separator) }) { "Esa ruta no es de la app." }
+        return f
+    }
+}
