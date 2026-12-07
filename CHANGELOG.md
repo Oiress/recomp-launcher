@@ -3,6 +3,34 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.4.0
+
+### App para Android, nueva
+
+- **Una app aparte para el móvil, la tableta o una consola Android** (Retroid, AYN Odin, Anbernic…). Instala y
+  actualiza los juegos que publican un APK para Android en GitHub: decompilaciones, recompilaciones y ports de
+  juegos de PC. El juego va en el propio Android, sin el PC.
+- **23 juegos revisados a fondo**, entre ellos Zelda: Ocarina of Time, Majora's Mask, Twilight Princess y The
+  Wind Waker HD, Super Mario 64, Mario Kart 64, Star Fox 64, Perfect Dark, Banjo-Kazooie, Jak and Daxter, ICO,
+  Sonic Unleashed, Pokémon Pokopia, Sonic Mania, Diablo y Fallout 1 y 2.
+- **Descubrir** trae también el resto de proyectos con APK del catálogo público de RecompLauncher, por consola.
+  Y puedes pegar el enlace de cualquier repositorio de GitHub que publique un APK.
+- **Como en el PC, nunca descarga juegos**: los que piden tu copia te dicen en su ficha qué tienes que poner y
+  dónde.
+- **Antes de instalar, lo comprueba**: que el APK es el que publica GitHub (con su SHA-256), que es el paquete
+  del catálogo, que vale para tu versión de Android y tu procesador, y que va firmado con la misma clave que el
+  que ya tienes. La instalación la confirmas siempre tú, en el diálogo de Android.
+- **Si la firma cambia**, no lo instala encima: te lo explica y te avisa de si perderías las partidas al
+  desinstalar el que tienes.
+- **Con el dedo o con mando**: la cruceta mueve, A elige, B vuelve y LB/RB cambian de sección. En horizontal,
+  la barra pasa a la izquierda.
+- **Para instalarla**, descarga desde el móvil `RecompLauncher-0.4.0-android.apk` y ábrelo. Funciona en
+  Android 8 o superior. Las versiones siguientes se instalan desde la propia app, en Ajustes.
+
+### En el PC
+
+- El launcher de escritorio no cambia en esta versión.
+
 ## 0.3.0
 
 ### Big Picture, para la tele y el mando
