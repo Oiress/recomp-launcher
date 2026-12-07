@@ -189,23 +189,32 @@ switch (command) {
     if (!win) fail('Esto es solo para Windows (la contraseña se guarda con DPAPI).')
     if (existsSync(keystore)) fail(`Ya tienes una clave en ${keystore}. No la sobrescribo: si la pierdes, los móviles no aceptarán las actualizaciones.`)
     mkdirSync(keyDir, { recursive: true })
-    // La contraseña la escribes tú; keytool la recibe en el entorno y aquí solo queda cifrada.
+    // La contraseña la escribes tú, con tres intentos; keytool la recibe en el entorno y aquí solo
+    // queda cifrada. El script va codificado (-EncodedCommand): si falla, no se imprime entero.
     const ps = [
-      "$p = Read-Host 'Contraseña para la clave de firma (mínimo 6 caracteres)' -AsSecureString",
-      "$q = Read-Host 'Repítela' -AsSecureString",
-      '$a = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))',
-      '$b = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($q))',
-      "if ($a -ne $b) { Write-Host 'No coinciden.'; exit 1 }",
-      "if ($a.Length -lt 6) { Write-Host 'Es demasiado corta.'; exit 1 }",
+      'for ($i = 0; $i -lt 3; $i++) {',
+      "  $p = Read-Host 'Contraseña para la clave de firma (mínimo 6 caracteres)' -AsSecureString",
+      "  $q = Read-Host 'Repítela' -AsSecureString",
+      '  $a = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))',
+      '  $b = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($q))',
+      "  if ($a -ne $b) { Write-Host 'No coinciden. Vuelve a escribirlas.'; continue }",
+      "  if ($a.Length -lt 6) { Write-Host 'Es demasiado corta. Vuelve a escribirla.'; continue }",
+      '  break',
+      '}',
+      'if ($a -ne $b -or $a.Length -lt 6) { exit 1 }',
       '$env:RL_KS_PASS = $a',
       "& (Join-Path $env:JAVA_HOME 'bin\\keytool.exe') -genkeypair -keystore $env:RL_KEYSTORE -alias recomp-launcher -keyalg RSA -keysize 4096 -validity 36500 -dname 'CN=Recomp Launcher' -storepass:env RL_KS_PASS -keypass:env RL_KS_PASS",
-      'if ($LASTEXITCODE -ne 0) { exit 1 }',
+      'if ($LASTEXITCODE -ne 0) { exit 2 }',
       '$p | ConvertFrom-SecureString | Set-Content -LiteralPath $env:RL_PASS_FILE',
       'Remove-Item Env:RL_KS_PASS'
-    ].join('; ')
-    run('powershell.exe', ['-NoProfile', '-Command', ps], {
+    ].join('\n')
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], {
+      cwd: root,
+      stdio: 'inherit',
       env: { ...env, RL_KEYSTORE: keystore, RL_PASS_FILE: keyPassFile }
     })
+    if (r.status === 1) fail('No se ha creado la clave: las contraseñas no coincidían o eran cortas. Vuelve a probar con «npm run android -- clave».')
+    if (r.status !== 0 || !existsSync(keystore) || !existsSync(keyPassFile)) fail('No se ha creado la clave: mira el error de arriba.')
     console.log(`\n✓ Clave creada en ${keystore}. Haz una copia de seguridad de esa carpeta: sin ella no se puede actualizar la app publicada.`)
     break
   }
