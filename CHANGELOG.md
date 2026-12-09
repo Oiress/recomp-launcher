@@ -3,6 +3,27 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.4.1
+
+### Avisos de antivirus
+
+- **Si un antivirus ha marcado una recomp, el launcher te avisa**, pero no la quita: instalarla o no lo decides
+  tú. El aviso dice qué antivirus fue y en qué versión y, si el proyecto lo ha contestado, qué dice. «Ver el
+  aviso» abre la prueba.
+- **Lo ves en su portada, en su ficha y con una marca en la carátula**, también en Descubrir, al añadir un
+  repositorio y en big picture.
+- **Antes de instalarla te pregunta**, con el botón «Instalar igualmente». Al actualizar una que ya tienes no
+  vuelve a preguntar: el aviso sigue a la vista.
+- **Si ya la tenías instalada**, te lo cuenta una vez al abrir.
+- **Tienen aviso** Skate 3 Recomp, DKB PC Recomp, Unleashed Recompiled, MKW Recomp, TotK Recomp y SoulSilver
+  Recomp. Los motivos y las pruebas, en
+  [catalog/antivirus.md](https://github.com/Oiress/recomp-launcher/blob/main/catalog/antivirus.md).
+- **Los avisos nuevos llegan con el catálogo**, sin esperar a otra versión del launcher.
+
+### App para Android
+
+- No cambia en esta versión.
+
 ## 0.4.0
 
 ### App para Android, nueva
