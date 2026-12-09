@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CircleArrowUp, Compass, Disc3, LayoutList, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
 import { forgeName } from '@shared/forge'
 import type { GameView, TaskState } from '@shared/types'
+import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
 import { ConsolePill, Cover, Seg } from '../components/ui'
 import { artUrl } from '../lib/art'
 import { useApp } from '../lib/context'
@@ -216,6 +217,7 @@ function Hero({ game, task, onMenu }: { game: GameView; task?: TaskState; onMenu
         )}
       </div>
       {e.description && <p className="bp-hero__desc">{e.description}</p>}
+      {e.antivirus && <AntivirusNotice flag={e.antivirus} installed={!!inst} variant="bp" />}
       {needsGame && (
         <div className="bp-needs">
           <Disc3 size={18} />
@@ -285,6 +287,7 @@ function Tile({ game, task, selected, onSelect }: { game: GameView; task?: TaskS
           </span>
         )}
       </span>
+      {e.antivirus && <AntivirusBadge size={13} />}
       {badge}
       <span className="bp-tile__name">{e.name}</span>
     </button>

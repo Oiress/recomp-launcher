@@ -2333,3 +2333,49 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Aviso de antivirus en la portada (catalog/antivirus.md) ---------- */
+
+.bp-needs--antivirus {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  background: rgba(255, 107, 122, 0.1);
+  border-color: rgba(255, 107, 122, 0.36);
+  color: #ffdfe3;
+}
+
+.bp-needs--antivirus svg {
+  align-self: flex-start;
+  margin-top: 1px;
+  color: var(--coral);
+}
+
+.bp-needs--antivirus b {
+  color: #ffc2c9;
+}
+
+.bp-needs__action {
+  flex: none;
+  margin-left: 6px;
+}
+
+/* En la portada no caben los dos: el aviso de antivirus ocupa el sitio del de tu copia del juego, que sigue en la ficha. */
+.bp-hero__body:has(.bp-needs--antivirus) .bp-needs:not(.bp-needs--antivirus) {
+  display: none;
+}
+
+.bp-card__av {
+  color: #ffc2c9;
+  font-weight: 700;
+}
+
+/* Con la etiqueta, la línea se parte entre una cosa y otra, no dentro de «219 MB». */
+.bp-card__meta:has(.bp-card__av) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.bp-card__meta:has(.bp-card__av) > span {
+  white-space: nowrap;
+}

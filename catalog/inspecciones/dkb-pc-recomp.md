@@ -1,5 +1,7 @@
 # Donkey Kong Bananza · DKB PC Recomp
 
+> **Aviso de antivirus (2026-12-09).** Windows Defender puso en cuarentena como troyano el `DKB-Setup.exe` de la v0.5.7; el proyecto lo da por un falso positivo (PR #651). El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: Lucas-blip-png/dkb-pc-recomp (rama por defecto `bananza`) · Licencia: GPL-3.0, más `LICENSE-MIT` para lo heredado de TotK · Inspeccionado: 2026-12-05
 - Última release: v0.5.7 (2026-12-02) · Fichero de Windows: `DKB-Setup-0.5.7+024891d-windows.zip` (132 338 218 B, sha256 `7646a020122cd86e61293aa55889b700085d4ed036241d12a4dd233177c91138`) · `asset`: `^DKB-Setup-.*-windows\.zip$`
 - La release trae además `DKB-Launcher.exe` (el actualizador del propio proyecto: **no instalarlo**), `dkb-release.txt` y paquetes para Linux y macOS.

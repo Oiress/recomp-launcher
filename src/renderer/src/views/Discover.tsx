@@ -4,6 +4,7 @@ import { consoleInfo, FAMILIES } from '@shared/consoles'
 import { repoLabel, repoUrl } from '@shared/forge'
 import { api, type DiscoverGroup, type DiscoverItem, type DiscoverResult } from '../lib/api'
 import { errMsg, useApp } from '../lib/context'
+import { AntivirusBadge } from '../components/Antivirus'
 import { Cover, cssVars, Seg } from '../components/ui'
 
 type Scope = 'consoles' | 'all'
@@ -68,7 +69,7 @@ export function DiscoverView() {
       type="button"
       className="disc-card"
       onClick={() => (it.inLibrary ? goTo('library', repoLabel(it.entry)) : openAdd(repoUrl(it.entry)))}
-      title={it.inLibrary ? 'Ya está en tu biblioteca' : `Añadir ${it.entry.name}`}
+      title={`${it.inLibrary ? 'Ya está en tu biblioteca' : `Añadir ${it.entry.name}`}${it.entry.antivirus ? ' · Aviso de antivirus' : ''}`}
     >
       <span className="disc-card__cover">
         <Cover entry={it.entry} />
@@ -77,9 +78,11 @@ export function DiscoverView() {
             <Check size={12} />
           </span>
         )}
+        {it.entry.antivirus && <AntivirusBadge />}
       </span>
       <span className="disc-card__name">{it.entry.name}</span>
       <span className="disc-card__meta">
+        {it.entry.antivirus && <span className="tag tag--bad">Antivirus</span>}
         {it.version && (
           <span className="mono disc-card__version" title={it.version}>
             {it.version}

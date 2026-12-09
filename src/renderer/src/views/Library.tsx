@@ -7,6 +7,7 @@ import { artUrl } from '../lib/art'
 import { useApp } from '../lib/context'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, playTime } from '../lib/format'
+import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
 import { ConsolePill, Cover, ProgressPill, Seg } from '../components/ui'
 
 export type ShelfFilter = 'all' | 'installed'
@@ -93,6 +94,7 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
         <h1 className="hero__title">{e.name}</h1>
       )}
       {e.description && <p className="hero__desc">{e.description}</p>}
+      {e.antivirus && <AntivirusNotice flag={e.antivirus} installed={!!inst} />}
       {needsGame && (
         <div className="needs">
           <Disc3 size={18} />
@@ -386,6 +388,7 @@ function Tile({
           </span>
         )}
       </span>
+      {e.antivirus && <AntivirusBadge />}
       {badge}
     </button>
   )

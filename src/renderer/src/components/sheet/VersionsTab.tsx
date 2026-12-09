@@ -5,6 +5,7 @@ import type { GameView, ReleaseInfo } from '@shared/types'
 import { api } from '../../lib/api'
 import { errMsg, useApp } from '../../lib/context'
 import { ago, bytes, dateTime } from '../../lib/format'
+import { markAntivirusSeen } from '../Antivirus'
 import { Markdown } from '../../lib/markdown'
 
 /** Compara versiones tipo semver de forma tolerante (igual que el proceso principal). */
@@ -73,7 +74,7 @@ export function VersionsTab({ game }: { game: GameView }) {
       : inst?.preparedTag
         ? ' Después se prepara solo con la copia del juego que elegiste la otra vez.'
         : ' Después tendrás que prepararlo con tu copia del juego.'
-    let opts: { title: string; body: string; confirmLabel: string }
+    let opts: { title: string; body: string; confirmLabel: string; danger?: boolean }
     if (!inst) {
       opts = { title: `Instalar la ${r.version}`, body: `Se descarga de ${site}${size} y se instala en tu biblioteca.`, confirmLabel: 'Instalar' }
     } else if (isInstalled(r)) {
@@ -87,8 +88,13 @@ export function VersionsTab({ game }: { game: GameView }) {
     } else {
       opts = { title: `Cambiar a la ${r.version}`, body: `Se descarga de ${site}${size} y se instala encima de la ${inst.version ?? 'que tienes'}. ${keep}${setup}`, confirmLabel: `Instalar la ${r.version}` }
     }
+    // Con aviso de antivirus, el diálogo lo repite (catalog/antivirus.md). Instalar o no lo decides tú.
+    const flag = e.antivirus
+    if (flag) opts = { ...opts, body: `${opts.body} Aviso de antivirus: ${flag.reason}`, ...(inst ? {} : { confirmLabel: 'Instalar igualmente' }), danger: true }
     const c = await confirm(opts)
-    if (c.ok) await run(() => api.installVersion(e.id, r.tag))
+    if (!c.ok) return
+    if (flag) markAntivirusSeen(e.id, flag)
+    await run(() => api.installVersion(e.id, r.tag))
   }
 
   return (

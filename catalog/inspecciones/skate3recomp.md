@@ -1,5 +1,7 @@
 # Skate 3 · Skate 3 Recomp
 
+> **Aviso de antivirus (2026-12-09).** VirusTotal marcó el zip de la v2.0.2 en 24 de 75 antivirus (#213). El autor dice que en la v2.1.0 quitó lo que lo provocaba. El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: mchughalex/skate3recomp · Licencia: BSD-3-Clause · Inspeccionado: 2026-12-05
 - Última release: v2.1.0 (2026-12-02) · Fichero de Windows: `Skate3Recomp-Windows.zip` (29,0 MB, sha256 `18df3359fb14bec9f7ecef74f45516bf7ca46ef2ad8098479e6a5ca812d08790`) · `asset`: `^Skate3Recomp-Windows\.zip$`
 - Manifiesto (`recomplauncher.json`): sí, con el formato antiguo.

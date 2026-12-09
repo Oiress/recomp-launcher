@@ -1,5 +1,7 @@
 # Zelda: Tears of the Kingdom · TotK Recomp
 
+> **Aviso de antivirus (2026-12-09).** Bitdefender puso en cuarentena el `totk.exe` que compila el instalador de la 0.4.0 (#1122). El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: valentderah/totk-pc-recomp · Licencia: MIT · Inspeccionado: 2026-12-05
 - Última release: v0.5.2 (2026-12-05) · Fichero de Windows: `TotK-Setup-0.5.2-windows.zip` (169 416 491 B, sha256 `efd557e3fde696798c546dd455da1042520da359659b69f683edadc4e1af5e95`) · `asset`: `^TotK-Setup-.*-windows\.zip$`
 - Manifiesto (`recomplauncher.json`): sí, en la raíz del repo y del zip. El zip mete todo en `TotK-Setup-0.5.2-windows/` (`unwrapRoot` ya lo aplana). Hay pre-releases `-rcN`; no ofrecerlas por defecto.
