@@ -3,6 +3,26 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.1
+
+### App para Android
+
+- **Ya puedes iniciar sesión con GitHub en el móvil** (Ajustes → Partidas en la nube) para compartir la partida
+  con el PC. Escribes un código en la web de GitHub, sin poner tu contraseña en el móvil.
+- **Luego le das acceso solo a tu repositorio privado de partidas** (`recomp-launcher-data`, el mismo que usa el
+  launcher del PC). La app de GitHub del launcher no llega a nada más.
+- **En los nueve juegos que comparten partida con el PC**, la ficha tiene «Partida con el PC». Antes de jugar te
+  pregunta cuál usar si el PC subió una partida más nueva, y al volver del juego sube la del móvil. Las dos cosas
+  se apagan en Ajustes.
+- **La sesión se renueva sola**: no tendrás que volver a iniciarla, salvo que pases unos seis meses sin usar la
+  nube.
+- Para leer las partidas de los otros juegos, Android pide «Acceso a todos los archivos». Lo das tú, en sus
+  ajustes.
+
+### En el PC
+
+- Sin cambios: esta versión trae el inicio de sesión de la app para Android.
+
 ## 0.5.0
 
 ### En el PC
