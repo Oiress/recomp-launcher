@@ -3,6 +3,30 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.2
+
+### En el PC
+
+- **Tres juegos que llegan con esta versión**: Zelda: Ocarina of Time 3D y Majora's Mask 3D (TriAevum, a una
+  sola pantalla) y Zelda: Breath of the Wild (Savage Wind). Cada uno instala solo sus propias versiones: ni las
+  nocturnas ni las del otro juego del mismo proyecto.
+- **Ocho juegos más en el catálogo**, que también ve la versión anterior: Zelda: Twilight Princess (Dusklight),
+  The Wind Waker HD, Link's Awakening (LAS Recomp), Pokémon Negro y Blanco (eidos), Pokémon: Let's Go (Let's Go
+  Recomp), Metroid: Samus Returns (msr2ds), Kid Icarus: Uprising (Uprising Recompiled) y Chrono Trigger DS (Egg of
+  Time). Los de DS y 3DS se pueden jugar a una sola pantalla.
+- **Avisos de antivirus** en Dusklight, Wind Waker HD, LAS Recomp, eidos, Egg of Time y Savage Wind. Como los
+  demás, son avisos: instalarlos o no lo decides tú.
+- **Al preparar un juego, el texto de debajo de la barra sale en español** si su ficha lo traduce. Antes solo se
+  traducía cuando algo fallaba.
+- **«Preparar de nuevo» solo sale en los juegos que se preparan.** En los demás fallaba.
+- **La portada ya no se mete debajo de la barra de arriba** cuando lo que pones tú del juego es un texto largo.
+- **Un juego que añadiste desde Descubrir y que luego entra en el catálogo se ve con su ficha completa**: ajustes,
+  avisos e imágenes. Tu instalación sigue igual.
+
+### App para Android
+
+- Sin cambios: esta versión trae juegos nuevos y arreglos para el PC.
+
 ## 0.5.1
 
 ### App para Android
