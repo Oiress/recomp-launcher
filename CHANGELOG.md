@@ -3,6 +3,29 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.0
+
+### En el PC
+
+- **Siete juegos nuevos en el catálogo**: Zelda: Ocarina of Time (Ship of Harkinian), Zelda: Majora's Mask
+  (2 Ship 2 Harkinian), Super Mario 64 (sm64coopdx), Banjo-Kazooie (Banjo: Recompiled), Sonic the Hedgehog
+  1 y 2, Sonic CD y Pokémon Snap (Snap64 Recomp), cada uno con sus ajustes y sus partidas.
+- **Avisos de antivirus** también en Ship of Harkinian, sm64coopdx y Sonic 1 y 2. Como los demás, son
+  avisos: instalarlos o no lo decides tú.
+- **Antes de restaurar una partida de otra versión del juego, te avisa**: hay juegos que no abren las
+  partidas de otra versión.
+- **Restaurar una copia ya no vacía lo que esa copia no trae**: eso se queda como estaba.
+- **Pokémon Pokopia** guarda también en sus copias el cooperativo y los perfiles.
+
+### App para Android
+
+- **Modo Deck, para jugar con mando**: una interfaz como big picture en el PC. Se enciende sola con un mando
+  conectado o en una tele con Android TV, y en Ajustes puedes ponerlo en «Siempre» o «Nunca».
+- Abajo, una leyenda dice qué hace cada botón, con los de tu mando (Xbox, PlayStation o Nintendo). Lleva
+  teclado en pantalla, y con el móvil de pie la leyenda va en dos filas.
+- **Compartir la partida con el PC aún no está en esta versión.** Los nueve juegos que lo tendrán ya lo dicen
+  en su ficha, en «Partida con el PC».
+
 ## 0.4.1
 
 ### Avisos de antivirus
