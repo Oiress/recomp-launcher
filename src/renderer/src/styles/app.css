@@ -522,6 +522,25 @@ button.chip--update:hover:not(:disabled) {
   margin-top: 3px;
 }
 
+/* En la portada, el texto de cada aviso se corta a tres líneas: con un logo alto y un «qué pones tú» largo, la
+   portada se metía debajo de la barra de arriba. El texto entero sigue en la ficha. */
+.hero__body .needs__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: clip;
+}
+
+/* Hacia 768 px de alto (un portátil de 1366×768) tampoco cabía: dos líneas y sin la nota de debajo. */
+@media (max-height: 800px) {
+  .hero__body .needs__text {
+    -webkit-line-clamp: 2;
+  }
+  .hero__body .needs small {
+    display: none;
+  }
+}
+
 /* ------------------------------ botones ------------------------------ */
 
 .btn {

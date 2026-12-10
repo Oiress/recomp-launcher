@@ -572,7 +572,8 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
   const uninstall = () => actions.uninstall(game)
   const remove = () => actions.removeFromLibrary(game)
 
-  const canPrepare = !!inst && (!!needs?.length || !!game.manifest?.prepareLabel)
+  // Solo con paso de preparación: un manifiesto puede pedir ficheros sin él, y entonces no hay nada que preparar.
+  const canPrepare = !!inst && !!game.manifest?.hasPrepare
   // Herramientas del propio juego: programas que abre (gestor de mods, configuración…) y carpetas que vacía.
   const tools = (game.manifest?.actions ?? []).filter((a) => a.run || a.clear)
   const clearFolder = async (a: RLAction) => {

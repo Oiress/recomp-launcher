@@ -1,5 +1,7 @@
 import { join } from 'node:path'
+import { app } from 'electron'
 import { antivirusFor } from '@shared/antivirus'
+import { curatedRecomps } from '@shared/catalog'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
 import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
@@ -31,12 +33,15 @@ async function remoteCatalog(): Promise<CatalogFile | null> {
   return remote
 }
 
-/** El catálogo curado más reciente: el que viaja con la app o el del repo en GitHub. */
+/**
+ * El catálogo curado más reciente: el que viaja con la app o el del repo en GitHub. Sus `recomps` ya llevan las de
+ * `fromLauncher` que sabe usar esta versión del launcher.
+ */
 export async function curatedCatalog(): Promise<CatalogFile> {
   const b = await bundledCatalog()
   const r = await remoteCatalog()
-  if (r && r.recomps?.length && (r.updated ?? '') >= (b.updated ?? '')) return r
-  return b
+  const file = r && r.recomps?.length && (r.updated ?? '') >= (b.updated ?? '') ? r : b
+  return { ...file, recomps: curatedRecomps(file, app.getVersion()) }
 }
 
 export async function allEntries(): Promise<CatalogEntry[]> {
@@ -46,7 +51,14 @@ export async function allEntries(): Promise<CatalogEntry[]> {
   // El aviso de antivirus se pone al leer, también en las que añadiste tú: un aviso nuevo del catálogo les llega igual.
   const flag = (e: CatalogEntry): CatalogEntry['antivirus'] => antivirusFor(e, curated.antivirus)
   for (const e of curated.recomps) if (!hidden.has(e.id)) byId.set(e.id, { ...e, source: 'builtin', antivirus: flag(e) })
-  for (const e of store.userCatalog.recomps) byId.set(e.id, { ...e, source: 'user', antivirus: flag(e) })
+  for (const e of store.userCatalog.recomps) {
+    // Una que añadiste desde Descubrir y que luego entró en el catálogo curado, del mismo repositorio: manda la del
+    // catálogo, que trae su inspección (ajustes, avisos, imágenes). Tu instalación y tus cambios del juego no van en
+    // la entrada, así que siguen igual. «Quitar» la quita de las dos maneras (removeEntry).
+    const builtin = byId.get(e.id)
+    if (builtin && sameRepo(builtin, e)) continue
+    byId.set(e.id, { ...e, source: 'user', antivirus: flag(e) })
+  }
   return [...byId.values()]
 }
 

@@ -207,6 +207,7 @@ export async function summarize(
     sharedValues,
     prepareOptions: await visibleOptions(manifest?.prepare?.options),
     rebuildsWithoutCopy: await rebuildsWithoutCopy(manifest, game),
+    hasPrepare: !!manifest?.prepare,
     prepareLabel: manifest?.prepare?.label,
     needsPrepare: await needsPrepare(manifest, game),
     saves: saveSpecs(manifest, entry, game),

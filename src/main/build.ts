@@ -161,9 +161,15 @@ export class BuildTracker {
     const rule = this.opts.wrongInput?.find((r) => r.re.test(text))
     if (rule) this.wrongInput = { id: rule.input, reason: rule.reason }
 
-    this.remember(text)
-    this.lastLine = text.length > 200 ? `${text.slice(0, 199)}…` : text
-    this.lastLineAt = now
+    // La línea que se ve debajo de la barra va traducida con los `texts` del manifiesto, como los pasos. El registro
+    // (`tail`) y las últimas líneas se quedan como las escribió el programa: las de un fallo se traducen al final.
+    // Una que los `texts` dejan vacía (el JSON que imprime un programa al acabar) solo va al registro.
+    const shown = this.opts.translate?.(text) ?? text
+    this.remember(text, !!shown)
+    if (shown) {
+      this.lastLine = shown.length > 200 ? `${shown.slice(0, 199)}…` : shown
+      this.lastLineAt = now
+    }
 
     const ninja = NINJA.exec(text)
     if (ninja) {
@@ -194,9 +200,10 @@ export class BuildTracker {
     return true
   }
 
-  private remember(text: string): void {
+  private remember(text: string, shown = true): void {
     this.tail.push(text.length > 300 ? `${text.slice(0, 299)}…` : text)
     if (this.tail.length > 200) this.tail.shift()
+    if (!shown) return
     this.lastLines.push(text)
     if (this.lastLines.length > 10) this.lastLines.shift()
   }
@@ -332,7 +339,7 @@ export function makeTranslator(texts?: Record<string, string>): ((text: string) 
   }
   return (text) => {
     const e = exact.get(norm(text))
-    if (e) return e
+    if (e !== undefined) return e
     for (const [re, v] of patterns) if (re.test(text)) return text.replace(re, v)
     return text
   }

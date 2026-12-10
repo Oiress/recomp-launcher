@@ -592,7 +592,7 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
   // Si el paso solo habla por «progress» (sin más líneas), su último texto explica el fallo. Las
   // líneas se traducen con los textos del catálogo (p. ej. «error space» de MKW).
   const translate = trackerOpts.translate ?? ((t: string) => t)
-  const lastLines = (tracker.lastLines.length ? tracker.lastLines : tracker.lastStepText ? [tracker.lastStepText] : []).map(translate)
+  const lastLines = (tracker.lastLines.length ? tracker.lastLines : tracker.lastStepText ? [tracker.lastStepText] : []).map(translate).filter(Boolean)
 
   try {
     if (stuck) return { ok: false, lastLines, logFile, message: 'La preparación llevaba una hora sin imprimir nada ni usar el procesador y la he parado.' }

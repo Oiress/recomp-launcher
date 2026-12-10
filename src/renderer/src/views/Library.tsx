@@ -99,7 +99,7 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
         <div className="needs">
           <Disc3 size={18} />
           <div>
-            {e.requires}
+            <span className="needs__text">{e.requires}</span>
             <small>Usa tu propia copia del juego. El launcher nunca la descarga.</small>
           </div>
         </div>

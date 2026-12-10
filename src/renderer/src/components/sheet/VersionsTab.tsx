@@ -63,7 +63,7 @@ export function VersionsTab({ game }: { game: GameView }) {
   const hidden = (list ?? []).length - usable.length
   const newest = usable.find((r) => !r.prerelease) ?? usable[0]
   const isInstalled = (r: ReleaseInfo): boolean => !!inst && (inst.tag === r.tag || (!!inst.version && cmp(inst.version, r.version) === 0))
-  const needsSetupAfter = !!game.manifest?.prepareLabel || !!game.manifest?.inputs.length
+  const needsSetupAfter = !!game.manifest?.hasPrepare
 
   const install = async (r: ReleaseInfo) => {
     const size = r.asset ? ` (${bytes(r.asset.size)})` : ''

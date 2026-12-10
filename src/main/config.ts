@@ -184,6 +184,17 @@ async function configsFor(gameId: string): Promise<{ manifest: RecompManifest; c
   return { manifest, configs }
 }
 
+const NUMBER = /^\s*-?\d+(?:\.\d+)?\s*$/
+
+/**
+ * El valor del fichero es el de la opción. También si es el mismo número escrito de otra manera: de un JSON, el
+ * `1.0` que escribe el juego se lee como «1», y la opción del catálogo puede decir «1.0».
+ */
+export function sameValue(got: string | undefined, want: string): boolean {
+  if (got === want) return true
+  return got !== undefined && NUMBER.test(got) && NUMBER.test(want) && Number(got) === Number(want)
+}
+
 /** Ajustes del juego, con la opción que está activa ahora. */
 export async function readGameSettings(gameId: string): Promise<GameSettingRow[]> {
   const loaded = await configsFor(gameId)
@@ -210,7 +221,7 @@ export async function readGameSettings(gameId: string): Promise<GameSettingRow[]
       current = game?.argSettings?.[s.id] ?? 0
     } else {
       current = s.choices.findIndex((ch) =>
-        Object.entries(ch.set ?? {}).every(([k, v]) => (valueOf(cfgId, k, s.defaults) ?? '') === v)
+        Object.entries(ch.set ?? {}).every(([k, v]) => sameValue(valueOf(cfgId, k, s.defaults) ?? '', v))
       )
       if (current < 0) {
         const firstKey = Object.keys(s.choices[0].set ?? {})[0]
@@ -222,9 +233,9 @@ export async function readGameSettings(gameId: string): Promise<GameSettingRow[]
       disabled = !Object.entries(s.when).every(([k, v]) => {
         for (const c of configs.values()) {
           const got = getValue(c, k)
-          if (got !== undefined) return got === v
+          if (got !== undefined) return sameValue(got, v)
         }
-        return allDefaults[k] === v
+        return sameValue(allDefaults[k], v)
       })
     }
     rows.push({

@@ -38,6 +38,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - qué hace ya el launcher y qué falta (con prioridad).
 4. **Entrada del catálogo completa:**
    - `asset`: la variante normal, no la `noavx` ni la de depuración;
+   - `releaseTag` si el repositorio publica nocturnas, una etiqueta que se mueve (`nightly`) u otro juego (`^ph-v` y `^st-v`): la expresión de las etiquetas de las releases de este juego. Si el `asset` no encaja con ningún fichero de una release, el launcher elige uno por su cuenta; con `releaseTag`, las demás releases ni se miran;
    - `requires`, `links` y `tags`;
    - `exe` y `saves` cuando el juego no trae manifiesto o el manifiesto no las dice;
    - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
@@ -45,7 +46,11 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `console`, con un id de `src/shared/consoles.ts`;
    - si algún antivirus lo ha marcado, su aviso en la lista `antivirus` del catálogo (ver «Límites que no se cruzan»).
 
+   Si la entrada necesita algo que la última versión publicada del launcher no sabe hacer (`releaseTag`, por ejemplo), no va en `recomps` sino en `fromLauncher`, en el grupo de la primera versión que sí lo sabe hacer. El catálogo llega desde `main` a todos los launchers, también a los viejos, y esos solo leen `recomps`: así no la ven ni la instalan mal (le pasaría a Savage Wind con su nocturna, y a Moonfall Curse, que instalaría Echoes of Time).
+
    Si el juego trae `recomplauncher.json`, el manifiesto manda; el catálogo solo completa lo que falte.
+
+   Si no lo trae, el `manifest` de la entrada hace de manifiesto entero, y cada input lleva sus `formats` (una clave, `[{ "type": "file" }]`). El launcher solo añade un input que el juego no declara si tiene formatos (`manifestmerge.ts`): sin ellos se queda fuera, y su argumento no llega (le pasó a Wind Waker HD con sus dos claves). Las `extensions` van sin punto (`["3ds", "cci"]`), como en los manifiestos de los juegos: con punto, el launcher no reconoce el fichero elegido. En `texts`, una línea que se traduce a «» no se enseña, pero queda en el registro: sirve para el JSON que imprime un programa al acabar (Forge, en TriAevum).
 5. **Funciones propias del juego.** Lo que el informe marque como alcanzable (mods, logros leídos de los ficheros del propio juego, ajustes, variantes del ejecutable...) se implementa y se prueba, o queda apuntado como pendiente en el informe, con el motivo.
 6. **Prueba** con una copia aislada antes de darlo por bueno (ver «Probar»).
 
@@ -54,6 +59,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 ## Límites que no se cruzan
 
 - **Copia del juego.** Nunca se descargan ficheros del juego base, actualizaciones ni keys: los pone siempre el jugador desde su propia copia.
+  - Un proyecto cuyo zip trae el código del juego ya traducido y compilado solo entra si lo decide el usuario, aunque lo demás salga de su copia. Decidió que entren TriAevum y Moonfall Curse (2026-12-10). Otro proyecto así necesita otra vez su decisión.
 - **Partidas.** Van solo a repositorios **privados** del usuario (`recomp-launcher-data`).
 - **Credenciales.** No se extraen, no se imprimen y no se guardan en claro. Los códigos de un solo uso y las aprobaciones son del usuario. La sesión de GitHub solo va a GitHub: a un Gitea o un Forgejo se le pregunta siempre sin sesión.
 - **Juego del usuario.** No se lanza, no se actualiza y no se cambia su configuración sin que el usuario lo decida. Las pruebas de mods se hacen sobre una copia temporal, nunca sobre la carpeta real del juego.
@@ -83,7 +89,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/build.ts`: seguimiento de la compilación;
   - `src/main/proctree.ts`: procesos;
   - `src/main/modtopia.ts` y `src/main/achievements.ts`;
-  - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales).
+  - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
   - `src/renderer/src/lib/gamepad.ts`: `padFamily`, el tipo de mando según su nombre (Xbox, PlayStation o Nintendo).
   - `src/shared/forge.ts`: `parseRepoInput` con lo que se pega en Descubrir (enlaces de GitHub, Gitea y Forgejo, aunque apunten a una página de dentro, SSH y «usuario/proyecto»), y `repoUrl`, `forgeName` y `repoLabel`.
@@ -93,13 +99,16 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `versionGap`: los tres primeros números, con `v` delante o sin ella, y nada si una de las dos no tiene números;
     - `labelVersion`: la versión del final de la etiqueta, aunque el nombre del equipo empiece por «v»;
     - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
-  - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera. Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
+  - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera.
+  - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
   ```
   Llévala con `playwright-core` (`chromium.connectOverCDP`) y mira las capturas. Así no se toca el perfil del usuario.
   - **La nube, apagada en el perfil de prueba** (`cloud.enabled: false` y sin `repo` en su `settings.json`). La sesión de GitHub sale de `gh`, así que una prueba con la nube encendida subiría partidas y `data/library.json` al repositorio real del usuario.
+  - **La biblioteca, en una carpeta de prueba** (`libraryDir` en su `settings.json`). Sin ella, el perfil nuevo usa `D:\Games\Recomps` si existe `D:\Games` (`defaultLibraryDir`, en `paths.ts`), que puede ser la biblioteca de verdad del usuario: se instalaría encima de sus juegos.
+  - **Las entradas de `fromLauncher`** solo salen si la versión de la app es la de su grupo o una más nueva. En la copia de prueba, sube la `version` de su `package.json`.
   - Cierra la app de prueba al acabar: abierta, sigue sincronizando. Cierra solo tus procesos, por su `--user-data-dir` en la línea de órdenes. Nunca todos los `electron.exe`: pueden ser la prueba de otra sesión.
   - **Si otra sesión prueba a la vez** en esta carpeta, no le pises el `out/` ni el puerto CDP.
     - Compila aparte: `npx electron-vite build --outDir <carpeta>\out`.
@@ -173,12 +182,12 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `launcher.ts`: lanzar y preparar, con barra de progreso y espera del testigo. Tras actualizar, `prepareAfterUpdate` vuelve a preparar solo con la copia que se eligió la otra vez;
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
-  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir;
+  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `saves.ts`: las copias de partidas. Al restaurar, una entrada que la copia no trae no se vacía: puede venir del móvil, que no la tiene;
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
   - `checksums.ts`: el SHA-256 con que se comprueba lo descargado. Puede ser el de GitHub o el del `SHA256SUMS` de la release; si el catálogo da `sumsKey`, solo el de ese fichero firmado. `download.ts` espera y lo vuelve a pedir si el servidor contesta 429;
-  - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
+  - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Con `releaseTag`, solo de las releases de ese juego. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
   - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar);
   - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`);
   - `remote.ts`, `remotecore.ts` y `sunshine.ts`: jugar en Android (Sunshine y Moonlight). `remotecore.ts` (las apps de Moonlight, solo red local, argumentos `--rl-remote`) y `sunshine.ts` (su API) no dependen de Electron;
@@ -189,6 +198,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir);
   - `forge.ts`: dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres;
   - `antivirus.ts`: qué repositorio tiene aviso de antivirus;
+  - `catalog.ts`: qué entradas del catálogo curado sabe usar cada versión del launcher (`fromLauncher`);
   - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;

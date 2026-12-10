@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { isGithub, type RepoRef } from '@shared/forge'
 import type { CatalogEntry, ReleaseAsset, ReleaseInfo } from '@shared/types'
-import { pickAsset, pickAssetDetail } from './assetpick'
+import { pickAsset, pickAssetDetail, releasesOfEntry } from './assetpick'
 import { findSums } from './checksums'
 import { giteaApi } from './forge'
 import { api } from './github'
@@ -84,7 +84,8 @@ export async function listReleases(ref: RepoRef, perPage = 15, stable = false): 
 /** La release más reciente que tiene un fichero para Windows. */
 export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | undefined> {
   const allowPre = !!(entry.prerelease || store.settings.includePrereleases)
-  const releases = await listReleases(entry, 15, !allowPre)
+  // Con `releaseTag` se piden más: las del otro juego del repositorio, o las nocturnas, no cuentan.
+  const releases = releasesOfEntry(await listReleases(entry, entry.releaseTag ? 50 : 15, !allowPre), entry.releaseTag)
   const sorted = releases
     .filter((r) => !r.draft && (allowPre || !r.prerelease))
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
@@ -113,7 +114,7 @@ export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
     releases = releases.concat((await listReleases(entry, 50, true).catch(() => [])).filter((r) => !seen.has(r.tag_name)))
   }
   const pattern = await assetPattern(entry)
-  return releases
+  return releasesOfEntry(releases, entry.releaseTag)
     .filter((r) => !r.draft)
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
     .map((r) => toInfo(r, pickAsset(r.assets, pattern)))

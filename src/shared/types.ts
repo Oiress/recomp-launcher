@@ -44,6 +44,12 @@ export interface CatalogEntry {
   /** Acepta versiones preliminares (pre-releases). */
   prerelease?: boolean
   /**
+   * Expresión regular para las etiquetas de las releases de este juego: las demás no se miran. Hace falta
+   * cuando un repositorio publica dos juegos (`^ph-v` y `^st-v`) o una nocturna que no se quiere (`^v\d`):
+   * si `asset` no encaja con ningún fichero de una release, el launcher elige uno por su cuenta.
+   */
+  releaseTag?: string
+  /**
    * Clave pública (SPKI en base64) con la que el proyecto firma el SHA256SUMS de sus releases (SHA256SUMS.sig).
    * Con ella, solo se instala lo que ese SHA256SUMS firmado nombra con su SHA-256.
    */
@@ -83,6 +89,12 @@ export interface CatalogFile {
   version: number
   updated: string
   recomps: CatalogEntry[]
+  /**
+   * Entradas que necesitan algo que las versiones ya publicadas del launcher no saben hacer (`releaseTag`, por ejemplo).
+   * Cada grupo lleva la primera versión que lo sabe hacer. Las anteriores no leen esta lista: ni ven esas entradas ni
+   * las instalan mal (`curatedRecomps`, en src/shared/catalog.ts).
+   */
+  fromLauncher?: { version: string; recomps: CatalogEntry[] }[]
   /** Recomps que algún antivirus ha marcado: se avisa de ellas, estén o no en `recomps`. */
   antivirus?: AntivirusFlag[]
 }
@@ -162,7 +174,10 @@ export interface RLPrepare extends RLProgram {
   eta_span?: [number, number]
   /** Líneas que señalan un fichero mal elegido. */
   wrong_input?: RLWrongInputRule[]
-  /** Traducción de los textos de los pasos: clave exacta o /expresión/, valor en español. */
+  /**
+   * Traducción de los textos de los pasos: clave exacta o /expresión/, valor en español. Una línea que se traduce a
+   * «» no se enseña (ni debajo de la barra ni entre las últimas líneas de un fallo), pero queda en el registro.
+   */
   texts?: Record<string, string>
   /** Aviso que se enseña al terminar bien (p. ej. «el primer arranque prepara los shaders»). */
   after?: string
@@ -381,6 +396,11 @@ export interface ManifestSummary {
   prepareOptions?: RLPrepareOption[]
   /** La preparación puede reconstruir sin tu copia (la guardó la primera vez). */
   rebuildsWithoutCopy?: boolean
+  /**
+   * El manifiesto tiene paso de preparación. Puede pedir ficheros (`inputs`) sin tenerlo: Egg of Time
+   * y Uprising piden la ROM para pasarla al arrancar, y sin `prepare` se la pide el propio juego.
+   */
+  hasPrepare: boolean
   prepareLabel?: string
   needsPrepare: boolean
   saves: string[]

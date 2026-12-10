@@ -17,6 +17,21 @@ const REJECT = [
 ]
 
 /**
+ * Las releases de un juego según su `releaseTag` del catálogo: las de etiqueta que encaja. Sin
+ * expresión, o si está mal escrita, todas.
+ */
+export function releasesOfEntry<T extends { tag_name: string }>(releases: T[], releaseTag?: string): T[] {
+  if (!releaseTag) return releases
+  let re: RegExp
+  try {
+    re = new RegExp(releaseTag, 'i')
+  } catch {
+    return releases
+  }
+  return releases.filter((r) => re.test(r.tag_name))
+}
+
+/**
  * Un .exe que se presenta como instalador o programa de preparación («Juego-Setup.exe»,
  * «ssrecomp-setup-windows-x86_64.exe», que compila el juego con tu copia y lo abre). Solo se elige
  * si la release no trae otra cosa para Windows: un zip o el ejecutable del juego van antes.

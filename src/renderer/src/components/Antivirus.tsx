@@ -38,7 +38,9 @@ export function AntivirusNotice({ flag, installed, variant = 'hero' }: { flag: A
     <div className={`needs needs--antivirus${variant === 'flat' ? ' needs--flat' : ''}`} role="note">
       <ShieldAlert size={18} />
       <div>
-        <b>Aviso de antivirus.</b> {flag.reason}
+        <span className="needs__text">
+          <b>Aviso de antivirus.</b> {flag.reason}
+        </span>
         <small>Es un aviso, no un bloqueo: {decide}.</small>
       </div>
       {open && (
