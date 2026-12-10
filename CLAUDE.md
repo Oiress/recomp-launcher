@@ -201,7 +201,7 @@ Si publicas desde una copia aparte (un worktree), copia en ella `node_modules` d
 
 Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento.
 
-Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.1 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
+Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.2 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
 
 ## Dónde está cada cosa
 

@@ -3,6 +3,23 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.3
+
+### En el PC
+
+- **Si una actualización del launcher no llega a abrirse, se deshace sola y vuelves a la versión que tenías.**
+  Antes de instalarla, el launcher guarda lo que va a sustituir. Si la versión nueva no arranca en un minuto, la
+  cierra, lo deja todo como estaba, abre la que tenías y te avisa de que no se pudo instalar.
+- **Esa versión ya no se te vuelve a ofrecer sola.** Solo sale si la buscas en Ajustes → «Buscar ahora», y te avisa
+  de que la última vez no arrancó. Se vuelve a ofrecer sola cuando sale otra versión o si cambian su descarga por
+  una buena.
+- **Vale para las actualizaciones que instale esta versión.** La que te trae a la 0.5.3 la instala todavía la que
+  tienes ahora.
+
+### App para Android
+
+- Sin cambios: esta versión trae la vuelta atrás de las actualizaciones del launcher del PC.
+
 ## 0.5.2
 
 ### En el PC
