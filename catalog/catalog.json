@@ -2343,6 +2343,27 @@
       "reason": "VirusTotal marcó el instalador de la v0.4.2 en 4 de 75 antivirus; Symantec lo da como troyano (issue #16).",
       "url": "https://github.com/ClickingMaster/ssrecomp/issues/16",
       "date": "2026-12-09"
+    },
+    {
+      "repo": "HarbourMasters/Shipwright",
+      "name": "Ship of Harkinian",
+      "reason": "En 2022, un antivirus marcó como Gen:Variant.Lazy.257289 el OTRGui.exe que traía entonces, y el equipo lo dio por un falso positivo (issue #1861). Su guía de instalación avisa de falsos positivos de SmartScreen y del antivirus.",
+      "url": "https://github.com/HarbourMasters/Shipwright/issues/1861",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "coop-deluxe/sm64coopdx",
+      "name": "sm64coopdx",
+      "reason": "Windows Defender marcaba como virus el parcheador de la 0.2.3, y Windows no dejaba descomprimirlo; el equipo dice que lo marca sin motivo (issue #71). En 2025, VirusBarrier marcó la versión para Mac (issue #993).",
+      "url": "https://github.com/coop-deluxe/sm64coopdx/issues/71",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "RSDKModding/RSDKv4-Decompilation",
+      "name": "Sonic 1 y 2 (RSDKv4)",
+      "reason": "En VirusTotal, 1 de 67 antivirus (Bkav Pro) marca como malware el zip de Windows de la 1.3.3 (W32.Malware.C05A20A5).",
+      "url": "https://www.virustotal.com/gui/file/e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814/detection",
+      "date": "2026-12-10"
     }
   ]
 }

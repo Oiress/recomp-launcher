@@ -1,5 +1,7 @@
 # Sonic the Hedgehog 1 y 2 (2013) · RSDKv4 Decompilation
 
+> **Aviso de antivirus (2026-12-10).** En VirusTotal, 1 de 67 antivirus (Bkav Pro) marca el zip de Windows de la 1.3.3. El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: RSDKModding/RSDKv4-Decompilation · Licencia: propia, «RSDKv3/v4 Decompilation Source Code License v2» (GitHub: «NOASSERTION»). Pide que no haya uso comercial, que los ejecutables salgan con el DLC apagado y que no se repartan datos del juego ([V4] `LICENSE.md`) · Inspeccionado: 2026-12-10
 - Última release: 1.3.3 (2025-11-02) · Fichero de Windows: `v4-windows-x64.zip` (1,3 MB, sha256 `e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814`) · `asset`: `^v4-windows-x64\.zip$`
 - Dentro del zip solo va `RSDKv4.exe` (3,4 MB). SDL2, GLEW, Ogg y Vorbis van dentro del exe: la CI compila con vcpkg `x64-windows-static` ([V4] `.github/workflows/build.yml` L39–60). Al lado está `v4-windows.zip`, la de 32 bits.
@@ -170,7 +172,7 @@ Todo va a la carpeta de trabajo del juego. En Windows, la ruta de los datos del 
 
 - **VirusTotal:** 1 de 67 antivirus marca `v4-windows-x64.zip` de la 1.3.3. Es Bkav Pro, que lo da como `W32.Malware.C05A20A5` (análisis del 2026-11-16, consultado el 2026-12-10). Los demás no lo marcan.
 - El repositorio no tiene issues que hablen de virus ni de antivirus.
-- **Lleva aviso** (ver «Falta»). Para comprobarlo, el zip no se descarga.
+- **Lleva aviso** (ver el aviso de arriba y [antivirus.md](../antivirus.md)). Para comprobarlo, el zip no se descarga.
 
 ## Qué debe hacer el launcher
 
@@ -204,8 +206,7 @@ Hecho (con su entrada en el catálogo; no hace falta código):
 
 Falta:
 
-- **Aviso de antivirus** (prioridad alta: antes de que la entrada llegue a los launchers). La lista `antivirus` del catálogo está en main y aún no en esta rama: se añade al unirla, con su apartado en `catalog/antivirus.md`. Ver «Antivirus».
-- **Instalarlo en una copia aislada del launcher** (paso 6 de la regla). Antes, decidir con el aviso de antivirus: para comprobarlo, el zip marcado no se descarga.
+- **Instalarlo en una copia aislada del launcher** (paso 6 de la regla). Lo decide el usuario, porque el zip está marcado (ver «Antivirus»).
 - **Poner el `Data.rsdk` desde el launcher** (prioridad media).
   - Motivo: un paso de preparación necesita un `.exe`, `.bat` o `.cmd` dentro de la carpeta del juego ([L] `src/main/launcher.ts` L404–405), y el zip solo trae el juego.
   - Haría falta un paso propio del launcher que copie un `input` a una ruta de `{install}`, con `done: ["{install}/Data.rsdk"]`.

@@ -30,8 +30,8 @@ quita: instalarlas o no lo decide quien juega. La regla está en `CLAUDE.md` («
     fichero y los issues que hablan de virus o antivirus.
 - Cuenta cualquier antivirus que marque un fichero de la release, aunque el proyecto diga que es un falso
   positivo. Si lo dice, el aviso también lo cuenta.
-- VirusTotal no se ha consultado directamente: el informe da el enlace del fichero, hecho con el SHA-256 que
-  publica GitHub.
+- VirusTotal se mira por el SHA-256 que publica GitHub: se abre la página del fichero, sin subirlo ni
+  descargarlo. Los avisos del 2026-12-09 no lo miraron directamente; los del 2026-12-10, sí.
 - Para comprobarlo, nunca se descarga, se instala ni se ejecuta el fichero marcado.
 - Un aviso solo se quita si lo decide el usuario.
 
@@ -78,3 +78,31 @@ quita: instalarlas o no lo decide quien juega. La regla está en `CLAUDE.md` («
 - VirusTotal marcó `ssrecomp-setup-windows-x86_64.exe` de la v0.4.2 en 4 de 75 antivirus; Symantec lo da como
   `Trojan.Gen.9`. Lo avisó RecompLauncher en el issue #16, abierto.
 - No está en el catálogo curado: el proyecto está terminado (RecompLauncher lo marca «ended»).
+
+## Avisos del 2026-12-10
+
+Revisados al añadir siete juegos al catálogo de PC. Cuatro salen limpios en VirusTotal y sin issues de antivirus:
+2 Ship 2 Harkinian, Banjo: Recompiled, Sonic CD y Snap64 Recomp. Banjo tiene una web falsa, banjorecomp.com, que
+reparte malware: el launcher solo descarga de su GitHub, y nada enlaza a esa web (ver su informe).
+
+### Zelda: Ocarina of Time · Ship of Harkinian (`HarbourMasters/Shipwright`), en el catálogo
+
+- En 2022, un antivirus (el issue no dice cuál) marcó `OTRGui.exe` como `Gen:Variant.Lazy.257289` (#1861). El
+  equipo lo dio por un falso positivo. Esa herramienta ya no viene: ahora el juego saca él mismo sus recursos.
+- Su guía de instalación (shipofharkinian.com/setup-guide/windows) avisa de falsos positivos de SmartScreen y
+  del antivirus.
+- En VirusTotal, `SoH-Dewey-Charlie-Win64.zip` de la 9.3.2 sale limpio.
+
+### Super Mario 64 · sm64coopdx (`coop-deluxe/sm64coopdx`), en el catálogo
+
+- Windows Defender marcaba como virus el parcheador de la 0.2.3 (2024), y Windows 11 no dejaba descomprimirlo
+  (#71). Un colaborador cuenta que Defender ya lo marcaba antes sin motivo y que se lo mandó a Microsoft.
+- En 2025, VirusBarrier marcó la versión para Mac con ARM; otro antivirus, no (#993).
+- En VirusTotal, `sm64coopdx_Windows.zip` de la v1.5.1 sale limpio.
+
+### Sonic the Hedgehog 1 y 2 · RSDKv4 Decompilation (`RSDKModding/RSDKv4-Decompilation`), en el catálogo
+
+- En VirusTotal, 1 de 67 antivirus marca `v4-windows-x64.zip` de la 1.3.3: Bkav Pro, como
+  `W32.Malware.C05A20A5` (análisis del 2026-11-16). [Ver el análisis](https://www.virustotal.com/gui/file/e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814/detection).
+- El repositorio no tiene issues que hablen de virus ni de antivirus.
+- El zip no se ha descargado para comprobarlo.

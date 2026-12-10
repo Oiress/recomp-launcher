@@ -1,5 +1,7 @@
 # Super Mario 64 · sm64coopdx
 
+> **Aviso de antivirus (2026-12-10).** Windows Defender marcaba el parcheador de la 0.2.3 (#71), y en 2025 VirusBarrier marcó la versión para Mac (#993). El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: coop-deluxe/sm64coopdx · Licencia: ninguna declarada (GitHub no reconoce ningún fichero de licencia) · Inspeccionado: 2026-12-10
 - Última release: v1.5.1 (2026-06-01) · Fichero de Windows: `sm64coopdx_Windows.zip` (39,9 MB, sha256 `2a98c40acb2a46d30cde89f3072c039b641dbdf977985f9e82a040615f1b2381`) · `asset`: `^sm64coopdx_Windows\.zip$`
 - Manifiesto (`recomplauncher.json`): no.
@@ -193,7 +195,7 @@
 - **VirusTotal** (consultado el 2026-12-10): ningún antivirus marca `sm64coopdx_Windows.zip` de la v1.5.1.
 - **#71 (2024, cerrado):** Windows Defender marcaba como virus el parcheador de la 0.2.3, y Windows no dejaba descomprimirlo. Un colaborador cuenta que Defender ya lo había marcado antes y que se lo mandó a Microsoft para que lo revisara.
 - **#993 (2025, cerrado):** VirusBarrier marcó la versión para Mac con ARM; otro antivirus, no.
-- **Lleva aviso**, aunque el proyecto lo achaque al antivirus (ver «Falta»).
+- **Lleva aviso**, aunque el proyecto lo achaque al antivirus (ver el aviso de arriba y [antivirus.md](../antivirus.md)).
 
 ## Qué debe hacer el launcher
 
@@ -317,7 +319,6 @@ Con su entrada en el catálogo:
 
 Falta:
 
-- **Aviso de antivirus** (prioridad alta: antes de que la entrada llegue a los launchers). La lista `antivirus` del catálogo está en main y aún no en esta rama: se añade al unirla, con su apartado en `catalog/antivirus.md`. Ver «Antivirus».
 - **Poner la ROM desde el launcher** (prioridad alta). Sin ella, en big picture hay que salir a dejar el `.z64` en la carpeta.
 - **Editar `sm64config.txt`** (prioridad media): necesita un formato nuevo en `config.ts`.
 - **Instalar mods** (prioridad media): copiar a `mods\` y `dynos\packs\`. La web no tiene API.

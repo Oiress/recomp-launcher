@@ -1,5 +1,7 @@
 # Zelda: Ocarina of Time · Ship of Harkinian
 
+> **Aviso de antivirus (2026-12-10).** En 2022, un antivirus marcó el `OTRGui.exe` que traía entonces, y el equipo lo dio por un falso positivo (#1861). Su guía de instalación avisa de falsos positivos de SmartScreen y del antivirus. El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: HarbourMasters/Shipwright · Licencia: el código no declara ninguna (GitHub: NOASSERTION); `ASSETS-LICENSE.md` pone los recursos propios de SoH bajo CC BY-NC 4.0 · Inspeccionado: 2026-12-10
 - Última release: 9.3.2 «Dewey Charlie» (2026-12-07) · Fichero de Windows: `SoH-Dewey-Charlie-Win64.zip` (73,0 MB, sha256 `25c77e30379113426a5afb9fa7b365a1584b450d2dbf36261cf40f07044c5605`; 20 358 ficheros, 261,6 MB descomprimido, sin carpeta raíz) · `asset`: `^SoH-.+-Win64\.zip$`
 - Manifiesto (`recomplauncher.json`): no, ni en el zip ni en el repositorio.
@@ -222,7 +224,7 @@
 - **VirusTotal** (consultado el 2026-12-10): ningún antivirus marca `SoH-Dewey-Charlie-Win64.zip` de la 9.3.2.
 - **La guía de instalación** avisa de que SmartScreen y el antivirus dan falsos positivos (ver «Preparación»).
 - **#1861 (2022, cerrado):** un antivirus marcó `OTRGui.exe` como `Gen:Variant.Lazy.257289`, y el equipo lo dio por un falso positivo. Esa herramienta ya no viene en la release: ahora los recursos los saca el propio juego al arrancar (ver «Preparación»).
-- **Lleva aviso**, aunque el proyecto lo dé por un falso positivo (ver «Falta»).
+- **Lleva aviso**, aunque el proyecto lo dé por un falso positivo (ver el aviso de arriba y [antivirus.md](../antivirus.md)).
 
 ## Qué debe hacer el launcher
 
@@ -313,7 +315,6 @@ Hecho, con su entrada en el catálogo:
 
 Falta:
 
-- **Aviso de antivirus** (prioridad alta: antes de que la entrada llegue a los launchers). La lista `antivirus` del catálogo está en main y aún no en esta rama: se añade al unirla, con su apartado en `catalog/antivirus.md`. Ver «Antivirus».
 - **Mirar dentro de la copia** (prioridad baja): leer `fileType` y `buildVersion*` de sus partidas, para avisar solo si hay una de randomizer de otra versión. Hoy se avisa siempre que la versión no coincide.
 - **Aviso de OneDrive** (prioridad media).
   - La biblioteca por defecto es `D:\Games\Recomps` o `%USERPROFILE%\Games\Recomps` (`src/main/paths.ts` L24–27), que no suelen estar en OneDrive.
