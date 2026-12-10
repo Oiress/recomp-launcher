@@ -659,6 +659,8 @@ export interface LauncherUpdate {
   error?: string
   /** Se puede instalar desde el launcher (empaquetado en su carpeta, no portable); si no, se abre GitHub. */
   canInstall: boolean
+  /** Ya se instaló una vez y no arrancó (se volvió a la anterior): no se ofrece sola, solo si la buscas. */
+  failedBefore?: boolean
 }
 
 export interface BackupInfo {

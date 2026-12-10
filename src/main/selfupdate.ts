@@ -12,17 +12,21 @@ import { rawFs } from './rawfs'
 import { launcherRepo, store } from './store'
 import {
   APPLY_SCRIPT,
+  asFailedUpdate,
   assetSha256,
   commandLine,
   encodePowerShell,
+  type FailedUpdate,
   parseUpdateResult,
   pickLauncherAsset,
+  sameFailedUpdate,
   signalPath,
+  startFailed,
   starterScript,
   UPDATE_SIGNAL_ENV,
   type UpdateAsset
 } from './updatecore'
-import { compareVersions, errorMessage, versionFromTag } from './util'
+import { compareVersions, errorMessage, readJson, versionFromTag, writeJson } from './util'
 
 // La carpeta updates trae un app.asar (en la versión descargada y en la copia de la anterior): con el fs
 // normal de Electron no se puede escribir, se ve como una carpeta y, en cuanto se mira, queda abierto y no
@@ -58,6 +62,12 @@ let startupNotice: { level: 'success' | 'error'; message: string } | undefined
 
 const updatesDir = (): string => join(paths.userData(), 'updates')
 const resultFile = (): string => join(updatesDir(), 'resultado.txt')
+/** Qué se está instalando (versión y fichero), para saber cuál fue si no arranca. */
+const installingFile = (): string => join(updatesDir(), 'instalando.json')
+/** La versión que se instaló y no arrancó. Fuera de updates, que se borra al abrir. */
+const failedFile = (): string => join(paths.userData(), 'launcher-update.json')
+/** Esa versión no se ofrece sola, solo si la buscas tú (Ajustes → «Buscar ahora»). Hasta que haya otra. */
+let failed: FailedUpdate | undefined
 
 /** Para probar sin GitHub: RL_UPDATE_FEED=http://127.0.0.1:<puerto>. Solo local y sin tu sesión. */
 function testFeed(): string | undefined {
@@ -93,22 +103,38 @@ function changed(): void {
   emit({ type: 'launcher-update', update: view() ?? null })
 }
 
-/** Cómo fue la última actualización: lo que dejó el instalador en resultado.txt. Se lee una vez, al abrir. */
+/**
+ * Cómo fue la última actualización: lo que dejó el instalador en resultado.txt. Se lee una vez, al abrir. Si
+ * la versión nueva no arrancó, se apunta cuál era, para no volver a ofrecerla sola.
+ */
 let lastUpdate: Promise<void> | undefined
 function readLastUpdate(): Promise<void> {
   lastUpdate ??= (async () => {
+    const now = app.getVersion()
+    failed = asFailedUpdate((await readJson<{ failed?: unknown } | null>(failedFile(), null))?.failed)
     try {
-      if (!(await present(resultFile()))) return
-      const r = parseUpdateResult(await readFile(resultFile(), 'utf8'))
-      const now = app.getVersion()
-      if (r?.ok && compareVersions(now, r.version) === 0) {
-        startupNotice = { level: 'success', message: `Recomp Launcher se ha actualizado a la ${r.version}.` }
-      } else if (r) {
-        const why = r.ok ? 'los ficheros se copiaron, pero sigue abriéndose la versión anterior' : r.detail
-        startupNotice = { level: 'error', message: `No se pudo instalar la ${r.version}${why ? ` (${why})` : ''}. Sigues con la ${now}.` }
+      if (await present(resultFile())) {
+        const r = parseUpdateResult(await readFile(resultFile(), 'utf8'))
+        if (r?.ok && compareVersions(now, r.version) === 0) {
+          startupNotice = { level: 'success', message: `Recomp Launcher se ha actualizado a la ${r.version}.` }
+        } else if (r) {
+          const why = r.ok ? 'los ficheros se copiaron, pero sigue abriéndose la versión anterior' : r.detail
+          const again = startFailed(r) ? ' No se te volverá a ofrecer sola; si quieres probarla otra vez, búscala en Ajustes.' : ''
+          startupNotice = { level: 'error', message: `No se pudo instalar la ${r.version}${why ? ` (${why})` : ''}. Sigues con la ${now}.${again}` }
+        }
+        if (r && startFailed(r)) {
+          const tried = asFailedUpdate(await readFile(installingFile(), 'utf8').then(JSON.parse).catch(() => undefined))
+          failed = tried?.version === r.version ? tried : { version: r.version }
+          await writeJson(failedFile(), { failed })
+        }
       }
     } catch {
       /* sin aviso */
+    }
+    // Con esa versión (o una más nueva) ya abierta, deja de contar.
+    if (failed && compareVersions(now, failed.version) >= 0) {
+      failed = undefined
+      await rm(failedFile(), { force: true }).catch(() => undefined)
     }
   })()
   return lastUpdate
@@ -199,6 +225,7 @@ export async function startLauncherUpdates(): Promise<void> {
 export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | undefined> {
   if (checking) return checking
   checking = (async () => {
+    await readLastUpdate()
     const feed = testFeed()
     const repo = launcherRepo()
     let rel: GhReleaseLite
@@ -231,6 +258,9 @@ export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | u
     }
     if (current?.version === version && current.state !== 'error') return view()
     const asset = pickLauncherAsset(rel.assets ?? [])
+    // La que no arrancó la última vez no se ofrece sola: solo si la buscas tú, y avisando.
+    const failedBefore = sameFailedUpdate(failed, version, asset)
+    if (failedBefore && !manual) return view()
     current = {
       version,
       current: now,
@@ -242,6 +272,7 @@ export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | u
       size: asset?.size,
       state: 'available',
       canInstall: canInstallHere() && !!asset,
+      failedBefore,
       asset
     }
     staged = undefined
@@ -347,6 +378,8 @@ export async function installLauncherUpdate(): Promise<void> {
   }
   const script = join(updatesDir(), 'instalar.ps1')
   await writeFile(script, `﻿${APPLY_SCRIPT}`, 'utf8')
+  const tried: FailedUpdate = { version: u.version, assetId: u.asset?.id, sha256: u.asset ? assetSha256(u.asset) : undefined }
+  await writeFile(installingFile(), JSON.stringify(tried), 'utf8')
   await rm(resultFile(), { force: true })
   const args = [
     '-NoProfile',

@@ -149,6 +149,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - Con el launcher cerrado, `--rl-remote=start` lo abre y `--rl-remote=end` sale sin abrir nada.
 - **Actualización del propio launcher.**
   - `src/main/updatecore.ts` se prueba con Node: elegir el zip, las comillas de Windows, el script que instala y cómo se arranca.
+    - `startFailed` y `sameFailedUpdate`: qué resultado cuenta como «no arrancó» (otros fallos al instalar, no) y si la release trae el mismo fichero que no arrancó (con el SHA-256 de GitHub, o con el id si no lo da).
     - El arranque se prueba lanzándolo de verdad (`spawn` y luego `starterScript`), con rutas con espacios, comillas, `&` y `%`.
     - El instalador tiene que seguir vivo cuando sale quien lo lanzó.
     - Un PowerShell lanzado con `spawn({ detached: true })` no tiene consola y sale con 0 sin hacer nada. Por eso se arranca en dos pasos.
@@ -181,6 +182,8 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
       - que su proceso sigue vivo con el aviso de Electron y, al minuto, se cierra;
       - que la instalación queda como estaba (el SHA-256 de cada fichero);
       - que la anterior se abre con los mismos argumentos y avisa «No se pudo instalar la X (no arrancó). Sigues con la Y.»;
+      - que luego no la vuelve a ofrecer sola, ni al abrir ni tras reiniciar, y que Ajustes → «Buscar ahora» sí la ofrece, con su aviso;
+      - que si la release cambia su zip por otro (otro id y otro SHA-256 en el feed), la ofrece sola otra vez, y que al instalarla se borra `launcher-update.json`;
     - lo que hizo el instalador, en `logs\actualizacion.log` del perfil de prueba;
     - el aviso a través de otra instancia: con la app de prueba abierta, abre otra igual (el mismo ejecutable y `--user-data-dir`) con `RL_UPDATE_SIGNAL=<perfil>\updates\arrancado.txt`. Sale enseguida, y la que estaba abierta escribe el fichero.
 
@@ -225,6 +228,11 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
       - deja la instalación como estaba y abre la anterior con los mismos argumentos;
       - en `resultado.txt` queda «no arrancó»;
       - si hay otro launcher abierto desde la misma carpeta, no lo cierra: lo espera;
+    - la versión que no arrancó no se ofrece sola otra vez:
+      - se apunta en `launcher-update.json` del perfil, con su fichero (id y SHA-256, de `updates\instalando.json`);
+      - solo sale si la buscas en Ajustes → «Buscar ahora», y la ventana avisa de que la última vez no arrancó;
+      - vuelve a ofrecerse sola si sale otra versión o si en la release cambian el zip por otro;
+      - el apunte se borra cuando ya tienes esa versión o una más nueva;
     - lo que hizo, paso a paso, queda en `logs\actualizacion.log`;
     - `RL_UPDATE_SIGNAL` y `arrancado.txt` son un contrato con los launchers ya instalados: si una versión deja de escribirlo, todos vuelven a la anterior;
   - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`);

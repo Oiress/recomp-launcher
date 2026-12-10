@@ -30,6 +30,15 @@ export function LauncherUpdateDialog({ update: u, onClose }: { update: LauncherU
       <p className="modal__lead">
         Tienes la {u.current}.{facts.length ? ` Esta ${facts.join(' y ')}.` : ''}
       </p>
+      {u.failedBefore && (
+        <div className="input-row is-wrong modal__progress">
+          <div className="input-row__label">La última vez no arrancó</div>
+          <div className="input-row__help">
+            Se instaló en este PC y no llegó a abrirse, así que el launcher volvió solo a la versión que tenías. Por eso no se te ofrece sola. Si
+            la instalas otra vez y vuelve a pasar, hará lo mismo.
+          </div>
+        </div>
+      )}
 
       {u.notes?.trim() ? (
         <Markdown className="launcher-update__notes" text={u.notes} open={(url) => void run(() => api.openUrl(url))} />

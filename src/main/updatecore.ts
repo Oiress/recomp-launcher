@@ -109,6 +109,45 @@ export function parseUpdateResult(text: string): UpdateResult | undefined {
   return { ok: state === 'ok', version: version.trim(), detail: rest.join('|').trim() }
 }
 
+/** El motivo con que empieza el resultado cuando la versión nueva no arrancó y se volvió a la anterior. */
+export const NOT_STARTED = 'no arrancó'
+
+/** ¿Se volvió a la versión anterior porque la nueva no arrancó? (No por otro fallo al instalar.) */
+export function startFailed(r: UpdateResult | undefined): boolean {
+  return !!r && !r.ok && r.detail.startsWith(NOT_STARTED)
+}
+
+/** La versión que se instaló y no arrancó, con el fichero que se instaló. */
+export interface FailedUpdate {
+  version: string
+  assetId?: number
+  sha256?: string
+}
+
+/** Lo leído de un fichero (launcher-update.json, updates\instalando.json), si tiene forma de serlo. */
+export function asFailedUpdate(value: unknown): FailedUpdate | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const v = value as Record<string, unknown>
+  if (typeof v.version !== 'string' || !v.version.trim()) return undefined
+  return {
+    version: v.version.trim(),
+    ...(typeof v.assetId === 'number' && Number.isFinite(v.assetId) ? { assetId: v.assetId } : {}),
+    ...(typeof v.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(v.sha256) ? { sha256: v.sha256 } : {})
+  }
+}
+
+/**
+ * ¿Es la que no arrancó? La misma versión y el mismo fichero: si en la release se ha cambiado el zip por
+ * otro (como se hizo con el de la 0.5.1), ya no lo es.
+ */
+export function sameFailedUpdate(failed: FailedUpdate | undefined, version: string, asset: UpdateAsset | undefined): boolean {
+  if (!failed || failed.version !== version) return false
+  const sha = asset ? assetSha256(asset) : undefined
+  if (failed.sha256 && sha) return failed.sha256.toLowerCase() === sha.toLowerCase()
+  if (failed.assetId !== undefined && asset) return failed.assetId === asset.id
+  return true
+}
+
 /**
  * Instala la versión nueva y comprueba que arranca; si no, vuelve sola a la anterior. Los pasos, al principio
  * del script. Lo que pasó queda en `-Result` para que el launcher lo cuente al abrirse, y paso a paso en `-Log`.
@@ -331,7 +370,7 @@ if (-not (Wait-Closed $OthersTimeout)) {
   Write-Log "sigue abierto otro launcher de $($To): se queda la $Version"
   exit
 }
-$why = 'no arrancó'
+$why = '${NOT_STARTED}'
 if (-not (Restore-Previous)) { $why += ', y no se pudo dejar todo como estaba' }
 Set-Result "error|$Version|$why"
 [void](Start-Launcher)
