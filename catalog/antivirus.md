@@ -106,3 +106,109 @@ reparte malware: el launcher solo descarga de su GitHub, y nada enlaza a esa web
   `W32.Malware.C05A20A5` (análisis del 2026-11-16). [Ver el análisis](https://www.virustotal.com/gui/file/e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814/detection).
 - El repositorio no tiene issues que hablen de virus ni de antivirus.
 - El zip no se ha descargado para comprobarlo.
+
+## Avisos del 2026-12-10 (DS, 3DS, Zelda y Pokémon)
+
+Revisados al inspeccionar la primera tanda de `catalog/candidatos.md`. Cada fichero de Windows se buscó en
+VirusTotal por el SHA-256 que da GitHub, sin subirlo ni descargarlo.
+
+- Sin aviso, limpios en VirusTotal y sin issues que cuenten una detección: Uprising Recompiled, Let's Go Recomp,
+  msr2ds y TriAevum (este no entra en el catálogo sin que lo decida el usuario).
+- Let's Go avisa en el README de su zip de que algún antivirus puede poner en cuarentena `lasgen.exe`, y en msr2ds
+  un jugador contó que su antivirus le paró la compilación (#45). Ninguno dice qué antivirus ni qué versión: sin un
+  hecho comprobable, no llevan aviso. Si alguien cuenta una detección concreta, lo llevan.
+- Savage Wind tiene un repositorio que se hace pasar por él (ver su apartado).
+
+### Zelda: Twilight Princess · Dusklight (`TwilitRealm/dusklight`), en el catálogo
+
+- Con Smart App Control de Windows 11 encendido, la v2.0.1 no abría. Windows bloqueaba sus DLL (primero
+  `libpng16.dll`, luego `bz2.dll`) con «Bad Image», error 0xc0e90002, y el registro de Code Integrity apuntaba los
+  eventos 3118 y 3077 (#2559).
+  - Según quien lo cuenta, las DLL de terceros y `dusklight.exe` no van firmadas, y la v1.4.1 sí abría en ese PC.
+  - Un miembro del equipo lo cerró: dice que es un choque entre la API de mods y Windows Defender, y que basta con
+    reiniciar.
+- El mismo 0xc0e90002 salió con `dxcompiler.dll` de la v1.3.0, y ponerlo en las exclusiones de Defender no sirvió
+  (#1816). Con la v1.4.1 salió un error 0x0e90002 (#2136). El equipo los atribuyó a Defender.
+- En mayo de 2026, a un jugador se le borraba el ejecutable en cada reinicio. El equipo apuntó a su antivirus, sin
+  decir cuál (#980).
+- No son detecciones: #1898 (un miembro del equipo pide pasar AMSI a los mods nativos), #1786 (trata de un dominio)
+  y #1610 (la cuarentena de macOS).
+- En VirusTotal, el zip `win32-x86_64` de la v2.0.3 sale limpio (0 de 65), y el de `win32-arm64` también (0 de 67),
+  al mirarlos el 2026-12-10. [Ver el análisis](https://www.virustotal.com/gui/file/ac63514eeb13cd4e9bd22be02dabee4952d1331a78f0496326bba2b577b12caf/detection).
+- Ningún fichero se ha descargado para comprobarlo.
+
+### Zelda: The Wind Waker HD · Wind Waker HD Recomp (`ZeldaWWHDRecomp/ZeldaWWHDRecomp`), en el catálogo
+
+- Windows Defender marcó `WindWakerHD-v0.2.1-windows-x86_64.zip` como `Trojan:Win32/Tecabans.STV!cl` y lo borró
+  (issue #38, 2026-10-06). Un colaborador contesta que es un falso positivo.
+- Al descargar el zip de Windows x86 de la v0.3.0, Windows Defender avisó de `Trojan:Script/Wacatac.H!ml`
+  (issue #228, 2026-10-16, cerrado como repetido).
+- En la v0.2.6, varios motores de VirusTotal la marcaron como troyano (issue #58). Según el proyecto, 7 de las 9
+  detecciones eran `Gen:Variant.Lazy` (motor de BitDefender) y 58 de 67 motores la daban limpia.
+  - El proyecto atribuye la detección a un script de PowerShell que, hasta la 0.2.6, quitaba la marca de descarga y
+    bajaba Python. En la v0.2.7 lo quitó y pasó al Python embebible firmado.
+  - Después, tres personas cuentan en #58 que Windows 11 borró el `.exe` de la v0.2.8 y de la v0.2.9.
+- Otros issues sobre antivirus:
+  - #84: v0.2.8, 8 de 66 en los ficheros de Windows, heurísticas genéricas;
+  - #99: v0.2.10, la descarga se bloquea;
+  - #139: v0.2.12, 1 de 67; el proyecto dice que es porque no está firmado;
+  - #486: v0.5.1, «troyano» sin nombrar antivirus; el proyecto lo cierra por falta de datos.
+- Cada release pasa por VirusTotal y adjunta `vt-report.json`, pero ese paso no frena la publicación. La nocturna
+  `devel-build` no pasa por él.
+- Durante la preparación, un antivirus puede poner en cuarentena ficheros del compilador que se descarga
+  (llvm-mingw). Lo cuentan #388 y #997.
+- En VirusTotal, el zip `windows-x86_64` de la v0.6.2 sale limpio (0 de 65), y el de ARM64 también (0 de 62), al
+  mirarlos el 2026-12-10. [Ver el análisis](https://www.virustotal.com/gui/file/839946df50c00a8ad266a8e34e298c9ea82bf6044fce635597f01ee38728af34/detection).
+- Ningún fichero se ha descargado para comprobarlo.
+
+### Zelda: Link's Awakening · LAS Recomp (`peiikai/LASRecomp`), en el catálogo
+
+- Windows Defender quitó `lasrecomp.exe` de la Beta 6 (v0.6.0) cuando un jugador fue a abrir el juego, después de
+  prepararlo (#845, 2026-11-18). Ese jugador dio el nombre de la detección: `Trojan:Win32/Bearfoos.B!ml`. Quien abrió
+  el issue solo había escrito «DETECTED».
+- El autor lo da por un falso positivo: según él, el «!ml» es una suposición del aprendizaje automático, frecuente en
+  programas nuevos sin firmar. Lo mandó a Microsoft, y el 19 de noviembre contó que Microsoft lo había dado por limpio
+  y quitado de sus definiciones. El issue está cerrado con la etiqueta «status: resolved third party».
+- Antes, Windows quitaba `lasrecomp.exe` de la Beta 5.4 al arrancarlo (#587, 2026-11-05). El autor vio en la captura
+  del jugador que Defender lo marcaba como troyano; el nombre exacto solo está en la imagen.
+- Otros issues nombran el antivirus sin contar una detección (#55, #337, #508, #704, #909).
+- En VirusTotal, `LAS.Recomp-v0.6.2-windows.zip` de la v0.6.2 sale limpio (0 de 63, análisis de hacía 6 días al
+  mirarlo el 2026-12-10). [Ver el análisis](https://www.virustotal.com/gui/file/df82e761edd28573bef537e5e69e0dca23f8eea42b803d234df41cde61dd73c9/detection).
+- El zip no se ha descargado para comprobarlo.
+
+### Pokémon Black y White · eidos (`Project-Holon/eidos`), en el catálogo
+
+- En VirusTotal, 3 de 69 antivirus marcan `eidos-setup-windows.exe` de la v0.2.9, el instalador del launcher
+  de escritorio del propio proyecto: Arctic Wolf («Unsafe»), SecureAge («Malicious») y Sophos («Generic ML PUA
+  (PUA)»). Al mirarlo el 2026-12-10, el último análisis era de hacía tres días. [Ver el análisis](https://www.virustotal.com/gui/file/e5925d15ba946278f6487b3f53654049312ef0020a7d19946a40dc87679e9d59/detection).
+- Este launcher no usa ese fichero: instala `eidos-standalone-0.2.9-windows.zip`, que sale limpio (0 de 67).
+  [Ver el análisis](https://www.virustotal.com/gui/file/b442c5d5b53fa89cd1892503b15a9b35ac60ed23ae98b40e99afffe8252ef88c/detection).
+- Ninguno de sus 85 issues y pull requests, ni de sus 145 comentarios, habla de virus ni de antivirus. Su README
+  avisa de que las versiones no van firmadas: si SmartScreen salta, hay que pulsar «More info» y «Run anyway».
+- El instalador no se ha descargado para comprobarlo.
+
+### Chrono Trigger · Egg of Time (`power-pudu/egg-of-time`), en el catálogo
+
+- En VirusTotal, 1 de 65 antivirus marca `EggOfTime-v1.7.6-windows-x64.zip` de la v1.7.6: Bkav Pro, como
+  `W32.Malware.FFB21431` (análisis del 2026-12-10). [Ver el análisis](https://www.virustotal.com/gui/file/ee893d63db3ec46427daa2da019e3dd529bbca5841edc7152137bfb8bf5b695a/detection).
+- El repositorio no tiene issues ni comentarios que hablen de virus ni de antivirus (108 issues y PR, y 175 comentarios, leídos el 2026-12-10).
+- Su README avisa de que SmartScreen puede parar el primer arranque («Windows protected your PC») porque el programa no va firmado. Es un aviso del proyecto, no una detección.
+- El zip no se ha descargado para comprobarlo.
+
+### Zelda: Breath of the Wild · Savage Wind (`Revivedx/SavageWindRecomp`), en Descubrir y, desde la 0.5.2, en el catálogo
+
+- En VirusTotal, 1 de 57 antivirus marca `SavageWind-0.7.1-beta.1-windows.zip` de la 0.7.1-beta.1: Zillya, como
+  `Trojan.Stealer.Win64.2764`. VirusTotal lo resume como `trojan.stealer` (análisis de unas 10 horas antes de
+  mirarlo, el 2026-12-10). [Ver el análisis](https://www.virustotal.com/gui/file/293353465b5aa458b77aa010e5cc15513dbfacb992967cde0286aec5de566e87/detection).
+- Ningún issue del repositorio dice que un antivirus marque sus ficheros. Los que hablan de antivirus cuentan que
+  puede poner en cuarentena el compilador o retener las partidas (#43, #567, #568, #755, #839, #1023 y #1084).
+- En varios issues se publicaron comentarios que pedían pegar una orden de PowerShell que descarga un script y lo
+  ejecuta (#1565, #1566, #1567, #1581, #1582 y #1584). Desde el PR #1568 (2026-12-09), un flujo del proyecto los
+  borra solo y avisa.
+- `savagewindrecomp/savagewind-recomp` se hace pasar por el proyecto: se creó el 2026-12-04, es el único
+  repositorio de su cuenta y su web apunta a un zip propio. El launcher solo descarga de
+  `Revivedx/SavageWindRecomp`, y nada enlaza a ese repositorio.
+- La nocturna no se ha mirado en VirusTotal.
+- El zip de la 0.7.1-beta.1 se descargó antes del aviso, solo para listar sus ficheros, y se borró sin ejecutar nada.
+- Su entrada va en el grupo `fromLauncher` de la 0.5.2: solo la ven los launchers que leen `releaseTag` (ver
+  `catalog/inspecciones/savagewindrecomp.md`). El aviso sale ya en todos, en Descubrir.

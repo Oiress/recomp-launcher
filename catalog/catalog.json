@@ -2299,6 +2299,2315 @@
           }
         ]
       }
+    },
+    {
+      "id": "dusklight",
+      "name": "Zelda: Twilight Princess",
+      "project": "Dusklight",
+      "repo": "TwilitRealm/dusklight",
+      "console": "gc",
+      "description": "Twilight Princess como juego nativo de PC, rehecho a partir de su decompilación: panorámico, más de 30 fps, resolución alta, logros, gestor de partidas, aleatorizador y mods.",
+      "requires": "Tu disco de Zelda: Twilight Princess de GameCube (GZ2E01, GZ2P01 o GZ2J01) o de Wii (RZDE01 revisión 0 o 2, RZDP01 o RZDJ01; la coreana no), volcado por ti en .iso, .gcm, .ciso, .gcz, .nfs, .rvz, .wbfs, .wia o .tgc. El juego te lo pide la primera vez que lo abres y comprueba su XXH3-128. Una tarjeta gráfica con Direct3D 12 o Vulkan 1.1 (con Direct3D 11 va, pero peor) y Windows 10 1903 o más nuevo.",
+      "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Logros", "Randomizer", "Texturas HD"],
+      "asset": "^Dusk(light)?-v.+-win32-x86_64\\.zip$",
+      "exe": ["dusklight.exe"],
+      "saves": [
+        "{config}/TwilitRealm/Dusklight/USA/Card A",
+        "{config}/TwilitRealm/Dusklight/EUR/Card A",
+        "{config}/TwilitRealm/Dusklight/JAP/Card A",
+        "{config}/TwilitRealm/Dusklight/achievements.json",
+        "{config}/TwilitRealm/Dusklight/mod_data",
+        "{config}/TwilitRealm/Dusklight/MemoryCard*.raw",
+        "{install}/data/USA/Card A",
+        "{install}/data/EUR/Card A",
+        "{install}/data/JAP/Card A",
+        "{install}/data/achievements.json",
+        "{install}/data/mod_data",
+        "{install}/data/MemoryCard*.raw"
+      ],
+      "links": [
+        {"label": "Web oficial", "url": "https://twilitrealm.dev"},
+        {"label": "Guía de instalación", "url": "https://twilitrealm.dev/install/"},
+        {"label": "Preguntas frecuentes", "url": "https://twilitrealm.dev/faq/"},
+        {"label": "Mods", "url": "https://twilitrealm.dev/mods/"},
+        {"label": "Documentación de mods", "url": "https://docs.twilitrealm.dev/"},
+        {"label": "Discord", "url": "https://discord.gg/6NpMhefCK9"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-dusklight-cover-c58ce17f.jpg",
+        "hero": "https://recomplauncher.com/media/pc-dusklight-hero_web-279eabec.jpg",
+        "logo": "https://recomplauncher.com/media/pc-dusklight-logo-fb061ad1.png",
+        "icon": "https://recomplauncher.com/media/pc-dusklight-icon-2abff11b.png"
+      },
+      "manifest": {
+        "saves_exclude": ["backups", "*.tmp", "*.tmp-*"],
+        "folders": {
+          "data": [{"path": "{install}/data", "if": "{install}/data/config.json"}, {"path": "{config}/TwilitRealm/Dusklight"}],
+          "mods": [
+            {"path": "{install}/data/mods", "if": "{install}/data/config.json"},
+            {"path": "{config}/TwilitRealm/Dusklight/mods"}
+          ],
+          "texturas": [
+            {"path": "{install}/data/texture_replacements", "if": "{install}/data/config.json"},
+            {"path": "{config}/TwilitRealm/Dusklight/texture_replacements"}
+          ],
+          "logs": "{config}/TwilitRealm/Dusklight/logs"
+        },
+        "config": [
+          {
+            "id": "main",
+            "format": "json",
+            "file": [
+              {"path": "{install}/data/config.json", "if": "{install}/data/config.json"},
+              {"path": "{config}/TwilitRealm/Dusklight/config.json"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "backend",
+            "label": "API gráfica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Direct3D 11 es para tarjetas antiguas: según el proyecto, no da toda la precisión ni el rendimiento. Si la elegida no está disponible, el juego usa la automática.",
+            "defaults": {"backend.graphicsBackend": "auto"},
+            "choices": [
+              {"label": "Automática", "set": {"backend.graphicsBackend": "auto"}},
+              {"label": "Direct3D 12", "set": {"backend.graphicsBackend": "d3d12"}},
+              {"label": "Vulkan", "set": {"backend.graphicsBackend": "vulkan"}},
+              {"label": "Direct3D 11", "set": {"backend.graphicsBackend": "d3d11"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa al abrir",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "En el juego, F11 la pone y la quita.",
+            "defaults": {"video.enableFullscreen": "false"},
+            "choices": [
+              {"label": "No", "set": {"video.enableFullscreen": "false"}},
+              {"label": "Sí", "set": {"video.enableFullscreen": "true"}}
+            ]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"video.enableVsync": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"video.enableVsync": "true"}},
+              {"label": "No", "set": {"video.enableVsync": "false"}}
+            ]
+          },
+          {
+            "id": "fps",
+            "label": "Fotogramas por segundo",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "El juego sigue avanzando 30 veces por segundo; por encima, se inventa los fotogramas de en medio y puede haber pequeños fallos de imagen. El ajuste inicial «Dusklight» lo deja sin límite.",
+            "defaults": {"game.enableFrameInterpolation": "0", "video.maxFrameRate": "240"},
+            "choices": [
+              {"label": "30, como el original", "set": {"game.enableFrameInterpolation": "0"}},
+              {"label": "Sin límite", "set": {"game.enableFrameInterpolation": "2"}},
+              {"label": "60", "set": {"game.enableFrameInterpolation": "1", "video.maxFrameRate": "60"}},
+              {"label": "120", "set": {"game.enableFrameInterpolation": "1", "video.maxFrameRate": "120"}},
+              {"label": "144", "set": {"game.enableFrameInterpolation": "1", "video.maxFrameRate": "144"}},
+              {"label": "165", "set": {"game.enableFrameInterpolation": "1", "video.maxFrameRate": "165"}},
+              {"label": "240", "set": {"game.enableFrameInterpolation": "1", "video.maxFrameRate": "240"}}
+            ]
+          },
+          {
+            "id": "resolution",
+            "label": "Resolución interna",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "«La de la ventana» dibuja con los píxeles de la ventana; las demás multiplican la resolución de la consola.",
+            "defaults": {"game.internalResolutionScale": "0"},
+            "choices": [
+              {"label": "La de la ventana", "set": {"game.internalResolutionScale": "0"}},
+              {"label": "Original (×1)", "set": {"game.internalResolutionScale": "1"}},
+              {"label": "×2", "set": {"game.internalResolutionScale": "2"}},
+              {"label": "×3", "set": {"game.internalResolutionScale": "3"}},
+              {"label": "×4", "set": {"game.internalResolutionScale": "4"}},
+              {"label": "×6", "set": {"game.internalResolutionScale": "6"}},
+              {"label": "×8", "set": {"game.internalResolutionScale": "8"}}
+            ]
+          },
+          {
+            "id": "aspect",
+            "label": "Imagen",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"video.lockAspectRatio": "false"},
+            "choices": [
+              {"label": "Panorámica", "set": {"video.lockAspectRatio": "false"}},
+              {"label": "4:3, como el original", "set": {"video.lockAspectRatio": "true"}}
+            ]
+          },
+          {
+            "id": "language",
+            "label": "Idioma de los textos",
+            "in": "main",
+            "group": "Juego",
+            "help": "Depende del disco: el europeo trae inglés, alemán, francés, español e italiano; el de Wii de Norteamérica revisión 2, inglés, francés y español; el japonés, solo japonés; los demás, solo inglés. Si el disco no tiene el elegido, el juego pone el primero que tenga y avisa.",
+            "defaults": {"game.language": "0"},
+            "choices": [
+              {"label": "Inglés", "set": {"game.language": "0"}},
+              {"label": "Español", "set": {"game.language": "3"}},
+              {"label": "Francés", "set": {"game.language": "2"}},
+              {"label": "Alemán", "set": {"game.language": "1"}},
+              {"label": "Italiano", "set": {"game.language": "4"}},
+              {"label": "Japonés", "set": {"game.language": "6"}}
+            ]
+          },
+          {
+            "id": "update_check",
+            "label": "Avisar de versiones nuevas en el juego",
+            "in": "main",
+            "group": "Juego",
+            "help": "Al abrir, el juego pregunta a GitHub si hay una versión nueva y ofrece abrir su página. El launcher ya avisa de ellas y las instala.",
+            "defaults": {"backend.checkForUpdates": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"backend.checkForUpdates": "true"}},
+              {"label": "No", "set": {"backend.checkForUpdates": "false"}}
+            ]
+          },
+          {
+            "id": "discord",
+            "label": "Estado en Discord",
+            "in": "main",
+            "group": "Juego",
+            "help": "Enseña en tu perfil de Discord a qué juegas.",
+            "defaults": {"game.enableDiscordPresence": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"game.enableDiscordPresence": "true"}},
+              {"label": "No", "set": {"game.enableDiscordPresence": "false"}}
+            ]
+          },
+          {
+            "id": "console",
+            "label": "Ventana de registro",
+            "group": "Juego",
+            "in": "args",
+            "advanced": true,
+            "help": "Abre una consola con lo que va contando el juego. El registro se guarda igualmente en la carpeta Registros.",
+            "choices": [{"label": "No", "args": []}, {"label": "Sí", "args": ["--console"]}]
+          }
+        ],
+        "actions": [
+          {
+            "id": "sin-mods",
+            "label": "Jugar sin tus mods",
+            "help": "Abre el juego solo con los mods que trae de serie (aleatorizador, Cosmetics y Luau), sin los de tu carpeta. Sirve si se cierra al abrir por culpa de un mod. No borra nada ni cambia qué mods tienes activados. Lo que instales en esa sesión desde su buscador irá a otra carpeta.",
+            "run": {"args": ["--mods", "{data}/sin-mods"]}
+          }
+        ]
+      }
+    },
+    {
+      "id": "lasrecomp",
+      "name": "Zelda: Link's Awakening",
+      "project": "LAS Recomp",
+      "repo": "peiikai/LASRecomp",
+      "console": "switch",
+      "description": "Link's Awakening de Switch recompilado a un programa nativo de Windows con Vulkan a partir de tu copia: ultrapanorámico, hasta cuatro veces los 1080p de la Switch, resolución dinámica, generación de fotogramas y un randomizer con partidas aparte para cada semilla.",
+      "requires": "Tu copia de The Legend of Zelda: Link's Awakening para Switch (programa 01006BB00C6F0000), versión 1.0.0, 1.0.1 o 1.1.0, ya extraída: una carpeta con las carpetas exefs y romfs. No valen .xci, .nsp ni .nca, ni un romfs.bin, y no hacen falta keys. La primera vez, el juego te la pide en su pantalla de inicio, la copia a su carpeta y compila su código: unos minutos. Procesador con AVX2, gráfica Vulkan 1.3, 8 GB de RAM y unos 12 GB libres.",
+      "tags": ["Ultrapanorámico", "Randomizer", "Generación de fotogramas", "Resolución dinámica"],
+      "asset": "^(LAS[. ]Recomp|ReAwakening)-(v|beta_)?[0-9][0-9.]*-windows(-x64)?\\.zip$",
+      "releaseTag": "^(v[0-9]|beta_[0-9])",
+      "exe": ["lasrecomp.exe"],
+      "saves": ["{install}/save"],
+      "links": [{"label": "Discord", "url": "https://discord.gg/DhrgdYqdcY"}],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-lasrecomp-cover-5597cd9d.jpg",
+        "hero": "https://recomplauncher.com/media/pc-lasrecomp-hero_web-bc53ff60.jpg",
+        "logo": "https://recomplauncher.com/media/pc-lasrecomp-logo-ea800ec4.png",
+        "icon": "https://recomplauncher.com/media/pc-lasrecomp-icon-12eabdfd.png"
+      },
+      "manifest": {
+        "start": {"env": {"LARECOMP_NO_UPDATE_CHECK": "1"}},
+        "saves_exclude": ["*.pending"],
+        "folders": {"data": "{install}", "saves": "{install}/save", "randomizer": "{install}/rando"},
+        "exit_codes": {
+          "1": "LAS Recomp no pudo arrancar. Suele ser que no puede escribir en su carpeta, que no encuentra su carpeta de datos o que el procesador no tiene AVX2: lo dice en un cuadro antes de cerrarse.",
+          "3": "LAS Recomp se cerró por un fallo."
+        },
+        "config": [
+          {"id": "main", "format": "ini", "file": "{install}/larecomp.ini", "new": {"menu_tip_seen": "0", "aspect_asked": "0"}}
+        ],
+        "settings": [
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa al abrir",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Dentro del juego se cambia con F11 o Alt+Intro.",
+            "defaults": {"fullscreen": "0"},
+            "choices": [{"label": "No", "set": {"fullscreen": "0"}}, {"label": "Sí", "set": {"fullscreen": "1"}}]
+          },
+          {
+            "id": "aspect",
+            "label": "Relación de aspecto",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Libre llena la ventana y enseña más isla en pantallas anchas, hasta ultrapanorámicas. Original deja el 16:9 del juego, con bandas.",
+            "defaults": {"aspect": "unlocked"},
+            "choices": [
+              {"label": "Libre", "set": {"aspect": "unlocked"}},
+              {"label": "Original (16:9)", "set": {"aspect": "original"}}
+            ]
+          },
+          {
+            "id": "resolution",
+            "label": "Resolución",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "1x a 4x multiplican los 1080p de la Switch; con gráfica integrada, 1x es 720p. Automática es hoy la de la pantalla. Con la resolución dinámica encendida no cuenta.",
+            "defaults": {"resolution": "auto"},
+            "choices": [
+              {"label": "Automática", "set": {"resolution": "auto"}},
+              {"label": "La de la pantalla", "set": {"resolution": "match"}},
+              {"label": "1x (1080p)", "set": {"resolution": "1x"}},
+              {"label": "2x (4K)", "set": {"resolution": "2x"}},
+              {"label": "3x", "set": {"resolution": "3x"}},
+              {"label": "4x (8K)", "set": {"resolution": "4x"}},
+              {"label": "75 % de la pantalla", "set": {"resolution": "75%"}},
+              {"label": "50 % de la pantalla", "set": {"resolution": "50%"}},
+              {"label": "25 % de la pantalla", "set": {"resolution": "25%"}}
+            ]
+          },
+          {
+            "id": "dynamic_resolution",
+            "label": "Resolución dinámica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Sube y baja la resolución para mantener los fotogramas, como mucho hasta la de la pantalla. Los 30 fps solo existen con ella.",
+            "defaults": {"dynamic_resolution": "0", "fps_target": "60"},
+            "choices": [
+              {"label": "No", "set": {"dynamic_resolution": "0"}},
+              {"label": "Sí, a 60 fps", "set": {"dynamic_resolution": "1", "fps_target": "60"}},
+              {"label": "Sí, a 30 fps", "set": {"dynamic_resolution": "1", "fps_target": "30"}},
+              {"label": "Sí, 30 fuera y 60 en interiores", "set": {"dynamic_resolution": "1", "fps_target": "mixed"}}
+            ]
+          },
+          {
+            "id": "upscaler",
+            "label": "Escalado",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Solo cuenta cuando el juego dibuja por debajo de la resolución de la ventana: con una resolución menor o con la dinámica. Automático es AMD FSR 1, o bilineal con gráfica integrada.",
+            "defaults": {"upscaler": "auto"},
+            "choices": [
+              {"label": "Automático", "set": {"upscaler": "auto"}},
+              {"label": "AMD FSR 1", "set": {"upscaler": "fsr1"}},
+              {"label": "Bilineal", "set": {"upscaler": "bilinear"}}
+            ]
+          },
+          {
+            "id": "antialias",
+            "label": "Antialiasing",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "SMAA suaviza los bordes sin emborronar las texturas. Ayuda más con una resolución interna baja.",
+            "defaults": {"antialias": "off"},
+            "choices": [{"label": "No", "set": {"antialias": "off"}}, {"label": "SMAA", "set": {"antialias": "smaa"}}]
+          },
+          {
+            "id": "shadows",
+            "label": "Sombras",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "2x a 4x las dibujan a más resolución que la Switch y gastan más memoria de vídeo. 0.5x va más rápido, con bordes más toscos.",
+            "defaults": {"shadows": "default"},
+            "choices": [
+              {"label": "Como la Switch", "set": {"shadows": "default"}},
+              {"label": "2x", "set": {"shadows": "2x"}},
+              {"label": "3x", "set": {"shadows": "3x"}},
+              {"label": "4x", "set": {"shadows": "4x"}},
+              {"label": "0.5x", "set": {"shadows": "0.5x"}},
+              {"label": "No", "set": {"shadows": "off"}}
+            ]
+          },
+          {
+            "id": "ambient_occlusion",
+            "label": "Oclusión ambiental",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Las sombras suaves en las esquinas y alrededor de los objetos. Alta las dibuja hasta al doble de resolución que la Switch.",
+            "defaults": {"ambient_occlusion": "switch"},
+            "choices": [
+              {"label": "Como la Switch", "set": {"ambient_occlusion": "switch"}},
+              {"label": "Alta", "set": {"ambient_occlusion": "high"}},
+              {"label": "No", "set": {"ambient_occlusion": "off"}}
+            ]
+          },
+          {
+            "id": "frame_interp",
+            "label": "Generación de fotogramas",
+            "in": "main",
+            "group": "Gráficos",
+            "advanced": true,
+            "help": "Experimental. Dibuja imágenes de más entre los fotogramas del juego, hasta la frecuencia de la pantalla: 120 fps en una de 120 Hz. Puede tener fallos visuales.",
+            "defaults": {"frame_interp": "0"},
+            "choices": [{"label": "No", "set": {"frame_interp": "0"}}, {"label": "Sí", "set": {"frame_interp": "1"}}]
+          },
+          {
+            "id": "language",
+            "label": "Idioma",
+            "in": "main",
+            "group": "Juego",
+            "help": "Automático sigue el idioma de Windows. Portugués de Brasil solo cambia los menús: el texto del juego queda en inglés.",
+            "defaults": {"language": "auto"},
+            "choices": [
+              {"label": "Automático", "set": {"language": "auto"}},
+              {"label": "Español", "set": {"language": "es"}},
+              {"label": "Inglés", "set": {"language": "en-US"}},
+              {"label": "Francés", "set": {"language": "fr"}},
+              {"label": "Alemán", "set": {"language": "de"}},
+              {"label": "Italiano", "set": {"language": "it"}},
+              {"label": "Neerlandés", "set": {"language": "nl"}},
+              {"label": "Ruso", "set": {"language": "ru"}},
+              {"label": "Japonés", "set": {"language": "ja"}},
+              {"label": "Coreano", "set": {"language": "ko"}},
+              {"label": "Chino simplificado", "set": {"language": "zh-Hans"}},
+              {"label": "Chino tradicional", "set": {"language": "zh-Hant"}},
+              {"label": "Portugués de Brasil (solo menús)", "set": {"language": "pt-BR"}}
+            ]
+          },
+          {
+            "id": "text_speed",
+            "label": "Velocidad del texto",
+            "in": "main",
+            "group": "Juego",
+            "defaults": {"text_speed": "normal"},
+            "choices": [
+              {"label": "Normal", "set": {"text_speed": "normal"}},
+              {"label": "Rápida", "set": {"text_speed": "fast"}},
+              {"label": "Instantánea", "set": {"text_speed": "instant"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "eidos",
+      "name": "Pokémon Black y White",
+      "project": "eidos",
+      "repo": "Project-Holon/eidos",
+      "console": "ds",
+      "description": "Pokémon Black y White como juego nativo de PC, hecho desde la decompilación aletheia: una pantalla panorámica o las dos de la DS, combates sobre el propio mapa, avance rápido, mods y multijugador en línea.",
+      "requires": "Tu ROM de Pokémon Black (Edición Negra) o de Pokémon White (Edición Blanca) de Nintendo DS, en .nds (no dentro de un .zip): la inglesa, la francesa, la alemana, la italiana o la española. La japonesa y la coreana aún no valen. eidos la compara con los volcados buenos conocidos; una ROM modificada (un hack o una traducción) también arranca, aunque puede fallar en partes. Saca de ella unos 210 MB de datos. Windows de 64 bits y una gráfica con OpenGL 3.3.",
+      "tags": ["Panorámico", "Dos pantallas", "Mods", "Multijugador en línea", "Avance rápido"],
+      "asset": "^eidos-(standalone-)?\\d.*-windows\\.zip$",
+      "links": [
+        {"label": "Discord de Project Holon", "url": "https://discord.gg/5s46T9XbZm"},
+        {"label": "Mods (índice oficial)", "url": "https://github.com/Project-Holon/katalogos"},
+        {"label": "Guía de mods", "url": "https://github.com/Project-Holon/eidos/blob/main/docs/modding.md"}
+      ],
+      "art": {"icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"},
+      "manifest": {
+        "inputs": [
+          {
+            "id": "rom-black",
+            "label": "Tu ROM de Pokémon Black (.nds)",
+            "help": "El .nds de tu cartucho, no el .zip en que venga: inglés, francés, alemán, italiano o español. Elige una sola ROM, la del juego al que vas a jugar: si eliges las dos, eidos solo saca los datos de la de White. El otro juego te pide su ROM la primera vez que lo abras.",
+            "optional": true
+          },
+          {
+            "id": "rom-white",
+            "label": "O tu ROM de Pokémon White (.nds)",
+            "help": "El .nds de tu cartucho, no el .zip en que venga: inglés, francés, alemán, italiano o español. Si ya has elegido la de Black, deja esta vacía.",
+            "optional": true
+          }
+        ],
+        "prepare": {
+          "label": "Sacando los datos del juego de tu ROM",
+          "texts": {
+            "Checking your ROM": "Comprobando tu ROM",
+            "Writing the game data": "Escribiendo los datos del juego",
+            "The game data is ready": "Los datos del juego están listos"
+          },
+          "wrong_input": [
+            {
+              "match": "release of Pokemon Black \\(game code",
+              "input": "rom-black",
+              "reason": "Esa ROM de Pokémon Black es de una versión que eidos aún no admite (la japonesa o la coreana). Elige la inglesa, la francesa, la alemana, la italiana o la española."
+            },
+            {
+              "match": "release of Pokemon White \\(game code",
+              "input": "rom-white",
+              "reason": "Esa ROM de Pokémon White es de una versión que eidos aún no admite (la japonesa o la coreana). Elige la inglesa, la francesa, la alemana, la italiana o la española."
+            },
+            {
+              "match": "looks like Pokemon Black, but its header is damaged|dump of Pokemon Black is shorter than the cartridge",
+              "input": "rom-black",
+              "reason": "Tu ROM de Pokémon Black está dañada o le falta un trozo: vuelve a volcar el cartucho, sin recortarla."
+            },
+            {
+              "match": "looks like Pokemon White, but its header is damaged|dump of Pokemon White is shorter than the cartridge",
+              "input": "rom-white",
+              "reason": "Tu ROM de Pokémon White está dañada o le falta un trozo: vuelve a volcar el cartucho, sin recortarla."
+            }
+          ],
+          "exit_codes": {
+            "1": "eidos no ha podido sacar los datos de tu ROM. El motivo está en las líneas de abajo, en inglés. Si dice «no playable game data», no has elegido ninguna ROM. Si dice que no es un cartucho de DS o que no es Pokémon Black ni White, elige el .nds de tu volcado. Si habla de espacio libre, deja unos 300 MB libres en el disco de tu usuario."
+          },
+          "after": "Para jugar al otro juego, elígelo en «Juego al abrir» o con VERSION en el menú de inicio de eidos. La primera vez, eidos te pide su ROM."
+        },
+        "settings": [
+          {
+            "id": "window",
+            "label": "Ventana",
+            "group": "Gráficos",
+            "help": "Vale para esa partida y no cambia los ajustes de eidos. Con «La de los ajustes de eidos» se abre como la tengas allí. Alt+Intro pasa a pantalla completa mientras juegas.",
+            "choices": [
+              {"label": "La de los ajustes de eidos", "args": []},
+              {"label": "En ventana", "args": ["--windowed"]},
+              {"label": "Pantalla completa", "args": ["--fullscreen"]},
+              {"label": "Pantalla completa sin bordes", "args": ["--borderless"]}
+            ]
+          },
+          {
+            "id": "layout",
+            "label": "Pantallas",
+            "group": "Gráficos",
+            "help": "Remaster: el juego en una sola pantalla panorámica, con los menús rehechos. Clásico: las dos pantallas de la DS. Estas dos mandan en cada arranque, aunque lo cambies dentro de eidos; con «La de los ajustes de eidos», manda lo que elijas allí. Los gestores de mods y de partidas (MODS y SAVES) solo están con una pantalla.",
+            "choices": [
+              {"label": "Remaster (una pantalla)", "args": ["--layout", "one"]},
+              {"label": "Clásico (dos pantallas)", "args": ["--two-screens"]},
+              {"label": "La de los ajustes de eidos", "args": []}
+            ]
+          },
+          {
+            "id": "game",
+            "label": "Juego al abrir",
+            "group": "Inicio",
+            "help": "Sin elegir, eidos abre el último al que jugaste. Si aún no tiene los datos de ese juego, te pide su ROM.",
+            "choices": [
+              {"label": "El último al que jugaste", "args": []},
+              {"label": "Pokémon Black", "args": ["--game=black"]},
+              {"label": "Pokémon White", "args": ["--game=white"]}
+            ]
+          }
+        ],
+        "folders": {"data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{appdata}/eidos"}]},
+        "saves_add": ["{install}/profiles"],
+        "saves_exclude": [
+          "*/mods",
+          "*/mods-disabled",
+          "*/katalogos-cache",
+          "*/.katalogos-download",
+          "*/saves/modfiles/*/login.txt",
+          "*.tmp",
+          "tidy.lock"
+        ],
+        "exit_codes": {
+          "3": "eidos se ha cerrado por un fallo (código 3). Si se repite en el mismo sitio, cuéntalo en sus issues de GitHub o en su Discord, con lo que estabas haciendo."
+        }
+      }
+    },
+    {
+      "id": "msr2ds",
+      "name": "Metroid: Samus Returns",
+      "project": "msr2ds",
+      "repo": "gminustwo/msr2ds",
+      "console": "3ds",
+      "description": "Metroid: Samus Returns de 3DS como juego nativo de PC, compilado en tu equipo a partir de tu copia: una sola pantalla, panorámico y ultrapanorámico, hasta 144 fps, HDR, modo 3DS opcional, packs de texturas y mods.",
+      "requires": "Tu copia descifrada de Metroid: Samus Returns para 3DS, de Estados Unidos, Europa o Japón: un .3ds, .cci o .cxi, o comprimida por Azahar (.zcci o .zcxi). Las cifradas no valen. La primera vez, «Jugar» abre el launcher del propio juego: elige tu copia en «Game file» y pulsa «Build the native code». Tarda unos minutos y necesita internet: descarga unos 105 MB de herramientas (Python, Zig y capstone) de python.org, ziglang.org y PyPI. El juego lee la copia desde donde está: no la muevas. Gráfica con Vulkan 1.3 u OpenGL 3.3, procesador con SSE4.2 y 1 GB libre.",
+      "tags": ["Pantalla única", "Panorámico", "Ultrapanorámico", "Hasta 144 fps", "HDR", "Texturas HD", "Mods", "Randomizer"],
+      "asset": "^.+-windows-x64\\.zip$",
+      "releaseTag": "^v?([2-9]|[1-9]\\d+)\\.",
+      "exe": ["msr-native-direct.exe", "msr-native.exe"],
+      "saves": ["{install}/user/native-save/savedata", "{local}/msr-native/user/native-save/savedata"],
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/u5SzfU66ZJ"},
+        {"label": "Randovania (randomizer)", "url": "https://randovania.org/games/samus_returns/"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-msr2ds-cover-7e8941fd.jpg",
+        "hero": "https://recomplauncher.com/media/pc-msr2ds-hero_web-433e0345.jpg",
+        "logo": "https://recomplauncher.com/media/pc-msr2ds-logo-a97e3fd6.png",
+        "icon": "https://recomplauncher.com/media/pc-msr2ds-icon-bff4f38a.png"
+      },
+      "manifest": {
+        "start": {"env": {"MSR_UPDATE_URL": "off"}},
+        "folders": {
+          "user": [
+            {"path": "{install}/user", "if": "{install}/user"},
+            {"path": "{local}/msr-native/user", "if": "{local}/msr-native/user"},
+            {"path": "{install}/user"}
+          ],
+          "saves": [
+            {"path": "{install}/user/native-save/savedata", "if": "{install}/user"},
+            {"path": "{local}/msr-native/user/native-save/savedata", "if": "{local}/msr-native/user"},
+            {"path": "{install}/user/native-save/savedata"}
+          ],
+          "mods": [
+            {"path": "{install}/user/mods", "if": "{install}/user"},
+            {"path": "{local}/msr-native/user/mods", "if": "{local}/msr-native/user"},
+            {"path": "{install}/user/mods"}
+          ],
+          "logs": [
+            {"path": "{install}/user/logs", "if": "{install}/user"},
+            {"path": "{local}/msr-native/user/logs", "if": "{local}/msr-native/user"},
+            {"path": "{install}/user/logs"}
+          ]
+        },
+        "exit_codes": {
+          "1": "msr2ds no ha podido abrirse: no encontró una gráfica con Vulkan u OpenGL 3.3 (el motivo está en launcher.log, en su carpeta «Datos de usuario») o no pudo arrancar msr-native.exe."
+        },
+        "config": [
+          {
+            "id": "main",
+            "format": "ini",
+            "file": [
+              {"path": "{install}/user/msr/settings.ini", "if": "{install}/user"},
+              {"path": "{local}/msr-native/user/msr/settings.ini", "if": "{local}/msr-native/user"},
+              {"path": "{install}/user/msr/settings.ini"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "resolution",
+            "label": "Resolución interna",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Empieza en 4x (960p); 9x es 4K. Si la gráfica no llega, bájala.",
+            "defaults": {"native/resolution": "4"},
+            "choices": [
+              {"label": "Como la ventana", "set": {"native/resolution": "0"}},
+              {"label": "1x (240p)", "set": {"native/resolution": "1"}},
+              {"label": "2x (480p)", "set": {"native/resolution": "2"}},
+              {"label": "3x (720p)", "set": {"native/resolution": "3"}},
+              {"label": "4x (960p)", "set": {"native/resolution": "4"}},
+              {"label": "5x (1200p)", "set": {"native/resolution": "5"}},
+              {"label": "6x (1440p)", "set": {"native/resolution": "6"}},
+              {"label": "7x (1680p)", "set": {"native/resolution": "7"}},
+              {"label": "8x (1920p)", "set": {"native/resolution": "8"}},
+              {"label": "9x (2160p, 4K)", "set": {"native/resolution": "9"}},
+              {"label": "10x (2400p)", "set": {"native/resolution": "10"}}
+            ]
+          },
+          {
+            "id": "frame_rate",
+            "label": "Fotogramas por segundo",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "El juego va a la misma velocidad con cualquiera. Por encima de 60 hace falta una pantalla que llegue a esa frecuencia.",
+            "defaults": {"General/frame_rate": "60"},
+            "choices": [
+              {"label": "30 (como la consola)", "set": {"General/frame_rate": "30"}},
+              {"label": "60", "set": {"General/frame_rate": "60"}},
+              {"label": "90", "set": {"General/frame_rate": "90"}},
+              {"label": "120", "set": {"General/frame_rate": "120"}},
+              {"label": "144", "set": {"General/frame_rate": "144"}}
+            ]
+          },
+          {
+            "id": "filter",
+            "label": "Escalado",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Lineal es más ligero para gráficas viejas en pantallas grandes.",
+            "defaults": {"native/filter": "fsr"},
+            "choices": [
+              {"label": "FSR 1", "set": {"native/filter": "fsr"}},
+              {"label": "Lineal", "set": {"native/filter": "linear"}}
+            ]
+          },
+          {
+            "id": "aniso",
+            "label": "Filtrado anisótropo",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"native/aniso": "1"},
+            "choices": [
+              {"label": "No", "set": {"native/aniso": "1"}},
+              {"label": "2x", "set": {"native/aniso": "2"}},
+              {"label": "4x", "set": {"native/aniso": "4"}},
+              {"label": "8x", "set": {"native/aniso": "8"}},
+              {"label": "16x", "set": {"native/aniso": "16"}}
+            ]
+          },
+          {
+            "id": "fxaa",
+            "label": "Antialiasing (FXAA)",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"General/fxaa": "false"},
+            "choices": [{"label": "No", "set": {"General/fxaa": "false"}}, {"label": "Sí", "set": {"General/fxaa": "true"}}]
+          },
+          {
+            "id": "hdr",
+            "label": "HDR",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Con «Usar HDR» encendido en la configuración de pantalla de Windows. Con OpenGL no hay HDR.",
+            "defaults": {"General/hdr": "false"},
+            "choices": [{"label": "No", "set": {"General/hdr": "false"}}, {"label": "Sí", "set": {"General/hdr": "true"}}]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"native/vsync": "true"},
+            "choices": [{"label": "Sí", "set": {"native/vsync": "true"}}, {"label": "No", "set": {"native/vsync": "false"}}]
+          },
+          {
+            "id": "renderer",
+            "label": "API gráfica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Automática usa Vulkan si la gráfica tiene Vulkan 1.3 y, si no, OpenGL 3.3. Con OpenGL no hay HDR ni 3D estereoscópico. Cuenta desde el siguiente arranque.",
+            "defaults": {"native/renderer": "auto"},
+            "choices": [
+              {"label": "Automática", "set": {"native/renderer": "auto"}},
+              {"label": "Vulkan", "set": {"native/renderer": "vulkan"}},
+              {"label": "OpenGL", "set": {"native/renderer": "opengl"}}
+            ]
+          },
+          {
+            "id": "texture_detail",
+            "label": "Tamaño de los packs de texturas",
+            "in": "main",
+            "group": "Gráficos",
+            "advanced": true,
+            "help": "Para gráficas con 2 GB o menos, o que comparten la memoria del PC. Nunca baja del tamaño de las texturas del juego. Cuenta desde el siguiente arranque.",
+            "defaults": {"native/texture_detail": "1"},
+            "choices": [
+              {"label": "Entero", "set": {"native/texture_detail": "1"}},
+              {"label": "La mitad", "set": {"native/texture_detail": "2"}},
+              {"label": "Un cuarto", "set": {"native/texture_detail": "4"}}
+            ]
+          },
+          {
+            "id": "only_3ds_view",
+            "label": "Dibujar solo la vista de la 3DS",
+            "in": "main",
+            "group": "Gráficos",
+            "advanced": true,
+            "help": "Para PC lentos. Con el panorámico, el ultrapanorámico o la cámara alejada, el juego dibuja solo lo que enseñaría la pantalla de la 3DS, y lo de los bordes aparece al entrar en ella. Cambia al momento.",
+            "defaults": {"General/wide_culling": "true"},
+            "choices": [
+              {"label": "No", "set": {"General/wide_culling": "true"}},
+              {"label": "Sí", "set": {"General/wide_culling": "false"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Sin bordes. Dentro del juego se cambia con F11.",
+            "defaults": {"native/fullscreen": "false"},
+            "choices": [
+              {"label": "No", "set": {"native/fullscreen": "false"}},
+              {"label": "Sí", "set": {"native/fullscreen": "true"}}
+            ]
+          },
+          {
+            "id": "widescreen",
+            "label": "Panorámico (16:9)",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Enseña más nivel a los lados. Apagado, se ve lo mismo que en la consola.",
+            "when": {"General/aspect_4_3": "false", "General/original_3ds": "false"},
+            "defaults": {"General/widescreen": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/widescreen": "true"}},
+              {"label": "No", "set": {"General/widescreen": "false"}}
+            ]
+          },
+          {
+            "id": "ultrawide",
+            "label": "Ultrapanorámico (hasta 32:9)",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Llena una ventana más ancha que 16:9. Solo con el panorámico.",
+            "when": {"General/widescreen": "true", "General/aspect_4_3": "false", "General/original_3ds": "false"},
+            "defaults": {"General/ultrawide": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/ultrawide": "true"}},
+              {"label": "No", "set": {"General/ultrawide": "false"}}
+            ]
+          },
+          {
+            "id": "aspect_4_3",
+            "label": "Modo 4:3",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Una vista 4:3 con más nivel arriba y abajo, para pantallas 4:3. Mientras está encendido, el panorámico espera.",
+            "when": {"General/original_3ds": "false"},
+            "defaults": {"General/aspect_4_3": "false"},
+            "choices": [
+              {"label": "No", "set": {"General/aspect_4_3": "false"}},
+              {"label": "Sí", "set": {"General/aspect_4_3": "true"}}
+            ]
+          },
+          {
+            "id": "original_3ds",
+            "label": "Modo 3DS (las dos pantallas)",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Las dos pantallas como en la consola, en 5:3, con el HUD, el mapa y los menús del juego en la de abajo. El ratón hace de lápiz. Cuenta desde el siguiente arranque.",
+            "defaults": {"General/original_3ds": "false"},
+            "choices": [
+              {"label": "No", "set": {"General/original_3ds": "false"}},
+              {"label": "Sí", "set": {"General/original_3ds": "true"}}
+            ]
+          },
+          {
+            "id": "show_fps",
+            "label": "Contador de FPS",
+            "in": "main",
+            "group": "Pantalla",
+            "defaults": {"General/show_fps": "false"},
+            "choices": [
+              {"label": "No", "set": {"General/show_fps": "false"}},
+              {"label": "Sí", "set": {"General/show_fps": "true"}}
+            ]
+          },
+          {
+            "id": "language",
+            "label": "Idioma",
+            "in": "main",
+            "group": "Juego",
+            "help": "Alemán, italiano y neerlandés ponen la consola en la región de Europa, que el juego necesita para ellos. Con la copia japonesa, el juego va en japonés.",
+            "defaults": {"General/language": "1"},
+            "choices": [
+              {"label": "English", "set": {"General/language": "1"}},
+              {"label": "Français", "set": {"General/language": "2"}},
+              {"label": "Español", "set": {"General/language": "5"}},
+              {"label": "Deutsch", "set": {"General/language": "3"}},
+              {"label": "Italiano", "set": {"General/language": "4"}},
+              {"label": "Nederlands", "set": {"General/language": "8"}}
+            ]
+          },
+          {
+            "id": "discord_presence",
+            "label": "Presencia en Discord",
+            "in": "main",
+            "group": "Juego",
+            "help": "Con la app de Discord abierta en el PC, tu perfil enseña que juegas, la zona y los Metroids que quedan.",
+            "defaults": {"General/discord_presence": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/discord_presence": "true"}},
+              {"label": "No", "set": {"General/discord_presence": "false"}}
+            ]
+          },
+          {
+            "id": "unlock_hard_mode",
+            "label": "Modo Difícil desde el principio",
+            "in": "main",
+            "group": "Extras",
+            "help": "Una partida nueva ofrece Normal, Difícil y Fusion. Apagado, Difícil solo sale tras terminar el juego.",
+            "defaults": {"General/unlock_hard_mode": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/unlock_hard_mode": "true"}},
+              {"label": "No", "set": {"General/unlock_hard_mode": "false"}}
+            ]
+          },
+          {
+            "id": "unlock_fusion_mode",
+            "label": "Modo Fusion sin amiibo",
+            "in": "main",
+            "group": "Extras",
+            "defaults": {"General/unlock_fusion_mode": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/unlock_fusion_mode": "true"}},
+              {"label": "No", "set": {"General/unlock_fusion_mode": "false"}}
+            ]
+          },
+          {
+            "id": "unlock_galleries",
+            "label": "Galerías de amiibo",
+            "in": "main",
+            "group": "Extras",
+            "help": "En cualquier partida, Opciones > Galería enseña el arte de Metroid II, el arte conceptual y la música.",
+            "defaults": {"General/unlock_galleries": "true"},
+            "choices": [
+              {"label": "Sí", "set": {"General/unlock_galleries": "true"}},
+              {"label": "No", "set": {"General/unlock_galleries": "false"}}
+            ]
+          },
+          {
+            "id": "fusion_suit",
+            "label": "Traje de Fusion en cualquier dificultad",
+            "in": "main",
+            "group": "Extras",
+            "help": "Normal y Difícil mantienen su daño. Con una semilla de Randovania se queda apagado.",
+            "defaults": {"General/fusion_suit": "false"},
+            "choices": [
+              {"label": "No", "set": {"General/fusion_suit": "false"}},
+              {"label": "Sí", "set": {"General/fusion_suit": "true"}}
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "id": "launcher",
+            "label": "Launcher del juego",
+            "help": "Su propia ventana: elegir otra copia, volver a compilar el código nativo, ajustes, mods, packs de texturas, trucos e informes de fallos.",
+            "run": {"program": "msr-native.exe", "args": ["--launcher"]}
+          }
+        ]
+      }
+    },
+    {
+      "id": "uprisingrecompiled",
+      "name": "Kid Icarus: Uprising",
+      "project": "Uprising Recompiled",
+      "repo": "Angle-Brackets/UprisingRecompiled",
+      "console": "3ds",
+      "description": "Kid Icarus: Uprising de 3DS recompilado a código nativo de PC con Vulkan a partir de tu copia: una sola pantalla en panorámico o ultrapanorámico, hasta 16 veces la resolución y 240 fps, ratón, doble stick o giroscopio, multijugador en línea y mods.",
+      "requires": "Tu copia de Kid Icarus: Uprising de 3DS, la de EE. UU. (0004000000030100) o la europea (0004000000030200), descifrada, en .3ds, .cci, .zcci, .cia o .cxi. La japonesa no vale como juego base. El juego la lee de donde está: no la muevas. Windows 10 u 11 de 64 bits y una gráfica con Vulkan 1.3 (si no arranca, usa OpenGL).",
+      "tags": ["Ultrapanorámico", "Hasta 240 fps", "Multijugador en línea", "Teclado y ratón", "Mods", "Logros"],
+      "asset": "^uprising-recompiled-windows-x64\\.zip$",
+      "releaseTag": "^v?(0\\.3\\.(9|\\d{2,})|0\\.([4-9]|\\d{2,})\\.|[1-9]\\d*\\.)",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/tuH9AXZ5bU"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/6144"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-uprisingrecompiled-cover-8c98060a.jpg",
+        "hero": "https://recomplauncher.com/media/pc-uprisingrecompiled-hero_web-25cc1661.jpg",
+        "logo": "https://recomplauncher.com/media/pc-uprisingrecompiled-logo-692f3340.png",
+        "icon": "https://recomplauncher.com/media/pc-uprisingrecompiled-icon-43dc1673.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia de Kid Icarus: Uprising, la de EE. UU. (0004000000030100) o la europea (0004000000030200), descifrada: .3ds, .cci, .zcci, .cia o .cxi.",
+            "help": "El juego la lee de donde está cada vez que juegas: no la muevas. Si la eligieras dentro del juego, la copiaría entera (unos 1,6 GB) a su carpeta de datos."
+          }
+        ],
+        "prepare": {
+          "program": ["uprising-recompiled.exe"],
+          "args": ["--compile-only", "--rom", "{input:game}"],
+          "label": "Comprobar tu copia y compilar el juego a código nativo (unos segundos)",
+          "texts": {
+            "/^Kid Icarus: Uprising Recompiled: compiling AOT cache for .*$/": "Compilando el juego a código nativo…",
+            "/^Kid Icarus: Uprising Recompiled: AOT cache ready .*$/": "Código nativo listo",
+            "/^Kid Icarus: Uprising Recompiled: AOT cache already up to date .*$/": "El código nativo ya estaba al día",
+            "/^Kid Icarus: Uprising Recompiled: AOT compilation failed: (.*)$/": "No se ha podido compilar: $1"
+          },
+          "wrong_input": [
+            {
+              "match": "Encrypted ROM Detected",
+              "input": "game",
+              "reason": "Esa copia sigue cifrada: elige un volcado descifrado. El README del proyecto explica cómo descifrarlo en tu consola."
+            },
+            {
+              "match": "Unsupported ROM Version",
+              "input": "game",
+              "reason": "Esa copia no es la de EE. UU. (0004000000030100) ni la europea (0004000000030200). La japonesa no vale como juego base."
+            },
+            {
+              "match": "Incomplete / Truncated ROM",
+              "input": "game",
+              "reason": "Tu copia está incompleta o dañada: espera a que termine de copiarse, o vuelve a volcarla."
+            },
+            {
+              "match": "Could Not Open ROM",
+              "input": "game",
+              "reason": "El juego no puede leer ese fichero: elige tu volcado descifrado (.3ds, .cci, .zcci, .cia o .cxi)."
+            },
+            {
+              "match": "ROM Required",
+              "input": "game",
+              "reason": "No encuentro ese fichero: quizá lo moviste o lo borraste. Elígelo otra vez."
+            }
+          ],
+          "exit_codes": {
+            "1": "El juego no ha podido preparar su código nativo: el motivo está en las líneas de abajo y en zakuro.log (botón «Registros»).",
+            "2": "Esta versión del juego no entiende la orden de preparación: --compile-only y --rom llegaron en la v0.3.9. Instala la v0.3.9 o una más nueva."
+          },
+          "after": "Listo. La primera vez que aparece un efecto nuevo puede dar un tirón corto mientras el juego guarda su shader."
+        },
+        "settings": [
+          {
+            "id": "top_shape",
+            "label": "Relación de aspecto",
+            "help": "La forma de la imagen 3D. El HUD, la mira y los retratos no se estiran."
+          },
+          {
+            "id": "hud_scale",
+            "label": "Tamaño del HUD (combate)",
+            "help": "El tamaño del HUD de los combates en panorámico. Cambia el de tierra; el de vuelo tiene el suyo en el diseñador de HUD del juego."
+          },
+          {"id": "reticle_scale", "label": "Tamaño de la mira", "help": "El tamaño de la mira durante los combates."},
+          {
+            "id": "resolution",
+            "label": "Resolución interna",
+            "help": "Cuántas veces la resolución de la 3DS se dibuja el 3D. La primera vez el juego la elige según tu gráfica y tu monitor.",
+            "choices": [
+              {"label": "1x (240p, la de la consola)", "set": {"resolution": "1"}},
+              {"label": "2x (480p)", "set": {"resolution": "2"}},
+              {"label": "3x (720p)", "set": {"resolution": "3"}},
+              {"label": "4x (960p)", "set": {"resolution": "4"}},
+              {"label": "5x (1200p)", "set": {"resolution": "5"}},
+              {"label": "6x (1440p)", "set": {"resolution": "6"}},
+              {"label": "7x (1680p)", "set": {"resolution": "7"}},
+              {"label": "8x (1920p)", "set": {"resolution": "8"}},
+              {"label": "9x (2160p)", "set": {"resolution": "9"}},
+              {"label": "12x (2880p)", "set": {"resolution": "12"}},
+              {"label": "16x (3840p)", "set": {"resolution": "16"}}
+            ]
+          },
+          {
+            "id": "fps_limit",
+            "label": "Límite de fps",
+            "help": "Los fotogramas por segundo que se muestran. El juego sigue a su velocidad: la física y el sonido no cambian y el movimiento 3D se interpola."
+          },
+          {
+            "id": "frame_interpolation",
+            "label": "Interpolación de fotogramas",
+            "help": "Suaviza el movimiento 3D entre los 30 fotogramas por segundo del juego, hasta tu límite de fps."
+          },
+          {
+            "id": "window_mode",
+            "label": "Modo de ventana",
+            "help": "Ventana, ventana sin bordes (Alt+Tab al momento) o pantalla completa. En big picture se abre siempre sin bordes."
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical",
+            "help": "Ajusta los fotogramas al refresco de la pantalla. Quítala para el menor retraso al apuntar con el ratón o para fps sin límite."
+          },
+          {
+            "id": "texture_packs",
+            "label": "Packs de texturas HD",
+            "help": "Carga los packs de texturas HD en PNG, los de Citra y Azahar, que gestionas en el juego (Settings → Mods)."
+          },
+          {
+            "id": "sprint_mode",
+            "label": "Correr y esquivar con teclado",
+            "help": "Cómo se corre a pie con teclado y ratón: doble toque de WASD, mantener Mayús o pulsar Mayús para alternar."
+          },
+          {
+            "id": "pad_sprint_mode",
+            "label": "Correr y esquivar con mando",
+            "help": "Cómo se corre a pie con mando: un golpe de stick, mantener un botón o pulsarlo para alternar."
+          },
+          {
+            "id": "pad_gyro",
+            "label": "Apuntar con el giroscopio",
+            "help": "Con el giroscopio de DualSense, DualShock 4, Switch Pro, Joy-Con, Steam Deck o Wii Remote Plus."
+          },
+          {
+            "id": "button_prompts",
+            "label": "Botones en pantalla",
+            "help": "Cambia los botones de 3DS de diálogos, tutoriales y menús por los del mando o el teclado que uses."
+          },
+          {
+            "id": "menu_mouse_hover",
+            "label": "Ratón en los menús",
+            "help": "La selección de los menús del juego (pausa, capítulos, diálogos) sigue al puntero del ratón."
+          },
+          {"id": "mute", "label": "Sonido", "group": "Sonido y otros", "help": "Jugar con sonido o sin él."},
+          {
+            "id": "voice_volume",
+            "label": "Volumen de las voces",
+            "group": "Sonido y otros",
+            "help": "El volumen de las voces de los personajes, aparte del resto del sonido. En el juego se ajusta de 0 % a 200 %."
+          },
+          {
+            "id": "achievement_popups",
+            "label": "Avisos de logros",
+            "group": "Sonido y otros",
+            "help": "Auto: el juego enseña sus avisos (este launcher no los recibe). Always: siempre. Off: nunca."
+          },
+          {
+            "id": "show_fps",
+            "label": "Contador de fps",
+            "group": "Sonido y otros",
+            "help": "Muestra los fotogramas por segundo en una esquina."
+          },
+          {
+            "id": "discord_presence",
+            "label": "Actividad en Discord",
+            "group": "Sonido y otros",
+            "help": "Enseña en tu perfil de Discord el capítulo o el menú en que estás. Solo habla con la app de Discord de este PC."
+          },
+          {
+            "id": "renderer",
+            "label": "API gráfica",
+            "help": "Vulkan, por defecto. OpenGL, para gráficas en las que Vulkan no arranca; si Vulkan falla al abrir, el juego cambia solo."
+          },
+          {
+            "id": "anisotropy",
+            "label": "Filtrado anisotrópico",
+            "help": "Más nitidez en las texturas que se ven de lado (con Vulkan). La primera vez el juego lo elige según tu gráfica."
+          }
+        ],
+        "actions": [
+          {"id": "saves", "label": "Partidas", "help": "Tus partidas de 3DS (la carpeta user, dentro de recompdata)."},
+          {
+            "id": "mods",
+            "label": "Mods y texturas",
+            "help": "Tus mods de RomFS y tus packs de texturas HD. Se instalan y se ordenan en el juego: Esc → Settings → Mods."
+          },
+          {"id": "logs", "label": "Registros", "help": "zakuro.log y zakuro.previous.log, para contar un fallo."}
+        ],
+        "exit_codes": {
+          "1": "No se ha podido cargar tu copia o arrancar la parte gráfica. Abre «Registros» y mira zakuro.log.",
+          "2": "El juego ha recibido argumentos que no entiende."
+        }
+      }
+    },
+    {
+      "id": "letsgo-recomp",
+      "name": "Pokémon: Let's Go, Pikachu! y Eevee!",
+      "project": "Let's Go Recomp",
+      "repo": "raulzrrs/letsgo-recomp",
+      "console": "switch",
+      "description": "Pokémon: Let's Go, Pikachu! y Let's Go, Eevee! de Switch recompilados como programa nativo de Windows a partir de tu copia: hasta 4K, SMAA, TAA o FSR 3.1, 60 fps en el mundo (experimental) y mods de traducciones y texturas.",
+      "requires": "Tu Pokémon: Let's Go, Eevee! o Let's Go, Pikachu! de Switch, de cualquier región, extraído en sus carpetas exefs y romfs (los .xci y .nsp hay que extraerlos antes). Con la 1.0.0 de los dos y la 1.0.2 de Eevee van todas las opciones; con otras versiones no hay 60 fps, combates salvajes ni saltar la pantalla de mandos. El juego te pide la carpeta la primera vez y recompila su código para tu PC (de 10 a 30 minutos). Un juego por instalación. Procesador con SSE4.2 (mejor con AVX2), gráfica con Vulkan 1.3, unos 4 GB de RAM (5,2 al prepararlo) y unos 6 GB libres.",
+      "tags": ["Hasta 4K", "60 fps experimental", "FSR 3.1", "Mods"],
+      "asset": "^LetsGoRecomp-[0-9.]+-windows(-x64)?\\.zip$",
+      "exe": ["LetsGoRecomp.exe"],
+      "saves": ["{install}/save", "{install}/save-pikachu", "{install}/larecomp.ini"],
+      "links": [
+        {"label": "Cómo se juega", "url": "https://github.com/raulzrrs/letsgo-recomp#how-to-play"},
+        {"label": "Problemas conocidos", "url": "https://github.com/raulzrrs/letsgo-recomp#known-issues"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/6773"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-letsgo-recomp-cover-2e2f9d59.jpg",
+        "hero": "https://recomplauncher.com/media/pc-letsgo-recomp-hero_web-b7fc64df.jpg",
+        "logo": "https://recomplauncher.com/media/pc-letsgo-recomp-logo-1adfffd4.png",
+        "icon": "https://recomplauncher.com/media/pc-letsgo-recomp-icon-15f8079f.png"
+      },
+      "manifest": {
+        "folders": {
+          "saves": [{"path": "{install}/save-pikachu", "if": "{install}/save-pikachu"}, {"path": "{install}/save"}],
+          "mods": "{install}/mods",
+          "game": "{install}/extracted"
+        },
+        "config": [{"id": "main", "format": "ini", "file": "{install}/larecomp.ini"}],
+        "exit_codes": {
+          "3": "El juego se cerró por un error. Para contarlo al proyecto, ábrelo con LetsGoRecomp.exe desde su carpeta, repite lo que hiciste y adjunta en un issue el lasrecomp.log que deja allí."
+        },
+        "settings": [
+          {
+            "id": "render_height",
+            "label": "Resolución interna",
+            "group": "Gráficos",
+            "help": "Automática es la de la ventana. Con FSR 3.1 no cuenta: manda su modo.",
+            "defaults": {"render_height": "0"},
+            "choices": [
+              {"label": "Automática", "set": {"render_height": "0"}},
+              {"label": "720p", "set": {"render_height": "720"}},
+              {"label": "1080p", "set": {"render_height": "1080"}},
+              {"label": "1440p", "set": {"render_height": "1440"}},
+              {"label": "4K", "set": {"render_height": "2160"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "group": "Gráficos",
+            "defaults": {"fullscreen": "0"},
+            "choices": [{"label": "No", "set": {"fullscreen": "0"}}, {"label": "Sí", "set": {"fullscreen": "1"}}]
+          },
+          {
+            "id": "aa",
+            "label": "Antialiasing",
+            "group": "Gráficos",
+            "help": "SMAA es ligero. TAA y FSR 3.1 son más estables; FSR 3.1 además dibuja a menos resolución y la amplía.",
+            "defaults": {"aa": "smaa"},
+            "choices": [
+              {"label": "No", "set": {"aa": "off"}},
+              {"label": "SMAA", "set": {"aa": "smaa"}},
+              {"label": "TAA", "set": {"aa": "taa"}},
+              {"label": "FSR 3.1", "set": {"aa": "fsr3"}}
+            ]
+          },
+          {
+            "id": "fsr3_preset",
+            "label": "Modo de FSR 3.1",
+            "group": "Gráficos",
+            "help": "Cuánto más pequeña que la ventana se dibuja la escena antes de ampliarla: cuanto más, más rápido y menos nítido.",
+            "when": {"aa": "fsr3"},
+            "defaults": {"fsr3_preset": "quality"},
+            "choices": [
+              {"label": "Nativo (1,0x)", "set": {"fsr3_preset": "native"}},
+              {"label": "Calidad (1,5x)", "set": {"fsr3_preset": "quality"}},
+              {"label": "Equilibrado (1,7x)", "set": {"fsr3_preset": "balanced"}},
+              {"label": "Rendimiento (2,0x)", "set": {"fsr3_preset": "performance"}},
+              {"label": "Ultrarrendimiento (3,0x)", "set": {"fsr3_preset": "ultra"}}
+            ]
+          },
+          {
+            "id": "fps",
+            "label": "Fotogramas por segundo",
+            "group": "Gráficos",
+            "help": "Experimental, y solo en el mundo: menús, Pokédex, combates y capturas siguen a 30. Solo con Eevee 1.0.0 o 1.0.2 y Pikachu 1.0.0; con otras versiones se queda en 30.",
+            "defaults": {"fps": "30"},
+            "choices": [
+              {"label": "30, como la consola", "set": {"fps": "30"}},
+              {"label": "60", "set": {"fps": "60"}},
+              {"label": "120", "set": {"fps": "120"}}
+            ]
+          },
+          {
+            "id": "frame_gen",
+            "label": "Generación de fotogramas",
+            "group": "Gráficos",
+            "help": "Imágenes intermedias del mundo, en cualquier gráfica (60 fps con 2x son 120); la ventana muestra el juego un fotograma más tarde. Automática pone tantas como deje la frecuencia de tu pantalla (60 fps a 240 Hz: 4x). Experimental.",
+            "defaults": {"frame_gen": "0"},
+            "choices": [
+              {"label": "No", "set": {"frame_gen": "0"}},
+              {"label": "Automática", "set": {"frame_gen": "auto"}},
+              {"label": "2x", "set": {"frame_gen": "2"}},
+              {"label": "3x", "set": {"frame_gen": "3"}},
+              {"label": "4x", "set": {"frame_gen": "4"}}
+            ]
+          },
+          {
+            "id": "ssao_level",
+            "label": "Oclusión ambiental (SSAO)",
+            "group": "Gráficos",
+            "help": "Sombras suaves en las esquinas y donde se juntan los objetos. Ultra añade sombras de contacto donde tocan el suelo.",
+            "defaults": {"ssao_level": "0"},
+            "choices": [
+              {"label": "No", "set": {"ssao_level": "0"}},
+              {"label": "Baja", "set": {"ssao_level": "1"}},
+              {"label": "Media", "set": {"ssao_level": "2"}},
+              {"label": "Alta", "set": {"ssao_level": "3"}},
+              {"label": "Ultra", "set": {"ssao_level": "4"}}
+            ]
+          },
+          {
+            "id": "gi_level",
+            "label": "Luz indirecta (GI)",
+            "group": "Gráficos",
+            "help": "La luz que rebota en las superficies cercanas: su color en el suelo y las paredes de alrededor.",
+            "defaults": {"gi_level": "0"},
+            "choices": [
+              {"label": "No", "set": {"gi_level": "0"}},
+              {"label": "Baja", "set": {"gi_level": "1"}},
+              {"label": "Media", "set": {"gi_level": "2"}},
+              {"label": "Alta", "set": {"gi_level": "3"}}
+            ]
+          },
+          {
+            "id": "shadow_filter",
+            "label": "Bordes de las sombras",
+            "group": "Gráficos",
+            "advanced": true,
+            "defaults": {"shadow_filter": "smooth"},
+            "choices": [
+              {"label": "Como el juego", "set": {"shadow_filter": "game"}},
+              {"label": "Bilineal", "set": {"shadow_filter": "bilinear"}},
+              {"label": "Suaves", "set": {"shadow_filter": "smooth"}}
+            ]
+          },
+          {
+            "id": "show_fps",
+            "label": "Mostrar los fps",
+            "group": "Gráficos",
+            "defaults": {"show_fps": "0"},
+            "choices": [{"label": "No", "set": {"show_fps": "0"}}, {"label": "Sí", "set": {"show_fps": "1"}}]
+          },
+          {
+            "id": "wild_battle",
+            "label": "Combates salvajes (experimental)",
+            "group": "Juego",
+            "help": "Tocar un Pokémon salvaje empieza un combate clásico en vez de ir directo a la captura; su botón CATCH lanza una Poké Ball. Aún no reparte la experiencia. Solo con Eevee 1.0.0 o 1.0.2 y Pikachu 1.0.0.",
+            "defaults": {"wild_battle": "0"},
+            "choices": [{"label": "No", "set": {"wild_battle": "0"}}, {"label": "Sí", "set": {"wild_battle": "1"}}]
+          },
+          {
+            "id": "skip_controller",
+            "label": "Saltar la pantalla de mandos",
+            "group": "Juego",
+            "help": "Empieza en el logo de Game Freak, con tu mando ya elegido. Solo con Eevee 1.0.0 o 1.0.2 y Pikachu 1.0.0.",
+            "defaults": {"skip_controller": "0"},
+            "choices": [{"label": "No", "set": {"skip_controller": "0"}}, {"label": "Sí", "set": {"skip_controller": "1"}}]
+          },
+          {
+            "id": "pad_layout",
+            "label": "Botones del mando",
+            "group": "Controles",
+            "help": "Nintendo: A a la derecha y B abajo. Xbox: A abajo y B a la derecha, como dicen las letras de su mando. La tercera solo cambia A y B, para mods de botones hechos así.",
+            "defaults": {"pad_layout": "nintendo"},
+            "choices": [
+              {"label": "Nintendo", "set": {"pad_layout": "nintendo"}},
+              {"label": "Xbox", "set": {"pad_layout": "xbox"}},
+              {"label": "Nintendo con A y B cambiados", "set": {"pad_layout": "swap_ab"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "egg-of-time",
+      "name": "Chrono Trigger",
+      "project": "Egg of Time",
+      "repo": "power-pudu/egg-of-time",
+      "console": "ds",
+      "description": "Chrono Trigger de Nintendo DS como juego nativo de PC, pensado para una sola pantalla: panorámico, alta resolución, hasta 144 fps o sin límite, mods, estados de guardado y logros de RetroAchievements.",
+      "requires": "Tu ROM de Chrono Trigger para Nintendo DS (.nds), sin modificar: la de EE. UU. (YQUE), la europea (YQUP) o la japonesa (YQUJ). SHA-1: 11f9e8204e484eab42181b210c9f214584be75bf (EE. UU.), a6c69d789a6f2e31b27fba950423bea3c2f30a37 (Europa) y afc91a3f1f6c1bd02845b76416239e4dabfae19f (Japón). El juego te la pide la primera vez que lo abres y se compila con ella en unos minutos; algunas actualizaciones lo vuelven a compilar. Windows 10 u 11 de 64 bits.",
+      "tags": ["Panorámico", "Ultrapanorámico", "Alta tasa de fps", "Mods", "Logros", "Estados de guardado"],
+      "asset": "^EggOfTime-v[0-9][^/]*-windows-x64\\.zip$",
+      "releaseTag": "^v[0-9]",
+      "links": [
+        {"label": "Editor de partidas", "url": "https://github.com/power-pudu/eot-save-editor"},
+        {"label": "Cómo poner mods", "url": "https://github.com/power-pudu/egg-of-time#mods"},
+        {"label": "Si Windows no deja abrirlo", "url": "https://github.com/power-pudu/egg-of-time#playing-on-windows"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-egg-of-time-cover-2d2157fd.jpg",
+        "hero": "https://recomplauncher.com/media/pc-egg-of-time-hero_web-afccb5e1.jpg",
+        "logo": "https://recomplauncher.com/media/pc-egg-of-time-logo-730a461e.png",
+        "icon": "https://recomplauncher.com/media/pc-egg-of-time-icon-b47cf2c9.png"
+      },
+      "manifest": {
+        "saves_add": ["{install}/local_achievements.ini", "{install}/controls.ini"],
+        "folders": {"mods": "{install}/mods", "build": "{install}/game"},
+        "config": [{"id": "main", "format": "ini", "file": "{install}/eggoftime.ini"}],
+        "exit_codes": {
+          "1": "El juego se cerró antes de empezar la partida: sin ROM, con una ROM que no vale, al cerrar su ventana o porque falló la compilación. Si falló la compilación, el motivo está en game\\build.log (botón «Compilación» de Carpetas)."
+        },
+        "settings": [
+          {
+            "id": "window",
+            "label": "Ventana",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "F11 cambia entre ventana y pantalla completa mientras juegas.",
+            "defaults": {"window": "borderless"},
+            "choices": [
+              {"label": "Sin bordes", "set": {"window": "borderless"}},
+              {"label": "Pantalla completa", "set": {"window": "fullscreen"}},
+              {"label": "En ventana", "set": {"window": "windowed"}}
+            ]
+          },
+          {
+            "id": "layout",
+            "label": "Pantallas de la DS",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "El juego está pensado para una sola pantalla. F2 lo cambia mientras juegas y F3 intercambia las dos.",
+            "defaults": {"layout": "top"},
+            "choices": [
+              {"label": "Solo la de arriba", "set": {"layout": "top"}},
+              {"label": "Una encima de otra", "set": {"layout": "stacked"}},
+              {"label": "Una al lado de otra", "set": {"layout": "side"}}
+            ]
+          },
+          {
+            "id": "secondscreen",
+            "label": "Segunda pantalla en otra ventana",
+            "in": "main",
+            "group": "Pantalla",
+            "help": "Para un segundo monitor: la otra pantalla de la DS en una ventana aparte, que se puede llevar a ese monitor.",
+            "defaults": {"secondscreen": "off"},
+            "choices": [{"label": "No", "set": {"secondscreen": "off"}}, {"label": "Sí", "set": {"secondscreen": "on"}}]
+          },
+          {
+            "id": "aspect",
+            "label": "Formato de imagen",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "En panorámico se ve más mundo sin estirar nada. Los menús y los textos se quedan en el centro, en 4:3.",
+            "defaults": {"aspect": "16x9"},
+            "choices": [
+              {"label": "16:9", "set": {"aspect": "16x9"}},
+              {"label": "Original (4:3)", "set": {"aspect": "original"}},
+              {"label": "5:3", "set": {"aspect": "5x3"}},
+              {"label": "Ultrapanorámico (21:9)", "set": {"aspect": "ultrawide"}},
+              {"label": "Como la ventana", "set": {"aspect": "fit"}}
+            ]
+          },
+          {
+            "id": "zoomout",
+            "label": "Alejar la cámara",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Más mundo a la vista, más pequeño. Solo con una pantalla. La mayoría de los fallos gráficos abiertos salen en panorámico o con la cámara alejada.",
+            "defaults": {"zoomout": "off"},
+            "choices": [
+              {"label": "No", "set": {"zoomout": "off"}},
+              {"label": "90 %", "set": {"zoomout": "90"}},
+              {"label": "85 %", "set": {"zoomout": "85"}},
+              {"label": "77 %", "set": {"zoomout": "77"}}
+            ]
+          },
+          {
+            "id": "resolution",
+            "label": "Resolución interna",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Con un shader elegido en el juego, no cuenta.",
+            "defaults": {"resolution": "auto"},
+            "choices": [
+              {"label": "Automática", "set": {"resolution": "auto"}},
+              {"label": "1x (256 × 192)", "set": {"resolution": "1"}},
+              {"label": "2x (512 × 384)", "set": {"resolution": "2"}},
+              {"label": "3x (768 × 576)", "set": {"resolution": "3"}},
+              {"label": "4x (1024 × 768)", "set": {"resolution": "4"}},
+              {"label": "5x (1280 × 960)", "set": {"resolution": "5"}},
+              {"label": "6x (1536 × 1152)", "set": {"resolution": "6"}},
+              {"label": "7x (1792 × 1344)", "set": {"resolution": "7"}},
+              {"label": "8x (2048 × 1536)", "set": {"resolution": "8"}},
+              {"label": "9x (2304 × 1728)", "set": {"resolution": "9"}},
+              {"label": "10x (2560 × 1920)", "set": {"resolution": "10"}},
+              {"label": "11x (2816 × 2112)", "set": {"resolution": "11"}}
+            ]
+          },
+          {
+            "id": "framerate",
+            "label": "Fotogramas por segundo",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Por encima de 60, la cámara se suaviza entre fotogramas. El juego sigue a 60: el ritmo, el sonido y los controles no cambian.",
+            "defaults": {"framerate": "60"},
+            "choices": [
+              {"label": "30", "set": {"framerate": "30"}},
+              {"label": "60", "set": {"framerate": "60"}},
+              {"label": "90", "set": {"framerate": "90"}},
+              {"label": "120", "set": {"framerate": "120"}},
+              {"label": "144", "set": {"framerate": "144"}},
+              {"label": "Sin límite", "set": {"framerate": "unlimited"}}
+            ]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical (V-Sync)",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"vsync": "on"},
+            "choices": [{"label": "Sí", "set": {"vsync": "on"}}, {"label": "No", "set": {"vsync": "off"}}]
+          },
+          {
+            "id": "filter",
+            "label": "Filtro",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "F4 lo cambia mientras juegas. Con un shader elegido en el juego, no cuenta.",
+            "defaults": {"filter": "sharp"},
+            "choices": [
+              {"label": "Nítido", "set": {"filter": "sharp"}},
+              {"label": "Píxeles, sin filtro", "set": {"filter": "pixel"}},
+              {"label": "Suave", "set": {"filter": "smooth"}},
+              {"label": "LCD de la DS", "set": {"filter": "lcd"}}
+            ]
+          },
+          {
+            "id": "color",
+            "label": "Color",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Los colores de la DS se ven apagados en un monitor. Los de SNES se acercan a los de esa versión.",
+            "defaults": {"color": "light"},
+            "choices": [
+              {"label": "SNES suave", "set": {"color": "light"}},
+              {"label": "SNES medio", "set": {"color": "moderate"}},
+              {"label": "SNES intenso", "set": {"color": "strong"}},
+              {"label": "Original de la DS", "set": {"color": "ds"}}
+            ]
+          },
+          {
+            "id": "resume",
+            "label": "Seguir donde lo dejaste",
+            "in": "main",
+            "group": "Juego",
+            "help": "Guarda dónde estabas cada minuto y al salir, y al abrir pregunta si seguir ahí. Con «No» empieza siempre en el título. Con un mando, «Go to the title screen» sigue la partida en vez de ir al título (issue #60).",
+            "defaults": {"resume": "on"},
+            "choices": [{"label": "Sí", "set": {"resume": "on"}}, {"label": "No", "set": {"resume": "off"}}]
+          },
+          {
+            "id": "mods",
+            "label": "Mods",
+            "in": "main",
+            "group": "Juego",
+            "help": "Vídeos, música, sonidos y gráficos de la carpeta mods. Las traducciones se aplican al compilar, aunque esté en «No».",
+            "defaults": {"mods": "on"},
+            "choices": [{"label": "Sí", "set": {"mods": "on"}}, {"label": "No", "set": {"mods": "off"}}]
+          },
+          {
+            "id": "skiplogos",
+            "label": "Saltar los logos del principio",
+            "in": "main",
+            "group": "Juego",
+            "advanced": true,
+            "defaults": {"skiplogos": "off"},
+            "choices": [{"label": "No", "set": {"skiplogos": "off"}}, {"label": "Sí", "set": {"skiplogos": "on"}}]
+          },
+          {
+            "id": "skipintro",
+            "label": "Saltar el vídeo del principio",
+            "in": "main",
+            "group": "Juego",
+            "advanced": true,
+            "defaults": {"skipintro": "off"},
+            "choices": [{"label": "No", "set": {"skipintro": "off"}}, {"label": "Sí", "set": {"skipintro": "on"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "zeldawwhdrecomp",
+      "name": "Zelda: The Wind Waker HD",
+      "project": "Wind Waker HD Recomp",
+      "repo": "ZeldaWWHDRecomp/ZeldaWWHDRecomp",
+      "console": "wiiu",
+      "description": "Port nativo de The Wind Waker HD compilado en tu PC a partir de tu copia de Wii U: hasta 240 fps, hasta 4K, HDR, randomizer, estados de guardado y mods.",
+      "requires": "Tu Zelda: The Wind Waker HD de Wii U (USA, Europa o Japón), versión 0, sin la actualización: un .wua de Cemu, la carpeta extraída (con code, content y meta) o una imagen .wux o .wud con la clave común de Wii U y la del disco. La primera preparación descarga un compilador de 190 MB y tarda unos minutos. Unos 5 GB libres y una gráfica con Vulkan 1.3.",
+      "tags": ["Alta tasa de fps", "Mods", "Randomizer", "Estados de guardado", "HDR"],
+      "asset": "^WindWakerHD-v\\d+\\.\\d+\\.\\d+-windows-x86_64\\.zip$",
+      "releaseTag": "^v\\d+\\.\\d+\\.\\d+$",
+      "exe": ["Wind Waker HD.exe"],
+      "saves": [
+        "{install}/data/save",
+        "{install}/data/user/settings.ini",
+        "{install}/data/user/controls.json",
+        "{install}/data/user/achievements.json",
+        "{install}/data/user/states/*.wwstate*"
+      ],
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/dhFYzCJUAm"},
+        {"label": "Mods", "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDMods"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-cover-50fd118a.jpg",
+        "hero": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-hero_web-59136fd3.jpg",
+        "logo": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-logo-7adbed8e.png",
+        "icon": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-icon-c6e80f15.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia: una imagen de disco (.wux o .wud) o un archivo de Cemu (.wua)",
+            "help": "The Wind Waker HD de Wii U de USA, Europa o Japón, versión 0 (el disco o la eShop, sin la actualización). Se extrae en la carpeta del juego (unos 1,7 GB). Si tienes la carpeta extraída, elígela en el campo siguiente.",
+            "optional": true,
+            "formats": [
+              {"type": "file", "extensions": ["wux", "wud"], "requires": ["common"]},
+              {"type": "file", "extensions": ["wua"]}
+            ]
+          },
+          {
+            "id": "folder",
+            "label": "O la carpeta extraída del juego (con code, content y meta)",
+            "help": "Se usa donde está, sin copiarla: no la muevas ni la borres. Tiene que ser la versión 0, sin los ficheros de la actualización copiados encima.",
+            "optional": true,
+            "formats": [{"type": "folder"}],
+            "check": {"file": "code/cking.rpx"}
+          },
+          {
+            "id": "common",
+            "label": "La clave común de Wii U",
+            "help": "Solo con imágenes de disco. Un fichero con sus 16 bytes o con sus 32 cifras hexadecimales, o el keys.txt de Cemu (de ahí también puede salir la clave del disco). Es la misma en todas las Wii U: se recuerda para los demás juegos de Wii U.",
+            "role": "key",
+            "shared": "wiiu.common-key",
+            "formats": [{"type": "file"}]
+          },
+          {
+            "id": "disc-key",
+            "label": "La clave de tu disco",
+            "help": "Solo con imágenes de disco, si junto a la imagen no hay un .key con su mismo nombre y no va en el keys.txt de arriba.",
+            "role": "key",
+            "optional": true,
+            "formats": [{"type": "file"}]
+          }
+        ],
+        "prepare": {
+          "program": ["Wind Waker HD.exe"],
+          "args": [
+            "--console-setup",
+            "--yes",
+            "--no-launch",
+            "--no-shortcuts",
+            "--image={input:game}",
+            "--game-dir={input:folder}",
+            "--common-key={input:common}",
+            "--disc-key={input:disc-key}"
+          ],
+          "label": "Preparando el juego con tu copia (unos minutos; la primera vez descarga un compilador de 190 MB)",
+          "done": ["{install}/data/install.json"],
+          "keeps_copy": true,
+          "min_free_gb": 5,
+          "texts": {
+            "/^\\[(\\d+)\\/(\\d+)\\] Checking the disc image and keys$/": "[$1/$2] Comprobando la imagen del disco y las claves",
+            "/^\\[(\\d+)\\/(\\d+)\\] Checking the Cemu archive$/": "[$1/$2] Comprobando el archivo de Cemu",
+            "/^\\[(\\d+)\\/(\\d+)\\] Checking the game folder$/": "[$1/$2] Comprobando la carpeta del juego",
+            "/^\\[(\\d+)\\/(\\d+)\\] Getting the compiler$/": "[$1/$2] Descargando el compilador",
+            "/^\\[(\\d+)\\/(\\d+)\\] Extracting the game files$/": "[$1/$2] Extrayendo los archivos del juego",
+            "/^\\[(\\d+)\\/(\\d+)\\] Translating the game code to C$/": "[$1/$2] Traduciendo el código del juego a C",
+            "/^\\[(\\d+)\\/(\\d+)\\] Compiling the game code.*$/": "[$1/$2] Compilando el código del juego (el paso más largo: varios minutos)",
+            "/^\\[(\\d+)\\/(\\d+)\\] Building the game$/": "[$1/$2] Construyendo el juego",
+            "/^\\[(\\d+)\\/(\\d+)\\] Preparing shaders$/": "[$1/$2] Preparando los shaders",
+            "/^Setup stopped: not enough free disk space in (.*) for building \\(2 GB needed\\)$/": "No hay espacio suficiente en $1 para compilar: hacen falta 2 GB.",
+            "/^Setup stopped: not enough free disk space for the compiler \\((.*) needed\\)$/": "No hay espacio suficiente para el compilador: hacen falta $1.",
+            "/^Setup stopped: not enough free disk space in (.*): (.*) needed$/": "No hay espacio suficiente en $1: hacen falta $2.",
+            "/^Setup stopped: (This folder's|The install folder's) path is too long for Windows \\((\\d+) characters, at most (\\d+) work\\).*$/": "La ruta de la carpeta del juego es demasiado larga para Windows ($2 caracteres; caben $3). Instálalo en una carpeta más corta.",
+            "/^Setup stopped: download failed: (.*)$/": "La descarga ha fallado: $1",
+            "/^Run setup again \\(it resumes where it stopped\\)\\. If it keeps failing, download (\\S+) in your browser, put (\\S+) in the Wind Waker HD folder and run setup again\\.$/": "Vuelve a preparar: sigue donde lo dejó. Si vuelve a fallar, descarga $1 con el navegador, pon $2 en la carpeta del juego y prepara otra vez.",
+            "/^Setup stopped: missing What do you have\\?.*$/": "Falta tu copia: elige la imagen de disco, el .wua de Cemu o la carpeta extraída.",
+            "/^Setup stopped: (.*)$/": "La preparación se ha parado: $1",
+            "/^Details are in (.*)$/": "Los detalles están en $1"
+          },
+          "wrong_input": [
+            {
+              "match": "missing What do you have",
+              "input": "game",
+              "reason": "Elige tu copia: la imagen de disco (.wux o .wud), el .wua de Cemu o, en el campo siguiente, la carpeta extraída."
+            },
+            {
+              "match": "not a readable Wii U disc image|The disc image is damaged",
+              "input": "game",
+              "reason": "Esta imagen no se puede leer como un disco de Wii U (.wux o .wud), o está dañada."
+            },
+            {
+              "match": "not a readable Cemu Wii U archive|cannot read the Cemu archive",
+              "input": "game",
+              "reason": "Este fichero no se puede leer como un archivo .wua de Cemu."
+            },
+            {
+              "match": "this disc is not The Wind Waker HD|version of The Wind Waker HD \\(title",
+              "input": "game",
+              "reason": "Esta copia no es The Wind Waker HD de USA, Europa o Japón."
+            },
+            {
+              "match": "Wii U common key is not correct|is not a Wii U common key|Wii U common key is needed",
+              "input": "common",
+              "reason": "La clave común de Wii U no es correcta: son 16 bytes, los mismos en todas las Wii U (o sus 32 cifras hexadecimales, o el keys.txt de Cemu)."
+            },
+            {
+              "match": "common key as the disc key",
+              "input": "disc-key",
+              "reason": "Has elegido la clave común como clave del disco. La del disco es otra: la que se volcó con esta imagen."
+            },
+            {
+              "match": "disc key does not match this disc image|No valid disc key was supplied|The disc key is needed",
+              "input": "disc-key",
+              "reason": "Falta la clave de este disco o no es la suya: tiene que ser la que se volcó junto con esta imagen (un .key o el keys.txt de Cemu)."
+            },
+            {
+              "match": "does not contain an extracted game|extracted game is not complete|The port needs The Wind Waker HD",
+              "input": "folder",
+              "reason": "Esta carpeta no es el juego extraído entero en su versión 0: tiene que tener code, content y meta, sin la actualización copiada encima."
+            }
+          ],
+          "exit_codes": {
+            "1": "La preparación se ha parado. El motivo está en las últimas líneas y en data\\setup.log, dentro de la carpeta del juego.",
+            "2": "El programa de preparación no ha aceptado sus opciones: puede que esta versión las haya cambiado. Prueba con «Ventana de preparación del juego»."
+          },
+          "after": "Listo. En el juego, F1 abre sus ajustes: gráficos, mandos, idioma, estados de guardado, mods y randomizer. Para traer una partida de Cemu, de una Wii U o de GameCube, usa «Ventana de preparación del juego»."
+        },
+        "config": [{"id": "settings", "format": "ini", "file": "{install}/data/user/settings.ini"}],
+        "settings": [
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa al abrir",
+            "in": "settings",
+            "group": "Pantalla",
+            "help": "La ventana de la tele. En el juego, F11 o Alt+Intro, y el juego recuerda lo último que elegiste.",
+            "defaults": {"tvFullScreen": "0"},
+            "choices": [{"label": "No", "set": {"tvFullScreen": "0"}}, {"label": "Sí", "set": {"tvFullScreen": "1"}}]
+          },
+          {
+            "id": "drcMode",
+            "label": "Pantalla del GamePad",
+            "in": "settings",
+            "group": "Pantalla",
+            "help": "Dónde se ve la pantalla del GamePad (mapa, objetos y menús). En el juego, Ctrl+G la enseña o la esconde.",
+            "defaults": {"drcMode": "window"},
+            "choices": [
+              {"label": "En otra ventana", "set": {"drcMode": "window"}},
+              {"label": "En una esquina de la tele", "set": {"drcMode": "pip"}},
+              {"label": "En una esquina, solo con los menús del GamePad", "set": {"drcMode": "auto"}},
+              {"label": "No", "set": {"drcMode": "off"}},
+              {"label": "Solo el GamePad, en la ventana de la tele", "set": {"drcMode": "gamepad"}}
+            ]
+          },
+          {
+            "id": "resScale",
+            "label": "Resolución interna",
+            "in": "settings",
+            "group": "Gráficos",
+            "defaults": {"resScale": "1"},
+            "choices": [
+              {"label": "1x (1280x720)", "set": {"resScale": "1"}},
+              {"label": "1,5x (1920x1080)", "set": {"resScale": "1.5"}},
+              {"label": "2x (2560x1440)", "set": {"resScale": "2"}},
+              {"label": "3x (3840x2160)", "set": {"resScale": "3"}}
+            ]
+          },
+          {
+            "id": "fps",
+            "label": "Fotogramas por segundo",
+            "in": "settings",
+            "group": "Gráficos",
+            "help": "Más de 30 con fotogramas intercalados: por dentro, el juego sigue a 30. No pasa de lo que da tu pantalla; 40 pide una de 40, 80 o 120 Hz, y 90, una de 90 o 180 Hz o con VRR.",
+            "defaults": {"fps60": "0", "interpFps": "60", "fpsGenerated": "0"},
+            "choices": [
+              {"label": "30, como la consola", "set": {"fps60": "0", "fpsGenerated": "0"}},
+              {"label": "40", "set": {"fps60": "1", "interpFps": "40", "fpsGenerated": "0"}},
+              {"label": "60", "set": {"fps60": "1", "interpFps": "60", "fpsGenerated": "0"}},
+              {"label": "90", "set": {"fps60": "1", "interpFps": "90", "fpsGenerated": "0"}},
+              {"label": "120", "set": {"fps60": "1", "interpFps": "120", "fpsGenerated": "0"}},
+              {"label": "240", "set": {"fps60": "1", "interpFps": "240", "fpsGenerated": "0"}}
+            ]
+          },
+          {
+            "id": "vkPresentMode",
+            "label": "Sincronización vertical",
+            "in": "settings",
+            "group": "Gráficos",
+            "help": "Solo valen los modos que ofrece el controlador de tu gráfica.",
+            "defaults": {"vkPresentMode": "0"},
+            "choices": [
+              {"label": "Sí (suave)", "set": {"vkPresentMode": "0"}},
+              {"label": "Baja latencia", "set": {"vkPresentMode": "1"}},
+              {"label": "No (la imagen puede cortarse)", "set": {"vkPresentMode": "2"}}
+            ]
+          },
+          {
+            "id": "fxaa",
+            "label": "Suavizado de bordes (FXAA)",
+            "in": "settings",
+            "group": "Gráficos",
+            "defaults": {"fxaa": "0"},
+            "choices": [{"label": "No", "set": {"fxaa": "0"}}, {"label": "Sí", "set": {"fxaa": "1"}}]
+          },
+          {
+            "id": "aniso",
+            "label": "Filtrado anisotrópico 16x",
+            "in": "settings",
+            "group": "Gráficos",
+            "defaults": {"aniso": "0"},
+            "choices": [{"label": "No", "set": {"aniso": "0"}}, {"label": "Sí", "set": {"aniso": "1"}}]
+          },
+          {
+            "id": "aoMode",
+            "label": "Oclusión ambiental",
+            "in": "settings",
+            "group": "Gráficos",
+            "advanced": true,
+            "defaults": {"aoMode": "2"},
+            "choices": [
+              {"label": "La original", "set": {"aoMode": "0"}},
+              {"label": "Con el arreglo del centro", "set": {"aoMode": "1"}},
+              {"label": "Con los arreglos del centro y del ruido", "set": {"aoMode": "2"}}
+            ]
+          },
+          {
+            "id": "scaleFilter",
+            "label": "Escalado de la imagen",
+            "in": "settings",
+            "group": "Gráficos",
+            "advanced": true,
+            "defaults": {"scaleFilter": "0"},
+            "choices": [
+              {"label": "Suave", "set": {"scaleFilter": "0"}},
+              {"label": "Nítido", "set": {"scaleFilter": "1"}},
+              {"label": "Entero (píxel exacto)", "set": {"scaleFilter": "2"}}
+            ]
+          },
+          {
+            "id": "language",
+            "label": "Idioma",
+            "in": "settings",
+            "group": "Juego",
+            "help": "Solo los que trae tu copia: la de USA, inglés, francés y español; la europea, también alemán e italiano; la japonesa, japonés. Uno que tu copia no trae sale en inglés (en la japonesa, en japonés). Los idiomas que añadas de otra copia en la ventana de preparación también valen. Cuenta desde el siguiente arranque.",
+            "defaults": {"language": "1"},
+            "choices": [
+              {"label": "Inglés", "set": {"language": "1"}},
+              {"label": "Español", "set": {"language": "5"}},
+              {"label": "Francés", "set": {"language": "2"}},
+              {"label": "Alemán (copia europea)", "set": {"language": "3"}},
+              {"label": "Italiano (copia europea)", "set": {"language": "4"}},
+              {"label": "Japonés (copia japonesa)", "set": {"language": "0"}}
+            ]
+          },
+          {
+            "id": "logFile",
+            "label": "Escribir un registro",
+            "in": "settings",
+            "group": "Juego",
+            "advanced": true,
+            "help": "En data\\captures\\wwhd.log, dentro de la carpeta del juego; el de la vez anterior queda como wwhd-previous.log. Sirve para informar de un fallo.",
+            "defaults": {"logFile": "0"},
+            "choices": [{"label": "No", "set": {"logFile": "0"}}, {"label": "Sí", "set": {"logFile": "1"}}]
+          }
+        ],
+        "folders": {
+          "saves": [{"path": "{install}/data/save"}],
+          "states": [{"path": "{install}/data/user/states"}],
+          "mods": [{"path": "{install}/data/user/ModManager/Mods"}],
+          "screenshots": [{"path": "{install}/data/user/screenshots"}],
+          "config": [{"path": "{install}/data/user"}],
+          "logs": [{"path": "{install}/data/captures", "if": "{install}/data/captures"}, {"path": "{install}/data"}]
+        },
+        "actions": [
+          {
+            "id": "setup",
+            "label": "Ventana de preparación del juego",
+            "help": "La ventana de preparación del propio juego, la misma que sale al abrirlo con Mayús pulsada: traer partidas de Cemu, de una Wii U o de GameCube, hacer y elegir partidas del randomizer, añadir los idiomas de una copia europea o japonesa, reparar o cambiar de copia. En esta versión se maneja con ratón y teclado, no con el mando.",
+            "run": {"program": ["Wind Waker HD.exe"], "args": ["--setup"]},
+            "exit_codes": {"0": "ok"}
+          }
+        ]
+      }
+    }
+  ],
+  "fromLauncher": [
+    {
+      "version": "0.5.2",
+      "recomps": [
+        {
+          "id": "savagewindrecomp",
+          "name": "Zelda: Breath of the Wild",
+          "project": "Savage Wind",
+          "repo": "Revivedx/SavageWindRecomp",
+          "console": "switch",
+          "description": "Breath of the Wild de Switch recompilado a un juego nativo de Windows a partir de tu copia (en beta): de 30 a 360 fps, ultrapanorámico, DLSS, FSR o XeSS, HDR, mods y logros.",
+          "requires": "Tu Zelda: Breath of the Wild de Switch con la actualización 1.9.0, extraído en una carpeta con exefs (main descifrado) y romfs con la actualización aplicada (sin XCI, NSP, NCA ni keys). Los dos DLC 3.0 son opcionales: cada RomFS en su carpeta, aoc1 y aoc2, nunca dentro de romfs. Gráfica con Vulkan 1.3, 8 GB de RAM (16 con gráfica integrada), procesador de 4 hilos con SSE4.2 y unos 20 GB libres.",
+          "tags": ["Hasta 360 fps", "Ultrapanorámico", "DLSS / FSR / XeSS", "HDR", "Mods", "Logros"],
+          "asset": "^SavageWind-\\d+\\.\\d+\\.\\d+(-[a-z]+\\.\\d+)?-windows\\.zip$",
+          "releaseTag": "^v\\d",
+          "prerelease": true,
+          "links": [
+            {"label": "Preguntas frecuentes", "url": "https://github.com/Revivedx/SavageWindRecomp/blob/main/docs/FAQ.md"},
+            {
+              "label": "Qué archivos del juego hacen falta",
+              "url": "https://github.com/Revivedx/SavageWindRecomp/blob/main/docs/game-files.md"
+            },
+            {"label": "Gestor de mods SWMM+", "url": "https://github.com/Revivedx/SWMMPlus"}
+          ],
+          "art": {
+            "cover": "https://recomplauncher.com/media/pc-savagewindrecomp-cover-8fd580f8.jpg",
+            "hero": "https://recomplauncher.com/media/pc-savagewindrecomp-hero_web-b1161c40.jpg",
+            "logo": "https://recomplauncher.com/media/pc-savagewindrecomp-logo-0e0d718b.png",
+            "icon": "https://recomplauncher.com/media/pc-savagewindrecomp-icon-03502040.png"
+          },
+          "manifest": {
+            "inputs": [
+              {
+                "id": "game",
+                "label": "Tu Breath of the Wild 1.9.0, extraído",
+                "help": "La carpeta con exefs y romfs (la RomFS con la actualización 1.9.0 aplicada) y, si los tienes, los DLC en aoc1 y aoc2. No valen .xci, .nsp, .nca, .nsz ni .xcz. Tu copia no se cambia.",
+                "check": {"file": "exefs/main", "nup_build_id": "cd57b23fa4bbad65"},
+                "versions": {"cd57b23fa4bbad65": "1.9.0"}
+              }
+            ],
+            "prepare": {
+              "label": "Copiando tu juego y compilando su código",
+              "done": ["{install}/extracted/swgame.dll"],
+              "keep_on_update": true,
+              "min_free_gb": 20,
+              "texts": {
+                "Looking for the game files...": "Buscando los archivos del juego…",
+                "Checking the game files...": "Comprobando los archivos del juego…",
+                "Copying the game files...": "Copiando los archivos del juego…",
+                "Setting up the downloadable content...": "Preparando los DLC…",
+                "Reading the game code...": "Leyendo el código del juego…",
+                "Recompiling...": "Recompilando el código del juego…",
+                "Finishing...": "Terminando…",
+                "Precompiling shaders...": "Preparando los shaders…",
+                "Shaders precompiled.": "Shaders preparados.",
+                "Downloading NVIDIA DLSS...": "Descargando NVIDIA DLSS…",
+                "Downloading Intel XeSS...": "Descargando Intel XeSS…",
+                "Game files ready.": "Archivos del juego listos.",
+                "No game files found in that folder": "En esa carpeta no están los archivos del juego",
+                "Those files can't be used": "Esos archivos no valen: hace falta el juego extraído, no un paquete",
+                "Setup didn't finish": "La copia no ha terminado",
+                "The game's main module can't be read": "No se puede leer exefs/main",
+                "Game files incomplete": "Faltan archivos del juego",
+                "The game code didn't build": "El código del juego no se ha podido compilar",
+                "Not enough free disk space": "No hay espacio libre suficiente",
+                "The game files are set up wrong": "Los DLC están mezclados dentro de romfs",
+                "That folder is inside Savage Wind's game files": "Esa carpeta está dentro de lo que ya preparó Savage Wind",
+                "/^Not version (.+)$/": "No es la versión $1",
+                "/^Game files aren't version (.+)$/": "Los archivos del juego no son de la versión $1",
+                "/^Version (.+) isn't supported yet$/": "La versión $1 todavía no es compatible",
+                "/^The RomFS isn't version (.+) with the update applied$/": "La RomFS no es la de la $1 con la actualización aplicada"
+              },
+              "wrong_input": [
+                {
+                  "match": "FAILED: (No game files found in that folder|Those files can't be used)",
+                  "input": "game",
+                  "reason": "En esa carpeta no están exefs y romfs extraídos. Elige la carpeta que los tiene: un .xci, .nsp, .nca, .nsz o .xcz no vale."
+                },
+                {
+                  "match": "FAILED: (The game's main module can't be read|Not version|Game files aren't version|Version .* isn't supported yet)",
+                  "input": "game",
+                  "reason": "Esa copia no es la 1.9.0: exefs/main tiene que ser el de la 1.9.0, extraído y descifrado."
+                },
+                {
+                  "match": "FAILED: (The RomFS isn't version|El RomFS no es)",
+                  "input": "game",
+                  "reason": "La RomFS no es la de la 1.9.0 con la actualización aplicada sobre el juego base. Vuelve a extraerla así."
+                },
+                {
+                  "match": "FAILED: Game files incomplete",
+                  "input": "game",
+                  "reason": "Faltan ficheros en esa carpeta. Vuelve a extraer el juego."
+                },
+                {
+                  "match": "FAILED: The game files are set up wrong",
+                  "input": "game",
+                  "reason": "Los DLC están mezclados dentro de romfs. Extrae el juego con su actualización y cada DLC en su carpeta (aoc1 y aoc2)."
+                },
+                {
+                  "match": "FAILED: That folder is inside Savage Wind's game files",
+                  "input": "game",
+                  "reason": "Esa carpeta está dentro de lo que ya preparó Savage Wind. Elige tu propia copia extraída."
+                }
+              ],
+              "exit_codes": {
+                "1": "Savage Wind no ha podido preparar el juego. El motivo está en la línea «FAILED» del registro de la preparación."
+              },
+              "after": "La primera vez que juegues puede tardar: antes de entrar, Savage Wind precompila los shaders para tu gráfica. Esc o B lo paran, y lo hecho se queda."
+            },
+            "saves_exclude": ["save-backups", "*.lock"],
+            "folders": {"mods": "{install}/mods"},
+            "settings": [
+              {
+                "id": "window",
+                "label": "Ventana",
+                "group": "Pantalla",
+                "help": "En ventana o a pantalla completa. Borderless (sin bordes) no cambia el modo de la pantalla; Exclusive se la queda entera para el juego."
+              },
+              {
+                "id": "frame_rate",
+                "label": "Fotogramas por segundo",
+                "group": "Pantalla",
+                "help": "El juego se hizo para 30. Por encima de 30 fallan algunas mecánicas y escenas: si una se queda parada, pásala a 30."
+              },
+              {
+                "id": "vsync",
+                "label": "Sincronización vertical",
+                "group": "Pantalla",
+                "help": "Fast enseña el fotograma más nuevo en cada refresco, sin cortes. On espera a la pantalla. Adaptive deja salir enseguida un fotograma que llega tarde. Off los enseña todos al momento y puede cortar la imagen."
+              },
+              {
+                "id": "render_scale",
+                "label": "Escala de la imagen 3D",
+                "group": "Gráficos",
+                "help": "El tamaño al que se dibuja la imagen 3D, en porcentaje de la ventana. Por encima de 100 % se ve más nítida y va más lenta; por debajo, al revés."
+              },
+              {
+                "id": "upscaler",
+                "label": "Escalado",
+                "group": "Gráficos",
+                "help": "AMD FSR 1 dibuja la imagen 3D más pequeña y la amplía: va más rápido en una gráfica modesta. Su calidad, y DLSS, XeSS, FSR 3 y FSR 4, están en las opciones de vídeo del juego."
+              },
+              {
+                "id": "antialias",
+                "label": "Antialiasing",
+                "group": "Gráficos",
+                "help": "Suaviza los bordes en escalera. SMAA es el más nítido; TAA, más suave y algo menos nítido."
+              },
+              {
+                "id": "anisotropy",
+                "label": "Filtrado de texturas",
+                "group": "Gráficos",
+                "help": "Mantiene nítidos el suelo y las paredes vistos de lado. En casi todas las gráficas cuesta poco."
+              },
+              {
+                "id": "hdr",
+                "label": "HDR",
+                "group": "Gráficos",
+                "help": "Auto usa HDR cuando Windows lo tiene encendido en esa pantalla. On lo pide siempre. Off se queda en SDR."
+              },
+              {
+                "id": "button_icons",
+                "label": "Botones en pantalla",
+                "group": "Interfaz",
+                "help": "Los botones que enseñan los avisos del juego. Auto sigue al mando o al teclado que estés usando."
+              },
+              {
+                "id": "perf_overlay",
+                "label": "Mostrar los fps",
+                "group": "Interfaz",
+                "help": "Los fps en una esquina (FPS), o el panel de rendimiento entero (Full)."
+              }
+            ],
+            "actions": [
+              {"id": "saves", "label": "Partidas", "help": "Tus ranuras de partida y tus perfiles."},
+              {"id": "logs", "label": "Registros", "help": "savagewind.log, el que se adjunta a un informe de fallo."},
+              {
+                "id": "mods",
+                "label": "Mods",
+                "help": "Cada mod va en su propia carpeta dentro de mods. Se encienden y se ordenan en la pestaña Mods de Savage Wind, y valen al volver a abrir el juego.",
+                "open": "mods"
+              },
+              {
+                "id": "configuration",
+                "label": "Configuración de Savage Wind",
+                "help": "La ventana de ajustes del propio juego (Savage Wind Configuration): todos los ajustes, los mods, tus perfiles de partida y los archivos del juego, también para añadir los DLC más tarde. Desde ella también se puede jugar.",
+                "run": {"args": ["--config"]}
+              }
+            ]
+          }
+        },
+        {
+          "id": "triaevum",
+          "name": "Zelda: Ocarina of Time 3D",
+          "project": "TriAevum: Echoes of Time",
+          "repo": "coccofresco/TriAevum",
+          "console": "3ds",
+          "description": "Ocarina of Time 3D como juego nativo de PC, en una sola pantalla, con un renderizador Vulkan nuevo, sombras, iluminación por píxel y oclusión ambiental.",
+          "requires": "Tu propio volcado descifrado de The Legend of Zelda: Ocarina of Time 3D, europeo o americano (original o Rev 1), en .3ds o .cci. No valen el japonés, el coreano ni el taiwanés, ni un .cia. Tarjeta gráfica con Vulkan y unos 3 GB libres.",
+          "tags": ["Panorámico", "Alta tasa de fps", "Texturas HD", "Mods", "Pantalla única"],
+          "asset": "^TriAevum-v[0-9][^/]*-Windows-x64\\.zip$",
+          "releaseTag": "^v\\d",
+          "prerelease": true,
+          "exe": ["Echoes_of_Time.exe"],
+          "saves": ["{install}/data/savedata", "{install}/data/config"],
+          "links": [
+            {"label": "Guía de uso", "url": "https://github.com/coccofresco/TriAevum/blob/main/docs/USER_GUIDE.md"},
+            {"label": "Interfaz HD en GameBanana", "url": "https://gamebanana.com/mods/701929"},
+            {"label": "Link Vanilla+ en GameBanana", "url": "https://gamebanana.com/mods/705890"}
+          ],
+          "art": {
+            "cover": "https://recomplauncher.com/media/pc-triaevum-cover-ef99f42d.jpg",
+            "hero": "https://recomplauncher.com/media/pc-triaevum-hero_web-4a765d71.jpg",
+            "logo": "https://recomplauncher.com/media/pc-triaevum-logo-313f43f9.png",
+            "icon": "https://recomplauncher.com/media/pc-triaevum-icon-edcdbd34.png"
+          },
+          "manifest": {
+            "inputs": [
+              {
+                "id": "game",
+                "label": "Tu volcado de Ocarina of Time 3D",
+                "help": "Descifrado, en .3ds o .cci, europeo o americano. Forge mira el contenido, no el nombre.",
+                "formats": [{"type": "file", "extensions": ["3ds", "cci"]}]
+              }
+            ],
+            "prepare": {
+              "program": "forge/triaevum-forge.exe",
+              "args": ["install", "--rom", "{input:game}"],
+              "env": {"TRIAEVUM_FORGE_LANGUAGE": "es"},
+              "done": ["{install}/Echoes_of_Time.exe", "{install}/data/active-title.json"],
+              "min_free_gb": 2,
+              "texts": {
+                "/^\\[preflight\\].*/": "Comprobando el paquete y el espacio libre",
+                "/^\\[extract\\].*/": "Leyendo tu copia",
+                "/^\\[verify\\].*/": "Comprobando tu copia",
+                "/^\\[adapt\\].*/": "Adaptando la copia americana",
+                "/^\\[(prepare|activate)\\].*/": "Instalando el juego preparado",
+                "/^\\[(assets|topscreen|water|scene_lights|mods|ui_textures)\\].*/": "Preparando texturas, agua y luces",
+                "/^\\[shaders\\].*/": "Preparando los shaders",
+                "/^\\[interior-sun\\].*/": "Preparando las sombras de interiores",
+                "/^\\[pipelines\\] Preparing GPU pipelines: (\\d+)\\/(\\d+).*/": "Preparando la tarjeta gráfica: $1 de $2",
+                "/^\\[pipelines\\].*/": "Preparando la tarjeta gráfica",
+                "/^\\[ready\\].*/": "Listo para jugar",
+                "/^\"error\": \"(.+)\"$/": "Forge dice: $1",
+                "/^\"[^\"]+\": .*$/": "",
+                "/^(\"[^\"]*\"|-?\\d[\\d.eE+-]*|true|false|null),?$/": "",
+                "/^[\\[\\]{}],?$/": ""
+              },
+              "wrong_input": [
+                {
+                  "match": "(Esta entrada no se pudo leer como datos de juego descifrados|This input could not be read as decrypted game data)",
+                  "input": "game",
+                  "reason": "Ese fichero no se puede leer como un volcado descifrado. Elige tu copia descifrada, en .3ds o .cci (un .cia no vale)."
+                },
+                {
+                  "match": "(Esta revisión del juego no es compatible|This game revision is not supported|Este paquete no admite esta revisión de la ROM|This ROM revision is not supported by this package)",
+                  "input": "game",
+                  "reason": "Esa copia no es una de las que valen: tiene que ser la europea o la americana, original o Rev 1. La japonesa, la coreana y la taiwanesa no valen."
+                }
+              ],
+              "exit_codes": {
+                "1": "Forge no ha podido preparar el juego. Debajo está el motivo; TriAevumForge.exe lo explica con más detalle."
+              }
+            },
+            "folders": {"data": "{install}/data", "mods": "{install}/data/mods"},
+            "config": [{"id": "game", "format": "json", "file": "{install}/data/config/TriAevum.json"}],
+            "settings": [
+              {
+                "id": "window",
+                "label": "Ventana",
+                "in": "game",
+                "group": "Pantalla",
+                "help": "En el juego, F11 cambia a pantalla completa.",
+                "defaults": {"Graphics/Window/Mode": "Windowed"},
+                "choices": [
+                  {"label": "En ventana", "set": {"Graphics/Window/Mode": "Windowed"}},
+                  {"label": "Sin bordes", "set": {"Graphics/Window/Mode": "Borderless"}},
+                  {"label": "Pantalla completa", "set": {"Graphics/Window/Mode": "ExclusiveFullscreen"}}
+                ]
+              },
+              {
+                "id": "framerate",
+                "label": "Fotogramas",
+                "in": "game",
+                "group": "Pantalla",
+                "help": "El juego va a 30 por dentro; lo demás es interpolado. Con 60 y la iluminación original hay parpadeos (#96).",
+                "defaults": {"Graphics/FrameRate/Mode": "Interpolated2x"},
+                "choices": [
+                  {"label": "30 (original)", "set": {"Graphics/FrameRate/Mode": "Original30"}},
+                  {"label": "60 interpolados", "set": {"Graphics/FrameRate/Mode": "Interpolated2x"}},
+                  {"label": "90 interpolados", "set": {"Graphics/FrameRate/Mode": "Interpolated3x"}},
+                  {"label": "Sin límite", "set": {"Graphics/FrameRate/Mode": "Uncapped"}}
+                ]
+              },
+              {
+                "id": "vsync",
+                "label": "Sincronización vertical",
+                "in": "game",
+                "group": "Pantalla",
+                "defaults": {"Graphics/Presentation/VSync": "true"},
+                "choices": [
+                  {"label": "Sí", "set": {"Graphics/Presentation/VSync": "true"}},
+                  {"label": "No", "set": {"Graphics/Presentation/VSync": "false"}}
+                ]
+              },
+              {
+                "id": "aspect",
+                "label": "Proporción",
+                "in": "game",
+                "group": "Pantalla",
+                "defaults": {"Graphics/Output/Aspect": "Wide16x9"},
+                "choices": [
+                  {"label": "16:9", "set": {"Graphics/Output/Aspect": "Wide16x9"}},
+                  {"label": "21:9", "set": {"Graphics/Output/Aspect": "Ultrawide21x9"}},
+                  {"label": "Original (5:3)", "set": {"Graphics/Output/Aspect": "Native3ds"}},
+                  {"label": "Libre", "set": {"Graphics/Output/Aspect": "Free"}}
+                ]
+              },
+              {
+                "id": "renderscale",
+                "label": "Resolución interna",
+                "in": "game",
+                "group": "Gráficos",
+                "help": "Sobre el tamaño de la ventana. El juego acepta de 0,5 a 2.",
+                "defaults": {"Graphics/RenderScale": "1.0"},
+                "choices": [
+                  {"label": "50 %", "set": {"Graphics/RenderScale": "0.5"}},
+                  {"label": "75 %", "set": {"Graphics/RenderScale": "0.75"}},
+                  {"label": "100 %", "set": {"Graphics/RenderScale": "1.0"}},
+                  {"label": "150 %", "set": {"Graphics/RenderScale": "1.5"}},
+                  {"label": "200 %", "set": {"Graphics/RenderScale": "2.0"}}
+                ]
+              },
+              {
+                "id": "lighting",
+                "label": "Iluminación",
+                "in": "game",
+                "group": "Gráficos",
+                "defaults": {"Graphics/Effects/SurfaceLighting": "PerPixelPBR"},
+                "choices": [
+                  {"label": "Original", "set": {"Graphics/Effects/SurfaceLighting": "Native"}},
+                  {"label": "Por píxel", "set": {"Graphics/Effects/SurfaceLighting": "PerPixel"}},
+                  {"label": "Por píxel con materiales", "set": {"Graphics/Effects/SurfaceLighting": "PerPixelPBR"}},
+                  {"label": "Original con materiales", "set": {"Graphics/Effects/SurfaceLighting": "NativePBR"}}
+                ]
+              },
+              {
+                "id": "shadows",
+                "label": "Sombras",
+                "in": "game",
+                "group": "Gráficos",
+                "defaults": {
+                  "Graphics/Effects/DirectionalShadows/Mode": "VirtualShadowMaps",
+                  "Graphics/Effects/PointShadows/Mode": "CubeMaps"
+                },
+                "choices": [
+                  {
+                    "label": "Del sol y de las luces",
+                    "set": {
+                      "Graphics/Effects/DirectionalShadows/Mode": "VirtualShadowMaps",
+                      "Graphics/Effects/PointShadows/Mode": "CubeMaps"
+                    }
+                  },
+                  {
+                    "label": "Solo del sol",
+                    "set": {
+                      "Graphics/Effects/DirectionalShadows/Mode": "VirtualShadowMaps",
+                      "Graphics/Effects/PointShadows/Mode": "Off"
+                    }
+                  },
+                  {
+                    "label": "No",
+                    "set": {"Graphics/Effects/DirectionalShadows/Mode": "Off", "Graphics/Effects/PointShadows/Mode": "Off"}
+                  }
+                ]
+              },
+              {
+                "id": "ao",
+                "label": "Oclusión ambiental",
+                "in": "game",
+                "group": "Gráficos",
+                "defaults": {"Graphics/Effects/AO/Mode": "MXAO"},
+                "choices": [
+                  {"label": "No", "set": {"Graphics/Effects/AO/Mode": "Off"}},
+                  {"label": "GTAO", "set": {"Graphics/Effects/AO/Mode": "GTAO"}},
+                  {"label": "CACAO", "set": {"Graphics/Effects/AO/Mode": "CACAO"}},
+                  {"label": "MXAO", "set": {"Graphics/Effects/AO/Mode": "MXAO"}}
+                ]
+              },
+              {
+                "id": "anisotropy",
+                "label": "Filtrado anisótropo",
+                "in": "game",
+                "group": "Gráficos",
+                "advanced": true,
+                "defaults": {"Graphics/Textures/Anisotropy": "4"},
+                "choices": [
+                  {"label": "No", "set": {"Graphics/Textures/Anisotropy": "1"}},
+                  {"label": "2x", "set": {"Graphics/Textures/Anisotropy": "2"}},
+                  {"label": "4x", "set": {"Graphics/Textures/Anisotropy": "4"}},
+                  {"label": "8x", "set": {"Graphics/Textures/Anisotropy": "8"}},
+                  {"label": "16x", "set": {"Graphics/Textures/Anisotropy": "16"}}
+                ]
+              },
+              {
+                "id": "aa",
+                "label": "Antialiasing",
+                "in": "game",
+                "group": "Gráficos",
+                "advanced": true,
+                "help": "El escalado con DLSS, FSR, XeSS o NIS se elige en el menú del juego.",
+                "defaults": {"Graphics/AA/Mode": "Off"},
+                "choices": [
+                  {"label": "No", "set": {"Graphics/AA/Mode": "Off"}},
+                  {"label": "FXAA", "set": {"Graphics/AA/Mode": "FXAA"}},
+                  {"label": "SMAA", "set": {"Graphics/AA/Mode": "SMAA1x"}},
+                  {"label": "TAA", "set": {"Graphics/AA/Mode": "TAA"}}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "moonfall-curse",
+          "name": "Zelda: Majora's Mask 3D",
+          "project": "TriAevum: Moonfall Curse",
+          "repo": "coccofresco/TriAevum",
+          "console": "3ds",
+          "description": "Majora's Mask 3D como juego nativo de PC, en una sola pantalla con la interfaz de mm3d-dekui, Project Restoration y el renderizador de Echoes of Time.",
+          "requires": "Tu propio volcado descifrado de The Legend of Zelda: Majora's Mask 3D del cartucho europeo (CTR-P-AJRP), en .3ds o .cci. Las demás regiones no valen. Tarjeta gráfica con Vulkan y unos 3 GB libres.",
+          "tags": ["Panorámico", "Alta tasa de fps", "Pantalla única"],
+          "asset": "^Moonfall_Curse-v[0-9][^/]*-Windows-x64\\.zip$",
+          "releaseTag": "^moonfall-curse-v",
+          "prerelease": true,
+          "exe": ["Moonfall_Curse.exe"],
+          "saves": ["{install}/data/savedata", "{install}/data/config"],
+          "links": [
+            {"label": "Notas del proyecto", "url": "https://github.com/coccofresco/TriAevum/blob/main/docs/MOONFALL_CURSE.md"}
+          ],
+          "art": {
+            "hero": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/masters/forge_background.jpg",
+            "icon": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/linux/hicolor/256x256/apps/io.github.coccofresco.TriAevum.MM3D.png"
+          },
+          "manifest": {
+            "inputs": [
+              {
+                "id": "game",
+                "label": "Tu volcado de Majora's Mask 3D",
+                "help": "Descifrado, en .3ds o .cci, del cartucho europeo.",
+                "formats": [{"type": "file", "extensions": ["3ds", "cci"]}]
+              }
+            ],
+            "prepare": {
+              "program": "forge/triaevum-forge.exe",
+              "args": ["install", "--rom", "{input:game}"],
+              "env": {"TRIAEVUM_FORGE_LANGUAGE": "es"},
+              "done": ["{install}/Moonfall_Curse.exe", "{install}/data/active-title.json"],
+              "min_free_gb": 2,
+              "texts": {
+                "/^\\[preflight\\].*/": "Comprobando el paquete y el espacio libre",
+                "/^\\[extract\\].*/": "Leyendo tu copia",
+                "/^\\[verify\\].*/": "Comprobando tu copia",
+                "/^\\[(prepare|activate)\\].*/": "Instalando el juego preparado",
+                "/^\\[(assets|topscreen|water|scene_lights|mods|ui_textures)\\].*/": "Preparando texturas, agua y luces",
+                "/^\\[shaders\\].*/": "Preparando los shaders",
+                "/^\\[interior-sun\\].*/": "Preparando las sombras de interiores",
+                "/^\\[pipelines\\] Preparing GPU pipelines: (\\d+)\\/(\\d+).*/": "Preparando la tarjeta gráfica: $1 de $2",
+                "/^\\[pipelines\\].*/": "Preparando la tarjeta gráfica",
+                "/^\\[ready\\].*/": "Listo para jugar",
+                "/^\"error\": \"(.+)\"$/": "Forge dice: $1",
+                "/^\"[^\"]+\": .*$/": "",
+                "/^(\"[^\"]*\"|-?\\d[\\d.eE+-]*|true|false|null),?$/": "",
+                "/^[\\[\\]{}],?$/": ""
+              },
+              "wrong_input": [
+                {
+                  "match": "(Esta entrada no se pudo leer como datos de juego descifrados|This input could not be read as decrypted game data)",
+                  "input": "game",
+                  "reason": "Ese fichero no se puede leer como un volcado descifrado. Elige tu copia descifrada, en .3ds o .cci (un .cia no vale)."
+                },
+                {
+                  "match": "(Esta revisión del juego no es compatible|This game revision is not supported|Este paquete no admite esta revisión de la ROM|This ROM revision is not supported by this package)",
+                  "input": "game",
+                  "reason": "Esa copia no es la que vale: solo sirve el cartucho europeo (CTR-P-AJRP), con el código de la versión 1.1.0. Las demás regiones no valen."
+                }
+              ],
+              "exit_codes": {
+                "1": "Forge no ha podido preparar el juego. Debajo está el motivo; TriAevumForge.exe lo explica con más detalle."
+              }
+            },
+            "folders": {"data": "{install}/data"},
+            "config": [{"id": "game", "format": "json", "file": "{install}/data/config/TriAevum.json"}],
+            "settings": [
+              {
+                "id": "window",
+                "label": "Ventana",
+                "in": "game",
+                "group": "Pantalla",
+                "help": "En el juego, F11 cambia a pantalla completa.",
+                "defaults": {"Graphics/Window/Mode": "Windowed"},
+                "choices": [
+                  {"label": "En ventana", "set": {"Graphics/Window/Mode": "Windowed"}},
+                  {"label": "Sin bordes", "set": {"Graphics/Window/Mode": "Borderless"}},
+                  {"label": "Pantalla completa", "set": {"Graphics/Window/Mode": "ExclusiveFullscreen"}}
+                ]
+              },
+              {
+                "id": "framerate",
+                "label": "Fotogramas",
+                "in": "game",
+                "group": "Pantalla",
+                "help": "El juego va a 30 por dentro; lo demás es interpolado. Con 60 y la iluminación original hay parpadeos (#96).",
+                "defaults": {"Graphics/FrameRate/Mode": "Interpolated2x"},
+                "choices": [
+                  {"label": "30 (original)", "set": {"Graphics/FrameRate/Mode": "Original30"}},
+                  {"label": "60 interpolados", "set": {"Graphics/FrameRate/Mode": "Interpolated2x"}},
+                  {"label": "90 interpolados", "set": {"Graphics/FrameRate/Mode": "Interpolated3x"}},
+                  {"label": "Sin límite", "set": {"Graphics/FrameRate/Mode": "Uncapped"}}
+                ]
+              },
+              {
+                "id": "vsync",
+                "label": "Sincronización vertical",
+                "in": "game",
+                "group": "Pantalla",
+                "defaults": {"Graphics/Presentation/VSync": "true"},
+                "choices": [
+                  {"label": "Sí", "set": {"Graphics/Presentation/VSync": "true"}},
+                  {"label": "No", "set": {"Graphics/Presentation/VSync": "false"}}
+                ]
+              },
+              {
+                "id": "ao",
+                "label": "Oclusión ambiental",
+                "in": "game",
+                "group": "Gráficos",
+                "defaults": {"Graphics/Effects/AO/Mode": "MXAO"},
+                "choices": [
+                  {"label": "No", "set": {"Graphics/Effects/AO/Mode": "Off"}},
+                  {"label": "GTAO", "set": {"Graphics/Effects/AO/Mode": "GTAO"}},
+                  {"label": "CACAO", "set": {"Graphics/Effects/AO/Mode": "CACAO"}},
+                  {"label": "MXAO", "set": {"Graphics/Effects/AO/Mode": "MXAO"}}
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "antivirus": [
@@ -2363,6 +4672,48 @@
       "name": "Sonic 1 y 2 (RSDKv4)",
       "reason": "En VirusTotal, 1 de 67 antivirus (Bkav Pro) marca como malware el zip de Windows de la 1.3.3 (W32.Malware.C05A20A5).",
       "url": "https://www.virustotal.com/gui/file/e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814/detection",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "Project-Holon/eidos",
+      "name": "eidos",
+      "reason": "En VirusTotal, 3 de 69 antivirus marcan eidos-setup-windows.exe de la v0.2.9, el instalador del launcher propio de eidos: Arctic Wolf (Unsafe), SecureAge (Malicious) y Sophos (Generic ML PUA). El zip que instala este launcher, eidos-standalone-0.2.9-windows.zip, sale limpio (0 de 67).",
+      "url": "https://www.virustotal.com/gui/file/e5925d15ba946278f6487b3f53654049312ef0020a7d19946a40dc87679e9d59/detection",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "power-pudu/egg-of-time",
+      "name": "Chrono Trigger (Egg of Time)",
+      "reason": "En VirusTotal, 1 de 65 antivirus (Bkav Pro) marca como malware el zip de Windows de la v1.7.6 (W32.Malware.FFB21431).",
+      "url": "https://www.virustotal.com/gui/file/ee893d63db3ec46427daa2da019e3dd529bbca5841edc7152137bfb8bf5b695a/detection",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "peiikai/LASRecomp",
+      "name": "LAS Recomp",
+      "reason": "Windows Defender quitó el lasrecomp.exe de la v0.6.0 al abrir el juego, como Trojan:Win32/Bearfoos.B!ml (issue #845), y antes el de la Beta 5.4, como troyano (issue #587). El autor lo da por un falso positivo y dice que Microsoft lo quitó de sus definiciones.",
+      "url": "https://github.com/peiikai/LASRecomp/issues/845",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "TwilitRealm/dusklight",
+      "name": "Dusklight",
+      "reason": "Con Smart App Control de Windows 11, la v2.0.1 no abría: Windows bloqueaba sus DLL (libpng16.dll y bz2.dll) con el error «Bad Image» 0xc0e90002 (issue #2559). Con dxcompiler.dll de la v1.3.0 salió el mismo error (#1816), y con la v1.4.1, un error 0x0e90002 (#2136). El equipo lo atribuye a Windows Defender.",
+      "url": "https://github.com/TwilitRealm/dusklight/issues/2559",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "Revivedx/SavageWindRecomp",
+      "name": "Savage Wind",
+      "reason": "En VirusTotal, 1 de 57 antivirus (Zillya) marca como troyano el zip de Windows de la 0.7.1-beta.1 (Trojan.Stealer.Win64.2764).",
+      "url": "https://www.virustotal.com/gui/file/293353465b5aa458b77aa010e5cc15513dbfacb992967cde0286aec5de566e87/detection",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "ZeldaWWHDRecomp/ZeldaWWHDRecomp",
+      "name": "Wind Waker HD Recomp",
+      "reason": "Windows Defender marcó como troyano el zip de Windows de la v0.2.1 (Trojan:Win32/Tecabans.STV!cl, issue #38) y el de la v0.3.0 (Trojan:Script/Wacatac.H!ml, issue #228). El proyecto dice que son falsos positivos de heurísticas genéricas (issue #58).",
+      "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/issues/228",
       "date": "2026-12-10"
     }
   ]
