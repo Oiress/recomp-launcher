@@ -53,6 +53,15 @@ Todo en `{storage}/RSDK/v3/`:
 - **Desinstalar no las borra.** Están en el almacenamiento compartido, así que sobreviven a reinstalar cuando cambie la firma.
 - Con `UseSteamDir`, la versión de Windows lee las partidas de Steam; en Android no aplica.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `sonic-cd`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-sonic-cd` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [sonic-cd.md](../sonic-cd.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/RSDK/v3/SData.bin` (fichero) con `{install}/SData.bin` del PC.
+  - 1: `{storage}/RSDK/v3/UData.bin` (fichero) con `{install}/UData.bin` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Lo que lee el jugador** (`note`): «La partida y los logros pasan tal cual entre el PC y el móvil. Si en el móvil tu partida se llama SGame.bin (la de las apps oficiales), cámbiale el nombre a SData.bin. Cambia de partida con el juego cerrado.»
+
 ## Mods
 
 - **Cargador propio** ([V3] `README.md` L30):

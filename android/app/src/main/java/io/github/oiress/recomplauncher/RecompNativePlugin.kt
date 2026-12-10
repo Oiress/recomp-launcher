@@ -1,5 +1,6 @@
 package io.github.oiress.recomplauncher
 
+import android.Manifest
 import android.app.ActivityManager
 import android.app.DownloadManager
 import android.app.PendingIntent
@@ -11,13 +12,16 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.provider.Settings
 import android.util.Base64
+import android.view.InputDevice
 import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -26,8 +30,12 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -40,10 +48,19 @@ import java.util.zip.ZipFile
  * - leer un APK descargado (paquete, versión, SDK mínimo, ABIs y certificado de firma);
  * - instalarlo con PackageInstaller: Android enseña siempre su diálogo y el usuario decide;
  * - ver qué versión de cada juego hay instalada, abrirlo y desinstalarlo (con el diálogo del sistema);
- * - guardar el token de GitHub cifrado con el Keystore.
- * Solo toca ficheros dentro de las carpetas de la propia app.
+ * - guardar el token de GitHub cifrado con el Keystore;
+ * - compartir partidas con el PC: leer, copiar y restaurar las de otros juegos en el almacenamiento
+ *   compartido (con «Acceso a todos los archivos», que da el usuario), y subir y bajar sus copias;
+ * - decir qué mandos hay conectados.
+ * Fuera de las carpetas de la propia app solo toca las partidas, y nunca Android/data ni Android/obb.
  */
-@CapacitorPlugin(name = "RecompNative")
+@CapacitorPlugin(
+    name = "RecompNative",
+    permissions = [
+        // Solo hasta Android 10: después, el acceso a las partidas de otros juegos es «Acceso a todos los archivos».
+        Permission(alias = "storage", strings = [Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE])
+    ]
+)
 class RecompNativePlugin : Plugin() {
 
     private val io = Executors.newCachedThreadPool()
@@ -80,6 +97,7 @@ class RecompNativePlugin : Plugin() {
         ret.put("appVersion", self?.versionName ?: "")
         ret.put("appVersionCode", self?.let { versionCode(it) } ?: 0)
         ret.put("canInstall", pm.canRequestPackageInstalls())
+        ret.put("storage", hasStorage())
         ret.put("freeBytes", freeBytes())
         call.resolve(ret)
     }
@@ -488,6 +506,290 @@ class RecompNativePlugin : Plugin() {
         }
     }
 
+    /* -------------------- partidas compartidas con el PC -------------------- */
+
+    private val saves: SaveFiles get() = SaveFiles(Environment.getExternalStorageDirectory())
+
+    /** Si el usuario le ha dado al launcher el permiso de leer y escribir en el almacenamiento compartido. */
+    private fun hasStorage(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    @PluginMethod
+    fun storageAccess(call: PluginCall) {
+        call.resolve(JSObject().put("granted", hasStorage()).put("allFiles", Build.VERSION.SDK_INT >= 30))
+    }
+
+    /**
+     * Pide el permiso: desde Android 11 abre «Acceso a todos los archivos» en los ajustes de Android, donde
+     * lo activa el usuario; antes, el diálogo de Android de siempre.
+     */
+    @PluginMethod
+    fun requestStorageAccess(call: PluginCall) {
+        if (hasStorage()) return call.resolve(JSObject().put("granted", true))
+        if (Build.VERSION.SDK_INT >= 30) {
+            val own = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
+            try {
+                startActivityForResult(call, own, "storageDone")
+            } catch (e: ActivityNotFoundException) {
+                // Algunos móviles solo tienen la lista de todas las apps.
+                startActivityForResult(call, Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), "storageDone")
+            }
+        } else {
+            requestPermissionForAlias("storage", call, "storagePermissionDone")
+        }
+    }
+
+    @ActivityCallback
+    private fun storageDone(call: PluginCall?, result: ActivityResult) {
+        call?.resolve(JSObject().put("granted", hasStorage()))
+    }
+
+    @PermissionCallback
+    private fun storagePermissionDone(call: PluginCall?) {
+        call?.resolve(JSObject().put("granted", hasStorage()))
+    }
+
+    /**
+     * Los ficheros de una entrada de partidas («{storage}/SOH/Save»), con su tamaño y su SHA-256. Para
+     * `glob`, `path` es la carpeta y el patrón lo aplica la interfaz.
+     */
+    @PluginMethod
+    fun saveScan(call: PluginCall) {
+        val spec = call.getString("path") ?: return call.reject("Falta la ruta.")
+        val kind = call.getString("kind") ?: "dir"
+        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
+        io.execute {
+            try {
+                val f = saves.resolve(spec)
+                val files = JSArray()
+                for (it in saves.scan(f, kind)) {
+                    files.put(
+                        JSObject()
+                            .put("rel", it.rel)
+                            .put("path", it.file.path)
+                            .put("size", it.size)
+                            .put("mtime", it.file.lastModified())
+                            .put("sha256", SaveFiles.sha256(it.file))
+                    )
+                }
+                call.resolve(JSObject().put("exists", f.exists()).put("files", files))
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido leer las partidas.")
+            }
+        }
+    }
+
+    /**
+     * Hace una copia: meta.json y los ficheros que diga la interfaz (`path` absoluto y `zip`, su nombre
+     * dentro). Va a la caché (para subirla) o a las copias de seguridad del juego en el móvil.
+     */
+    @PluginMethod
+    fun saveZip(call: PluginCall) {
+        val name = call.getString("name") ?: return call.reject("Falta el nombre.")
+        val meta = call.getString("meta") ?: return call.reject("Falta meta.json.")
+        val dest = call.getString("dest") ?: "cache"
+        val game = call.getString("game") ?: ""
+        val list = call.getArray("files") ?: return call.reject("Faltan los ficheros.")
+        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
+        if (!SAFE_NAME.matches(name) || (dest == "backup" && !SAFE_NAME.matches(game))) return call.reject("Nombre no válido.")
+        io.execute {
+            try {
+                val files = (0 until list.length()).map { i ->
+                    val o = list.getJSONObject(i)
+                    File(o.getString("path")) to o.getString("zip")
+                }
+                val dir = if (dest == "backup") File(context.filesDir, "backups/$game") else File(context.cacheDir, "saves")
+                val out = File(dir, name)
+                saves.zip(out, meta, files)
+                call.resolve(JSObject().put("path", out.path).put("size", out.length()))
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido hacer la copia.")
+            }
+        }
+    }
+
+    /** El meta.json de una copia de la app (descargada o de las copias de seguridad). */
+    @PluginMethod
+    fun saveReadMeta(call: PluginCall) {
+        val path = call.getString("zip") ?: return call.reject("Falta la copia.")
+        io.execute {
+            try {
+                call.resolve(JSObject().put("meta", SaveFiles.readMeta(safeFile(path))))
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido leer la copia.")
+            }
+        }
+    }
+
+    /**
+     * Restaura una copia en las carpetas del juego. `targets`: solo las entradas que trae la copia, con su
+     * ruta «{storage}/…», su tipo y, para `glob`, la expresión regular del patrón.
+     */
+    @PluginMethod
+    fun saveRestore(call: PluginCall) {
+        val path = call.getString("zip") ?: return call.reject("Falta la copia.")
+        val list = call.getArray("targets") ?: return call.reject("Faltan los destinos.")
+        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
+        io.execute {
+            try {
+                val s = saves
+                val targets = (0 until list.length()).map { i ->
+                    val o = list.getJSONObject(i)
+                    val excl = o.optJSONArray("exclude")
+                    SaveFiles.Target(
+                        index = o.getInt("index"),
+                        path = s.resolve(o.getString("path")),
+                        kind = o.getString("kind"),
+                        pattern = o.optString("pattern", "").takeIf { it.isNotEmpty() }?.let { Regex(it, RegexOption.IGNORE_CASE) },
+                        exclude = (0 until (excl?.length() ?: 0)).map { j -> Regex(excl!!.getString(j), RegexOption.IGNORE_CASE) }
+                    )
+                }
+                call.resolve(JSObject().put("files", s.restore(safeFile(path), targets)))
+            } catch (t: Throwable) {
+                call.reject(t.message ?: "No he podido restaurar la copia.")
+            }
+        }
+    }
+
+    /** Las copias de seguridad que guarda el móvil de un juego (las de antes de restaurar). */
+    @PluginMethod
+    fun saveBackups(call: PluginCall) {
+        val game = call.getString("game") ?: return call.reject("Falta el juego.")
+        if (!SAFE_NAME.matches(game)) return call.reject("Nombre no válido.")
+        val out = JSArray()
+        File(context.filesDir, "backups/$game").listFiles()?.filter { it.isFile && it.name.endsWith(".zip") }?.forEach {
+            out.put(JSObject().put("path", it.path).put("name", it.name).put("size", it.length()).put("mtime", it.lastModified()))
+        }
+        call.resolve(JSObject().put("files", out))
+    }
+
+    /** Sube una copia a una release de tu repositorio de datos (uploads.github.com, con tu sesión). */
+    @PluginMethod
+    fun githubUpload(call: PluginCall) {
+        val url = call.getString("url") ?: return call.reject("Falta la dirección.")
+        val token = call.getString("token") ?: return call.reject("Falta la sesión de GitHub.")
+        val path = call.getString("path") ?: return call.reject("Falta el fichero.")
+        if (!UPLOAD_URL.matches(url)) return call.reject("Solo se sube a las releases de GitHub.")
+        io.execute {
+            var c: HttpURLConnection? = null
+            try {
+                val f = safeFile(path)
+                c = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    instanceFollowRedirects = false
+                    connectTimeout = 20000
+                    readTimeout = 120000
+                    setFixedLengthStreamingMode(f.length())
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                    setRequestProperty("Content-Type", "application/zip")
+                }
+                f.inputStream().use { input -> c.outputStream.use { input.copyTo(it) } }
+                val status = c.responseCode
+                val body = (if (status < 400) c.inputStream else c.errorStream)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
+                call.resolve(JSObject().put("status", status).put("body", body))
+            } catch (t: Throwable) {
+                call.reject("No hay conexión con GitHub.", "NETWORK")
+            } finally {
+                c?.disconnect()
+            }
+        }
+    }
+
+    /**
+     * Baja una copia de tu repositorio de datos (privado). La sesión va solo a api.github.com, que
+     * contesta con una dirección firmada de un solo uso; esa se pide sin la sesión.
+     */
+    @PluginMethod
+    fun githubDownload(call: PluginCall) {
+        val url = call.getString("url") ?: return call.reject("Falta la dirección.")
+        val token = call.getString("token") ?: return call.reject("Falta la sesión de GitHub.")
+        val name = call.getString("name") ?: return call.reject("Falta el nombre.")
+        if (!ASSET_URL.matches(url)) return call.reject("Solo se bajan copias de las releases de GitHub.")
+        if (!SAFE_NAME.matches(name)) return call.reject("Nombre no válido.")
+        io.execute {
+            var c: HttpURLConnection? = null
+            try {
+                c = (URL(url).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 20000
+                    readTimeout = 60000
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Accept", "application/octet-stream")
+                    setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                }
+                var status = c.responseCode
+                if (status in 300..399) {
+                    val loc = c.getHeaderField("Location")
+                    c.disconnect()
+                    if (loc == null || !loc.startsWith("https://")) return@execute call.reject("GitHub ha contestado con una dirección rara.")
+                    c = (URL(loc).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 20000
+                        readTimeout = 60000
+                    }
+                    status = c.responseCode
+                }
+                if (status != 200) return@execute call.reject("GitHub ha contestado $status.", "HTTP_$status")
+                val out = File(File(context.cacheDir, "cloud").apply { mkdirs() }, name)
+                c.inputStream.use { input -> out.outputStream().use { input.copyTo(it) } }
+                call.resolve(JSObject().put("path", out.path).put("size", out.length()))
+            } catch (t: Throwable) {
+                call.reject("No hay conexión con GitHub.", "NETWORK")
+            } finally {
+                c?.disconnect()
+            }
+        }
+    }
+
+    /* --------------------------------- mandos --------------------------------- */
+
+    private var padListener: InputManager.InputDeviceListener? = null
+
+    override fun load() {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as InputManager
+        val l = object : InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) = notifyPads()
+            override fun onInputDeviceRemoved(deviceId: Int) = notifyPads()
+            override fun onInputDeviceChanged(deviceId: Int) = notifyPads()
+        }
+        im.registerInputDeviceListener(l, main)
+        padListener = l
+    }
+
+    override fun handleOnDestroy() {
+        padListener?.let { (context.getSystemService(Context.INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(it) }
+        padListener = null
+        super.handleOnDestroy()
+    }
+
+    /** Mandos conectados (también el de una consola Android, que va siempre puesto). */
+    private fun pads(): JSArray {
+        val out = JSArray()
+        for (id in InputDevice.getDeviceIds()) {
+            val d = InputDevice.getDevice(id) ?: continue
+            if (d.isVirtual) continue
+            val s = d.sources
+            val pad = (s and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (s and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+            if (!pad) continue
+            out.put(JSObject().put("id", id).put("name", d.name).put("vendor", d.vendorId).put("product", d.productId))
+        }
+        return out
+    }
+
+    @PluginMethod
+    fun gamepads(call: PluginCall) {
+        call.resolve(JSObject().put("pads", pads()))
+    }
+
+    private fun notifyPads() {
+        notifyListeners("gamepads", JSObject().put("pads", pads()))
+    }
+
     /* ------------------------------- utilidades ------------------------------- */
 
     private fun packageInfo(name: String, flags: Int): PackageInfo? = try {
@@ -548,5 +850,12 @@ class RecompNativePlugin : Plugin() {
         val roots = listOfNotNull(context.getExternalFilesDir(null), context.cacheDir, context.filesDir).map { it.canonicalPath }
         require(roots.any { f.path.startsWith(it + File.separator) }) { "Esa ruta no es de la app." }
         return f
+    }
+
+    private companion object {
+        /** Nombres de fichero que pone la interfaz (copias, juegos): sin barras ni «..». */
+        val SAFE_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$")
+        val UPLOAD_URL = Regex("^https://uploads\\.github\\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/\\d+/assets\\?.+$")
+        val ASSET_URL = Regex("^https://api\\.github\\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/assets/\\d+$")
     }
 }

@@ -1,5 +1,5 @@
-// Ajustes: el móvil, el permiso de instalar, el token de GitHub (opcional, cifrado), las versiones
-// preliminares, los catálogos, el espacio y la versión del propio launcher.
+// Ajustes: el móvil, el modo Deck, el permiso de instalar, el token de GitHub (opcional, cifrado), la nube
+// de partidas, las versiones preliminares, los catálogos, el espacio y la versión del propio launcher.
 import { useEffect, useState, type ReactNode } from 'react'
 import { androidVersion } from '@shared/android'
 import { bytes } from '@renderer/lib/format'
@@ -17,6 +17,9 @@ import { GhError, repoInfo, setToken } from '../lib/github'
 import { install } from '../lib/installer'
 import { errorText, openUrl, RecompNative } from '../lib/native'
 import { isNewer, SELF, SELF_PACKAGE } from '../lib/self'
+import { deckOn } from '../deck/pad'
+import type { Settings as SettingsData } from '../lib/app'
+import { CloudCard } from './Cloud'
 import { JobPanel } from './Game'
 
 export function Settings() {
@@ -54,6 +57,8 @@ export function Settings() {
         )}
       </Card>
 
+      <DeckModeCard />
+
       <Card icon="shield" title="Instalar juegos">
         {d?.canInstall ? (
           <p className="ok">
@@ -79,6 +84,8 @@ export function Settings() {
       </Card>
 
       <TokenCard hasToken={s.hasToken} />
+
+      <CloudCard />
 
       <Card icon="spark" title="Versiones">
         <Toggle
@@ -250,7 +257,52 @@ function LauncherCard() {
   )
 }
 
-function Card({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+const DECK_MODES: { id: SettingsData['deck']; label: string }[] = [
+  { id: 'auto', label: 'Automático' },
+  { id: 'on', label: 'Siempre' },
+  { id: 'off', label: 'Nunca' }
+]
+
+/** Cuándo va el modo Deck (la interfaz para el mando) y sus sonidos. */
+function DeckModeCard() {
+  const s = useApp()
+  const mode = s.settings.deck
+  const pads = s.pads.map((p) => p.name).join(', ')
+  return (
+    <Card icon="gamepad" title="Modo Deck">
+      <p>
+        La interfaz para jugar con mando: carátulas en grande, LB y RB para cambiar de sección y los botones de tu mando en pantalla.
+        {mode === 'auto' && ' En automático se enciende al conectar un mando, y siempre en una tele.'}
+      </p>
+      <div className="choice" role="radiogroup" aria-label="Cuándo se usa">
+        {DECK_MODES.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={mode === o.id}
+            className={mode === o.id ? 'pill is-on' : 'pill'}
+            onClick={() => setSettings({ deck: o.id })}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="fine">
+        {pads ? `Mando conectado: ${pads}.` : s.device?.tv ? 'Estás en una tele con Android TV.' : 'Ahora no hay ningún mando conectado.'}{' '}
+        {deckOn(s) ? 'El modo Deck está encendido.' : 'Ahora estás en la interfaz táctil.'}
+      </p>
+      <Toggle
+        label="Sonidos"
+        hint="Un toque al moverte y al elegir, como en las consolas."
+        on={s.settings.deckSounds}
+        onChange={(v) => setSettings({ deckSounds: v })}
+      />
+    </Card>
+  )
+}
+
+export function Card({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
     <section className="panel">
       <h2 className="panel__title">
@@ -261,7 +313,7 @@ function Card({ icon, title, children }: { icon: IconName; title: string; childr
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+export function Fact({ label, value }: { label: string; value: string }) {
   return (
     <>
       <dt>{label}</dt>
@@ -270,7 +322,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className="toggle" onClick={() => onChange(!on)}>
       <span className="toggle__text">

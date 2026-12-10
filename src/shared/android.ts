@@ -1,6 +1,7 @@
 // Catálogo de la app Android: juegos con APK publicado en GitHub (decompilaciones,
 // recompilaciones y ports), sin ficheros del juego dentro. El jugador pone siempre los suyos.
 
+import type { SaveKind } from './savesync'
 import type { CatalogArt } from './types'
 
 /**
@@ -60,6 +61,11 @@ export interface AndroidEntry {
    * Android/data/<paquete>/files (otras apps no lo ven desde Android 11), {internal} = datos privados.
    */
   saves?: string[]
+  /**
+   * Partida compartida con la versión de PC: las dos usan la misma nube del launcher (las copias del
+   * juego de PC en tu repositorio privado), así que puedes seguir en el móvil donde lo dejaste en el PC.
+   */
+  crossSave?: AndroidCrossSave
   /** Dónde van los ficheros del jugador, en palabras («la propia app los pide al abrirla», ruta…). */
   data?: string
   /** Mods: formato, carpeta y comunidad. Vacío si no tiene. */
@@ -75,6 +81,41 @@ export interface AndroidEntry {
   prerelease?: boolean
   /** De dónde viene: el catálogo del repo, Descubrir (recomplauncher.com) o el jugador. */
   source?: 'builtin' | 'discover' | 'user'
+}
+
+/** Con qué juego del catálogo de PC comparte la partida, y dónde está en el móvil cada parte. */
+export interface AndroidCrossSave {
+  /** Id del juego en catalog/catalog.json: la nube es la suya (la release «saves-<id>»). */
+  pc: string
+  /**
+   * Cada entrada de las `saves` del juego de PC que tiene su sitio en el móvil, por su posición. Las
+   * que no salen aquí (ajustes del PC, por ejemplo) no se tocan en ningún lado.
+   */
+  entries: AndroidSaveMap[]
+  /** Aviso para el jugador: versiones que deben ir a la par, lo que no se comparte… */
+  note?: string
+  /**
+   * `own`: el port de Android numera sus versiones a su manera (Banjo va por la 0.1.2 en el móvil y
+   * por la 1.0.2 en el PC). Entonces no se comparan con las del PC antes de restaurar, y las copias
+   * que hace el móvil no la llevan.
+   */
+  versions?: 'own'
+}
+
+export interface AndroidSaveMap {
+  /** Posición de la entrada en las `saves` del juego de PC. */
+  index: number
+  /**
+   * Dónde está en el móvil, siempre en {storage}: es lo único que otra app (este launcher, con
+   * «Acceso a todos los archivos») puede leer. Para `glob`, el último trozo es el patrón («*.sav»).
+   */
+  path: string
+  /** Igual que en el PC: una carpeta entera, un fichero o los ficheros de una carpeta que casan con un patrón. */
+  kind: SaveKind
+  /** Solo para `file`: cómo se llama en el PC, si en el móvil tiene otro nombre (Banjo). */
+  pcName?: string
+  /** Lo que no va en las copias, como `saves_exclude` del PC («logs», «*.tmp»). */
+  exclude?: string[]
 }
 
 export interface AndroidCatalogFile {

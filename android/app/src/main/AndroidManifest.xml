@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Descargar las releases y el catálogo -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Instalar y desinstalar juegos: Android enseña siempre su diálogo y el usuario decide -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Partidas compartidas con el PC: leer y escribir las de otros juegos en el almacenamiento compartido.
+         Lo concede el usuario en los ajustes de Android («Acceso a todos los archivos»); hasta Android 10,
+         con el diálogo de almacenamiento. Android/data y Android/obb quedan fuera. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
     <!-- También en Android TV y en consolas sin pantalla táctil -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -37,6 +44,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:requestLegacyExternalStorage="true"
         android:theme="@style/AppTheme">
 
         <activity

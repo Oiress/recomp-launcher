@@ -103,6 +103,15 @@
   - `cache/`, los logs y `snap64.running`.
 - **Actualizar.** El APK nuevo se instala encima y las partidas se quedan ([S] `docs/ANDROID.md` L50–55).
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `snap64recomp`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-snap64recomp` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [snap64recomp.md](../snap64recomp.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/Snap64/saves` (carpeta, sin `*.temp`) con `{install}/saves` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Solo si el juego guarda en `Snap64`**, en la memoria interna: en su primera pregunta hay que contestar «Allow» y darle «Acceso a todos los archivos».
+- **Lo que lee el jugador** (`note`): «Solo si Snap64 Recomp guarda en la memoria interna, en la carpeta Snap64: en su primera pregunta, contesta «Allow» y dale «Acceso a todos los archivos». Se comparten las partidas, no los ajustes: cada equipo juega la ranura que tenga elegida en Options → Game → Save File.»
+
 ## Mods
 
 - **Formato.** `.nrm` de N64Recomp, para el id `pokemonsnap` ([S] `mods/README.md` L3–10).

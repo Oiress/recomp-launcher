@@ -75,6 +75,14 @@ Orden del primer arranque ([README] L43–48):
 - **Versiones viejas:** guardaban en `Android/data/com.twoshipfork.mm/files/saves`; la actual las mueve a `2S2H` al arrancar ([MA] L797–832).
 - Mismo formato que 2Ship de PC: la `SaveManager.cpp` del fork solo se aparta de la oficial 5.0.1 en lo de iOS (iCloud) y en cómo calcula la ruta ([F] frente a [O]).
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `2ship`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-2ship` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [2ship.md](../2ship.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/2S2H/saves` (carpeta) con `{install}/saves` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Lo que lee el jugador** (`note`): «Las partidas pasan del PC al móvil y al revés, también las del randomizer, si los dos tienen la misma versión. La 5.1.0 cambiará el formato: una versión anterior no abrirá sus partidas. Los ajustes no se comparten. Cambia de partida con el juego cerrado.»
+
 ## Mods
 
 - **Packs `.o2r` y `.otr` en `2S2H/mods/`**, que el juego crea si no existe ([F] `BenPort.cpp` L352–355; [README] L56).

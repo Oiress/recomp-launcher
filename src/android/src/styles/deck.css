@@ -1,0 +1,1076 @@
+/* ================================ modo Deck ================================ */
+/* La app para el mando: en la tele, en una consola Android o con el móvil en un mando. Pensada para
+   pantallas apaisadas de 400 a 720 px lógicos de alto, con margen a los lados para los bordes de la tele.
+   El foco es blanco, como en big picture del PC. */
+
+html[data-deck] body::before {
+  display: none;
+}
+
+.deck {
+  --dk-x: max(28px, 4.5vw);
+  --dk-top: 58px;
+  --dk-legend: 46px;
+  --dk-tile: clamp(84px, 20vh, 190px);
+  --dk-tile-s: clamp(88px, 17vh, 150px);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: calc(var(--dk-top) + var(--safe-top)) minmax(0, 1fr);
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--abyss);
+}
+
+/* El foco, siempre que se maneja con mando o teclado (también tras moverlo la app). */
+html[data-input='keys'] .deck :focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* -------------------------------- arriba -------------------------------- */
+
+.dk-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: var(--safe-top) var(--dk-x) 0;
+}
+
+.dk-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dk-tabs > .dk-glyph {
+  margin: 0 6px;
+}
+
+.dk-tab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--haze);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.dk-tab.is-on {
+  color: var(--moon);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dk-top__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--haze);
+}
+
+.dk-jobs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--lagoon);
+}
+
+.dk-menubtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dk-clock {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--moon);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------- contenido ------------------------------- */
+
+.dk-main {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: calc(var(--dk-legend) + var(--safe-bottom));
+}
+
+.dk-main::-webkit-scrollbar,
+.dk-shelf::-webkit-scrollbar,
+.dk-row__items::-webkit-scrollbar,
+.dk-game__side::-webkit-scrollbar,
+.dk-game__pane::-webkit-scrollbar,
+.dk-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.dk-center {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+
+.dk-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 var(--dk-x);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.dk-heading small {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--haze-2);
+}
+
+/* -------------------------------- el fondo -------------------------------- */
+
+.dk-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dk-backdrop .dk-backdrop__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  animation: dk-in 0.6s var(--out);
+}
+
+.dk-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(11, 12, 26, 0.94) 0%, rgba(11, 12, 26, 0.7) 38%, rgba(11, 12, 26, 0.18) 75%, rgba(11, 12, 26, 0.32) 100%),
+    linear-gradient(0deg, rgba(11, 12, 26, 0.98) 6%, rgba(11, 12, 26, 0.55) 42%, rgba(11, 12, 26, 0) 70%),
+    linear-gradient(180deg, rgba(11, 12, 26, 0.75) 0%, rgba(11, 12, 26, 0) 24%);
+}
+
+.dk-backdrop--game::after {
+  background:
+    linear-gradient(90deg, rgba(11, 12, 26, 0.97) 0%, rgba(11, 12, 26, 0.88) 42%, rgba(11, 12, 26, 0.76) 100%),
+    linear-gradient(0deg, rgba(11, 12, 26, 0.9) 0%, rgba(11, 12, 26, 0) 40%);
+}
+
+@keyframes dk-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* -------------------------------- portada -------------------------------- */
+
+.dk-home {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 6px 0 2px;
+}
+
+.dk-home__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 92px;
+  padding: 0 var(--dk-x) 12px;
+}
+
+.dk-headline {
+  max-width: min(640px, 64%);
+  animation: dk-rise 0.35s var(--out);
+}
+
+.dk-headline__logo {
+  display: block;
+  max-width: min(340px, 100%);
+  max-height: clamp(36px, 12vh, 130px);
+  margin-bottom: 8px;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+}
+
+.dk-headline__name {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: clamp(24px, 6vh, 46px);
+  line-height: 1.05;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+.dk-headline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dk-headline__meta .chip .icon {
+  margin-right: 2px;
+}
+
+.dk-headline__status {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.dk-headline__desc {
+  display: -webkit-box;
+  margin: 8px 0 0;
+  overflow: hidden;
+  font-size: 14.5px;
+  color: var(--haze);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* --------------------------- carátulas y filas --------------------------- */
+
+.dk-shelf,
+.dk-row__items {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: 14px var(--dk-x);
+  scroll-padding: 0 var(--dk-x);
+}
+
+.dk-row {
+  margin-top: 8px;
+}
+
+.dk-tile {
+  flex: none;
+  width: var(--dk-tile);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.dk-tile--small {
+  width: var(--dk-tile-s);
+}
+
+.dk-tile__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--dusk);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  transition:
+    transform 0.18s var(--out),
+    box-shadow 0.18s,
+    filter 0.18s;
+}
+
+.dk-tile__media .dk-tile__art {
+  width: 100%;
+  height: 100%;
+}
+
+.dk-tile.is-off .dk-tile__media {
+  filter: saturate(0.75) brightness(0.85);
+}
+
+.dk-tile__name {
+  overflow: hidden;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.15s;
+}
+
+.dk-tile__sub {
+  margin-top: -4px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--haze-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dk-tile--more .dk-tile__media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed var(--line-2);
+  box-shadow: none;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--haze);
+  text-align: center;
+}
+
+.dk-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(11, 12, 26, 0.84);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-weight: 650;
+  font-size: 11.5px;
+  color: var(--leaf);
+}
+
+.dk-badge--new {
+  color: var(--amber);
+}
+
+.dk-badge--warn {
+  color: var(--coral);
+}
+
+.dk-tile__job {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 20px 8px 8px;
+  background: linear-gradient(0deg, rgba(11, 12, 26, 0.95), rgba(11, 12, 26, 0));
+  font-weight: 650;
+  font-size: 12px;
+}
+
+html[data-input='keys'] .deck .dk-tile:focus {
+  outline: none;
+}
+
+html[data-input='keys'] .deck .dk-tile:focus .dk-tile__media {
+  transform: scale(1.07);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 16px 36px -10px rgba(0, 0, 0, 0.9);
+  filter: none;
+}
+
+html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
+  color: var(--moon);
+}
+
+/* -------------------------------- Descubrir -------------------------------- */
+
+.dk-discover {
+  padding: 6px 0 12px;
+}
+
+.dk-discover__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--dk-x) 4px;
+}
+
+.dk-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(380px, 100%);
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line-2);
+  color: var(--haze);
+}
+
+.dk-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: 15px;
+  color: var(--moon);
+}
+
+.dk-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-input='keys'] .deck .dk-search:focus-within {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+html[data-input='keys'] .deck .dk-search input:focus {
+  outline: none;
+}
+
+.dk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.dk-pill.is-on {
+  background: var(--moon);
+  color: var(--abyss);
+}
+
+/* --------------------------------- Ajustes --------------------------------- */
+
+.dk-settings {
+  padding: 6px var(--dk-x) 20px;
+}
+
+.dk-settings .settings {
+  margin: 0 auto;
+}
+
+/* ---------------------------------- ficha ---------------------------------- */
+
+.dk-game {
+  position: fixed;
+  inset: 0 0 calc(var(--dk-legend) + var(--safe-bottom)) 0;
+  z-index: 30;
+  background: var(--abyss);
+  animation: dk-page 0.28s var(--out);
+}
+
+@keyframes dk-page {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dk-game__inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(250px, 38%) minmax(0, 1fr);
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+}
+
+.dk-game__side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--safe-top) + 14px) 18px 16px var(--dk-x);
+}
+
+.dk-game__pane {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--safe-top) + 18px) var(--dk-x) 24px 10px;
+  animation: dk-rise 0.25s var(--out);
+}
+
+.dk-game__pane > * {
+  flex: none;
+}
+
+.dk-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px 6px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* Con el mando, atrás es Ⓑ. */
+html[data-input='keys'] .deck .dk-back {
+  display: none;
+}
+
+.dk-game__title h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: clamp(24px, 5.6vh, 40px);
+  line-height: 1.08;
+}
+
+.dk-game__logo {
+  display: block;
+  max-width: 100%;
+  max-height: clamp(46px, 15vh, 120px);
+  margin-bottom: 10px;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+}
+
+.dk-game__project {
+  font-size: 13px;
+  color: var(--haze);
+}
+
+.dk-game__side .game__buttons .btn--big {
+  flex: 1 1 auto;
+}
+
+/* El tamaño de la descarga («36,9 MB») no se parte en dos líneas en la columna estrecha. */
+.dk-game__side .btn small {
+  white-space: nowrap;
+}
+
+.dk-game__menu,
+.dk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dk-game__menu {
+  margin-top: 2px;
+}
+
+.dk-gtab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  color: var(--haze);
+  text-align: left;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.dk-gtab .icon {
+  color: var(--haze-2);
+}
+
+.dk-gtab__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dk-gtab__text b {
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.dk-gtab__text small {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--haze-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dk-gtab.is-on {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dk-gtab.is-on .icon {
+  color: color-mix(in srgb, var(--accent, var(--iris)) 70%, white);
+}
+
+.dk-gtab--danger b {
+  color: var(--coral);
+}
+
+html[data-input='keys'] .deck .dk-gtab:focus {
+  outline: none;
+  background: var(--moon);
+}
+
+html[data-input='keys'] .deck .dk-gtab:focus b,
+html[data-input='keys'] .deck .dk-gtab:focus .icon {
+  color: var(--abyss);
+}
+
+html[data-input='keys'] .deck .dk-gtab:focus small {
+  color: #4a4e70;
+}
+
+.dk-news {
+  border-radius: 10px;
+}
+
+/* ----------------------------- menú de Start ----------------------------- */
+
+.dk-menu-backdrop {
+  position: fixed;
+  inset: 0 0 calc(var(--dk-legend) + var(--safe-bottom)) 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(5, 6, 14, 0.55);
+  animation: fade 0.2s;
+}
+
+.dk-menu {
+  width: min(360px, 88vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--safe-top) + 16px) calc(var(--safe-right) + 16px) 16px 16px;
+  background: #15172d;
+  border-left: 1px solid var(--line);
+  box-shadow: -30px 0 60px -20px rgba(0, 0, 0, 0.8);
+  animation: dk-slide 0.25s var(--out);
+}
+
+@keyframes dk-slide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dk-menu__title {
+  margin: 0 0 8px 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+/* --------------------------- teclado en pantalla --------------------------- */
+
+.dk-osk-backdrop {
+  position: fixed;
+  inset: 0 0 calc(var(--dk-legend) + var(--safe-bottom)) 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 6, 14, 0.5);
+  animation: fade 0.15s;
+}
+
+.dk-osk {
+  width: min(780px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  background: #15172d;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9);
+  animation: dk-up 0.22s var(--out);
+}
+
+@keyframes dk-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dk-osk__text {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin-bottom: 4px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--line-2);
+  font-size: 18px;
+  white-space: pre;
+}
+
+.dk-osk__caret {
+  flex: none;
+  width: 2px;
+  height: 22px;
+  margin-left: 1px;
+  background: var(--lagoon);
+  animation: dk-blink 1s steps(1) infinite;
+}
+
+@keyframes dk-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.dk-osk__ph {
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--haze-2);
+  text-overflow: ellipsis;
+}
+
+.dk-osk__row {
+  display: flex;
+  gap: 6px;
+}
+
+.dk-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: clamp(34px, 8.4vh, 50px);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--moon);
+  text-align: center;
+  transition:
+    transform 0.1s,
+    background 0.1s;
+}
+
+.dk-key--wide {
+  flex: 1.5 1 0;
+}
+
+.dk-key--space {
+  flex: 4 1 0;
+  font-size: 14px;
+}
+
+.dk-key--ok {
+  flex: 2 1 0;
+  background: var(--iris);
+  font-size: 14px;
+}
+
+.dk-key.is-on {
+  background: var(--lagoon);
+  color: var(--abyss);
+}
+
+html[data-input='keys'] .deck .dk-key:focus {
+  outline: none;
+  background: var(--moon);
+  color: var(--abyss);
+  transform: scale(1.06);
+}
+
+/* --------------------------------- leyenda --------------------------------- */
+
+.dk-legend {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  height: calc(var(--dk-legend) + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 0 calc(var(--safe-right) + var(--dk-x)) var(--safe-bottom) calc(var(--safe-left) + var(--dk-x));
+  background: linear-gradient(0deg, rgba(11, 12, 26, 0.97) 40%, rgba(11, 12, 26, 0.75));
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.dk-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* --------------------------------- botones --------------------------------- */
+
+.dk-glyph {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12.5px;
+  line-height: 1;
+  color: #fff;
+}
+
+.dk-glyph--xbox.dk-glyph--a {
+  background: #46a84a;
+}
+
+.dk-glyph--xbox.dk-glyph--b {
+  background: #e5484d;
+}
+
+.dk-glyph--xbox.dk-glyph--x {
+  background: #3b82f6;
+}
+
+.dk-glyph--xbox.dk-glyph--y {
+  background: #f2c230;
+  color: #2a2100;
+}
+
+.dk-glyph--face.dk-glyph--playstation {
+  background: #2a2d48;
+  font-size: 13px;
+}
+
+.dk-glyph--playstation.dk-glyph--a {
+  color: #9ab8ff;
+}
+
+.dk-glyph--playstation.dk-glyph--b {
+  color: #ff7d88;
+}
+
+.dk-glyph--playstation.dk-glyph--x {
+  color: #f49ad1;
+}
+
+.dk-glyph--playstation.dk-glyph--y {
+  color: #5fe0b4;
+}
+
+.dk-glyph--face.dk-glyph--nintendo {
+  background: #eceeff;
+  color: #15172b;
+}
+
+.dk-glyph--shoulder,
+.dk-glyph--key {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+
+.dk-glyph--dpad {
+  background: none;
+  color: var(--moon);
+}
+
+/* --------------------------------- encima --------------------------------- */
+
+.deck .toast {
+  bottom: calc(var(--dk-legend) + var(--safe-bottom) + 14px);
+  z-index: 80;
+}
+
+.deck .dialog-backdrop {
+  bottom: calc(var(--dk-legend) + var(--safe-bottom));
+}
+
+/* ------------------------------ otros tamaños ------------------------------ */
+
+@media (max-height: 520px) {
+  .dk-headline__desc {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-height: 430px) {
+  .deck {
+    --dk-top: 48px;
+    --dk-legend: 40px;
+  }
+  .dk-headline__desc {
+    display: none;
+  }
+  .dk-tab {
+    font-size: 16px;
+    padding: 6px 11px;
+  }
+  .dk-legend {
+    gap: 14px;
+    font-size: 13px;
+  }
+}
+
+/* Teles con más alto lógico: todo algo más grande. */
+@media (min-height: 640px) {
+  .deck {
+    --dk-top: 66px;
+    --dk-legend: 52px;
+    font-size: 16.5px;
+  }
+  .dk-tab,
+  .dk-clock {
+    font-size: 20px;
+  }
+  .dk-tile__name {
+    font-size: 15.5px;
+  }
+  .dk-gtab__text b {
+    font-size: 16.5px;
+  }
+  .dk-legend {
+    font-size: 15.5px;
+  }
+}
+
+/* Con el móvil de pie: la ficha, en una sola columna. */
+@media (orientation: portrait) {
+  .dk-game__inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    overflow-y: auto;
+  }
+  .dk-game__side,
+  .dk-game__pane {
+    min-height: auto;
+    overflow: visible;
+  }
+  .dk-game__pane {
+    padding: 0 var(--dk-x) 24px;
+  }
+  .dk-headline {
+    max-width: 100%;
+  }
+  .dk-tabs > .dk-glyph,
+  .dk-clock {
+    display: none;
+  }
+  .deck {
+    --dk-tile: clamp(84px, 13vh, 150px);
+    --dk-x: 16px;
+  }
+  .dk-top {
+    gap: 8px;
+  }
+  .dk-tab {
+    padding: 6px 9px;
+    font-size: 15px;
+  }
+  .dk-menubtn {
+    padding: 5px;
+  }
+  .dk-menubtn__label {
+    display: none;
+  }
+  .dk-legend {
+    gap: 10px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .dk-legend .dk-glyph {
+    min-width: 20px;
+    height: 20px;
+    font-size: 10.5px;
+  }
+  .dk-legend .dk-glyph--shoulder {
+    min-width: 25px;
+    height: 18px;
+    padding: 0 5px;
+  }
+}

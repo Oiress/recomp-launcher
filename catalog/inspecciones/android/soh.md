@@ -72,6 +72,14 @@ Orden del primer arranque:
 - **Versiones viejas:** las primeras versiones de este fork guardaban en `Android/data/com.linkzenic.soh/files/Save`. Al arrancar, la actual mueve esas partidas a la carpeta `SOH` ([MA] L695–714).
 - Es el mismo formato que SoH de PC: la `SaveManager.cpp` del fork solo se aparta de la oficial 9.3.1 en tres bloques para iOS (iCloud) ([F] frente a [O]). Las partidas sirven en los dos.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `soh`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-soh` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [soh.md](../soh.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/SOH/Save` (carpeta, sin `*.temp`) con `{install}/Save` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Lo que lee el jugador** (`note`): «Las partidas normales, de Master Quest y de speedrun pasan del PC al móvil y al revés. Las del randomizer, solo con la misma versión de Ship of Harkinian en los dos. Los ajustes no se comparten: cada equipo tiene los suyos. Cambia de partida con el juego cerrado.»
+
 ## Mods
 
 - **Packs `.otr` y `.o2r` en `SOH/mods/`.** El juego la crea si no existe ([F] `OTRGlobals.cpp` L410–428; [README] L75).

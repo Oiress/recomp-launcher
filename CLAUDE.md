@@ -80,6 +80,10 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/shared/forge.ts`: `parseRepoInput` con lo que se pega en Descubrir (enlaces de GitHub, Gitea y Forgejo, aunque apunten a una página de dentro, SSH y «usuario/proyecto»), y `repoUrl`, `forgeName` y `repoLabel`.
   - `src/main/checksums.ts`: `parseSums`, `signatureOk` (con el `SHA256SUMS` y la firma reales de una release de Longshot, y con uno cambiado en un bit) y `expectedSha256` (con clave, sin clave, con el SHA-256 de GitHub).
   - `src/main/util.ts`: `compareReleases`, que ordena las estables por número y una nocturna contra una estable por fecha.
+  - `src/shared/savesync.ts`:
+    - `versionGap`: los tres primeros números, con `v` delante o sin ella, y nada si una de las dos no tiene números;
+    - `labelVersion`: la versión del final de la etiqueta, aunque el nombre del equipo empiece por «v»;
+    - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -152,6 +156,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio;
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `saves.ts`: las copias de partidas. Al restaurar, una entrada que la copia no trae no se vacía: puede venir del móvil, que no la tiene;
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
   - `checksums.ts`: el SHA-256 con que se comprueba lo descargado. Puede ser el de GitHub o el del `SHA256SUMS` de la release; si el catálogo da `sumsKey`, solo el de ese fichero firmado. `download.ts` espera y lo vuelve a pedir si el servidor contesta 429;
   - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
@@ -161,7 +166,10 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `assets/`: imágenes que viajan con la app, como la portada de «Recomp Launcher» para Moonlight. Se importan con `?asset`. Lo que esté fuera de `src/` no se empaqueta.
   - `bigpicture.ts`: la ventana en big picture. Pone la pantalla completa y un zoom que deja la interfaz en 720 px lógicos de alto, sea cual sea la pantalla;
   - `browse.ts`: lo que enseña el explorador de archivos de big picture (sitios, unidades con su espacio libre y carpetas). Solo lee nombres, tamaños y fechas, nunca el contenido;
-- `src/shared/`: `types.ts`, `consoles.ts` (consolas, marcas y orden de Descubrir) y `forge.ts`, que dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres.
+- `src/shared/`:
+  - `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir);
+  - `forge.ts`: dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres;
+  - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
   - componentes: `BuildProgress.tsx` es la barra de compilación;
@@ -193,10 +201,29 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
 
 ## App Android
 
-Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con Vite) y el proyecto nativo en `android/`, con el plugin `RecompNative` en Kotlin. Con la de escritorio solo comparte los tipos (`src/shared/android.ts` y `consoles.ts`), `format.ts`, `markdown.tsx` y el catálogo. No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
+Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con Vite) y el proyecto nativo en `android/`, con el plugin `RecompNative` en Kotlin. Con la de escritorio comparte:
+
+- los tipos (`src/shared/android.ts` y `consoles.ts`), `format.ts`, `markdown.tsx` y el catálogo;
+- el formato de las copias de partidas (`src/shared/savesync.ts`);
+- de big picture, `keys.ts`, `sounds.ts` y `padFamily` (`lib/gamepad.ts`).
+
+No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
 
 - **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo.
 - **Descubrir** añade los proyectos con APK del catálogo público de recomplauncher.com que vienen de una consola. Los de PC solo entran por el catálogo curado.
+- **Partidas compartidas con el PC.** Un juego que está en los dos catálogos usa la nube del de PC. Va a la misma release, `saves-<id del PC>`, del repositorio privado `recomp-launcher-data`, con el mismo formato de copia. Su entrada Android lo dice con `crossSave` (ver «Entrada completa»).
+  - Se inicia sesión con la app de GitHub del launcher: el usuario escribe un código en github.com/login/device.
+    - Esa app de GitHub la registra el usuario; no se registra por él.
+    - Su id de cliente y su nombre van en `src/android/src/lib/config.ts`. Son públicos, no son ninguna contraseña. Vacíos, la app no ofrece la nube.
+  - Para leer y escribir las partidas de otra app, el usuario da a esta «Acceso a todos los archivos» en los ajustes de Android. Solo llega a las del almacenamiento compartido, nunca a `Android/data`.
+  - Antes de jugar, si la nube tiene una partida más nueva, pregunta cuál usar. Al volver del juego, sube la del móvil si ha cambiado. Las dos cosas se apagan en Ajustes.
+  - Antes de poner otra partida encima, guarda la de ahora en el móvil.
+  - Si la copia es de otra versión del juego, avisa antes de restaurar, también en el PC. Compara los tres primeros números (`versionGap`).
+- **Modo Deck**: la interfaz para el mando, como big picture en el PC (`src/android/src/deck/`).
+  - Se enciende sola con un mando conectado (también el de una consola Android) o en una tele con Android TV. En Ajustes se pone «Siempre» o «Nunca».
+  - Funciona como big picture: lo que hace cada botón sale de `useBindings`, y la leyenda también.
+  - El foco se mueve con `lib/spatial.ts`, y lo que se escribe va con su teclado en pantalla (`deck/Keyboard.tsx`).
+  - Ajustes, la nube y los diálogos son los de la interfaz táctil, dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando.
 
 ### Cada juego del catálogo Android se inspecciona a fondo
 
@@ -218,13 +245,24 @@ Es la misma regla que en el escritorio, con estos cambios:
    - dónde guarda las partidas: `{storage}`, `{data}` o `{internal}`. Las dos últimas se borran al desinstalar;
    - mods, logros, mando y controles táctiles, y gráficos (Vulkan, GLES);
    - los issues de Android abiertos;
-   - **si la firma es estable** entre releases. Si cada release va firmada con otra clave, no se apunta `signature` y se avisa en `notes`.
+   - **si la firma es estable** entre releases. Si cada release va firmada con otra clave, no se apunta `signature` y se avisa en `notes`;
+   - **si el juego también está en el catálogo de PC:**
+     - qué ficheros de partida son los mismos en los dos;
+     - con qué versiones valen;
+     - si el móvil los guarda en el almacenamiento compartido. Si no, no se pueden compartir.
 3. **Informe** en `catalog/inspecciones/android/<id>.md`, con el mismo esquema que los del escritorio.
 4. **Entrada completa:**
    - `asset`, más `apkInZip` si el APK va en un zip y `assetArm32` si hay variante de 32 bits;
    - `package`, `signature` (solo si es estable), `minSdk` y `abis`;
    - `kind`, `requires` y `setup`;
    - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`;
+   - `crossSave`, si el juego también está en el catálogo de PC:
+     - `pc`: su id en el catálogo de PC;
+     - `entries`: cada entrada de las `saves` del PC que tiene sitio en el móvil, por su posición. Siempre en `{storage}`, con `pcName` si el fichero se llama de otra manera y `exclude` como `saves_exclude`. Lo que no sale aquí no se toca en ningún lado;
+     - `note`: lo que lee el jugador;
+     - `versions: "own"` si el port numera sus versiones a su manera (Banjo, Unleashed): entonces no se comparan con las del PC.
+
+     En el informe del juego, y en el del PC, va un apartado con lo que se comparte;
    - `links`, `console` y `art`.
 
 ### Límites propios de Android
@@ -240,9 +278,17 @@ Es la misma regla que en el escritorio, con estos cambios:
   - que su firma es la del catálogo. Si no lo es, se le pregunta;
   - que su firma es la de la versión instalada. Si no lo es, no se instala encima: se explica, se ofrece desinstalar y se avisa de las partidas.
 - **El plugin** solo lee y borra ficheros dentro de las carpetas de la propia app (`safeFile`). Solo descarga por https y solo abre enlaces https.
-- **El token de GitHub** es opcional.
-  - Va cifrado con una clave del Android Keystore (`Secrets.kt`) y no entra en la copia de seguridad de Android.
-  - Solo se manda a `api.github.com`. Las descargas de las releases van sin él.
+  - La única excepción son las partidas compartidas con el PC (`SaveFiles.kt`).
+    - Solo se tocan las rutas de `crossSave`, dentro del almacenamiento compartido (`{storage}`). Nunca `Android/data` ni `Android/obb`.
+    - Hace falta que el usuario haya dado «Acceso a todos los archivos». Ese interruptor de Android nunca se pulsa por él.
+  - Al restaurar, una entrada que la copia no trae no se vacía: puede que el otro equipo no la tenga (los perfiles de Recompia, por ejemplo). En el PC (`saves.ts`), igual.
+- **Las sesiones de GitHub** van cifradas con una clave del Android Keystore (`Secrets.kt`) y no entran en la copia de seguridad de Android.
+  - **El token para las releases** es opcional. Solo se manda a `api.github.com`; las descargas de las releases van sin él.
+  - **La sesión de la nube de partidas** sale de iniciar sesión con la app de GitHub del launcher.
+    - Solo se manda a `api.github.com` y `uploads.github.com`.
+    - La copia se baja de la dirección firmada que da GitHub, sin la sesión.
+    - El código de inicio de sesión lo escribe el usuario en github.com.
+  - Las partidas solo van a su repositorio privado `recomp-launcher-data`. Si es público, la app no sube nada y pide que lo haga privado.
 - **La clave de firma de la app publicada es del usuario.**
   - Vive en `~/.recomp-launcher/android-release.jks`, con la contraseña cifrada con DPAPI.
   - La crea él con `npm run android -- clave`, y la contraseña la escribe él.
@@ -258,7 +304,29 @@ Es la misma regla que en el escritorio, con estos cambios:
   - lo instalado se guarda en `localStorage`;
   - recomplauncher.com va por el proxy `/rlcom` de Vite.
   - Hay que probar con tamaño de móvil (375×812) y de consola apaisada (854×480).
-  - El mando se prueba con las teclas que manda `MainActivity` por cada botón: flechas, Intro, Escape, RePág/AvPág, F2, F3, F9 y F10.
+  - El mando se prueba con las teclas que manda `MainActivity` por cada botón: flechas, Intro (A), Escape (B), F2 (X), F3 (Y), RePág y AvPág (LB y RB), F10 (Start) y F9 (Select).
+  - **Modo Deck.** Para que se encienda solo, se simula un mando:
+    - se pone en `localStorage` `rl-mock-pads`, con la lista (`[{"id":1,"name":"Xbox Wireless Controller","vendor":1118,"product":2835}]`);
+    - y luego `window.dispatchEvent(new Event('rl-mock-pads'))`.
+  - **Partidas compartidas, contra un GitHub falso** en 127.0.0.1.
+    - `rl-dev-github` en `localStorage` (`http://127.0.0.1:<puerto>`) lleva allí el inicio de sesión, la API y las subidas. Solo vale en `npm run android:dev`; en el móvil, nunca.
+    - Con `npm run android:dev`, la CSP deja pasar `http://127.0.0.1:*`. En el APK, no.
+    - Hay que imitar:
+      - `/login/device/code` y `/login/oauth/access_token`;
+      - `/user` y `/repos/<usuario>/recomp-launcher-data`, privado;
+      - sus releases, y subir y bajar sus ficheros.
+    - El almacenamiento compartido imitado es `rl-mock-storage` (ruta → texto), con `rl-mock-storage-ok` a `1` para el permiso.
+    - El panel del navegador de la app de escritorio no llega a otros puertos de 127.0.0.1. Se prueba con Playwright y Edge sin ventana (`chromium.launch({ channel: 'msedge' })`).
+    - Hay que cubrir:
+      - restaurar una copia del PC y subir la del móvil;
+      - el aviso de versión;
+      - lo mismo en el modo Deck.
+- **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`). Prueban `SaveFiles`:
+  - que solo vale el almacenamiento compartido;
+  - que cuenta los ficheros como el PC;
+  - restaurar una copia del PC y del móvil;
+  - que una entrada vacía no vacía su carpeta;
+  - y que un `../` dentro del zip no sale de su carpeta.
 - **En el móvil:** `npm run android -- install --abrir`. Hace falta la depuración USB activada y el PC autorizado; `npm run android -- devices` lista los móviles.
   - La WebView de la app de pruebas se depura por CDP: `adb forward tcp:9335 localabstract:webview_devtools_remote_<pid>`. Solo contesta con el móvil desbloqueado y la app delante: Android congela las apps en segundo plano.
   - Capturas: `adb exec-out screencap -p > captura.png`.
@@ -274,12 +342,23 @@ Es la misma regla que en el escritorio, con estos cambios:
 ### Dónde está cada cosa
 
 - `src/android/src/`:
-  - `App.tsx`: las secciones, atrás y el mando;
-  - `views/`: `Library`, `Discover`, `Game` (la ficha) y `Settings`;
+  - `App.tsx`: las secciones, atrás y el mando. Elige entre la interfaz táctil y el modo Deck (`deckOn`, de `deck/pad.ts`);
+  - `views/`:
+    - `Library`, `Discover`, `Game` (la ficha) y `Settings`;
+    - `Cloud`: la nube de partidas. Su tarjeta de Ajustes, «Partida con el PC» en la ficha y la pregunta antes de jugar (`usePlayer`);
+  - `deck/`: el modo Deck.
+    - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando;
+    - `Home.tsx`, `GamePage.tsx` y `Discover.tsx`: las pantallas;
+    - `Menu.tsx`, `Keyboard.tsx` (el teclado en pantalla) y `Glyph.tsx` (los botones de cada mando);
+    - `pad.ts`: cuándo va el modo Deck y qué mando hay;
   - `components/ui.tsx`;
+  - `styles/`: `android.css` y `deck.css`;
   - `lib/`:
     - `native.ts` y `native-web.ts`: el plugin y su imitación;
     - `app.ts`: el estado;
+    - `cloud.ts`: la nube de partidas. Inicia sesión, compara con la nube, restaura, y sube al volver del juego;
+    - `config.ts`: la app de GitHub de la nube y el nombre del repositorio de datos;
+    - `nav.ts`: las secciones, las mismas en las dos interfaces;
     - `actions.ts`: arrancar, paquetes instalados, versiones, jugar, desinstalar y añadir un repositorio;
     - `installer.ts`: descargar, comprobar e instalar;
     - `github.ts`: releases con caché y ETag, y el token;
@@ -293,8 +372,10 @@ Es la misma regla que en el escritorio, con estos cambios:
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:
   - `MainActivity.kt`: convierte el mando en teclas;
   - `RecompNativePlugin.kt`;
+  - `SaveFiles.kt`: lee, copia y restaura las partidas de otras apps en el almacenamiento compartido;
   - `InstallResultReceiver.kt`;
   - `Secrets.kt`.
+- `android/app/src/test/`: las pruebas de Kotlin.
 - `scripts/`:
   - `android.mjs`: compilar, instalar y firmar;
   - `apkparse.mjs`: leer APKs para la inspección.

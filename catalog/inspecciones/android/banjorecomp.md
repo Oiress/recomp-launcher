@@ -93,6 +93,16 @@ No hay nada que compilar en el móvil: el juego recompilado ya va en `libmain.so
   - Solo con el juego cerrado del todo (quitado de Recientes). El juego lee la carpeta al arrancar y escribe encima al salir: un cambio hecho con el juego abierto se pierde.
   - Riesgo leído del código, sin probar: con un romhack que use su propia partida, la carpeta recibiría la del romhack, y en el siguiente arranque esa pasaría a ser la principal (quedaría el `.bak`).
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `banjorecomp`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-banjorecomp` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [banjorecomp.md](../banjorecomp.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/Documents/BanjoRecompiled/banjo-kazooie.bin` (fichero) con `{local}/BanjoRecompiled/saves/bk.n64.us.1.0.bin` del PC; en el PC se llama `bk.n64.us.1.0.bin`.
+- **Lo demás del PC** (posiciones 1, 2 y 3) no se toca en el móvil, y restaurar en el PC una copia del móvil no lo vacía.
+- **Versiones:** el port numera las suyas a su manera, así que no se comparan con las del PC (`versions: "own"`) y las copias del móvil no la llevan.
+- **Solo con la carpeta `Documents/BanjoRecompiled`** elegida en el juego (ver «Partidas»). En el móvil el fichero se llama `banjo-kazooie.bin`, y en la copia va con el nombre del PC.
+- **Lo que lee el jugador** (`note`): «Primero elige en el juego la carpeta Documents/BanjoRecompiled, vacía (Settings → Save Management → «Choose Save Folder»), y cambia de partida con el juego cerrado del todo. En el móvil los jinjos no se recuerdan, pero la partida no los pierde: al volver al PC siguen ahí.»
+
 ## Mods
 
 - **Formato.** Mods de código (`.nrm`) y packs de texturas (`.rtz`) de N64: Recompiled, en `.zip`. Se bajan de Thunderstore a mano; r2modman no sirve ([U] `README.original.md` L66–71).

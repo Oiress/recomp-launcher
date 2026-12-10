@@ -1,0 +1,331 @@
+# Super Mario 64 · sm64coopdx
+
+- Repositorio: coop-deluxe/sm64coopdx · Licencia: ninguna declarada (GitHub no reconoce ningún fichero de licencia) · Inspeccionado: 2026-12-10
+- Última release: v1.5.1 (2026-06-01) · Fichero de Windows: `sm64coopdx_Windows.zip` (39,9 MB, sha256 `2a98c40acb2a46d30cde89f3072c039b641dbdf977985f9e82a040615f1b2381`) · `asset`: `^sm64coopdx_Windows\.zip$`
+- Manifiesto (`recomplauncher.json`): no.
+- Nombres de los ficheros de Windows:
+  - desde v1.5 hay un solo zip, y el renderizador se elige dentro del juego;
+  - de v1.3.2 a v1.4.1 había dos, `…_Windows_DirectX.zip` y `…_Windows_OpenGL.zip`;
+  - antes llevaban también la versión (`sm64coopdx_v1.3.1_Windows_DirectX.zip`).
+- Ramas: `main` está en el commit de v1.5.1 (`8cd6e59`). `dev` prepara la v1.6 (176 commits más, en `d3935b4`) y no cambia ni la partida ni sus rutas.
+- Fuentes abreviadas: **[S]** sm64coopdx en `v1.5.1`; **[D]** su rama `dev` en `d3935b4`; **[A]** el port de Android, ManIsCat2/sm64coopdx en `Av1.5.1` (`99c8d21`); **[U]** coop-deluxe/coopdx-updater (rama `core`); **[L]** este launcher. «L…» son líneas.
+- El id `sm64coopdx` es el mismo que usa el catálogo público de recomplauncher.com para este repositorio, y de ahí salen las imágenes (`art`).
+
+## Qué pone el jugador
+
+- **ROM.** Solo la de N64, versión USA, en `.z64` (orden de bytes de la consola).
+  - La reconoce por el MD5 `20b854b239203baf6c961b850a4a51a2`. Las de Europa, Japón y Shindou están comentadas en el código ([S] `src/pc/rom_checker.cpp` L31–37).
+  - SHA-1 `9bef1128717f958171a4afac3ed78ee2bb4e86ce` ([S] `sm64.us.sha1`).
+- **Formatos.** Compara el MD5 del fichero tal cual, así que un `.n64` o un `.v64` (otro orden de bytes) o un `.zip` no valen. Al buscar, solo mira los ficheros que acaban en `.z64` (`rom_checker.cpp` L81–89).
+- **Dónde la busca** (`rom_checker.cpp` L96–108; `src/pc/pc_main.c` L543–551):
+  - primero los `.z64` de la carpeta de datos y después los de la carpeta del exe;
+  - si no hay ninguna válida, la pantalla de carga se queda en «No rom detected, drag & drop Super Mario 64 (U) [!].z64 on to this screen» ([S] `src/pc/loading.c` L190) hasta que se arrastra una a la ventana;
+  - con `--hide-loading-screen` y sin ROM, sale con un error en la consola (`pc_main.c` L547–549).
+- **Copia guardada.** La ROM válida se copia a `<datos>\baserom.us.z64` y desde entonces se usa esa (`rom_checker.cpp` L51–79).
+
+## Preparación
+
+- **No hay paso de preparación.** No compila ni extrae nada: se descomprime y se abre.
+- **Contenido del zip.** 416 ficheros, 90,7 MB descomprimido, sin carpeta raíz ([S] `.github/workflows/build-coop.yaml` L112–115):
+  - `sm64coopdx.exe` y `coopdx_updater.exe`;
+  - `discord_game_sdk.dll` y `coop.map`;
+  - `lang\`: 11 idiomas, con `Spanish.ini`;
+  - `mods\`: los mods integrados;
+  - `dynos\` y `palettes\`.
+- **Dos programas.** Por eso la entrada lleva `exe`. Sin él, el launcher encontraría también `coopdx_updater.exe` y preguntaría cuál abrir ([L] `src/main/launcher.ts` L248–253).
+- **Actualizador del propio juego** (desde v1.5):
+  - Al arrancar, consulta `version.h` en la rama `main` de GitHub ([S] `src/pc/update_checker.c` L181–197; `pc_main.c` L479–481).
+  - Si hay versión nueva y está `coopdx_updater.exe` junto al exe, abre una ventana para actualizar (`pc_main.c` L580–584; `src/pc/djui/djui.c` L156–165).
+  - Aceptar lanza `coopdx_updater.exe --game-update` y cierra el juego con `exit(0)` ([S] `src/pc/utils/misc.c` L683–725).
+  - El actualizador ([U], en C#) necesita el runtime de .NET 10 (su `README.md` L9–12):
+    - se copia a `%TEMP%` y, si no puede escribir en la carpeta del juego, se vuelve a abrir como administrador (`runas`);
+    - descarga `sm64coopdx_Windows.zip`, lo descomprime encima de la carpeta del juego y apunta la versión en `%LOCALAPPDATA%\coopdx-updater\version.txt` (`Updater.cs` L123–266);
+    - vuelve a abrir `sm64coopdx.exe --skip-update-check`, ya fuera del launcher (`Utils.cs` L236–243).
+  - Para el launcher es un problema: cambia la carpeta instalada sin que se entere y la sesión deja de estar a su cargo. Por eso se arranca siempre con `--skip-update-check`.
+    - Con ese argumento no se hace la comprobación (`pc_main.c` L479), `gUpdateMessage` no se activa y la ventana no sale (`misc.c` L695–698).
+    - Las versiones nuevas las trae el launcher, como en el resto de juegos.
+- **Renderizador.** OpenGL por defecto (`configfile.c` L85).
+  - En Windows, si OpenGL no vale, pasa solo a Direct3D 11.
+  - `--backend opengl|directx` lo fuerza en ese arranque, sin guardarlo (`pc_main.c` L219–252; `src/pc/cliopts.c` L125–129).
+
+## Partidas
+
+- **Carpeta de datos (`<datos>`).** `%APPDATA%\sm64coopdx\`, en Roaming ([S] `src/pc/platform.c` L206–253). En Linux es `~/.local/share/sm64coopdx` y en macOS `~/Library/Application Support/sm64coopdx` (`docs/lua/lua.md` L3–9).
+- **Carpeta antigua.**
+  - Prueba en este orden `sm64coopdx`, `sm64ex-coop` y otra vez `sm64coopdx`, y se queda con la primera que exista y no esté vacía (`platform.c` L226–240).
+  - Quien tenga `%APPDATA%\sm64ex-coop` de sm64ex-coop y nunca haya abierto sm64coopdx sigue usando esa carpeta.
+  - No se migra nada: `legacy_folder_handler` solo renombra `tmp` a `.tmp` (`rom_checker.cpp` L39–49 y L92–94).
+- **Sin modo portátil.** No lee ningún `portable.txt`.
+  - Lo único es `--savepath <carpeta>`. En Windows pasa por `GetShortPathNameW`, así que la carpeta tiene que existir (`pc_main.c` L517–527).
+  - La ayuda dice que `!` es la carpeta del exe (`cliopts.c` L20). En Windows no se ha probado.
+- **Partida.** `<datos>\sm64_save_file.bin` ([S] `src/pc/fs/fs.h` L11). Es la EEPROM de 512 bytes de la consola:
+  - 4 partidas, cada una con su copia de respaldo, y 2 copias de los datos del menú ([S] `src/game/save_file.h` L11–75);
+  - firmas 0x4849 (partida) y 0x4441 (menú) (`save_file.c` L25–26). El tamaño se comprueba al compilar (L34).
+- **Lectura y escritura.**
+  - Se lee al arrancar (`save_file.c` L486–497).
+  - Admite una EEPROM de N64 o de emulador en el otro orden de bytes: la detecta por las firmas y le da la vuelta (L381–405). Al guardar, la escribe en el orden del PC.
+  - Se reescribe entera, 512 bytes con `fopen(…, "wb")`, sin `.bak` ni fichero temporal ([S] `src/pc/ultra_reimplementation.c` L149–169).
+- **Romhacks.** Algunos mods integrados usan la copia de respaldo de cada partida como segunda partida, en el mismo fichero (`mods/sm74/main.lua` L8; `mods/star-road/hardmode.lua` L16, L27 y L80).
+- **En línea.**
+  - Quien se une a la partida de otro juega con la EEPROM del anfitrión en memoria y no toca su fichero (`gOverrideEeprom`: `ultra_reimplementation.c` L128–131 y L150–153; `src/pc/network/packets/packet_join.c`).
+  - Avanza la partida del anfitrión, en su ranura `coop_host_save_slot` (por defecto 1, `configfile.c` L366).
+- **Datos de los mods**, en `<datos>\sav\`:
+  - `<mod>.sav`: texto INI (mINI), uno por mod, con la ruta del mod sin `.lua` ([S] `src/pc/mods/mod_storage.h` L13–14; `mod_storage.cpp` L63–69);
+  - `<mod>.modfs`: un zip con `properties.json`, de 32 MB como mucho (`src/pc/mods/mod_fs.cpp` L125–133; `mod_fs.h` L10–12).
+- **Qué no copiar:**
+  - `sm64config.txt` y `sm64config-backup.txt`: son ajustes de este PC y guardan `coopnet_password` en claro (`configfile.c` L391). Una contraseña no se sube, tampoco al repositorio privado;
+  - `baserom.us.z64`: es la ROM (8 MiB);
+  - `mods\`, `dynos\`, `palettes\`, `mod.cache` y `.tmp\` (los mods que se descargan al unirse a una partida).
+
+### Partida compartida con Android
+
+- **Mismo código.** Estos ficheros son idénticos en [S] y en [A]: `ultra_reimplementation.c`, `game/save_file.h`, `game/save_file.c`, `fs/fs.h`, `fs/fs.c`, `mods/mod_storage.h`, `mods/mod_storage.cpp`, `mini.h`, `mods/mod_fs.cpp` y `network/packets/packet_join.c`.
+- **Dónde está en el móvil.** En `<base>/user/` ([A] `src/pc/platform.c` L358–366). `<base>` es (L305–320):
+  - `/storage/emulated/0/com.maniscat2.sm64coopdx` si la app tiene el permiso de almacenamiento, o sea, `{storage}/com.maniscat2.sm64coopdx/user/`;
+  - si no lo tiene, `Android/data/com.maniscat2.sm64coopdx/files`, que el launcher de Android no puede leer.
+- **Formato.** El mismo fichero de 512 bytes y el mismo orden de bytes (los dos son little-endian). Pasa **byte a byte** de un lado a otro, sin cambiarle el nombre.
+- **Versiones.**
+  - Hoy coinciden: v1.5.1 en el PC y Av1.5.1 en Android.
+  - En [D] (la v1.6) solo cambian detalles del código de `save_file.c` (lo que devuelve `save_file_copy` y `WARP_CHECKPOINT`). `save_file.h`, `fs`, `ultra_reimplementation.c` y `mod_storage` siguen igual.
+  - El fichero no lleva versión y no hay migración: con versiones distintas se lee igual.
+- **`sav\`.** Mismo formato. Solo cambia el fin de línea de los `.sav`: el PC escribe `\r\n` y Android `\n` (`mini.h` L119–123). Los dos leen los dos, porque quitan el `\r` (L101–106). Lo que guarda cada mod depende del mod y de su versión.
+- **`saves` del PC y su sitio en el móvil**, en este orden:
+
+  | Posición | PC (`saves`) | Android (`crossSave`) | Tipo |
+  |---|---|---|---|
+  | 0 | `{appdata}/sm64coopdx/sm64_save_file.bin` | `{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin` | fichero, mismo nombre |
+  | 1 | `{appdata}/sm64coopdx/sav` | `{storage}/com.maniscat2.sm64coopdx/user/sav` | carpeta |
+
+- **Avisos:**
+  - Hay que restaurar con el juego cerrado, en los dos lados: lee la partida al arrancar y la reescribe entera cada vez que guarda.
+  - Restaurar `sav` sustituye la carpeta entera. Lo de un mod que solo esté en un lado desaparece del otro (queda en la copia que se hace antes de restaurar).
+  - Los nombres de las ranuras (`save-name:` en `sm64config.txt`, `configfile.c` L566–588) no viajan.
+  - En Android hace falta el permiso de almacenamiento («Acceso a todos los archivos»). Sin él, la partida está en `Android/data` y el launcher no llega.
+  - En el PC, quien siga en `%APPDATA%\sm64ex-coop` no tiene nada en esas rutas. Si se le restaura una copia, la carpeta `sm64coopdx` deja de estar vacía y el juego pasa a usarla en el siguiente arranque, sin los ajustes ni los mods de la antigua.
+
+## Ajustes
+
+- **Fichero.** `<datos>\sm64config.txt`, con una copia en `sm64config-backup.txt` ([S] `src/pc/configfile.h` L8–9). Lo lee al arrancar y, si falla, tira de la copia (`configfile.c` L681–686 y L892–898). Lo guarda al salir (`pc_main.c` L451–452).
+- **Formato.** Una línea `clave valor` por opción (tabla en `configfile.c` L249–419). Lleva además líneas especiales:
+  - `enable-mod:` (L483), `ban:` (L496) y `moderator:` (L509);
+  - `dynos-pack:` (L561);
+  - `save-name: <n> <nombre>`, el nombre de cada ranura (L566–588).
+- **El launcher no lo puede editar.** `src/main/config.ts` solo entiende ini, toml y json, y su lector de ini necesita `=`. Por eso los ajustes de la entrada van como argumentos.
+- **Claves principales:**
+
+  | Clave | Por defecto | Valores |
+  |---|---|---|
+  | `fullscreen` · `vsync` | `false` · `true` | (`configfile.c` L74–76) |
+  | `msaa` | 0 | 0, 2, 4, 8, 16 (`djui_panel_display.c` L49–54). 16 da problemas con OpenGL en Linux: issues #1369 y #1498 |
+  | `graphics_backend` | 0 (OpenGL) | 0 OpenGL, 1 Direct3D 11 (L85 y L259) |
+  | `texture_filtering` | 2 (trilineal) | 0 sin filtro, 1 bilineal, 2 trilineal (L86) |
+  | `framerate_mode` · `frame_limit` | 0 (automático) · 60 | 0 automático, 1 a mano, 2 sin límite (L89–90; `configfile.h` L39–42) |
+  | `interpolation_mode` | 1 | (L91) |
+  | `coop_draw_distance` | 6 | (L92) |
+  | `master_volume` | 80 | 0–127 (L94; `configfile.h` L12) |
+  | `coop_host_port` | 7777 | (L202 y L365; `configfile.h` L16) |
+  | `skip_intro` | `false` | (L376) |
+  | `coop_player_name` · `language` | — | texto (L352 y L385) |
+  | `coop_host_save_slot` | 1 | 1–4 (L366) |
+  | `coopnet_password` | — | **en claro** (L391) |
+
+- **Argumentos** ([S] `cliopts.c` L15–41 y L59–139):
+  - `--console`, `--savepath`, `--configfile` y `--hide-loading-screen`;
+  - `--fullscreen` y `--windowed`, `--width` y `--height`;
+  - `--skip-intro`: se salta las intros de Peach y Lakitu con una partida sin estrellas;
+  - `--server PORT`, `--client IP PORT`, `--coopnet PASSWORD`, `--playername`, `--playercount` y `--headless`;
+  - `--skip-update-check`, `--no-discord`, `--disable-mods`, `--enable-mod MODNAME` y `--backend opengl|directx` (solo Windows).
+
+## Mods
+
+- **Mods de Lua.**
+  - Los del jugador van en `<datos>\mods\` y los integrados en `<exe>\mods\` ([S] `src/pc/mods/mods.c` L265 y L279; `mods.h` L10–11).
+  - Un mod es un `.lua` suelto o una carpeta con `main.lua`.
+  - Se activan en el juego, al crear la partida. La lista va en las líneas `enable-mod:` de `sm64config.txt`.
+  - Quien se une a una partida descarga los mods del anfitrión a `<datos>\.tmp\`, una carpeta oculta (`mods.c` L103–117).
+- **Packs DynOS** (modelos y texturas). Van en `<datos>\dynos\packs\`, además de los de `<exe>\dynos\packs\` ([S] `data/dynos.h` L31–34; `data/dynos_gfx_init.cpp` L92 y L96).
+- **Paletas** (`.ini`). Van en `<datos>\palettes\` (`src/pc/mods/mod_import.c` L58).
+- **Instalar.** Se arrastra a la ventana un `.lua`, `.luac`, `.ini` (paleta) o `.zip` (`mod_import.c` L255–275):
+  - un zip con `.tex`, `.png` o `.bin` se trata como pack DynOS (L126–137);
+  - en una partida en línea solo deja las paletas (L261–263).
+- **Botones del juego.** Abren la web de mods, la carpeta de mods y la de DynOS (`src/pc/djui/djui_panel_misc.c` L16; `djui_panel_dynos.c` L45).
+- **Caché.** `<datos>\mod.cache` (`mod_cache.c` L15).
+- **Comunidad.** https://mods.sm64coopdx.com. Es un foro XenForo sin API pública, así que el launcher solo puede enlazarlo. La guía de mods de Lua está en `docs/lua/lua.md`.
+
+## Logros
+
+- No tiene. Las únicas menciones están en la cabecera del SDK de Discord y en nombres de variables del juego original (`src/game/level_update.c`).
+
+## Extras
+
+- **Multijugador.** Hasta 16 jugadores (`include/types.h` L602): por CoopNet (salas públicas o con contraseña) o por conexión directa (UDP, puerto 7777 por defecto, `configfile.h` L16).
+  - Hace falta la misma versión que el anfitrión.
+  - Las salas públicas de CoopNet separan los clientes de Android de los de PC (ver la entrada de Android). Para jugar con el móvil sirven una sala privada con contraseña o la conexión directa.
+- **Discord.** Presencia en Discord con `discord_game_sdk.dll`. `--no-discord` la quita.
+- **Servidor sin ventana.** `--headless` con `--server`.
+
+## Requisitos
+
+- Windows de 64 bits: se compila en MSYS2 `mingw64` (`build-coop.yaml` L85–104).
+- OpenGL 2.1 o superior ([S] `src/pc/gfx/gfx_opengl.c` L793–798 y L830–831) o Direct3D 11, con niveles de 11_0 a 9_1 (`gfx_direct3d11.cpp` L234–240).
+- El actualizador necesita .NET 10, pero con el launcher no se usa.
+
+## Enlaces
+
+- Web: https://sm64coopdx.com
+- Mods: https://mods.sm64coopdx.com
+- Discord oficial: https://discord.gg/TJVKHS4 ([S] `README.md` L22)
+- Guía de mods de Lua: https://github.com/coop-deluxe/sm64coopdx/blob/main/docs/lua/lua.md
+- Wiki: https://github.com/coop-deluxe/sm64coopdx/wiki (alojar y unirse, compilar; nada sobre partidas)
+
+## Issues abiertos que afectan a jugar (89 abiertos)
+
+- #1498 y #1369: en Linux, `msaa 16` hace que OpenGL falle al abrir. #1498 viene de otro launcher («RecompLauncher 0.90.0-beta.63»).
+- #1362 (duplicado de #1307): el menú de opciones de mods se cierra al cambiar de página.
+- #1049: con el escalado de Windows distinto de 100 %, el ratón solo llega a la esquina de arriba a la izquierda de los menús.
+- #1088 y #902: el nombre del jugador no se guarda si lleva caracteres japoneses.
+- #903 y #1159: cierres, y salas que salen cerradas cuando no lo están.
+- #1073: los ports de Star Road y SM74 están anticuados.
+- #968: propuesta de cambiar las ranuras de partida (una carpeta por romhack). Si llega, cambiaría el formato.
+
+## Antivirus
+
+- **VirusTotal** (consultado el 2026-12-10): ningún antivirus marca `sm64coopdx_Windows.zip` de la v1.5.1.
+- **#71 (2024, cerrado):** Windows Defender marcaba como virus el parcheador de la 0.2.3, y Windows no dejaba descomprimirlo. Un colaborador cuenta que Defender ya lo había marcado antes y que se lo mandó a Microsoft para que lo revisara.
+- **#993 (2025, cerrado):** VirusBarrier marcó la versión para Mac con ARM; otro antivirus, no.
+- **Lleva aviso**, aunque el proyecto lo achaque al antivirus (ver «Falta»).
+
+## Qué debe hacer el launcher
+
+1. **Entrada del catálogo** (`catalog/catalog.json`):
+   ```json
+   {
+     "id": "sm64coopdx",
+     "name": "Super Mario 64",
+     "project": "sm64coopdx",
+     "repo": "coop-deluxe/sm64coopdx",
+     "console": "n64",
+     "description": "Super Mario 64 en línea para hasta 16 jugadores en el mismo mundo, con mods de Lua, romhacks y personajes nuevos. Continúa sm64ex-coop.",
+     "requires": "Tu ROM de Super Mario 64 de N64, versión USA, en .z64 sin cambiar el orden de bytes (MD5 20b854b239203baf6c961b850a4a51a2, SHA-1 9bef1128717f958171a4afac3ed78ee2bb4e86ce). No valen la europea, la japonesa ni la Shindou, ni un .n64, .v64 o .zip. El juego la pide la primera vez: arrástrala a su ventana o déjala en su carpeta de datos.",
+     "tags": ["Multijugador en línea", "Mods de Lua", "Romhacks", "Hasta 16 jugadores"],
+     "asset": "^sm64coopdx_Windows\\.zip$",
+     "exe": ["sm64coopdx.exe"],
+     "saves": ["{appdata}/sm64coopdx/sm64_save_file.bin", "{appdata}/sm64coopdx/sav"],
+     "links": [
+       { "label": "Mods", "url": "https://mods.sm64coopdx.com" },
+       { "label": "Web de sm64coopdx", "url": "https://sm64coopdx.com" },
+       { "label": "Discord de sm64coopdx", "url": "https://discord.gg/TJVKHS4" },
+       { "label": "Guía de mods de Lua", "url": "https://github.com/coop-deluxe/sm64coopdx/blob/main/docs/lua/lua.md" }
+     ],
+     "art": {
+       "cover": "https://recomplauncher.com/media/pc-sm64coopdx-cover-1c100008.jpg",
+       "hero": "https://recomplauncher.com/media/pc-sm64coopdx-hero_web-d488db4f.jpg",
+       "logo": "https://recomplauncher.com/media/pc-sm64coopdx-logo-ac786273.png",
+       "icon": "https://recomplauncher.com/media/pc-sm64coopdx-icon-560f2e30.png"
+     },
+     "manifest": {
+       "start": { "program": ["sm64coopdx.exe"], "args": ["--skip-update-check"] },
+       "folders": {
+         "data": "{appdata}/sm64coopdx",
+         "mods": "{appdata}/sm64coopdx/mods",
+         "dynos": "{appdata}/sm64coopdx/dynos/packs"
+       },
+       "actions": [
+         { "id": "open_data", "label": "Abrir la carpeta de datos", "help": "Ahí van la partida, los ajustes y tu ROM. Si dejas tu .z64 en esta carpeta, el juego la encuentra solo.", "open": "data" },
+         { "id": "open_mods", "label": "Abrir la carpeta de mods", "help": "Cada mod es un .lua suelto o una carpeta con main.lua. Se activan en el juego al crear la partida.", "open": "mods" },
+         { "id": "open_dynos", "label": "Abrir la carpeta de packs DynOS", "open": "dynos" }
+       ],
+       "settings": [
+         {
+           "id": "backend",
+           "label": "Renderizador",
+           "group": "Gráficos",
+           "in": "args",
+           "help": "El juego usa OpenGL y pasa solo a DirectX 11 si OpenGL no funciona. Elegirlo aquí vale para cada arranque y no cambia lo que tengas en el juego.",
+           "choices": [
+             { "label": "El del juego", "args": [] },
+             { "label": "OpenGL", "args": ["--backend", "opengl"] },
+             { "label": "DirectX 11", "args": ["--backend", "directx"] }
+           ]
+         },
+         {
+           "id": "window",
+           "label": "Ventana",
+           "group": "Gráficos",
+           "in": "args",
+           "choices": [
+             { "label": "Como la dejaste", "args": [] },
+             { "label": "Pantalla completa", "args": ["--fullscreen"] },
+             { "label": "En ventana", "args": ["--windowed"] }
+           ]
+         },
+         {
+           "id": "skip_intro",
+           "label": "Saltar las intros",
+           "group": "Inicio",
+           "in": "args",
+           "help": "Se salta las intros de Peach y Lakitu en una partida sin estrellas.",
+           "choices": [
+             { "label": "No", "args": [] },
+             { "label": "Sí", "args": ["--skip-intro"] }
+           ]
+         },
+         {
+           "id": "discord",
+           "label": "Presencia en Discord",
+           "group": "Inicio",
+           "in": "args",
+           "advanced": true,
+           "choices": [
+             { "label": "Sí", "args": [] },
+             { "label": "No", "args": ["--no-discord"] }
+           ]
+         }
+       ]
+     }
+   }
+   ```
+   - `--skip-update-check` va siempre, en `start.args`: ver «Preparación».
+   - `exe` hace falta por `coopdx_updater.exe`.
+2. **Partida compartida con Android.** En la entrada `sm64coopdx` de `catalog/android.json`:
+   ```json
+   "crossSave": {
+     "pc": "sm64coopdx",
+     "entries": [
+       { "index": 0, "path": "{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin", "kind": "file" },
+       { "index": 1, "path": "{storage}/com.maniscat2.sm64coopdx/user/sav", "kind": "dir" }
+     ],
+     "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y restaura con el juego cerrado. Hace falta el permiso de almacenamiento: sin él, la partida está en Android/data y no se puede leer."
+   }
+   ```
+3. **Poner la ROM antes del primer arranque.** El juego la pide arrastrándola a la ventana, y eso no se puede hacer con el mando.
+   - Pedir el `.z64` y comprobar el MD5 o el SHA-1.
+   - Copiarlo a `%APPDATA%\sm64coopdx\baserom.us.z64`, o a la carpeta antigua si es la que se usa.
+4. **Ajustes de `sm64config.txt`.** Haría falta un formato «clave valor» en `config.ts`, que respete las líneas especiales y nunca enseñe ni copie `coopnet_password`. Darían fila a `framerate_mode` y `frame_limit`, `msaa`, `texture_filtering`, `coop_draw_distance` e `interpolation_mode`.
+5. **Mods.** Instalar un `.lua`, una carpeta de mod o un zip en `<datos>\mods\`, y un pack DynOS en `<datos>\dynos\packs\`. Se activan en el juego. La web de mods no tiene API, así que no se puede listar desde el launcher.
+
+## Qué hace ya el launcher y qué falta
+
+Con su entrada en el catálogo:
+
+- **Instalar y actualizar** desde las releases, sin el actualizador del juego (`--skip-update-check`).
+- **Copias de la partida** y de los datos de los mods, sin los ajustes (que llevan una contraseña en claro) ni la ROM.
+- **Partida compartida con Android** (posiciones 0 y 1).
+- **Carpetas** de datos, mods y packs DynOS.
+- **Ajustes por argumentos:** renderizador, ventana, saltar las intros y Discord.
+- **Sin pestaña Logros:** el juego no tiene.
+
+Falta:
+
+- **Aviso de antivirus** (prioridad alta: antes de que la entrada llegue a los launchers). La lista `antivirus` del catálogo está en main y aún no en esta rama: se añade al unirla, con su apartado en `catalog/antivirus.md`. Ver «Antivirus».
+- **Poner la ROM desde el launcher** (prioridad alta). Sin ella, en big picture hay que salir a dejar el `.z64` en la carpeta.
+- **Editar `sm64config.txt`** (prioridad media): necesita un formato nuevo en `config.ts`.
+- **Instalar mods** (prioridad media): copiar a `mods\` y `dynos\packs\`. La web no tiene API.
+- **Instalarlo en una copia aislada del launcher** (prioridad alta, paso 6 de la regla).
+- **Carpeta antigua `sm64ex-coop`** (prioridad baja): avisar si es la que se usa, porque entonces las copias no encuentran la partida.
+
+## No comprobado
+
+- No se ha abierto el juego ni se ha descargado el zip entero.
+- `--savepath !` en Windows.
+- Que las salas públicas de CoopNet separen PC y Android: sale de la entrada de Android, no se ha vuelto a mirar aquí.

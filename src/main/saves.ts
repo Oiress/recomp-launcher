@@ -5,6 +5,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import yauzl from 'yauzl'
 import yazl from 'yazl'
+import { compareSaveFiles, excludeRe, fingerprintLine, isCacheDir, MAX_SAVE_FILE, wildcard, type SnapshotMeta } from '@shared/savesync'
 import type { BackupInfo } from '@shared/types'
 import { getEntry } from './catalog'
 import { expandPath, loadManifest, makeCtx, saveSpecs, untouchedUntilPrepared } from './manifest'
@@ -21,7 +22,11 @@ import { exists, isDir, readJson, rmrf, safeName, stamp } from './util'
  * aunque el juego mueva sus partidas en una versión nueva.
  */
 
-const MAX_FILE = 64 * 1024 * 1024
+// El formato de las copias y de su huella es el mismo en la app Android: src/shared/savesync.ts.
+const MAX_FILE = MAX_SAVE_FILE
+
+export { excludeRe }
+export type { SnapshotMeta }
 
 export interface SaveTarget {
   index: number
@@ -33,40 +38,11 @@ export interface SaveTarget {
   exclude?: RegExp[]
 }
 
-export interface SnapshotMeta {
-  format: 1
-  gameId: string
-  createdAt: string
-  reason: string
-  device: string
-  version?: string
-  fingerprint: string
-  files: number
-  bytes: number
-  entries: { index: number; spec: string; kind: SaveTarget['kind'] }[]
-}
-
 interface FileRec {
   entry: number
   rel: string
   abs: string
   size: number
-}
-
-function wildcard(name: string): RegExp {
-  const esc = name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')
-  return new RegExp(`^${esc}$`, 'i')
-}
-
-/**
- * Un patrón de `saves_exclude`. Sin «/» vale para cualquier carpeta o fichero con ese nombre
- * (`logs`, `*.tmp`); con «/», para esa ruta desde la carpeta de partidas (`dlc/*`).
- */
-export function excludeRe(pattern: string): RegExp {
-  const p = pattern.replace(/\\/g, '/').replace(/^(\.\/)+|^\/+|\/+$/g, '')
-  const seg = (s: string): string => s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]')
-  if (!p.includes('/')) return new RegExp(`(^|/)${seg(p)}(/|$)`, 'i')
-  return new RegExp(`^${p.split('/').map(seg).join('/')}(/|$)`, 'i')
 }
 
 const excluded = (rel: string, ex?: RegExp[]): boolean => !!ex?.some((re) => re.test(rel))
@@ -108,7 +84,7 @@ async function walk(dir: string, base: string, entry: number, out: FileRec[], ex
     const rel = relative(base, p).split(sep).join('/')
     if (excluded(rel, ex)) continue
     if (d.isDirectory()) {
-      if (d.name.toLowerCase() === 'cache') continue // las cachés nunca van en las copias
+      if (isCacheDir(d.name)) continue // las cachés nunca van en las copias
       await walk(p, base, entry, out, ex)
     } else if (d.isFile()) {
       const st = await stat(p)
@@ -139,7 +115,7 @@ async function collect(targets: SaveTarget[]): Promise<FileRec[]> {
       }
     }
   }
-  out.sort((a, b) => a.entry - b.entry || (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))
+  out.sort(compareSaveFiles)
   return out
 }
 
@@ -156,7 +132,7 @@ function hashFile(file: string): Promise<string> {
 async function fingerprintOf(files: FileRec[]): Promise<string> {
   if (!files.length) return 'empty'
   const h = createHash('sha256')
-  for (const f of files) h.update(`${f.entry}:${f.rel}:${f.size}:${await hashFile(f.abs)}\n`)
+  for (const f of files) h.update(fingerprintLine({ entry: f.entry, rel: f.rel, size: f.size, sha256: await hashFile(f.abs) }))
   return h.digest('hex')
 }
 
@@ -287,6 +263,24 @@ export function readSnapshotMeta(zipFile: string): Promise<SnapshotMeta> {
   })
 }
 
+/** Las entradas (e0/, e1/…) que traen algún fichero en una copia. */
+function entriesWithFiles(zipFile: string): Promise<Set<number>> {
+  return new Promise((resolvePromise, reject) => {
+    yauzl.open(zipFile, { lazyEntries: true, autoClose: true }, (err, zip) => {
+      if (err || !zip) return reject(err ?? new Error('Zip ilegible'))
+      const out = new Set<number>()
+      zip.on('entry', (entry: yauzl.Entry) => {
+        const m = /^e(\d+)\/.*[^/]$/.exec(entry.fileName)
+        if (m) out.add(Number(m[1]))
+        zip.readEntry()
+      })
+      zip.on('end', () => resolvePromise(out))
+      zip.on('error', reject)
+      zip.readEntry()
+    })
+  })
+}
+
 /** Vacía una carpeta de partidas, menos las cachés y lo que no va en las copias (`saves_exclude`). */
 async function clearSaveDir(dir: string, ex?: RegExp[], base = dir): Promise<void> {
   let items
@@ -309,12 +303,16 @@ async function clearSaveDir(dir: string, ex?: RegExp[], base = dir): Promise<voi
 export async function restoreSnapshot(gameId: string, zipFile: string): Promise<void> {
   const meta = await readSnapshotMeta(zipFile)
   if (meta.gameId && meta.gameId !== gameId) throw new Error('Esa copia es de otro juego.')
+  // Una entrada que llega vacía no se vacía aquí: el otro equipo puede no tenerla (el móvil no
+  // tiene las partidas a pantalla partida de Recompia), y eso no quiere decir que se borrasen.
+  const filled = await entriesWithFiles(zipFile)
+  const entries = meta.entries.filter((e) => filled.has(e.index))
   const targets = await saveTargets(gameId)
   const game = store.game(gameId)
   if (game) {
     // Antes de la primera preparación no se escribe nada dentro de la carpeta del juego.
     const manifest = await loadManifest(game.installDir, (await getEntry(gameId).catch(() => undefined))?.manifest)
-    for (const e of meta.entries) {
+    for (const e of entries) {
       const t = targets.find((x) => x.index === e.index)
       if (t && (await untouchedUntilPrepared(manifest, game, t.path)))
         throw new Error('Prepara el juego antes de restaurar esta copia: la preparación necesita su carpeta tal y como quedó al instalar.')
@@ -323,8 +321,8 @@ export async function restoreSnapshot(gameId: string, zipFile: string): Promise<
   await createSnapshot(gameId, 'antes-de-restaurar', { force: true })
   const byIndex = new Map(targets.map((t) => [t.index, t]))
 
-  // Vaciamos cada destino que la copia trae.
-  for (const e of meta.entries) {
+  // Vaciamos cada destino que la copia trae con algo dentro.
+  for (const e of entries) {
     const t = byIndex.get(e.index)
     if (!t) continue
     if (t.kind === 'dir') {

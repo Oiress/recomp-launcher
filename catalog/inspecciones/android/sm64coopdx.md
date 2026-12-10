@@ -88,6 +88,16 @@ Todo lo del jugador va en `<base>/user/` ([F] `src/pc/platform.c` L354–364; `s
   - En `{data}`: nadie desde Android 11.
 - **Qué no copiar nunca:** `user/baserom.us.z64` (es la ROM), `user/.tmp/` ni las carpetas `mods/`, `lang/`, `dynos/` y `palettes/` de `<base>`.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `sm64coopdx`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-sm64coopdx` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [sm64coopdx.md](../sm64coopdx.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin` (fichero) con `{appdata}/sm64coopdx/sm64_save_file.bin` del PC.
+  - 1: `{storage}/com.maniscat2.sm64coopdx/user/sav` (carpeta) con `{appdata}/sm64coopdx/sav` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Hace falta que el juego tenga «Acceso a todos los archivos».** Sin él guarda en `Android/data`, donde el launcher no llega (ver «Preparación»).
+- **Lo que lee el jugador** (`note`): «La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, donde este launcher no llega. Los ajustes (y tu contraseña de CoopNet) no se comparten.»
+
 ## Mods
 
 - **Formato** ([F] `src/pc/mods/mod.c` L547–570 y L353–392; `docs/lua/lua.md` L3–17):

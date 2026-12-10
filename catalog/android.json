@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-06",
+  "updated": "2026-12-10",
   "games": [
     {
       "id": "soh",
@@ -30,7 +30,7 @@
         "logo": "https://recomplauncher.com/media/pc-shipwright-ports-logo-01529ef0.png",
         "icon": "https://recomplauncher.com/media/pc-shipwright-ports-icon-1468659d.png"
       },
-      "asset": "^soh[-_](release[-_])?v?[0-9].*\\.apk$",
+      "asset": "^(soh[-_](release[-_])?v?[0-9].*|Ship-of-Harkinian-.*-Android)\\.apk$",
       "package": "com.linkzenic.soh",
       "signature": "f608b8ed8a09fd6c8890dee105f3268ad5577638ec3aa2544ff4618f399efd3e",
       "minSdk": 24,
@@ -41,6 +41,20 @@
       "saves": [
         "{storage}/SOH/Save"
       ],
+      "crossSave": {
+        "pc": "soh",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/SOH/Save",
+            "kind": "dir",
+            "exclude": [
+              "*.temp"
+            ]
+          }
+        ],
+        "note": "Las partidas normales, de Master Quest y de speedrun pasan del PC al móvil y al revés. Las del randomizer, solo con la misma versión de Ship of Harkinian en los dos. Los ajustes no se comparten: cada equipo tiene los suyos. Cambia de partida con el juego cerrado."
+      },
       "data": "La propia app pide la ROM y genera oot.o2r en la carpeta SOH (/storage/emulated/0/SOH o la de la tarjeta SD), que guarda también partidas, ajustes (shipofharkinian.json) y mods.",
       "mods": "Packs .otr y .o2r en SOH/mods, copiados a mano con un explorador de archivos.",
       "controls": "Controles táctiles Classic, N64, GameCube y Modern, con editor; mando físico. El menú se abre con Atrás o con el botón de menú del mando.",
@@ -107,6 +121,17 @@
       "saves": [
         "{storage}/2S2H/saves"
       ],
+      "crossSave": {
+        "pc": "2ship",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/2S2H/saves",
+            "kind": "dir"
+          }
+        ],
+        "note": "Las partidas pasan del PC al móvil y al revés, también las del randomizer, si los dos tienen la misma versión. La 5.1.0 cambiará el formato: una versión anterior no abrirá sus partidas. Los ajustes no se comparten. Cambia de partida con el juego cerrado."
+      },
       "data": "La propia app pide la ROM y genera mm.o2r en la carpeta 2S2H (/storage/emulated/0/2S2H o la de la tarjeta SD), que guarda también partidas, ajustes (2ship2harkinian.json), mods y presets.",
       "mods": "Packs .o2r y .otr en 2S2H/mods y presets en 2S2H/presets, copiados a mano. Admite música propia como mod.",
       "controls": "Controles táctiles Classic, Modern, GameCube y N64, cámara con el dedo y giroscopio; mando físico. HUD de mando a elegir: Original, Project Restoration o Wind Waker HD. El menú se abre con Atrás, Select o −.",
@@ -302,6 +327,22 @@
         "{data}/user/sm64_save_file.bin",
         "{data}/user/sav"
       ],
+      "crossSave": {
+        "pc": "sm64coopdx",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin",
+            "kind": "file"
+          },
+          {
+            "index": 1,
+            "path": "{storage}/com.maniscat2.sm64coopdx/user/sav",
+            "kind": "dir"
+          }
+        ],
+        "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, donde este launcher no llega. Los ajustes (y tu contraseña de CoopNet) no se comparten."
+      },
       "data": "La propia app pide la ROM con el selector de archivos al abrirla y la guarda como user/baserom.us.z64 en su carpeta: /storage/emulated/0/com.maniscat2.sm64coopdx con el permiso de almacenamiento, o Android/data/com.maniscat2.sm64coopdx/files sin él. También la encuentra si dejas un .z64 en esa carpeta o en user/.",
       "mods": "Mods de Lua (un .lua suelto o una carpeta con main.lua) en user/mods de su carpeta; packs DynOS en user/dynos/packs y paletas .ini en user/palettes. Se activan al crear partida (Crear → Mods) y quien se une descarga solo los del anfitrión. En Android no se pueden arrastrar: se copian con un gestor de archivos, y solo si la carpeta está en el almacenamiento compartido. Comunidad: mods.sm64coopdx.com.",
       "controls": "Controles táctiles configurables en Opciones → Controles → Control Táctil (posición y tamaño de cada botón, esconderlos solos). Mando por Bluetooth o USB, y teclado y ratón; la cámara se gira arrastrando el dedo. También sale en Android TV.",
@@ -626,6 +667,19 @@
         "{storage}/Documents/BanjoRecompiled/banjo-kazooie.bin",
         "{internal}/data/saves/bk.n64.us.1.0.bin"
       ],
+      "crossSave": {
+        "pc": "banjorecomp",
+        "versions": "own",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/Documents/BanjoRecompiled/banjo-kazooie.bin",
+            "kind": "file",
+            "pcName": "bk.n64.us.1.0.bin"
+          }
+        ],
+        "note": "Primero elige en el juego la carpeta Documents/BanjoRecompiled, vacía (Settings → Save Management → «Choose Save Folder»), y cambia de partida con el juego cerrado del todo. En el móvil los jinjos no se recuerdan, pero la partida no los pierde: al volver al PC siguen ahí."
+      },
       "data": "La propia app pide la ROM con el selector de Android («Load ROM») y la guarda en su espacio privado ({internal}/data/bk.n64.us.1.0.z64), con otra copia en su caché. Desde fuera no se ve.",
       "mods": "Mods de código (.nrm) y packs de texturas (.rtz) de Thunderstore (banjo-recompiled), en .zip. Se instalan desde el propio juego (Mods → «Install Mods») y quedan en su espacio privado. Los packs de texturas funcionan; los mods de código cierran el juego en muchos móviles, los romhacks no arrancan y los que traen una biblioteca de Windows (.dll) no cargan esa parte.",
       "controls": "Solo con mando (SDL): botones reasignables, vibración y cámara analógica opcional. No tiene controles táctiles. El autor lo prueba en una AYN Thor; en las consolas de dos pantallas, la de abajo enseña las estadísticas (doble toque para apagarla).",
@@ -690,6 +744,20 @@
         "{storage}/Snap64/saves",
         "{data}/saves"
       ],
+      "crossSave": {
+        "pc": "snap64recomp",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/Snap64/saves",
+            "kind": "dir",
+            "exclude": [
+              "*.temp"
+            ]
+          }
+        ],
+        "note": "Solo si Snap64 Recomp guarda en la memoria interna, en la carpeta Snap64: en su primera pregunta, contesta «Allow» y dale «Acceso a todos los archivos». Se comparten las partidas, no los ajustes: cada equipo juega la ranura que tenga elegida en Options → Game → Save File."
+      },
       "data": "La propia app pide la ROM al abrirla (selector de Android) y la guarda como pokemonsnap.z64 en su carpeta: Almacenamiento interno > Snap64 si tiene «Acceso a todos los archivos»; si no, Android/data/io.github.jackandbeans.snap64recomp/files.",
       "mods": "Mods .nrm de N64Recomp en Snap64/mods y packs de texturas de RT64 (.rtz) en Snap64/texture_packs. Se instalan abriendo el .nrm, el .rtz o el .zip de Thunderstore con la app, o desde Options > Mods > Install Mods; se activan en Options > Mods y cargan al reiniciar. Comunidad: Thunderstore (pokemon-snap-recompiled), hoy con 3 mods del autor. No admite código nativo.",
       "controls": "Táctil: A, B y Start siempre; en un recorrido también Z, R y los cuatro C, y se apunta arrastrando el dedo. Tamaño, opacidad, modo zurdo, desvanecido y posición se cambian en Options > Controls. Mando Bluetooth o USB como en PC (Select abre las opciones y R3 guarda la foto) y apuntado con el giroscopio del móvil (Gyro Aim).",
@@ -831,6 +899,18 @@
         "{storage}/Android/media/com.sega.sonicunr/UnleashedRecomp/.config/UnleashedRecomp/save",
         "{internal}/UnleashedRecomp/.config/UnleashedRecomp/save"
       ],
+      "crossSave": {
+        "pc": "unleashedrecomp",
+        "versions": "own",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/Android/media/com.sega.sonicunr/UnleashedRecomp/.config/UnleashedRecomp/save",
+            "kind": "dir"
+          }
+        ],
+        "note": "Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): en su carpeta de Android/data, la que usa al principio, este launcher no llega. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega."
+      },
       "data": "La propia app los pide. En su lanzador, «Archivos del juego» › «Instalar juego / DLC (.zip / carpeta)» o «Desde ISO / paquetes de actualización / DLC». Los copia a {data}/UnleashedRecomp, o a la carpeta que elijas en «Elegir almacenamiento del juego» (memoria interna, Android/media o tarjeta SD). A mano: en la app Archivos, en la raíz «Archivos del juego Unleashed Recomp», o en Android/media/com.sega.sonicunr/UnleashedRecomp/ (carpetas game, update y dlc).",
       "mods": "Mods de datos de HedgeModManager (con mod.ini), de GameBanana. Se instalan desde el lanzador del juego (Mods › «Instalar un mod (.zip / carpeta)») en la carpeta mods del juego; los 7z y rar hay que descomprimirlos antes. Se activan y ordenan en «Gestionar mods», que escribe cpkredir.ini y android_mods_db.ini. Trae además 11 «Códigos», parches ya incluidos. Los mods de código o con DLL de Windows no funcionan.",
       "achievements": "Los 50 logros del juego, con aviso en pantalla y menú propio. Se guardan en ACH-DATA, junto a la partida (.config/UnleashedRecomp/save); los nombres salen del patched/default.xex del jugador.",
@@ -900,6 +980,34 @@
         "{storage}/Recompia/save",
         "{storage}/Recompia/coop-saves"
       ],
+      "crossSave": {
+        "pc": "recompia",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/Recompia/save",
+            "kind": "dir",
+            "exclude": [
+              "*.commit",
+              "*.journal.*",
+              "*.work.*",
+              "coop-uid.txt",
+              "uuid-backup"
+            ]
+          },
+          {
+            "index": 1,
+            "path": "{storage}/Recompia/coop-saves",
+            "kind": "dir",
+            "exclude": [
+              "*.commit",
+              "*.journal.*",
+              "*.work.*"
+            ]
+          }
+        ],
+        "note": "Usa la misma versión de Recompia en los dos. En el PC, juega con la cuenta por defecto (sin perfiles ni partida importada): el móvil solo abre esa. Las partidas cooperativas a pantalla partida son solo del PC. Cambia de partida con el juego cerrado."
+      },
       "data": "La app pide «Acceso a todos los archivos» y lee tu volcado donde lo dejes: Download, la raíz del almacenamiento o una microSD. Si no puede leerlo en su sitio, lo copia a /sdcard/Recompia/dump. Sus datos van a /sdcard/Recompia: partidas, pkp.ini, controls.ini, logs y los shaders (unos 6,6 GB). El juego compilado, la toolchain y el driver Turnip se quedan dentro de la app.",
       "mods": "La app no tiene página de mods. Los mods de ficheros de Modtopia se copian a /sdcard/Recompia/mods y se encienden en la pestaña Mods del menú del juego; los que llevan código no se pueden activar en el móvil. También vale una carpeta con la forma del romfs (textos, texturas, traducciones), escrita a mano en [fs] romfs_mod de /sdcard/Recompia/pkp.ini. Nada de esto está probado en el móvil.",
       "controls": "Controles táctiles editables («Edit layout»), que se ocultan al conectar un mando por USB o Bluetooth. La cámara se gira arrastrando en una zona vacía de la pantalla. El menú en pantalla lleva «Exit to Recompia».",
@@ -1143,6 +1251,22 @@
         "{storage}/RSDK/v4/SData.bin",
         "{storage}/RSDK/v4/UData.bin"
       ],
+      "crossSave": {
+        "pc": "sonic-1-2",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/RSDK/v4/SData.bin",
+            "kind": "file"
+          },
+          {
+            "index": 1,
+            "path": "{storage}/RSDK/v4/UData.bin",
+            "kind": "file"
+          }
+        ],
+        "note": "La partida y los logros pasan tal cual entre el PC y el móvil. En los dos tiene que estar el mismo juego, Sonic 1 o Sonic 2: usan los mismos nombres de fichero. Si en el móvil tu partida se llama SGame.bin (la de las apps oficiales), cámbiale el nombre a SData.bin. Cambia de partida con el juego cerrado."
+      },
       "data": "En la carpeta RSDK/v4 del almacenamiento interno, que crea la app la primera vez: ahí va tu Data.rsdk.",
       "mods": "Cargador propio: cada mod va en RSDK/v4/mods/<carpeta> con su mod.ini y se activa en mods/modconfig.ini. Son scripts y datos, sin código. Los scripts decompilados arreglan los fallos de los datos «Sega Forever».",
       "achievements": "12 por juego. Se ven en el menú principal (Achievements) y se guardan en RSDK/v4/UData.bin.",
@@ -1207,6 +1331,22 @@
         "{storage}/RSDK/v3/SData.bin",
         "{storage}/RSDK/v3/UData.bin"
       ],
+      "crossSave": {
+        "pc": "sonic-cd",
+        "entries": [
+          {
+            "index": 0,
+            "path": "{storage}/RSDK/v3/SData.bin",
+            "kind": "file"
+          },
+          {
+            "index": 1,
+            "path": "{storage}/RSDK/v3/UData.bin",
+            "kind": "file"
+          }
+        ],
+        "note": "La partida y los logros pasan tal cual entre el PC y el móvil. Si en el móvil tu partida se llama SGame.bin (la de las apps oficiales), cámbiale el nombre a SData.bin. Cambia de partida con el juego cerrado."
+      },
       "data": "En la carpeta RSDK/v3 del almacenamiento interno, que crea la app la primera vez: ahí va tu Data.rsdk, y los vídeos, en RSDK/v3/videos.",
       "mods": "Cargador propio: cada mod va en RSDK/v3/mods/<carpeta> con su mod.ini y se activa en mods/modconfig.ini. Son scripts y datos, sin código. Los scripts decompilados arreglan los fallos de los datos «Sega Forever».",
       "achievements": "12. El juego no los enseña, pero los guarda en RSDK/v3/UData.bin.",

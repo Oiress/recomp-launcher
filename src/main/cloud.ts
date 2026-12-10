@@ -5,9 +5,10 @@ import { getEntry } from './catalog'
 import { downloadFile } from './download'
 import { api, authHeaders, GithubError, uploadReleaseAsset, viewerLogin } from './github'
 import { paths } from './paths'
-import { createSnapshot, currentFingerprint, listSnapshots, readSnapshotMeta, restoreSnapshot } from './saves'
+import { compareWithCloud, labelVersion, parseSnapshotAsset, safeName, snapshotAssetName, snapshotLabel } from '@shared/savesync'
+import { createSnapshot, currentFingerprint, listSnapshots, restoreSnapshot } from './saves'
 import { store } from './store'
-import { errorMessage, safeName, stamp } from './util'
+import { errorMessage } from './util'
 
 /**
  * Partidas en la nube, en un repositorio PRIVADO de tu GitHub.
@@ -127,20 +128,18 @@ async function gameRelease(gameId: string, create: boolean): Promise<GhRelease |
   })
 }
 
-const NAME_RE = /^(.+)_(\d{8}-\d{6})_(.+)_([0-9a-f]{12})\.zip$/
-
+/** Una copia de la nube, por el nombre de su fichero (las sube el PC o la app Android, igual). */
 function toSnapshot(a: GhAsset): CloudSnapshot | null {
-  const m = NAME_RE.exec(a.name)
+  const m = parseSnapshotAsset(a.name)
   if (!m) return null
-  const version = a.label?.match(/v([\w.+-]+)/)?.[1]
   return {
     assetId: a.id,
     name: a.name,
     createdAt: a.created_at,
-    device: m[3],
-    fingerprint: m[4],
+    device: m.device,
+    fingerprint: m.fingerprint,
     bytes: a.size,
-    version
+    version: labelVersion(a.label)
   }
 }
 
@@ -169,8 +168,8 @@ export async function uploadSnapshot(gameId: string, snap: BackupInfo): Promise<
     return already
   }
   const device = safeName(store.settings.deviceName)
-  const assetName = `${gameId}_${stamp(new Date(snap.createdAt))}_${device}_${fp12}.zip`
-  const label = `${new Date(snap.createdAt).toLocaleString('es-ES')} · ${store.settings.deviceName}${snap.version ? ` · v${snap.version}` : ''}`
+  const assetName = snapshotAssetName(gameId, new Date(snap.createdAt), store.settings.deviceName, snap.fingerprint)
+  const label = snapshotLabel(new Date(snap.createdAt), store.settings.deviceName, snap.version)
   const data = await readFile(snap.file)
   const up = await uploadReleaseAsset(owner, name, rel.id, assetName, label, data)
   await markSynced(gameId, snap.fingerprint, up.name)
@@ -222,9 +221,11 @@ export async function downloadSnapshot(gameId: string, snap: CloudSnapshot): Pro
 export async function restoreFromCloud(gameId: string, snap: CloudSnapshot): Promise<void> {
   const file = await downloadSnapshot(gameId, snap)
   try {
-    const meta = await readSnapshotMeta(file)
     await restoreSnapshot(gameId, file)
-    await markSynced(gameId, meta.fingerprint, snap.name)
+    // Se apunta la huella de lo que ha quedado aquí, no la de la copia: una copia subida desde el móvil
+    // trae solo lo que se comparte, y el PC puede guardar algo más (como sus ajustes).
+    const now = await currentFingerprint(gameId)
+    await markSynced(gameId, now.fingerprint, snap.name)
   } finally {
     // La partida ya está en su sitio (y sigue en la nube): no guardamos el zip.
     await rm(file, { force: true }).catch(() => undefined)
@@ -236,20 +237,16 @@ export async function syncVerdict(gameId: string): Promise<SyncVerdict> {
   if (!store.settings.cloud.enabled || !store.settings.cloud.repo) return { kind: 'no-cloud' }
   try {
     const local = await currentFingerprint(gameId)
-    const list = await listCloud(gameId)
-    const latest = list[0]
-    const last = store.game(gameId)?.cloud?.fingerprint
-    if (!latest) return local.files ? { kind: 'local-newer' } : { kind: 'in-sync' }
-    if (local.files && latest.fingerprint === local.fingerprint.slice(0, 12)) {
-      if (last !== local.fingerprint) await markSynced(gameId, local.fingerprint, latest.name)
-      return { kind: 'in-sync' }
+    const latest = (await listCloud(gameId))[0]
+    const synced = store.game(gameId)?.cloud
+    const kind = compareWithCloud(local, latest, synced)
+    if (kind === 'in-sync') {
+      if (latest && local.files && (synced?.fingerprint !== local.fingerprint || synced?.asset !== latest.name))
+        await markSynced(gameId, local.fingerprint, latest.name)
+      return { kind }
     }
-    if (!local.files) return { kind: 'cloud-newer', snapshot: latest }
-    const localChanged = !last || local.fingerprint !== last
-    const cloudChanged = !last || latest.fingerprint !== last.slice(0, 12)
-    if (!localChanged && cloudChanged) return { kind: 'cloud-newer', snapshot: latest }
-    if (localChanged && !cloudChanged) return { kind: 'local-newer' }
-    return { kind: 'conflict', snapshot: latest }
+    if (kind === 'local-newer' || !latest) return { kind: 'local-newer' }
+    return { kind, snapshot: latest }
   } catch (err) {
     return { kind: 'error', message: errorMessage(err) }
   }

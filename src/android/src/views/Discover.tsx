@@ -8,9 +8,9 @@ import { allEntries, isInstalled, useApp, type State } from '../lib/app'
 import { addRepo } from '../lib/actions'
 import { errorText } from '../lib/native'
 
-type Filter = 'all' | AndroidKind
+export type Filter = 'all' | AndroidKind
 
-const FILTERS: { id: Filter; label: string }[] = [
+export const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'Todos' },
   { id: 'decomp', label: 'Decompilaciones' },
   { id: 'recomp', label: 'Recompilaciones' },
@@ -24,7 +24,7 @@ function norm(s: string): string {
     .toLowerCase()
 }
 
-function matches(e: AndroidEntry, q: string): boolean {
+export function matches(e: AndroidEntry, q: string): boolean {
   if (!q) return true
   const hay = norm([e.name, e.project, e.repo, consoleInfo(e.console).name, consoleInfo(e.console).short, ...(e.tags ?? [])].join(' '))
   return norm(q)
@@ -32,7 +32,7 @@ function matches(e: AndroidEntry, q: string): boolean {
     .every((w) => hay.includes(w))
 }
 
-function compatible(s: State, e: AndroidEntry): boolean {
+export function compatible(s: State, e: AndroidEntry): boolean {
   const d = s.device
   if (!d) return true
   if (e.minSdk && e.minSdk > d.sdk) return false
@@ -193,7 +193,7 @@ function Row({ entry, s, onOpen }: { entry: AndroidEntry; s: State; onOpen: (id:
   )
 }
 
-function AddRepo({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
+export function AddRepo({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

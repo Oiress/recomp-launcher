@@ -16,7 +16,8 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **Logros** (recomps que los tienen; en Pokopia, con el mod Community Achievements): los que llevas, cuándo los conseguiste, el progreso de los que faltan y cuánta gente tiene cada uno.
 - **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
-- **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC.
+- **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC. Si la partida es de otra versión del juego, te lo dice antes de restaurarla.
+- **Partida compartida con la app para Android** en los juegos que están en los dos: la misma nube vale para el PC y el móvil (ver [App para Android](#app-para-android)).
 - **Descubrir**: busca en el catálogo público de RecompLauncher o pega el enlace de cualquier repositorio que encuentres: de GitHub, o de un servidor Gitea o Forgejo (Codeberg, git.magicbean.dev…). A esos servidores no se les manda tu cuenta de GitHub.
 - **Jugar en Android**, por tu red local y sin pasar por internet: en el PC, [Sunshine]; en el móvil, la tableta o la tele, [Moonlight]. El launcher deja Sunshine listo, pone tus juegos en Moonlight con su portada y empareja el Android con un PIN. Al abrir una sesión, el launcher entra en Big Picture.
 - **Se actualiza solo**: al abrir, y luego cada 6 horas, mira si hay una versión nueva del launcher. Si la hay, avisa arriba con sus novedades. La descarga, la comprueba con su SHA-256 y la instala al reiniciar.
@@ -126,7 +127,18 @@ Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN
   - si va en tu móvil;
   - las novedades de cada versión y los enlaces.
 - **Descubrir**: los juegos revisados a fondo y el resto de proyectos con APK del catálogo público de RecompLauncher, agrupados por consola. También puedes pegar el enlace de cualquier repositorio de GitHub que publique un APK.
-- **Con el dedo o con mando.** La cruceta mueve, A elige y B vuelve. LB/RB cambian de sección, Y busca y X busca versiones nuevas. En horizontal (consolas Android y tele), la barra pasa a la izquierda.
+- **Partidas compartidas con el PC.** En los juegos que también están en el launcher de PC, la partida va y viene por la nube del launcher, en tu repositorio privado de GitHub. Son Ocarina of Time (Ship of Harkinian), Majora's Mask (2 Ship 2 Harkinian), Super Mario 64 (sm64coopdx), Banjo-Kazooie, Sonic 1 y 2, Sonic CD, Pokémon Snap, Pokopia (Recompia) y Sonic Unleashed.
+  - Antes de jugar, si el PC subió una partida más reciente, te pregunta cuál usar. Al volver del juego, sube la tuya.
+  - Antes de poner otra partida encima, guarda la de ahora en el móvil. Si es de otra versión del juego, te avisa.
+  - Los ajustes no se comparten: cada equipo tiene los suyos. Cada juego te dice en su ficha qué pasa y qué no.
+  - Hace falta iniciar sesión con GitHub (escribes un código en github.com) y dar a la app «Acceso a todos los archivos», para que llegue a las partidas de los juegos.
+- **Modo Deck, para jugar con mando.** Con un mando conectado, en una consola Android o en la tele, la app cambia a una interfaz como la de Big Picture en el PC:
+  - una portada con las carátulas grandes y una ficha con su menú a un lado;
+  - una leyenda que dice qué hace cada botón, con los dibujos de tu mando;
+  - teclado en pantalla y sonidos.
+
+  En Ajustes eliges si va solo con mando, siempre o nunca.
+- **Con el dedo**, o con el mando si apagas el modo Deck: la cruceta mueve, A elige y B vuelve. LB/RB cambian de sección, Y busca y X busca versiones nuevas. En horizontal (consolas Android y tele), la barra pasa a la izquierda.
 - **Token de GitHub, opcional.** Sin cuenta, GitHub deja mirar las versiones 60 veces por hora. Con un token tuyo sin ningún permiso, 5000. Se guarda cifrado con la clave del móvil.
 - **Se actualiza sola** desde las releases de este repositorio (`RecompLauncher-<versión>-android.apk`), siempre que la firma sea la misma.
 
