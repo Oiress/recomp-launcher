@@ -2300,5 +2300,49 @@
         ]
       }
     }
+  ],
+  "antivirus": [
+    {
+      "repo": "mchughalex/skate3recomp",
+      "name": "Skate 3 Recomp",
+      "reason": "VirusTotal marcó la v2.0.2 como troyano en 24 de 75 antivirus (issue #213). El autor dice que en la v2.1.0 quitó lo que lo provocaba.",
+      "url": "https://github.com/mchughalex/skate3recomp/issues/213",
+      "date": "2026-12-09"
+    },
+    {
+      "repo": "Lucas-blip-png/dkb-pc-recomp",
+      "name": "DKB PC Recomp",
+      "reason": "Windows Defender puso en cuarentena como troyano (Wacatac) el DKB-Setup.exe de la v0.5.7. El proyecto lo da por un falso positivo (PR #651).",
+      "url": "https://github.com/Lucas-blip-png/dkb-pc-recomp/pull/651",
+      "date": "2026-12-09"
+    },
+    {
+      "repo": "hedge-dev/UnleashedRecomp",
+      "name": "Unleashed Recompiled",
+      "reason": "Windows Defender detectaba como troyano (Wacatac) el zip de la v1.0.2 (issue #1166).",
+      "url": "https://github.com/hedge-dev/UnleashedRecomp/issues/1166",
+      "date": "2026-12-09"
+    },
+    {
+      "repo": "adriadam10/mkw-recomp",
+      "name": "MKW Recomp",
+      "reason": "Surfshark Antivirus puso en cuarentena su instalador a mitad de la instalación en la v0.1.11 y en la v0.1.13. En VirusTotal lo marcó 1 de 70 (issue #541).",
+      "url": "https://github.com/adriadam10/mkw-recomp/issues/541",
+      "date": "2026-12-09"
+    },
+    {
+      "repo": "valentderah/totk-pc-recomp",
+      "name": "TotK Recomp",
+      "reason": "Bitdefender puso en cuarentena el totk.exe que compila su instalador, al actualizar a la 0.4.0 (issue #1122).",
+      "url": "https://github.com/valentderah/totk-pc-recomp/issues/1122",
+      "date": "2026-12-09"
+    },
+    {
+      "repo": "ClickingMaster/ssrecomp",
+      "name": "SoulSilver Recomp",
+      "reason": "VirusTotal marcó el instalador de la v0.4.2 en 4 de 75 antivirus; Symantec lo da como troyano (issue #16).",
+      "url": "https://github.com/ClickingMaster/ssrecomp/issues/16",
+      "date": "2026-12-09"
+    }
   ]
 }

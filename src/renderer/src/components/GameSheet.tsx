@@ -28,6 +28,7 @@ import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, consoleInfo, dateTime, reasonLabel } from '../lib/format'
+import { AntivirusNotice } from './Antivirus'
 import { AchievementsTab } from './sheet/AchievementsTab'
 import { ModsTab } from './sheet/ModsTab'
 import { VersionsTab } from './sheet/VersionsTab'
@@ -73,6 +74,12 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
             <X size={18} />
           </button>
         </header>
+        {/* Encima de las pestañas: se ve en todas. */}
+        {e.antivirus && (
+          <div className="sheet__alert">
+            <AntivirusNotice flag={e.antivirus} installed={installed} variant="flat" />
+          </div>
+        )}
         {tabs.length > 1 && (
           <div className="sheet__tabs">
             <Seg value={current} options={tabs} onChange={onTab} />

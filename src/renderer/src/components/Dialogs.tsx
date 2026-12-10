@@ -6,6 +6,7 @@ import type { AddPreview, CatalogEntry, GameView, PrepareResult, RLInput, SyncVe
 import { api, type DetectResult } from '../lib/api'
 import { errMsg, useApp, type ConfirmOptions, type ConfirmResult } from '../lib/context'
 import { ago, bytes, CONSOLE_OPTIONS, dateTime } from '../lib/format'
+import { AntivirusNotice } from './Antivirus'
 import { BuildProgress } from './BuildProgress'
 import { Cover, Modal, ProgressPill, Toggle } from './ui'
 
@@ -660,6 +661,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
               </dd>
             </dl>
             {draft.description && <p className="preview__desc">{draft.description}</p>}
+            {preview.entry.antivirus && <AntivirusNotice flag={preview.entry.antivirus} variant="flat" />}
             {preview.warning && (
               <div className="status-line status-line--warn">
                 <TriangleAlert size={17} />

@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { repoLabel } from '@shared/forge'
 import type { GameView, SyncVerdict } from '@shared/types'
 import { BigPicture, type BigPictureInput, type BigPictureNav } from './bigpicture/BigPicture'
+import { antivirusConfirm, antivirusSeen, markAntivirusSeen } from './components/Antivirus'
 import { Ambient, Dock, Toasts, TopBar } from './components/Chrome'
 import { AddDialog, AdoptDialog, CloudChoiceDialog, ConfirmDialog, PickExeDialog, SetupDialog } from './components/Dialogs'
 import { LauncherUpdateDialog } from './components/LauncherUpdate'
@@ -110,6 +111,17 @@ export function App() {
     }
   }, [])
 
+  // Un aviso de antivirus de un juego que ya tienes se cuenta una vez (y otra si el aviso cambia de fecha). Luego
+  // sigue a la vista en su portada y en su ficha.
+  useEffect(() => {
+    for (const g of state?.games ?? []) {
+      const flag = g.entry.antivirus
+      if (!flag || !g.installed || antivirusSeen(g.entry.id, flag)) continue
+      markAntivirusSeen(g.entry.id, flag)
+      notify('error', `Aviso de antivirus en ${g.entry.name}, que tienes instalado. ${flag.reason}`)
+    }
+  }, [state, notify])
+
   // «Abrir el launcher en big picture»: en cuanto llegan los ajustes (antes que el modo remoto, que va después).
   const startChecked = useRef(false)
   useEffect(() => {
@@ -183,16 +195,25 @@ export function App() {
     [run, notify, setDialog]
   )
 
-  const install = useCallback(
-    async (id: string) => {
-      await run(() => api.install(id))
-    },
-    [run]
-  )
-
   const confirm = useCallback(
     (opts: ConfirmOptions) => new Promise<ConfirmResult>((resolve) => setDialog({ kind: 'confirm', opts, resolve })),
     [setDialog]
+  )
+
+  // Todo «Instalar» pasa por aquí (escritorio y big picture). Si un antivirus marcó la recomp, se pregunta antes
+  // (catalog/antivirus.md). Al actualizar no: el aviso ya está a la vista en su portada y en su ficha.
+  const install = useCallback(
+    async (id: string) => {
+      const g = games.find((x) => x.entry.id === id)
+      const flag = g?.entry.antivirus
+      if (g && flag && !g.installed) {
+        if (!(await confirm(antivirusConfirm(g.entry.name, flag))).ok) return
+        // Aceptado aquí: no hace falta contarlo otra vez cuando acabe de instalarse.
+        markAntivirusSeen(id, flag)
+      }
+      await run(() => api.install(id))
+    },
+    [run, confirm, games]
   )
 
   const goTo = useCallback(

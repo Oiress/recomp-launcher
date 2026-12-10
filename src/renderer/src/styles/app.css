@@ -3596,3 +3596,68 @@ h2.disc-section__title {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- Aviso de antivirus (catalog/antivirus.md): en coral, para no confundirlo con «usa tu copia» ---------- */
+
+.needs--antivirus {
+  border-color: color-mix(in oklab, var(--coral) 42%, transparent);
+  background: color-mix(in oklab, var(--coral) 11%, rgba(11, 12, 26, 0.6));
+}
+
+.needs--antivirus.needs--flat {
+  background: color-mix(in oklab, var(--coral) 9%, transparent);
+}
+
+.needs--antivirus svg {
+  color: var(--coral);
+}
+
+.needs--antivirus b {
+  color: #ffc2c9;
+}
+
+.needs__action {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+}
+
+/* Con este aviso la portada se compacta para no meterse debajo de la barra de arriba. Si no caben los dos, el
+   aviso de antivirus ocupa el sitio del de tu copia del juego, que sigue en la ficha. */
+.hero__body:has(.needs--antivirus) .hero__desc {
+  -webkit-line-clamp: 1;
+}
+
+.hero__body:has(.needs--antivirus):has(.needs:not(.needs--antivirus)) .needs small {
+  display: none;
+}
+
+@media (max-height: 900px) {
+  .hero__body:has(.needs--antivirus) .needs:not(.needs--antivirus) {
+    display: none;
+  }
+}
+
+@media (max-height: 860px) {
+  .hero__body:has(.needs--antivirus) .hero__desc {
+    display: none;
+  }
+}
+
+/* A la izquierda: el de la derecha es el del estado (jugando, preparar, actualizar). */
+.tile__badge--antivirus {
+  left: 8px;
+  right: auto;
+  background: var(--coral);
+  color: #2b0509;
+  border-color: transparent;
+}
+
+/* En la ficha, encima de las pestañas; en la de big picture, arriba de cada pestaña. */
+.sheet__alert {
+  padding: 0 22px 12px;
+}
+
+.sheet__alert--inline {
+  padding: 0 0 12px;
+}

@@ -14,6 +14,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    ```
    Sirve para ver las releases y sus ficheros. Lee el zip de Windows por rangos sin descargarlo entero, saca el `recomplauncher.json`, el README y la lista de ficheros, y propone el `asset`. Lee el `report.md` que genera.
    Si el repositorio está en un Gitea o un Forgejo, pásale el enlace (`https://git.magicbean.dev/MagicBeanDev/Longshot`). Lo consulta sin sesión y junta las estables que las preliminares dejan fuera.
+   Mira también su apartado «Antivirus»: el enlace de VirusTotal del fichero y los issues que hablan de virus o antivirus. Lee esos issues y abre el enlace (ver «Antivirus» en «Límites que no se cruzan»).
 2. **Lectura a mano del código y la documentación.** Revisa el README, la wiki y los docs, el `recomplauncher.json` del repo y el del zip, y el script de preparación (qué imprime, qué escribe y si pasa el testigo a otro programa). Mira también:
    - dónde guarda las partidas y la configuración;
    - si tiene mods: formato, carpeta, cargador y comunidad (Thunderstore, GameBanana, catálogo propio);
@@ -41,7 +42,8 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `exe` y `saves` cuando el juego no trae manifiesto o el manifiesto no las dice;
    - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
    - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
-   - `console`, con un id de `src/shared/consoles.ts`.
+   - `console`, con un id de `src/shared/consoles.ts`;
+   - si algún antivirus lo ha marcado, su aviso en la lista `antivirus` del catálogo (ver «Límites que no se cruzan»).
 
    Si el juego trae `recomplauncher.json`, el manifiesto manda; el catálogo solo completa lo que falte.
 5. **Funciones propias del juego.** Lo que el informe marque como alcanzable (mods, logros leídos de los ficheros del propio juego, ajustes, variantes del ejecutable...) se implementa y se prueba, o queda apuntado como pendiente en el informe, con el motivo.
@@ -56,6 +58,13 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 - **Credenciales.** No se extraen, no se imprimen y no se guardan en claro. Los códigos de un solo uso y las aprobaciones son del usuario. La sesión de GitHub solo va a GitHub: a un Gitea o un Forgejo se le pregunta siempre sin sesión.
 - **Juego del usuario.** No se lanza, no se actualiza y no se cambia su configuración sin que el usuario lo decida. Las pruebas de mods se hacen sobre una copia temporal, nunca sobre la carpeta real del juego.
 - **Mods.** El código de un mod nunca se permite solo: es siempre una acción explícita del usuario.
+- **Antivirus.** Si algún antivirus marca una recomp (VirusTotal, Windows Defender, Smart App Control...), el launcher avisa, pero no la quita: instalarla o no lo decide el usuario.
+  - El aviso va en la lista `antivirus` de `catalog/catalog.json`: repositorio, nombre, motivo, enlace a la prueba y fecha. Sus pruebas, en `catalog/antivirus.md`.
+  - Cuenta aunque el proyecto diga que es un falso positivo. Si lo dice, el motivo también lo cuenta.
+  - El motivo solo lleva hechos que se puedan comprobar: qué antivirus, qué versión y dónde se cuenta.
+  - Se ve en la biblioteca, en la ficha, en Descubrir, al añadirla y antes de instalarla («Instalar igualmente»), también en big picture.
+  - Para comprobarlo, el fichero marcado no se descarga, no se instala y no se ejecuta.
+  - Un aviso solo se quita si lo decide el usuario.
 - **Logros de RecompLauncher** (biblioteca «Recomp Achievements», canal `RL_SESSION`). Su licencia exige permiso por escrito para que otro launcher reciba esos mensajes o use sus listas. Hasta tenerlo, solo se leen los ficheros que escribe el propio juego.
 - **Jugar en Android (Sunshine).**
   - Solo por la red local: UPnP apagado, solo IPv4 y el panel de Sunshine cerrado fuera de la red. El launcher no abre puertos ni ofrece jugar por internet.
@@ -84,6 +93,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `versionGap`: los tres primeros números, con `v` delante o sin ella, y nada si una de las dos no tiene números;
     - `labelVersion`: la versión del final de la etiqueta, aunque el nombre del equipo empiece por «v»;
     - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
+  - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera. Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -112,6 +122,12 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - Publica en las releases un `SHA256SUMS`: uno bueno, y uno con el SHA-256 del zip mal (no se instala).
   - Con `sumsKey` en la entrada (en el `user-catalog.json` del perfil de prueba vale igual), firma su `SHA256SUMS` con una clave de prueba: una firma mala no se instala, ni se hace la copia de seguridad de antes; una buena, sí.
   - Contesta algún 429 (con `Retry-After`) antes de servir un fichero: el launcher espera y lo vuelve a pedir.
+- **Avisos de antivirus, con un repositorio falso.** Nunca se pulsa «Instalar» en una recomp marcada de verdad, ni se abre su vista previa al añadirla: esa vista lee la cabecera de su `setup.exe`.
+  - En el `catalog/catalog.json` de la copia de prueba, apunta en `antivirus` un repositorio del Gitea falso y otro de verdad.
+  - El falso cubre la pregunta antes de instalar (cancelar no descarga nada; «Instalar igualmente» sí), la de Versiones y la vista previa al añadirlo.
+  - Con el de verdad solo se mira: la marca en la carátula, la portada, la ficha y Descubrir, también en big picture.
+  - Si el aviso le llega al falso cuando ya está instalado, sale una vez al abrir y no vuelve tras reiniciar. Si se instaló aceptando la pregunta, no sale.
+  - Lo ya visto se guarda en el `localStorage`. Cierra la app de prueba con `rl:quit`, como «Salir»: si se mata el proceso, Chromium pierde lo último que se guardó y el aviso se repite.
 - **Jugar en Android, con un Sunshine falso.** Nunca contra el Sunshine de verdad del usuario sin preguntarle: le cambiaría la configuración y las apps de Moonlight.
   - `src/main/remotecore.ts` y `src/main/sunshine.ts` se prueban con Node contra un servidor en 127.0.0.1 que imite la API de Sunshine:
     - Basic auth; sin usuario, 307 a `/welcome`, y `POST /api/password` funciona sin auth;
@@ -154,7 +170,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `launcher.ts`: lanzar y preparar, con barra de progreso y espera del testigo. Tras actualizar, `prepareAfterUpdate` vuelve a preparar solo con la copia que se eligió la otra vez;
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
-  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio;
+  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir;
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `saves.ts`: las copias de partidas. Al restaurar, una entrada que la copia no trae no se vacía: puede venir del móvil, que no la tiene;
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
@@ -169,10 +185,11 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
 - `src/shared/`:
   - `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir);
   - `forge.ts`: dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres;
+  - `antivirus.ts`: qué repositorio tiene aviso de antivirus;
   - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
-  - componentes: `BuildProgress.tsx` es la barra de compilación;
+  - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar;
   - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
   - `bigpicture/`: big picture, la interfaz para la tele y el mando.
     - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón.
@@ -197,7 +214,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `styles/bigpicture.css`: el estilo de big picture, sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en blanco.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
 - `scripts/release.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
-- `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego.
+- `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
 
 ## App Android
 

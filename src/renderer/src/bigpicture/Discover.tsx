@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Link, Search } from 'lucide-react'
 import { consoleInfo, FAMILIES } from '@shared/consoles'
 import { repoUrl, sameRepo } from '@shared/forge'
+import { AntivirusBadge } from '../components/Antivirus'
 import { Cover, cssVars, Seg } from '../components/ui'
 import { api, type DiscoverGroup, type DiscoverItem, type DiscoverResult } from '../lib/api'
 import { errMsg, useApp } from '../lib/context'
@@ -108,7 +109,7 @@ export function BpDiscover() {
       className="bp-card"
       data-repo={it.entry.repo}
       data-in-library={it.inLibrary ? '' : undefined}
-      aria-label={it.inLibrary ? `${it.entry.name} (en tu biblioteca)` : it.entry.name}
+      aria-label={`${it.entry.name}${it.inLibrary ? ' (en tu biblioteca)' : ''}${it.entry.antivirus ? ', con aviso de antivirus' : ''}`}
       onClick={() => activate(it)}
     >
       <span className="bp-card__cover">
@@ -118,9 +119,11 @@ export function BpDiscover() {
             <Check size={13} />
           </span>
         )}
+        {it.entry.antivirus && <AntivirusBadge size={13} />}
       </span>
       <span className="bp-card__name">{it.entry.name}</span>
       <span className="bp-card__meta">
+        {it.entry.antivirus && <span className="bp-card__av">Antivirus</span>}
         {it.version && <span className="mono">{it.version}</span>}
         {it.size && <span>{it.size}</span>}
       </span>

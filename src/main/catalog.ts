@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { antivirusFor } from '@shared/antivirus'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
 import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
@@ -42,8 +43,10 @@ export async function allEntries(): Promise<CatalogEntry[]> {
   const curated = await curatedCatalog()
   const hidden = new Set(store.userCatalog.hidden)
   const byId = new Map<string, CatalogEntry>()
-  for (const e of curated.recomps) if (!hidden.has(e.id)) byId.set(e.id, { ...e, source: 'builtin' })
-  for (const e of store.userCatalog.recomps) byId.set(e.id, { ...e, source: 'user' })
+  // El aviso de antivirus se pone al leer, también en las que añadiste tú: un aviso nuevo del catálogo les llega igual.
+  const flag = (e: CatalogEntry): CatalogEntry['antivirus'] => antivirusFor(e, curated.antivirus)
+  for (const e of curated.recomps) if (!hidden.has(e.id)) byId.set(e.id, { ...e, source: 'builtin', antivirus: flag(e) })
+  for (const e of store.userCatalog.recomps) byId.set(e.id, { ...e, source: 'user', antivirus: flag(e) })
   return [...byId.values()]
 }
 
@@ -197,6 +200,7 @@ export async function discover(query: string, scope: DiscoverScope = 'consoles',
   const apps = await recompLauncherApps()
   // Por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
   const have = new Set((await allEntries()).map((e) => repoLabel(e).toLowerCase()))
+  const flags = (await curatedCatalog()).antivirus
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const byConsole = new Map<string, RLApp[]>()
   for (const a of apps) {
@@ -214,6 +218,8 @@ export async function discover(query: string, scope: DiscoverScope = 'consoles',
   }
   const toItem = (a: RLApp): DiscoverItem => {
     const entry = rlToEntry(a)
+    // Las que ha marcado un antivirus se enseñan igual, con su aviso (catalog/antivirus.md).
+    entry.antivirus = antivirusFor(entry, flags)
     return { entry, version: a.version, stars: a.stars, downloads: a.downloads, size: a.size, inLibrary: have.has(repoLabel(entry).toLowerCase()) }
   }
   const groups = [...byConsole]
@@ -297,11 +303,14 @@ export async function previewAdd(input: string): Promise<AddPreview> {
     warning = errorMessage(err)
   }
   if (info.archived) warning = 'El repositorio está archivado: puede que no reciba más actualizaciones.'
+  // Con su nombre de ahora (el enlace puede ser de uno antiguo): así lo apunta la lista de avisos.
+  entry.antivirus = antivirusFor(entry, (await curatedCatalog()).antivirus)
   return { entry, latest, stars: info.stargazers_count, fromRecompLauncher, warning }
 }
 
 export async function addUserEntry(entry: CatalogEntry): Promise<void> {
-  const clean: CatalogEntry = { ...entry, source: 'user', addedAt: entry.addedAt ?? new Date().toISOString() }
+  // El aviso de antivirus sale del catálogo curado cada vez que se lee: no se guarda con la entrada.
+  const clean: CatalogEntry = { ...entry, antivirus: undefined, source: 'user', addedAt: entry.addedAt ?? new Date().toISOString() }
   const list = store.userCatalog.recomps.filter((e) => e.id !== clean.id)
   list.push(clean)
   store.userCatalog.recomps = list

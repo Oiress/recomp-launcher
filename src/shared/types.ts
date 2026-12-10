@@ -53,15 +53,38 @@ export interface CatalogEntry {
    * en catalog/inspecciones). Si el juego no trae manifiesto, hace de manifiesto.
    */
   manifest?: RecompManifest
+  /**
+   * Aviso de antivirus de su repositorio (lista `antivirus` del catálogo curado). Lo pone el launcher al
+   * leer el catálogo, también en Descubrir y al añadir un repositorio; no se guarda con la entrada.
+   */
+  antivirus?: AntivirusFlag
   /** De dónde viene la entrada. */
   source?: 'builtin' | 'user'
   addedAt?: string
+}
+
+/**
+ * Una recomp que algún antivirus ha marcado (catalog/antivirus.md). El launcher avisa en todas partes,
+ * pero no la quita: instalarla o no lo decide el usuario.
+ */
+export interface AntivirusFlag {
+  /** «owner/repo», o «servidor/owner/repo» si no está en GitHub. Sin distinguir mayúsculas. */
+  repo: string
+  name: string
+  /** Qué antivirus, en qué versión y qué dice el proyecto, en una o dos frases: se enseña tal cual. */
+  reason: string
+  /** Dónde verlo: el issue, el pull request o el análisis de VirusTotal (https). */
+  url?: string
+  /** Cuándo se apuntó (AAAA-MM-DD). Un aviso con otra fecha se vuelve a contar a quien ya tiene el juego. */
+  date: string
 }
 
 export interface CatalogFile {
   version: number
   updated: string
   recomps: CatalogEntry[]
+  /** Recomps que algún antivirus ha marcado: se avisa de ellas, estén o no en `recomps`. */
+  antivirus?: AntivirusFlag[]
 }
 
 /* ------------------------------------------------------------------ */

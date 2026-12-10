@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowLeft, History, Info, Puzzle, Save, SlidersHorizontal, Trophy, Wrench, type LucideIcon } from 'lucide-react'
 import { repoLabel } from '@shared/forge'
 import type { GameView } from '@shared/types'
+import { AntivirusNotice } from '../components/Antivirus'
 import { ManageTab, SavesTab, SettingsTab } from '../components/GameSheet'
 import { AchievementsTab } from '../components/sheet/AchievementsTab'
 import { ModsTab } from '../components/sheet/ModsTab'
@@ -189,6 +190,12 @@ export function GamePage({
           )}
         </header>
         <div className="bp-game__scroll sheet__body" ref={scrollRef} key={current}>
+          {/* Arriba de cada pestaña, como en la ficha de escritorio. */}
+          {e.antivirus && (
+            <div className="sheet__alert sheet__alert--inline">
+              <AntivirusNotice flag={e.antivirus} installed={!!game.installed} variant="flat" />
+            </div>
+          )}
           {current === 'saves' && <SavesTab game={game} />}
           {current === 'achievements' && <AchievementsTab game={game} onMods={() => onTab('mods')} />}
           {current === 'mods' && <ModsTab game={game} />}

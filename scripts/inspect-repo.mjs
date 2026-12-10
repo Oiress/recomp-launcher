@@ -11,8 +11,8 @@
 // un zip, lo lee dentro del zip.
 //
 // Para cada repositorio deja en <out>/<owner>__<repo>/:
-//   report.md   resumen para leer (releases, fichero de Windows, qué hay dentro del zip,
-//               recomplauncher.json, README y notas de las últimas releases)
+//   report.md   resumen para leer (releases, fichero de Windows, antivirus, qué hay dentro
+//               del zip, recomplauncher.json, README y notas de las últimas releases)
 //   report.json lo mismo en datos
 //   README.md   el README completo
 //   files/      recomplauncher.json y los ficheros de texto pequeños del zip
@@ -34,6 +34,12 @@ const execFileP = promisify(execFile)
 const UA = 'recomp-launcher-inspector'
 const NOT_WINDOWS = /linux|ubuntu|steam.?deck|appimage|flatpak|\.deb$|\.rpm$|mac|osx|darwin|\.dmg$|android|\.apk$|ios|arm64|aarch64|source|src\b|symbols|pdb|debug/i
 const WINDOWS = /win|windows|x64|x86_64|amd64|pc\b|\.exe$|\.msi$/i
+/**
+ * Issues que hablan de un antivirus (VirusTotal, Defender, Smart App Control...). Hay que leerlos: si un
+ * antivirus marca el fichero, el juego va a la lista `antivirus` del catálogo y el launcher avisa
+ * (catalog/antivirus.md). «False positive» suelto no cuenta, porque sale en cualquier changelog.
+ */
+const VIRUS = /virus|malware|trojan|troyano|windows defender|microsoft defender|smartscreen|smart app control|quarantin|cuarentena/i
 const KEYWORDS =
   /\b(mods?|modding|mod loader|achievements?|trophies|saves?|save ?data|config|settings?|\.ini|\.toml|controller|gyro|textures?|texture packs?|dump|rom|iso|xci|nsp|nca|nup|prod\.keys|keys|firmware|version|update|dlc|requires?|requirements|vulkan|directx|d3d12|dlss|fsr|discord|wiki|steam ?deck|thunderstore|gamebanana|hedge ?mod|\.nrm|launch options?|command[- ]line|arguments?|portable|appdata|documents)\b/i
 
@@ -584,6 +590,18 @@ async function inspect({ repo, host }, outRoot, opts = {}) {
     }
   }
 
+  // Avisos de antivirus en los issues y pull requests: título y texto (los comentarios no se leen).
+  r.virusIssues = []
+  r.issuesRead = 0
+  const perPage = host ? 50 : 100
+  for (let page = 1; page <= 20; page++) {
+    const list = (await get(`repos/${repo}/issues?state=all&${host ? 'limit' : 'per_page'}=${perPage}&page=${page}`).catch(() => null)) ?? []
+    r.issuesRead += list.length
+    for (const x of list)
+      if (VIRUS.test(`${x.title}\n${x.body ?? ''}`)) r.virusIssues.push({ number: x.number, title: x.title, state: x.state, date: x.created_at, pr: !!x.pull_request, url: x.html_url })
+    if (list.length < perPage) break
+  }
+
   await writeFile(join(dir, 'report.json'), JSON.stringify({ ...r, readme: undefined }, null, 2))
   await writeFile(join(dir, 'report.md'), toMarkdown(r))
   return dir
@@ -621,6 +639,18 @@ function toMarkdown(r) {
     L.push(`- Regex sugerida para \`asset\`: \`${r.windows.regex}\``, '')
   } else L.push('## Sin fichero de Windows en ninguna release', '')
   if (android && r.windowsCount) L.push(`> También publica para Windows (${r.windowsCount} releases).`, '')
+
+  L.push('## Antivirus', '')
+  const sha = /^sha256:([0-9a-f]{64})$/i.exec(r.windows?.digest ?? '')?.[1]
+  if (sha) L.push(`- VirusTotal: https://www.virustotal.com/gui/file/${sha}`)
+  else if (r.windows) L.push(`- ${r.host ?? 'GitHub'} no publica el SHA-256 de este fichero: hay que calcularlo para buscarlo en VirusTotal.`)
+  L.push(
+    r.virusIssues.length
+      ? `- Issues que hablan de virus o antivirus (${r.virusIssues.length} de ${r.issuesRead}; solo título y texto). Léelos:`
+      : `- Ningún issue habla de virus o antivirus (${r.issuesRead} leídos; solo título y texto, no los comentarios).`
+  )
+  for (const x of r.virusIssues) L.push(`  - #${x.number} [${x.state}] ${day(x.date)}${x.pr ? ' (PR)' : ''} ${x.title}`)
+  L.push('- Si algún antivirus marca el fichero, o un issue lo cuenta, el juego entra en la lista `antivirus` del catálogo, con el motivo y la prueba: el launcher avisa de él (catalog/antivirus.md).', '')
 
   if (r.zip) {
     L.push(`## Dentro del zip (${r.zip.count} ficheros, ${mb(r.zip.unpacked)} descomprimido${r.zip.root ? `, todo dentro de \`${r.zip.root}\`` : ''})`, '')

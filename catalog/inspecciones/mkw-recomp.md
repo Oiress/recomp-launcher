@@ -1,5 +1,7 @@
 # Mario Kart World · MKW Recomp
 
+> **Aviso de antivirus (2026-12-09).** Surfshark Antivirus puso en cuarentena el instalador de la v0.1.11 y de la v0.1.13 (#541). El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: adriadam10/mkw-recomp · Licencia: MIT · Inspeccionado: 2026-12-05
 - Última release: v0.1.23 (2026-12-04). Saca versión casi a diario: de 0.1.20 a 0.1.23 en 6 días.
 - Ficheros de Windows:

@@ -1,5 +1,7 @@
 # Sonic Unleashed · Unleashed Recompiled
 
+> **Aviso de antivirus (2026-12-09).** Windows Defender detectaba como troyano el zip de la v1.0.2 (#1166). El launcher avisa en su portada, en su ficha, en Descubrir y antes de instalarlo, pero no lo quita del catálogo. Detalle en [antivirus.md](../antivirus.md).
+
 - Repositorio: hedge-dev/UnleashedRecomp · Licencia: GPL-3.0 · Inspeccionado: 2026-12-05
 - Última release: v1.0.3 (2025-04-03) · Fichero de Windows: `UnleashedRecomp-Windows.zip` (53,4 MB; GitHub no da sha256 para este asset) · `asset`: `^UnleashedRecomp-Windows\.zip$`
 - Manifiesto (`recomplauncher.json`): no.
