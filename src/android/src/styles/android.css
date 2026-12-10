@@ -1141,7 +1141,8 @@ code {
   padding: 3px 7px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.32);
-  word-break: break-all;
+  /* Corta por los espacios y, si una ruta no cabe en la línea, por donde haga falta («SOH/Save» no se parte en «S» y «ave»). */
+  overflow-wrap: anywhere;
   -webkit-user-select: text;
   user-select: text;
 }

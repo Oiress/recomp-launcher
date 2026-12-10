@@ -325,6 +325,7 @@ Es la misma regla que en el escritorio, con estos cambios:
   - **Modo Deck.** Para que se encienda solo, se simula un mando:
     - se pone en `localStorage` `rl-mock-pads`, con la lista (`[{"id":1,"name":"Xbox Wireless Controller","vendor":1118,"product":2835}]`);
     - y luego `window.dispatchEvent(new Event('rl-mock-pads'))`.
+  - **El modo Deck, también de pie** (375×812): con un mando por Bluetooth se juega con el móvil de pie. Ahí la leyenda va en dos filas y la ficha en una columna; A en una pestaña entra en su apartado.
   - **Partidas compartidas, contra un GitHub falso** en 127.0.0.1.
     - `rl-dev-github` en `localStorage` (`http://127.0.0.1:<puerto>`) lleva allí el inicio de sesión, la API y las subidas. Solo vale en `npm run android:dev`; en el móvil, nunca.
     - Con `npm run android:dev`, la CSP deja pasar `http://127.0.0.1:*`. En el APK, no.

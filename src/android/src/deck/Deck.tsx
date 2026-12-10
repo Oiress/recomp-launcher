@@ -449,25 +449,30 @@ function Legend({ family, remote, tab }: { family: ReturnType<typeof familyOf>; 
   }
   if (start) items.push({ glyphs: ['start'], text: start })
   if (y) items.push({ glyphs: ['y'], text: y })
+  // Con el móvil de pie no cabe todo en una fila: arriba va lo de siempre (secciones, menú y buscar) y
+  // abajo lo que hace el foco. El corte solo se ve de pie (deck.css).
+  const split = items.length
   if (x) items.push({ glyphs: ['x'], text: x })
   if (b) items.push({ glyphs: ['b'], text: b })
   if (a) items.push({ glyphs: ['a'], text: a })
+  const hints = items.map((it) =>
+    it.glyphs.length > 1 ? (
+      <span className="dk-hint" key={it.glyphs.join()}>
+        {it.glyphs.map((g) => (
+          <Glyph key={g} b={g} family={family} />
+        ))}
+        <span>{it.text}</span>
+      </span>
+    ) : (
+      <Hint key={it.glyphs[0]} b={it.glyphs[0]} family={family}>
+        {it.text}
+      </Hint>
+    )
+  )
+  if (split > 0 && split < hints.length) hints.splice(split, 0, <span className="dk-legend__break" key="break" />)
   return (
     <footer className="dk-legend" aria-hidden="true">
-      {items.map((it) =>
-        it.glyphs.length > 1 ? (
-          <span className="dk-hint" key={it.glyphs.join()}>
-            {it.glyphs.map((g) => (
-              <Glyph key={g} b={g} family={family} />
-            ))}
-            <span>{it.text}</span>
-          </span>
-        ) : (
-          <Hint key={it.glyphs[0]} b={it.glyphs[0]} family={family}>
-            {it.text}
-          </Hint>
-        )
-      )}
+      {hints}
     </footer>
   )
 }

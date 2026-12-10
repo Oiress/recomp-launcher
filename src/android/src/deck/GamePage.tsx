@@ -10,9 +10,9 @@ import { Art, ConsoleChip, Icon, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
 import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { useBack } from '../lib/back'
-import { checkSync } from '../lib/cloud'
+import { checkSync, cloudAvailable } from '../lib/cloud'
 import { openUrl, RecompNative } from '../lib/native'
-import { focusEl, useLayerFocus } from '../lib/spatial'
+import { focusEl, focusFirst, useLayerFocus } from '../lib/spatial'
 import { CloudSaves } from '../views/Cloud'
 import { GameInfo, JobPanel, MainActions, StatusLine, useLatest } from '../views/Game'
 
@@ -34,6 +34,7 @@ export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function syncHint(s: State, entry: AndroidEntry): string {
+  if (!cloudAvailable()) return 'Aún no está en esta versión'
   if (s.cloud.status !== 'ok') return s.cloud.login ? 'Falta el acceso a tu repositorio' : 'Inicia sesión con GitHub en Ajustes'
   switch (s.sync[entry.id]?.kind) {
     case 'in-sync':
@@ -84,6 +85,14 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
   const paneBind = useBindings<HTMLElement>({
     b: { label: 'Menú', run: () => focusEl(tabButton(current)), sound: 'back' }
   })
+  // A en una pestaña entra en su apartado; B vuelve a la pestaña. Con el móvil de pie el apartado queda
+  // debajo de todas las pestañas, y la cruceta solo pasaba de una a otra: solo se llegaba al último.
+  const enter = (id: PaneId) => {
+    setPane(id)
+    requestAnimationFrame(() => {
+      if (paneBind.current) focusFirst(paneBind.current)
+    })
+  }
 
   return (
     <div className="dk-game" data-layer ref={layer} style={{ '--accent': accent } as React.CSSProperties}>
@@ -130,7 +139,7 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
                 aria-selected={current === p.id}
                 className={current === p.id ? 'dk-gtab is-on' : 'dk-gtab'}
                 onFocus={() => setPane(p.id)}
-                onClick={() => setPane(p.id)}
+                onClick={() => enter(p.id)}
               >
                 <Icon name={p.icon} size={20} />
                 <span className="dk-gtab__text">

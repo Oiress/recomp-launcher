@@ -526,10 +526,13 @@ html[data-input='keys'] .deck .dk-search input:focus {
   }
 }
 
+/* Empieza bajo la barra de estado: lo que se desliza no pasa por debajo del reloj (la carátula de fondo
+   sí sigue por detrás). */
 .dk-game__inner {
   position: relative;
   z-index: 1;
-  height: 100%;
+  height: calc(100% - var(--safe-top));
+  margin-top: var(--safe-top);
   display: grid;
   grid-template-columns: minmax(250px, 38%) minmax(0, 1fr);
   padding: 0 var(--safe-right) 0 var(--safe-left);
@@ -542,7 +545,7 @@ html[data-input='keys'] .deck .dk-search input:focus {
   gap: 10px;
   overflow-y: auto;
   scrollbar-width: none;
-  padding: calc(var(--safe-top) + 14px) 18px 16px var(--dk-x);
+  padding: 14px 18px 16px var(--dk-x);
 }
 
 .dk-game__pane {
@@ -552,7 +555,7 @@ html[data-input='keys'] .deck .dk-search input:focus {
   gap: 12px;
   overflow-y: auto;
   scrollbar-width: none;
-  padding: calc(var(--safe-top) + 18px) var(--dk-x) 24px 10px;
+  padding: 18px var(--dk-x) 24px 10px;
   animation: dk-rise 0.25s var(--out);
 }
 
@@ -885,6 +888,11 @@ html[data-input='keys'] .deck .dk-key:focus {
   white-space: nowrap;
 }
 
+/* El corte entre las dos filas de la leyenda: solo con el móvil de pie (al final). */
+.dk-legend__break {
+  display: none;
+}
+
 /* --------------------------------- botones --------------------------------- */
 
 .dk-glyph {
@@ -1072,5 +1080,25 @@ html[data-input='keys'] .deck .dk-key:focus {
     min-width: 25px;
     height: 18px;
     padding: 0 5px;
+  }
+}
+
+/* De pie en un móvil, la leyenda no cabe en una fila (se salía por los dos lados): dos filas, arriba lo
+   de siempre y abajo lo que hace el foco. Más opaca, para que no se lea lo que pasa por debajo. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .deck {
+    --dk-legend: 62px;
+  }
+  .dk-legend {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 6px;
+    column-gap: 12px;
+    background: linear-gradient(0deg, rgba(11, 12, 26, 0.98) 60%, rgba(11, 12, 26, 0.92));
+  }
+  .dk-legend__break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
   }
 }
