@@ -583,7 +583,9 @@ Hay 170 abiertos, sin contar los PR ([I]).
   "saves": ["{install}/data/savedata", "{install}/data/config"],
   "links": [{"label": "Notas del proyecto", "url": "https://github.com/coccofresco/TriAevum/blob/main/docs/MOONFALL_CURSE.md"}],
   "art": {
+    "cover": "https://recomplauncher.com/media/pc-mm3d-dekui-cover-615a0df9.jpg",
     "hero": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/masters/forge_background.jpg",
+    "logo": "https://recomplauncher.com/media/pc-mm3d-dekui-logo-e9ae26fb.png",
     "icon": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/linux/hicolor/256x256/apps/io.github.coccofresco.TriAevum.MM3D.png"
   },
   "manifest": {
@@ -731,17 +733,17 @@ Hecha el 2026-12-10 con el launcher de estos cambios, en una copia aparte: su pr
   - dejar fuera de las versiones publicadas las entradas que necesitan una más nueva (`fromLauncher`);
   - traducir con `texts` la línea que se ve debajo de la barra, y no enseñar las que se traducen a «» ([L] `build.ts`);
   - leer como la misma opción un número escrito de otra manera: el `1.0` del fichero es la opción «1.0» ([L] `sameValue`, en `config.ts`).
+- las dos entradas, desde la 0.5.2 del launcher (publicada el 2026-12-10);
+- la carátula y el logo de Moonfall (2026-12-10). El proyecto no publica carátula y recomplauncher.com no tiene a Moonfall Curse: son las de DekUI (`mm3d-dekui`), otro proyecto de Majora's Mask 3D en esa web. Se eligió su carátula morada y no la oficial (la de ReMasked, `dekui-fork`) porque la oficial es casi igual que la de 2 Ship 2 Harkinian, que sale a su lado en la biblioteca. El fondo y el icono siguen siendo los del propio proyecto.
 
 **Falta:**
 
-- **Alta:** publicar la versión del launcher que lee `fromLauncher` y `releaseTag`. Hasta entonces, ningún launcher ve estas dos entradas.
 - **Media:** terminar la prueba con el juego de verdad: arrancarlo, actualizarlo y las partidas.
 - **Media:** la barra de Forge. Solo avanza en `[pipelines]`; en las demás etapas no hay cifra. Haría falta que el proyecto imprimiera líneas `progress` o un `recomplauncher.json` (el issue #181 ya se lo pide).
 - **Media:** actualizar sin la ROM. Forge sabe hacerlo con `refresh`. El launcher vuelve a lanzar `install` con la copia guardada: si esa copia ya no está, pide elegirla aunque no haría falta. Haría falta un paso de preparación propio para después de actualizar.
 - **Media:** `findSums` no reconoce `SHA256SUMS_<nombre>.txt`. Hoy no afecta, porque GitHub da el `digest`.
 - **Media:** la versión de las etiquetas `moonfall-curse-v…` se enseña entera.
 - **Baja:** los estados guardados (de 23 a 78 MB cada uno), fuera de la nube. Y la carpeta vieja `data/savedata/crashes/`, fuera también (`saves_exclude`).
-- **Baja:** la carátula de Moonfall.
 - **Baja:** los dos mods de GameBanana como mods del launcher, con su licencia y la descarga por acción del usuario.
 
 ## No comprobado

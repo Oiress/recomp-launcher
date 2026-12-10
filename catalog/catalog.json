@@ -2706,7 +2706,10 @@
         {"label": "Mods (índice oficial)", "url": "https://github.com/Project-Holon/katalogos"},
         {"label": "Guía de mods", "url": "https://github.com/Project-Holon/eidos/blob/main/docs/modding.md"}
       ],
-      "art": {"icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"},
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-eidos-cover-ecc9b756.jpg",
+        "icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"
+      },
       "manifest": {
         "inputs": [
           {
@@ -4500,7 +4503,9 @@
             {"label": "Notas del proyecto", "url": "https://github.com/coccofresco/TriAevum/blob/main/docs/MOONFALL_CURSE.md"}
           ],
           "art": {
+            "cover": "https://recomplauncher.com/media/pc-mm3d-dekui-cover-615a0df9.jpg",
             "hero": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/masters/forge_background.jpg",
+            "logo": "https://recomplauncher.com/media/pc-mm3d-dekui-logo-e9ae26fb.png",
             "icon": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/linux/hicolor/256x256/apps/io.github.coccofresco.TriAevum.MM3D.png"
           },
           "manifest": {

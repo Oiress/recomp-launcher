@@ -26,7 +26,8 @@
 
   «L…» son líneas.
 - El id `eidos` es el mismo que usa el catálogo público de recomplauncher.com para este repositorio. Allí la entrada lleva `games` con `black` y `white` ([RL]).
-- **Imágenes (`art`).** Las cuatro de recomplauncher.com (carátula, fondo, logo e icono) son de Pokémon Black 2 y White 2, otro juego: Kyurem Negro y «Black Version 2» (miradas el 2026-12-10). La entrada solo lleva el icono del propio proyecto, `assets/icon-256.png`, fijado a su commit `46abe5c`. Su banner (`docs/banner.png`, 1500×500) se probó como fondo de la portada y no vale: el «EIDOS» gigante queda debajo de la estantería. Sin carátula, la biblioteca enseña el nombre sobre el color de la DS.
+- **Imágenes (`art`).** Las cuatro de recomplauncher.com (carátula, fondo, logo e icono) son de Pokémon Black 2 y White 2, otro juego: Kyurem Negro y «Black Version 2» (miradas el 2026-12-10). La entrada solo lleva el icono del propio proyecto, `assets/icon-256.png`, fijado a su commit `46abe5c`. Su banner (`docs/banner.png`, 1500×500) se probó como fondo de la portada y no vale: el «EIDOS» gigante queda debajo de la estantería. Sin carátula, la biblioteca enseñaba el nombre sobre el color de la DS.
+  - **Carátula, desde el 2026-12-10:** la del propio proyecto en recomplauncher.com (`project_cover`, `pc-eidos-cover-ecc9b756.jpg`, 600×900), con Reshiram y Zekrom, que sí son de Black y White. De ese mismo juego de imágenes no se usan el fondo (684×228, con la marca de agua de Game Freak) ni el logo (el japonés). Sin fondo, la portada usa la carátula difuminada.
 
 ## Qué pone el jugador
 
@@ -314,7 +315,10 @@
          "url": "https://github.com/Project-Holon/eidos/blob/main/docs/modding.md"
        }
      ],
-     "art": {"icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"},
+     "art": {
+       "cover": "https://recomplauncher.com/media/pc-eidos-cover-ecc9b756.jpg",
+       "icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"
+     },
      "manifest": {
        "inputs": [
          {
@@ -492,6 +496,7 @@
 **Hecha (2026-12-10), sin instalarlo: tiene aviso de antivirus.** En la copia aislada:
 - se miró el aviso en la carátula, la portada y Descubrir, también en big picture;
 - las imágenes de recomplauncher.com resultaron ser de Black 2 y White 2, y se cambiaron por el icono del proyecto (ver arriba);
+- la carátula de Black y White del propio proyecto (`project_cover`) se ve en la biblioteca, en la portada (difuminada, de fondo) y en big picture (2026-12-10);
 - un eidos añadido antes desde Descubrir se ve ahora con la entrada del catálogo (`allEntries`, mismo id y mismo repositorio). Antes la tapaba.
 
 Lo demás sigue pendiente. Conviene:
