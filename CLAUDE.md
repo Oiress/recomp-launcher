@@ -232,6 +232,9 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
   - Se inicia sesión con la app de GitHub del launcher: el usuario escribe un código en github.com/login/device.
     - Esa app de GitHub la registra el usuario; no se registra por él.
     - Su id de cliente y su nombre van en `src/android/src/lib/config.ts`. Son públicos, no son ninguna contraseña. Vacíos, la app no ofrece la nube.
+    - Lleva marcadas «Enable Device Flow» y «Expire user authorization tokens», sin webhook. Su único permiso es «Contents: Read and write». No lleva client secret ni clave privada.
+    - La sesión dura 8 horas, y la app la renueva sola con el token de renovar (dura unos 6 meses). Para renovarla no hace falta el client secret, porque se inició con el código.
+    - Cada token de renovar vale una sola vez. Si hay varias llamadas a la vez, todas esperan a la misma renovación.
   - Para leer y escribir las partidas de otra app, el usuario da a esta «Acceso a todos los archivos» en los ajustes de Android. Solo llega a las del almacenamiento compartido, nunca a `Android/data`.
   - Antes de jugar, si la nube tiene una partida más nueva, pregunta cuál usar. Al volver del juego, sube la del móvil si ha cambiado. Las dos cosas se apagan en Ajustes.
   - Antes de poner otra partida encima, guarda la de ahora en el móvil.
@@ -302,7 +305,7 @@ Es la misma regla que en el escritorio, con estos cambios:
 - **Las sesiones de GitHub** van cifradas con una clave del Android Keystore (`Secrets.kt`) y no entran en la copia de seguridad de Android.
   - **El token para las releases** es opcional. Solo se manda a `api.github.com`; las descargas de las releases van sin él.
   - **La sesión de la nube de partidas** sale de iniciar sesión con la app de GitHub del launcher.
-    - Solo se manda a `api.github.com` y `uploads.github.com`.
+    - El token de acceso solo se manda a `api.github.com` y `uploads.github.com`. El de renovarlo, solo a `github.com/login/oauth/access_token`.
     - La copia se baja de la dirección firmada que da GitHub, sin la sesión.
     - El código de inicio de sesión lo escribe el usuario en github.com.
   - Las partidas solo van a su repositorio privado `recomp-launcher-data`. Si es público, la app no sube nada y pide que lo haga privado.
@@ -330,7 +333,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `rl-dev-github` en `localStorage` (`http://127.0.0.1:<puerto>`) lleva allí el inicio de sesión, la API y las subidas. Solo vale en `npm run android:dev`; en el móvil, nunca.
     - Con `npm run android:dev`, la CSP deja pasar `http://127.0.0.1:*`. En el APK, no.
     - Hay que imitar:
-      - `/login/device/code` y `/login/oauth/access_token`;
+      - `/login/device/code` y `/login/oauth/access_token`, también para renovar (`grant_type=refresh_token`): tokens que caducan y un token de renovar que vale una sola vez;
       - `/user` y `/repos/<usuario>/recomp-launcher-data`, privado;
       - sus releases, y subir y bajar sus ficheros.
     - El almacenamiento compartido imitado es `rl-mock-storage` (ruta → texto), con `rl-mock-storage-ok` a `1` para el permiso.
@@ -338,6 +341,9 @@ Es la misma regla que en el escritorio, con estos cambios:
     - Hay que cubrir:
       - restaurar una copia del PC y subir la del móvil;
       - el aviso de versión;
+      - renovar la sesión tras un 401 y antes de que caduque, al subir y al bajar también;
+      - varias llamadas a la vez, que renuevan una sola vez;
+      - un token de renovar rechazado: se cierra la sesión y se pide iniciarla otra vez;
       - lo mismo en el modo Deck.
 - **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`). Prueban `SaveFiles`:
   - que solo vale el almacenamiento compartido;

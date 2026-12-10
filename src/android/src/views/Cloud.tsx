@@ -151,7 +151,10 @@ export function CloudCard() {
       {c.login && (
         <>
           <p className="ok">
-            <Icon name="check" size={18} /> Sesión iniciada como <b>@{c.login}</b>. Va cifrada en este móvil y solo se manda a GitHub.
+            <Icon name="check" size={18} />
+            <span>
+              Sesión iniciada como <b>@{c.login}</b>. Va cifrada en este móvil y solo se manda a GitHub.
+            </span>
           </p>
           <RepoState onRecheck={() => void recheck()} busy={busy} />
           <StorageState granted={!!s.device?.storage} />
@@ -207,7 +210,10 @@ function RepoState({ onRecheck, busy }: { onRecheck: () => void; busy: boolean }
   if (c.status === 'ok')
     return (
       <p className="ok">
-        <Icon name="check" size={18} /> Tus partidas van a <b>{c.repo}</b>, privado.
+        <Icon name="check" size={18} />
+        <span>
+          Tus partidas van a <b>{c.repo}</b>, privado.
+        </span>
       </p>
     )
   if (c.status === 'public')

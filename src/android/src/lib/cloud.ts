@@ -3,9 +3,11 @@
 // fichero. Así sigues en el móvil la partida que dejaste en el PC, y al revés.
 //
 // - La sesión es la de la app de GitHub del launcher: se inicia con un código en github.com/login/device,
-//   sin escribir contraseñas en el móvil, y solo vale para los repositorios a los que le das acceso.
-// - Va cifrada en el móvil (Keystore) y solo se manda a api.github.com y uploads.github.com. Las copias se
-//   bajan de una dirección firmada que da GitHub, sin la sesión.
+//   sin escribir contraseñas en el móvil, y solo vale para los repositorios a los que le das acceso. Dura
+//   8 horas y se renueva sola con el token de renovarla, que dura unos 6 meses.
+// - Va cifrada en el móvil (Keystore). El token de acceso solo se manda a api.github.com y
+//   uploads.github.com; el de renovarla, solo a github.com/login/oauth/access_token. Las copias se bajan
+//   de una dirección firmada que da GitHub, sin la sesión.
 // - Las partidas de otros juegos se leen con «Acceso a todos los archivos», que das tú en Android, y solo
 //   las rutas de {storage} que dice el catálogo.
 import type { AndroidEntry, AndroidSaveMap } from '@shared/android'
@@ -66,22 +68,141 @@ export function installUrl(): string {
 
 /* -------------------------------- la sesión -------------------------------- */
 
-let token: string | null | undefined
-
-async function getCloudToken(): Promise<string | null> {
-  if (token === undefined) {
-    try {
-      token = (await RecompNative.secretGet({ name: TOKEN })).value ?? null
-    } catch {
-      token = null
-    }
-  }
-  return token
+/**
+ * La sesión, cifrada en el móvil. Si la app de GitHub tiene «Expire user authorization tokens» (lo que
+ * recomienda GitHub), el token de acceso dura 8 horas y llega con otro para renovarlo, que dura unos 6
+ * meses. Si no, solo hay el de acceso, y no caduca.
+ */
+interface Auth {
+  access: string
+  /** Cuándo caduca el de acceso (ms). Sin fecha, no caduca. */
+  accessExpires?: number
+  refresh?: string
+  /** Cuándo caduca el de renovar (ms). */
+  refreshExpires?: number
 }
 
-async function setCloudToken(value: string | null): Promise<void> {
-  await RecompNative.secretSet({ name: TOKEN, value: value ?? '' })
-  token = value
+/** Lo que contesta GitHub al dar la sesión o al renovarla. */
+interface TokenReply {
+  access_token?: string
+  expires_in?: number
+  refresh_token?: string
+  refresh_token_expires_in?: number
+  error?: string
+  interval?: number
+}
+
+/** Se renueva un poco antes de que caduque, para que no caduque a mitad de una subida. */
+const RENEW_BEFORE = 5 * 60_000
+const SIGN_IN = 'Inicia sesión con GitHub en Ajustes.'
+
+let auth: Auth | null | undefined
+let renewing: Promise<string> | null = null
+
+function readSession(raw: string | undefined): Auth | null {
+  if (!raw) return null
+  // Antes se guardaba solo el token de acceso.
+  if (!raw.startsWith('{')) return { access: raw }
+  try {
+    const s = JSON.parse(raw) as Auth
+    return typeof s.access === 'string' && s.access ? s : null
+  } catch {
+    return null
+  }
+}
+
+async function getSession(): Promise<Auth | null> {
+  if (auth === undefined) {
+    try {
+      auth = readSession((await RecompNative.secretGet({ name: TOKEN })).value)
+    } catch {
+      auth = null
+    }
+  }
+  return auth
+}
+
+async function setSession(value: Auth | null): Promise<void> {
+  // Primero en memoria: si GitHub ya ha cambiado los tokens, los nuevos valen aunque no se puedan guardar.
+  auth = value
+  await RecompNative.secretSet({ name: TOKEN, value: value ? JSON.stringify(value) : '' })
+}
+
+function sessionFrom(v: TokenReply, now = Date.now()): Auth {
+  return {
+    access: v.access_token!,
+    accessExpires: v.expires_in ? now + v.expires_in * 1000 : undefined,
+    refresh: v.refresh_token || undefined,
+    refreshExpires: v.refresh_token && v.refresh_token_expires_in ? now + v.refresh_token_expires_in * 1000 : undefined
+  }
+}
+
+/** La sesión ya no vale: se borra del móvil y se pide iniciarla otra vez. */
+async function endSession(): Promise<CloudError> {
+  await setSession(null)
+  setState({ cloud: {} })
+  return new CloudError('GitHub ya no acepta tu sesión. Vuelve a iniciarla en Ajustes.', 'auth')
+}
+
+/**
+ * El token de acceso, renovado si está a punto de caducar o si GitHub acaba de rechazar `refused`.
+ * Las llamadas a la vez esperan a la misma renovación: cada token de renovar vale una sola vez, y GitHub
+ * anula el anterior al usarlo.
+ */
+async function accessToken(refused?: string): Promise<string> {
+  const s = await getSession()
+  if (!s) throw new CloudError(SIGN_IN, 'auth')
+  if (renewing) return renewing
+  // Si lo rechazado ya no es el de ahora, otra llamada lo ha renovado: vale el nuevo.
+  const rejected = refused !== undefined && refused === s.access
+  const now = Date.now()
+  if (!rejected && (s.accessExpires === undefined || now < s.accessExpires - RENEW_BEFORE)) return s.access
+  if (!s.refresh || (s.refreshExpires !== undefined && now > s.refreshExpires)) {
+    if (rejected || (s.accessExpires !== undefined && now > s.accessExpires)) throw await endSession()
+    return s.access
+  }
+  renewing = renew(s.refresh).finally(() => {
+    renewing = null
+  })
+  return renewing
+}
+
+async function renew(refresh: string): Promise<string> {
+  let r
+  try {
+    r = await requestJson<TokenReply>(
+      'POST',
+      `${loginBase()}/login/oauth/access_token`,
+      { Accept: 'application/json' },
+      { client_id: GITHUB_APP.clientId || 'dev', grant_type: 'refresh_token', refresh_token: refresh }
+    )
+  } catch {
+    throw new CloudError('No hay conexión con GitHub.', 'network')
+  }
+  // Se ha cerrado la sesión mientras tanto: no se guarda la nueva.
+  if (!auth) throw new CloudError(SIGN_IN, 'auth')
+  const v = r.data
+  if (r.status === 200 && v?.access_token) {
+    const next = sessionFrom(v)
+    await setSession(next)
+    return next.access
+  }
+  // bad_refresh_token: caducado, anulado o ya usado. Hay que volver a iniciar sesión.
+  if (v?.error || (r.status >= 400 && r.status < 500)) throw await endSession()
+  throw new CloudError(`GitHub no ha renovado la sesión (${r.status}). Se volverá a probar.`, 'network')
+}
+
+/**
+ * Hace `run` con el token de ahora. Si GitHub lo rechaza (401), renueva la sesión y prueba otra vez; si
+ * también lo rechaza, la sesión se acaba.
+ */
+async function authed<R>(run: (token: string) => Promise<R>, refused: (r: R) => boolean): Promise<R> {
+  const first = await accessToken()
+  const r = await run(first)
+  if (!refused(r)) return r
+  const again = await run(await accessToken(first))
+  if (!refused(again)) return again
+  throw await endSession()
 }
 
 export interface DeviceLogin {
@@ -124,7 +245,7 @@ export async function waitLogin(d: DeviceLogin, stopped: () => boolean): Promise
     if (stopped()) return
     let r
     try {
-      r = await requestJson<{ access_token?: string; error?: string; interval?: number }>(
+      r = await requestJson<TokenReply>(
         'POST',
         `${loginBase()}/login/oauth/access_token`,
         { Accept: 'application/json' },
@@ -135,7 +256,7 @@ export async function waitLogin(d: DeviceLogin, stopped: () => boolean): Promise
     }
     const v = r.data
     if (v?.access_token) {
-      await setCloudToken(v.access_token)
+      await setSession(sessionFrom(v))
       await connect()
       return
     }
@@ -179,35 +300,32 @@ export async function checkRepo(base: CloudState = getState().cloud): Promise<Cl
 
 /** Cierra la sesión en el móvil (en GitHub sigue autorizada hasta que la quites en tus ajustes). */
 export async function logout(): Promise<void> {
-  await setCloudToken(null)
+  await setSession(null)
   setState({ cloud: {}, sync: {} })
 }
 
 export async function hasSession(): Promise<boolean> {
-  return !!(await getCloudToken())
+  return !!(await getSession())
 }
 
 /* ------------------------------ API de GitHub ------------------------------ */
 
 async function gh<T>(path: string, init: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
-  const t = await getCloudToken()
-  if (!t) throw new CloudError('Inicia sesión con GitHub en Ajustes.', 'auth')
-  let r
-  try {
-    r = await requestJson<T & { message?: string }>(
-      init.method ?? 'GET',
-      `${apiBase()}${path}`,
-      { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', Authorization: `Bearer ${t}` },
-      init.body
-    )
-  } catch (err) {
-    throw new CloudError(err instanceof NetworkError ? 'No hay conexión con GitHub.' : errorText(err), 'network')
-  }
-  if (r.status === 401) {
-    await setCloudToken(null)
-    setState({ cloud: {} })
-    throw new CloudError('GitHub ya no acepta tu sesión. Vuelve a iniciarla en Ajustes.', 'auth')
-  }
+  const r = await authed(
+    async (t) => {
+      try {
+        return await requestJson<T & { message?: string }>(
+          init.method ?? 'GET',
+          `${apiBase()}${path}`,
+          { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', Authorization: `Bearer ${t}` },
+          init.body
+        )
+      } catch (err) {
+        throw new CloudError(err instanceof NetworkError ? 'No hay conexión con GitHub.' : errorText(err), 'network')
+      }
+    },
+    (x) => x.status === 401
+  )
   if (r.status === 404) throw new CloudError('No encontrado.', 'notfound')
   if (r.status === 403 && r.headers['x-ratelimit-remaining'] === '0') throw new CloudError('GitHub pide esperar un rato antes de seguir.', 'network')
   if (r.status >= 400) throw new CloudError(`GitHub ha contestado ${r.status}${r.data?.message ? `: ${r.data.message}` : ''}.`)
@@ -434,10 +552,8 @@ export async function uploadSaves(e: AndroidEntry, reason = 'manual'): Promise<C
     zipPath = zip.path
     const base = rel.upload_url.replace(/\{.*\}$/, '')
     const label = snapshotLabel(now, deviceName(), meta.version)
-    const t = await getCloudToken()
-    if (!t) throw new CloudError('Inicia sesión con GitHub en Ajustes.', 'auth')
-    const up = await RecompNative.githubUpload({ url: `${base}?name=${encodeURIComponent(name)}&label=${encodeURIComponent(label)}`, token: t, path: zip.path })
-    if (up.status === 401) throw new CloudError('GitHub ya no acepta tu sesión. Vuelve a iniciarla en Ajustes.', 'auth')
+    const uploadUrl = `${base}?name=${encodeURIComponent(name)}&label=${encodeURIComponent(label)}`
+    const up = await authed((t) => RecompNative.githubUpload({ url: uploadUrl, token: t, path: zip.path }), (u) => u.status === 401)
     if (up.status >= 300) throw new CloudError(`GitHub no ha aceptado la copia (${up.status}).`)
     const asset = JSON.parse(up.body) as GhAsset
     markSynced(e.id, local.fingerprint, asset.name)
@@ -500,17 +616,23 @@ async function restoreZip(e: AndroidEntry, zip: string): Promise<void> {
 export async function restoreSaves(e: AndroidEntry, snap: CloudSnapshot): Promise<void> {
   const repo = repoOrThrow()
   if (!(await storageOk())) throw new CloudError('Falta el permiso de acceso a los archivos.', 'storage')
-  const t = await getCloudToken()
-  if (!t) throw new CloudError('Inicia sesión con GitHub en Ajustes.', 'auth')
+  if (!(await hasSession())) throw new CloudError(SIGN_IN, 'auth')
   setSync(e.id, { busy: 'restore' })
   let file: string | undefined
   try {
-    try {
-      file = (await RecompNative.githubDownload({ url: `${apiBase()}/repos/${repo}/releases/assets/${snap.assetId}`, token: t, name: snap.name })).path
-    } catch (err) {
-      if (errorCode(err) === 'HTTP_401') throw new CloudError('GitHub ya no acepta tu sesión. Vuelve a iniciarla en Ajustes.', 'auth')
-      throw new CloudError(errorText(err), 'network')
-    }
+    const assetUrl = `${apiBase()}/repos/${repo}/releases/assets/${snap.assetId}`
+    const got = await authed(
+      (t) =>
+        RecompNative.githubDownload({ url: assetUrl, token: t, name: snap.name }).then(
+          (d) => d.path,
+          (err: unknown) => {
+            if (errorCode(err) === 'HTTP_401') return null
+            throw new CloudError(errorText(err), 'network')
+          }
+        ),
+      (p) => p === null
+    )
+    file = got!
     await restoreZip(e, file)
     // Se apunta lo que ha quedado aquí: una copia del PC puede traer algo que el móvil no usa.
     const now = await localSaves(e)
