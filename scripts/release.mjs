@@ -13,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { missingDependencies } from './packdeps.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -95,6 +96,12 @@ run('npx', ['electron-vite', 'build'])
 run('npx', ['electron-builder', '--win', 'zip', '--publish', 'never', '--config.directories.output=release/publish'])
 const zip = join(outDir, zipName)
 if (!existsSync(zip)) fail(`No encuentro ${zipName} en release/publish.`)
+// Que el paquete lleve todas las dependencias de producción: sin una, el launcher no arranca ni puede
+// actualizarse solo (ver packdeps.mjs).
+const missing = missingDependencies(root, join(outDir, 'win-unpacked', 'resources', 'app.asar'))
+if (missing.length) {
+  fail(`Al paquete le faltan dependencias: ${missing.join(', ')}. ¿Es node_modules un enlace (junction)? Compila con una copia de verdad.`)
+}
 const sha = createHash('sha256').update(readFileSync(zip)).digest('hex')
 const mb = (statSync(zip).size / 1024 / 1024).toFixed(1)
 console.log(`\n✓ ${zipName} (${mb} MB)\n  SHA-256 ${sha}\n  ${zip}`)

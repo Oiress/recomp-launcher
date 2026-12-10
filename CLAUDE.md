@@ -159,8 +159,11 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 2. Haz commit y push. `npm run release` se niega si hay cambios sin guardar o si el commit no está subido.
 3. Ejecuta `npm run release`:
    - compila en `release/publish`, nunca en `release\win-unpacked`;
+   - comprueba que el `app.asar` lleva todas las dependencias de producción de `package-lock.json`, también las de las dependencias (`scripts/packdeps.mjs`). Si falta una, el launcher no arranca y tampoco puede actualizarse solo;
    - crea la release `v<versión>` con `RecompLauncher-<versión>-win-x64.zip` y esas notas;
    - GitHub publica el SHA-256 del zip, y el launcher lo comprueba al descargar.
+
+Si publicas desde una copia aparte (un worktree), copia en ella `node_modules` de verdad. Con un enlace (junction), electron-builder deja fuera `pend` y `buffer-crc32`.
 
 Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento.
 
@@ -213,7 +216,7 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `lib/gamepad.ts`: lee el mando (repetición al mantener, sticks y tipo de mando).
   - `styles/bigpicture.css`: el estilo de big picture, sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en blanco.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
-- `scripts/release.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
+- `scripts/release.mjs`, `scripts/packdeps.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
 
 ## App Android
