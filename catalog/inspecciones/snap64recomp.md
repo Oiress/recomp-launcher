@@ -251,10 +251,25 @@
 3. **Mods de Thunderstore** (la misma tarea que en `zelda64recomp.md`): `.nrm` y `.rtz` al primer nivel de `mods\` y `texture_packs\`, y `mods.json`. Aquí es más sencillo: no hay `.dll`, y los paquetes pesan menos de 1 MB.
 4. **Preparar la ROM antes del primer arranque** (opcional): comprobar el SHA-1 y dejarla como `{install}\pokemonsnap.z64`. Hoy la pide el propio juego, en inglés.
 
+## Prueba en una copia aislada (paso 6)
+
+Hecha el 2026-12-10, igual que la de `2ship.md`: el launcher 0.5.0 (`02fcead`) compilado aparte, un perfil de prueba con la nube apagada y la biblioteca en una carpeta temporal, con el catálogo de `main` (el de la 0.5.0). No se abrió el juego ni se puso ninguna ROM.
+
+- **Instalar.** Eligió `Snap64Recomp-1.1.9-win64.zip` (18 873 423 bytes), no el `.zip.sha256`.
+  - El SHA-256 del fichero descargado es `2deee11e…4b70`: el `digest` de GitHub y el de este informe.
+  - El launcher quita la carpeta raíz del zip: `Snap64Recomp.exe` queda en `{install}`, con los 51 ficheros y la marca.
+  - Sale «Jugar»: no hay preparación.
+- **Partidas.** La ficha enseña `{install}\saves`.
+  - Con ficheros falsos (`pokemonsnap.bin`, su `.bak` y un `.temp`), la copia lleva los dos primeros: `saves_exclude` deja fuera el `.temp`.
+  - Restaurada sobre una partida cambiada, la deja como en la copia, y antes guarda la de ese momento («Antes de restaurar»). El `.temp` se queda donde estaba.
+- **Ajustes.** Salen «API gráfica», «Snap Station siempre conectada» y, en los avanzados, «Usar mandos». Cambiados los tres, el launcher crea `snapsettings.json` con `{"graphics_api": 1, "snap_station": true, "pad_enabled": false}`: número y booleanos, como en `struct Settings`.
+- **Gestionar.** Carpetas Juego, Partidas, Mods y Capturas (`photos`), y los cuatro enlaces.
+
 ## Qué hace ya el launcher y qué falta
 
 Con su entrada en el catálogo, sin código nuevo:
 
+- **Probado en una copia aislada** (paso 6, 2026-12-10): instalar, partidas, copia, restaurar y ajustes, sin abrir el juego. Ver «Prueba en una copia aislada».
 - **Instalar y actualizar** con `asset` y el SHA-256 de GitHub. Actualizar conserva partidas, ajustes, ROM y mods (`moveOver`).
 - **Jugar** con `Snap64Recomp.exe`, siguiendo la sesión aunque la Snap Station reinicie el juego.
 - **Copias y nube** de `saves\`, sin la ROM.
@@ -264,7 +279,7 @@ Con su entrada en el catálogo, sin código nuevo:
 
 Falta:
 
-- **Probar con una copia aislada** (prioridad alta), como pide la regla: instalar, abrir, guardar, hacer una copia y restaurarla. No se ha arrancado ni el launcher ni el juego.
+- **Abrir el juego desde el launcher** (prioridad media): jugar con la ROM, guardar y ver si deja `snap64.log`. El resto del paso 6 está hecho. Motivo: la prueba no abre juegos ni usa la copia del jugador; lo tiene que hacer el usuario.
 - **Mods de Thunderstore** (prioridad media). Va con la tarea de Zelda.
 - **El registro del juego** (prioridad media). Abierto desde el launcher, con la salida a NUL, no dejaría `snap64.log` (ver «Extras»), que es lo primero que pide el autor en un fallo. Primero hay que comprobarlo con una copia aislada. Si se confirma, `launcher.ts` tendría que darle otra salida: por ejemplo, un fichero de su carpeta. Puede pasar con otros juegos que hagan lo mismo.
 - **Preparar la ROM** (prioridad baja).

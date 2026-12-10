@@ -223,10 +223,26 @@
    - Si la copia viene de una versión más nueva que la instalada, avisar y no restaurar sin confirmación.
 3. **Avisar de OneDrive**, como en Ship of Harkinian.
 
+## Prueba en una copia aislada (paso 6)
+
+Hecha el 2026-12-10 con el launcher 0.5.0 (`02fcead`), compilado aparte y con un perfil de prueba: la nube apagada, sin buscar versiones del launcher y la biblioteca en una carpeta temporal. Usó el catálogo de `main` en GitHub, el mismo que trae la 0.5.0. No se abrió el juego ni se puso ninguna ROM.
+
+- **Instalar.** «Instalar» en la biblioteca eligió `2Ship-Battler-Bravo-Win64.zip` de la 5.0.1 (44 976 935 bytes).
+  - El SHA-256 del fichero descargado, cogido antes de que el launcher lo borrara, es `a46664a0…f078`: el `digest` de GitHub y el de este informe. El launcher solo le quita el `.part` si coincide.
+  - La carpeta queda con los 1335 ficheros del zip, `2ship.exe` entre ellos, más la marca `.recomp-launcher.json`.
+  - Sale «Jugar», sin paso de preparación: la ROM la pide el juego.
+- **Partidas.** La ficha enseña `{install}\saves` («Lo indica el catálogo»). Con un `saves\file1.json` falso, «Copiar ahora» hace una copia con ese fichero y nada más.
+- **Ajustes.** Salen «API gráfica» (DirectX 11) y «Pantalla completa al abrir» (No).
+  - Cambiados a OpenGL y Sí, el launcher crea `2ship2harkinian.json` con `{"Window": {"Backend": {"Id": 2, "Name": "OpenGL"}, "Fullscreen": {"Enabled": true}}}`: número y booleano, como los guarda libultraship.
+  - Al leer por primera vez un fichero sin `ConfigVersion`, el juego pasa su `ConfigVersion1Updater` ([M] `BenPort.cpp` L969–970). Solo toca los `CVars` y, si había un punto de viaje guardado, crea `WarpPoints` ([M] `mm/2s2h/config/ConfigUpdaters.cpp` L78–82): esos dos valores se quedan.
+- **Gestionar.** Carpetas Juego, Datos, Partidas, Mods y Registros, y los cuatro enlaces.
+- **Dos carátulas con el mismo nombre.** Esta y la de Zelda 64: Recompiled se llaman «Zelda: Majora's Mask», también para el lector de pantalla (`aria-label` y `title` de la carátula). Se distinguen por la imagen y por la portada, que dice el proyecto. En la prueba, buscar la carátula por su nombre dio primero con la de Zelda 64: Recompiled.
+
 ## Qué hace ya el launcher y qué falta
 
 Hecho, con su entrada en el catálogo:
 
+- **Probado en una copia aislada** (paso 6, 2026-12-10): instalar, partidas, copia y ajustes. Ver «Prueba en una copia aislada».
 - **Instalar y actualizar** desde las releases, comprobando el SHA-256 que publica GitHub.
 - **Al actualizar**, hace una copia de seguridad antes y sustituye fichero a fichero ([L] `src/main/installer.ts` L63–150; `src/main/archive.ts` L128–147). Se quedan `saves/`, `mm.o2r`, los mods y `2ship2harkinian.json`.
 - **Partidas** en la nube y compartidas con Android, con `saves`.
@@ -243,7 +259,7 @@ Falta:
   - Además, #516 sigue abierta.
 - **Preparar la ROM desde el launcher** (prioridad baja): con `2ship.exe <rom>`. El juego ya la pide él mismo.
 - **No instalar `debug/`** (prioridad baja): son 139 MB.
-- **Instalarlo en una copia aislada del launcher** (prioridad alta, paso 6 de la regla).
+- **El nombre de la carátula** (prioridad baja): que su `title` y su `aria-label` lleven también el proyecto, para distinguirla de la de Zelda 64: Recompiled. Motivo de no hacerlo aquí: es código (`src/renderer/src/views/Library.tsx`), no del catálogo.
 
 ## Fuentes
 
@@ -252,7 +268,7 @@ Falta:
   - lista: `gh api repos/2ship2harkinian/2ship2harkinian/releases`;
   - inspección: `node scripts/inspect-repo.mjs 2ship2harkinian/2ship2harkinian`.
 - **Código del juego** (https://github.com/2ship2harkinian/2ship2harkinian/tree/5.0.1):
-  - `mm/2s2h/BenPort.cpp`;
+  - `mm/2s2h/BenPort.cpp` y `mm/2s2h/config/ConfigUpdaters.cpp`;
   - `mm/2s2h/SaveManager/SaveManager.cpp`, `BinarySaveConverter.cpp` y `Migrations/`;
   - `mm/2s2h/Extractor/Extract.cpp`;
   - `mm/2s2h/Enhancements/ModMenu/ModMenu.cpp`, `Items/ColorPictograph.cpp` y `Trackers/TimeSplits/TimeSplitsActions.cpp`;

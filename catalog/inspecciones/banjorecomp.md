@@ -343,10 +343,27 @@
 4. **Poner la ROM antes del primer arranque.** Comprobar el SHA-1 y escribir `bk.n64.us.1.0.z64` en `<datos>`, ya en `.z64`.
 5. **`--show-console`** como ajuste avanzado de argumentos.
 
+## Prueba en una copia aislada (paso 6)
+
+Hecha el 2026-12-10, igual que la de `2ship.md`: el launcher 0.5.0 (`02fcead`) compilado aparte, un perfil de prueba con la nube apagada y la biblioteca en una carpeta temporal, con el catálogo de `main` (el de la 0.5.0). Además, `LOCALAPPDATA` apuntaba a otra carpeta temporal, para que `{local}` no llegara al `%LOCALAPPDATA%\BanjoRecompiled` de verdad. No se abrió el juego ni se puso ninguna ROM.
+
+- **Instalar.** Eligió `BanjoRecompiled-v1.0.2-Windows.zip` (18 669 475 bytes).
+  - El SHA-256 del fichero descargado es `fc34aad4…4dd92`: el `digest` de GitHub y el de este informe.
+  - La carpeta queda con los 44 ficheros del zip, `BanjoRecompiled.exe` entre ellos, y la marca.
+  - Sale «Jugar»: no hay preparación.
+- **Partidas.** La ficha enseña las cuatro rutas de `saves`, en su orden.
+  - Con ficheros falsos, la copia lleva la partida (`e0`), la carpeta `saves` con la partida y su `.bak` (`e1`), y `general.json`, `graphics.json` y `mods.json` (`e2`).
+  - Deja fuera una ROM falsa, `bk.n64.us.1.0.z64`, puesta en `<datos>`. Sin modo portátil, `{install}/saves` no existe y no aporta nada.
+- **Ajustes.** Salen los seis, con «Framebuffer de alta precisión» en los avanzados. Cambiados «Fotogramas por segundo» a 60 y «Guardar notas y jinjos» a «Solo notas», el launcher crea `<datos>` y escribe:
+  - `graphics.json`: `{"rr_option": "Manual", "rr_manual_value": 60}`, con el 60 como número;
+  - `general.json`: `{"note_saving_mode": "Notes"}`.
+- **Gestionar.** Carpetas Juego, Datos y Mods, y los dos enlaces.
+
 ## Qué hace ya el launcher y qué falta
 
 Con su entrada en el catálogo:
 
+- **Probado en una copia aislada** (paso 6, 2026-12-10): instalar, partidas, copia y ajustes. Ver «Prueba en una copia aislada».
 - **Instalar y actualizar** desde las releases.
 - **Copias de la partida**, de las partidas de mods y de los ajustes, también en modo portátil, sin la ROM ni los mods.
 - **Partida compartida con Android** (posición 0, con cambio de nombre). El port numera sus versiones a su manera (0.1.2 frente a 1.0.2), así que entre los dos no se avisa de la versión (`versions: "own"`).
@@ -356,13 +373,12 @@ Con su entrada en el catálogo:
 
 Falta:
 
-- **Instalarlo en una copia aislada del launcher** (prioridad alta, paso 6 de la regla).
 - **Mods de Thunderstore** (prioridad alta), junto con Zelda.
 - **Poner la ROM desde el launcher** (prioridad media).
 - **Avisar en el móvil** si no hay `banjo-kazooie.bin` en `Documents/BanjoRecompiled` (prioridad media): sin esa carpeta elegida en el juego, la partida no se puede compartir.
 
 ## No comprobado
 
-- No se ha abierto el juego ni se ha descargado el zip entero (la lista de ficheros sale de leerlo por rangos).
+- No se ha abierto el juego. El zip sí se ha descargado entero en la prueba del paso 6, y trae los 44 ficheros de la lista.
 - Que el port de Android lea de verdad una partida de v1.0.2: se deduce del código, que es el mismo salvo esos 8 bytes. No se ha probado en un móvil.
 - Que el juego del móvil acepte un `banjo-kazooie.bin` escrito por otra app en la carpeta elegida. Lo busca por nombre cada vez, así que debería.

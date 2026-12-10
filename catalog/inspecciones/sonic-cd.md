@@ -174,23 +174,43 @@ En Windows, la ruta de los datos del usuario (`gamePath`) es `BASE_PATH`, que va
 2. **Logros.** Leer los 12 primeros enteros de `UData.bin` y enseñarlos con sus nombres, porque el juego no lo hace.
 3. **Poner el `Data.rsdk` y los vídeos** desde el launcher, y explicar el `usage.txt` (lo mismo que en Sonic 1 y 2).
 
+## Prueba en una copia aislada (paso 6)
+
+Hecha el 2026-12-10, igual que la de `2ship.md`: el launcher 0.5.0 (`02fcead`) compilado aparte, un perfil de prueba con la nube apagada y la biblioteca en una carpeta temporal, con el catálogo de `main` (el de la 0.5.0). No se abrió el juego ni se puso ningún `Data.rsdk`.
+
+- **Instalar.** Eligió `v3-windows-x64.zip` de la 1.3.3 (1 269 201 bytes).
+  - El SHA-256 del fichero descargado es `6301768d…ae53`: el `digest` de GitHub y el de este informe.
+  - La carpeta queda solo con `RSDKv3.exe` y la marca.
+  - Sale «Jugar»: no hay preparación.
+- **Partidas.** La ficha enseña `{install}\SData.bin` y `{install}\UData.bin`. Con dos ficheros falsos, la copia lleva los dos y no el `settings.ini`.
+- **Ajustes.** Salen los nueve, con «Menú de desarrollo» en los avanzados. Cambiados el idioma a Español y el ancho a 400, el launcher crea `settings.ini` con `[Game] Language=4` y `[Window] ScreenWidth=400`.
+- **Arreglado en el catálogo: dos opciones salían cortadas.** En la ficha, el valor de cada ajuste cabe en unos 170 px, y estas dos no cabían:
+  - «Steam (el original) o la app de móvil» pasa a «Steam original o móvil»;
+  - «400 (el del original de Steam)» pasa a «400 (Steam original)».
+
+  Con el catálogo nuevo, en la misma copia, ya salen enteras. Las de los otros juegos probados caben.
+- **Gestionar.** Carpetas Juego, Mods y «Videos», y los cinco enlaces.
+  - «Videos» sale sin tilde porque viene del nombre de la carpeta, `videos`: `FOLDER_LABELS` (`src/renderer/src/components/GameSheet.tsx`) no la tiene.
+- **Sin imágenes**, como ya se sabía: la portada solo lleva el nombre.
+
 ## Qué hace ya el launcher y qué falta
 
 Hecho (con su entrada en el catálogo; no hace falta código):
 
+- **Probado en una copia aislada** (paso 6, 2026-12-10): instalar, partidas, copia y ajustes. Ver «Prueba en una copia aislada».
 - **Instalar, actualizar y jugar.** El zip solo trae el exe, así que actualizar no toca el `Data.rsdk`, los vídeos, las partidas ni los ajustes.
 - **Partidas:** copias y nube de `SData.bin` y `UData.bin`, en el mismo orden que la app Android.
 - **Ajustes** de `settings.ini` y carpetas de mods y vídeos.
 
 Falta:
 
-- **Instalarlo en una copia aislada del launcher** (prioridad alta, paso 6 de la regla).
 - **Logros desde `UData.bin`** (prioridad media). Motivo: el launcher no lee logros de un fichero binario del juego. Aquí es fácil (12 enteros, nombres fijos) y vale la pena, porque el juego no los enseña.
 - **Poner el `Data.rsdk` y los vídeos** desde el launcher (prioridad media). Motivo: igual que en Sonic 1 y 2, un paso de preparación necesita un programa en la carpeta del juego, y el zip solo trae el juego.
 - **Avisar con el `usage.txt`** (prioridad baja).
 - **`UseSteamDir`** (prioridad baja). Si el jugador lo enciende a mano, las partidas se van a la carpeta de Steam y el launcher no las ve. Se podría avisar al leer el `settings.ini`. Motivo de no hacerlo ya: viene apagado y no se ofrece.
 - **Mods de GameBanana** (prioridad baja). Motivo: el launcher no tiene GameBanana.
 - **Imágenes** (prioridad baja). Motivo: recomplauncher.com no tiene a este juego ([A]).
+- **«Vídeos» con tilde** en Gestionar (prioridad baja): añadir `videos: 'Vídeos'` a `FOLDER_LABELS`. Motivo de no hacerlo aquí: es código, no del catálogo.
 
 ## Fuentes
 

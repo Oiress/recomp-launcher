@@ -2146,7 +2146,7 @@
             "group": "General",
             "defaults": {"Game/GameType": "0"},
             "choices": [
-              {"label": "Steam (el original) o la app de móvil", "set": {"Game/GameType": "0"}},
+              {"label": "Steam original o móvil", "set": {"Game/GameType": "0"}},
               {"label": "Sonic Origins", "set": {"Game/GameType": "1"}}
             ]
           },
@@ -2217,7 +2217,7 @@
             "defaults": {"Window/ScreenWidth": "424"},
             "choices": [
               {"label": "424 (panorámico)", "set": {"Window/ScreenWidth": "424"}},
-              {"label": "400 (el del original de Steam)", "set": {"Window/ScreenWidth": "400"}}
+              {"label": "400 (Steam original)", "set": {"Window/ScreenWidth": "400"}}
             ]
           },
           {
