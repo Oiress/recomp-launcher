@@ -35,7 +35,15 @@ import {
 } from './remote'
 import { clearAllowed, escapes } from './safepaths'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
-import { checkLauncherUpdate, downloadLauncherUpdate, installLauncherUpdate, launcherUpdateView, openLauncherRelease, takeStartupNotice } from './selfupdate'
+import {
+  checkLauncherUpdate,
+  downloadLauncherUpdate,
+  installLauncherUpdate,
+  launcherStarted,
+  launcherUpdateView,
+  openLauncherRelease,
+  takeStartupNotice
+} from './selfupdate'
 import { store } from './store'
 import { compareReleases, errorMessage, exists, rmrf } from './util'
 
@@ -193,9 +201,11 @@ async function savesFolder(id: string): Promise<string | undefined> {
 
 export function registerIpc(): void {
   handle('rl:getState', async () => {
+    // La interfaz ha cargado y habla con este proceso: parte del aviso de que una versión nueva ha arrancado.
+    launcherStarted('ui')
     const state = await buildState()
     // Cómo fue la actualización del launcher: cuando la interfaz ya escucha los avisos.
-    const notice = takeStartupNotice()
+    const notice = await takeStartupNotice()
     if (notice) setTimeout(() => toast(notice.level, notice.message), 400)
     return state
   })

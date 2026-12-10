@@ -1,8 +1,27 @@
+import { basename, isAbsolute } from 'node:path'
+
 /**
  * Piezas sin Electron de la actualización del propio launcher (se prueban con Node):
  * qué fichero de la release se descarga, cómo se vuelve a abrir con los mismos argumentos,
  * el script que instala la versión nueva y cómo se lee lo que dejó escrito.
  */
+
+/**
+ * La variable con la que el instalador le dice a la versión nueva dónde avisar de que ha arrancado (ver
+ * APPLY_SCRIPT). Es un contrato con las versiones que ya están instaladas: su instalador espera ese aviso y,
+ * si no llega, vuelve a la versión anterior. No se cambia de nombre ni se deja de escribir.
+ */
+export const UPDATE_SIGNAL_ENV = 'RL_UPDATE_SIGNAL'
+/** El aviso de arranque, dentro de la carpeta updates. */
+export const SIGNAL_FILE = 'arrancado.txt'
+/** Dónde guarda el instalador lo que la versión nueva sustituye, dentro de la carpeta updates. */
+export const BACKUP_DIR = 'copia-anterior'
+
+/** La ruta del aviso de arranque, si lo que llega (de la variable o de otra instancia) es una. */
+export function signalPath(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !isAbsolute(value)) return undefined
+  return basename(value).toLowerCase() === SIGNAL_FILE ? value : undefined
+}
 
 export interface UpdateAsset {
   id: number
@@ -91,44 +110,229 @@ export function parseUpdateResult(text: string): UpdateResult | undefined {
 }
 
 /**
- * Instala la versión nueva: espera a que se cierre el launcher (todos sus procesos), copia encima la
- * versión descargada (robocopy /E /IS: todo, aunque parezca igual, y sin borrar nada) y lo vuelve a abrir con los mismos
- * argumentos. Lo que pasó queda en `-Result` para que el launcher lo cuente al abrirse.
+ * Instala la versión nueva y comprueba que arranca; si no, vuelve sola a la anterior. Los pasos, al principio
+ * del script. Lo que pasó queda en `-Result` para que el launcher lo cuente al abrirse, y paso a paso en `-Log`.
  * Se guarda con BOM: PowerShell 5 lee sin BOM como ANSI y estropearía las tildes.
+ * Va dentro de una plantilla de JavaScript: en el script no puede haber comillas invertidas ni «dólar y llave».
  */
 export const APPLY_SCRIPT = String.raw`# Instala una versión nueva de Recomp Launcher. Lo escribe el propio launcher al actualizarse.
+#  1. Espera a que se cierre el launcher (todos sus procesos).
+#  2. Guarda en ${BACKUP_DIR} (dentro de -Work) los ficheros de la instalación que la versión nueva sustituye y
+#     apunta los que añade. Sin esa copia no se instala nada.
+#  3. Copia encima la versión nueva (robocopy /E /IS /IT: todo, aunque parezca igual, y sin borrar nada) y la
+#     abre con los mismos argumentos.
+#  4. Espera a que la versión nueva diga que ha arrancado: con la ventana abierta, escribe el fichero que le
+#     pasa la variable ${UPDATE_SIGNAL_ENV}. No basta con ver el proceso: con un error al cargar, Electron
+#     enseña su aviso y el proceso sigue vivo, sin ventana.
+#  5. Si no lo dice a tiempo, o se cierra sin decirlo, cierra ese proceso (solo ese, con sus hijos), deja la
+#     instalación como estaba y abre la versión anterior.
+# Va oculto y sin nadie delante: nada depende de la consola.
 param(
   [Parameter(Mandatory = $true)][string]$From,
   [Parameter(Mandatory = $true)][string]$To,
   [Parameter(Mandatory = $true)][string]$Exe,
   [Parameter(Mandatory = $true)][string]$Version,
   [Parameter(Mandatory = $true)][string]$Result,
-  [string]$ArgsB64 = ''
+  [Parameter(Mandatory = $true)][string]$Work,
+  [string]$ArgsB64 = '',
+  [string]$Log = '',
+  [int]$CloseTimeout = 90,
+  [int]$StartTimeout = 60,
+  [int]$OthersTimeout = 600
 )
 $ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
+$Backup = Join-Path $Work '${BACKUP_DIR}'
+$Signal = Join-Path $Work '${SIGNAL_FILE}'
 $name = [IO.Path]::GetFileNameWithoutExtension($Exe)
-function Test-Running {
-  @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe }).Count -gt 0
-}
-$deadline = (Get-Date).AddSeconds(90)
-while ((Test-Running) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 300 }
-if (Test-Running) {
-  Set-Content -LiteralPath $Result -Encoding UTF8 -Value "error|$Version|el launcher no se cerró a tiempo"
-} else {
-  # /IS /IT: copiar también lo que parezca igual (mismo tamaño y fecha); /E sin /PURGE: no se borra nada.
-  & robocopy.exe $From $To /E /IS /IT /R:10 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-  $code = $LASTEXITCODE
-  if ($code -lt 8) {
-    Set-Content -LiteralPath $Result -Encoding UTF8 -Value "ok|$Version|$code"
-  } else {
-    Set-Content -LiteralPath $Result -Encoding UTF8 -Value "error|$Version|robocopy terminó con el código $code"
-  }
-}
 $argLine = ''
 if ($ArgsB64) { $argLine = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($ArgsB64)) }
-if ($argLine) {
-  Start-Process -FilePath $Exe -ArgumentList $argLine -WorkingDirectory $To
-} else {
-  Start-Process -FilePath $Exe -WorkingDirectory $To
+$added = New-Object 'System.Collections.Generic.List[string]'
+$addedDirs = New-Object 'System.Collections.Generic.List[string]'
+
+function Write-Log([string]$Text) {
+  if (-not $Log) { return }
+  try {
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Log))
+    $line = '{0:yyyy-MM-dd HH:mm:ss.fff} {1}' -f (Get-Date), $Text
+    [IO.File]::AppendAllText($Log, $line + [Environment]::NewLine, (New-Object Text.UTF8Encoding $true))
+  } catch { }
 }
+
+function Set-Result([string]$Text) {
+  try { Set-Content -LiteralPath $Result -Encoding UTF8 -Value $Text -ErrorAction Stop }
+  catch { Write-Log "no se pudo escribir el resultado: $($_.Exception.Message)" }
+  Write-Log "resultado: $Text"
+}
+
+# Los procesos del launcher de esta carpeta (el principal y sus hijos: GPU, ventanas...).
+function Get-Launchers {
+  @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe })
+}
+
+function Wait-Closed([int]$Seconds) {
+  $until = (Get-Date).AddSeconds($Seconds)
+  while ((Get-Launchers).Count -gt 0 -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
+  (Get-Launchers).Count -eq 0
+}
+
+# Abre el launcher con los mismos argumentos. Solo la versión nueva recibe la variable: la anterior no tiene
+# que avisar de nada.
+function Start-Launcher([string]$SignalFile = '') {
+  if ($SignalFile) { [Environment]::SetEnvironmentVariable('${UPDATE_SIGNAL_ENV}', $SignalFile) }
+  else { [Environment]::SetEnvironmentVariable('${UPDATE_SIGNAL_ENV}', $null) }
+  $opts = @{ FilePath = $Exe; WorkingDirectory = $To; PassThru = $true; ErrorAction = 'Stop' }
+  if ($argLine) { $opts.ArgumentList = $argLine }
+  try {
+    $p = Start-Process @opts
+    Write-Log "abierto: proceso $($p.Id)"
+    $p
+  } catch {
+    Write-Log "no se pudo abrir: $($_.Exception.Message)"
+    $null
+  }
+}
+
+# Lo que la versión nueva va a sustituir, a la copia; lo que añade, apuntado para quitarlo si hay que volver.
+function Save-Current {
+  if ([IO.Directory]::Exists($Backup)) { [IO.Directory]::Delete($Backup, $true) }
+  [void][IO.Directory]::CreateDirectory($Backup)
+  $root = [IO.Path]::GetFullPath($From).TrimEnd('\')
+  foreach ($dir in [IO.Directory]::EnumerateDirectories($root, '*', [IO.SearchOption]::AllDirectories)) {
+    $rel = $dir.Substring($root.Length + 1)
+    if (-not [IO.Directory]::Exists((Join-Path $To $rel))) { $addedDirs.Add($rel) }
+  }
+  $count = 0
+  $bytes = 0
+  foreach ($file in [IO.Directory]::EnumerateFiles($root, '*', [IO.SearchOption]::AllDirectories)) {
+    $rel = $file.Substring($root.Length + 1)
+    $old = Join-Path $To $rel
+    if ([IO.File]::Exists($old)) {
+      $copy = Join-Path $Backup $rel
+      [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
+      [IO.File]::Copy($old, $copy, $true)
+      $count++
+      $bytes += (New-Object IO.FileInfo $old).Length
+    } else {
+      $added.Add($rel)
+    }
+  }
+  Write-Log ('guardados {0} ficheros ({1:N0} MB); la versión nueva añade {2}' -f $count, ($bytes / 1MB), $added.Count)
+}
+
+# La instalación, como estaba: lo guardado vuelve a su sitio y lo que añadió la versión nueva se quita.
+function Restore-Previous {
+  $ok = $true
+  & robocopy.exe $Backup $To /E /IS /IT /R:10 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) {
+    $ok = $false
+    Write-Log "robocopy, al volver a la anterior, terminó con el código $LASTEXITCODE"
+  }
+  foreach ($rel in $added) {
+    $file = Join-Path $To $rel
+    try { if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) } }
+    catch { $ok = $false; Write-Log "no se pudo quitar $($rel): $($_.Exception.Message)" }
+  }
+  foreach ($rel in @($addedDirs | Sort-Object -Property Length -Descending)) {
+    $dir = Join-Path $To $rel
+    try { if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir) } }
+    catch { Write-Log "se queda la carpeta $($rel): $($_.Exception.Message)" }
+  }
+  Write-Log "vuelta a la versión anterior: $(if ($ok) { 'completa' } else { 'incompleta' })"
+  $ok
+}
+
+# La versión nueva ya ha arrancado y ha leído el resultado: lo descargado, la copia y este script sobran.
+function Remove-Work {
+  $dir = [IO.Path]::GetFullPath($Work).TrimEnd('\')
+  $inside = [IO.Path]::GetFullPath($Result).StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
+  if ([IO.Path]::GetFileName($dir) -ne 'updates' -or -not $inside) {
+    Write-Log "no se borra $($dir): no es la carpeta de las actualizaciones"
+    return
+  }
+  try { [IO.Directory]::Delete($dir, $true); Write-Log 'borrada la carpeta de las actualizaciones' }
+  catch { Write-Log "no se pudo borrar $($dir): $($_.Exception.Message)" }
+}
+
+if ($Log) { Remove-Item -LiteralPath $Log -Force -ErrorAction SilentlyContinue }
+Write-Log "instalar la $Version en $To"
+
+# 1. Que se cierre el launcher.
+if (-not (Wait-Closed $CloseTimeout)) {
+  Set-Result "error|$Version|el launcher no se cerró a tiempo"
+  [void](Start-Launcher)
+  exit
+}
+
+# 2. La copia de lo que hay.
+try {
+  Save-Current
+} catch {
+  # El error de .NET, no el «Excepción al llamar a "Copy"...» con que PowerShell lo envuelve.
+  $err = $_.Exception
+  if ($err.InnerException) { $err = $err.InnerException }
+  $why = ($err.Message -replace '\s+', ' ').Trim().TrimEnd('.')
+  Write-Log "no se pudo guardar la versión que hay: $why"
+  Set-Result "error|$Version|no se pudo guardar antes la versión que tienes: $why"
+  [void](Start-Launcher)
+  exit
+}
+
+# 3. La versión nueva, encima.
+& robocopy.exe $From $To /E /IS /IT /R:10 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+$code = $LASTEXITCODE
+Write-Log "copiada la versión nueva: robocopy $code"
+if ($code -ge 8) {
+  $why = "robocopy terminó con el código $code"
+  if (-not (Restore-Previous)) { $why += ', y no se pudo dejar todo como estaba' }
+  Set-Result "error|$Version|$why"
+  [void](Start-Launcher)
+  exit
+}
+Set-Result "ok|$Version|$code"
+
+# 4. Abrirla y esperar a que diga que ha arrancado.
+try { [IO.File]::Delete($Signal) } catch { }
+$proc = Start-Launcher $Signal
+$started = $false
+if ($proc) {
+  $deadline = (Get-Date).AddSeconds($StartTimeout)
+  while ($true) {
+    if ([IO.File]::Exists($Signal)) { $started = $true; break }
+    if ((Get-Date) -ge $deadline) { break }
+    # Se ha cerrado sin decirlo y no queda otro abierto que pueda decirlo por él: no hay que esperar más.
+    if ($proc.HasExited -and (Get-Launchers).Count -eq 0) {
+      Start-Sleep -Milliseconds 500
+      $started = [IO.File]::Exists($Signal)
+      break
+    }
+    Start-Sleep -Milliseconds 250
+  }
+}
+if ($started) {
+  $who = ''
+  try { $who = [IO.File]::ReadAllText($Signal).Trim() } catch { }
+  Write-Log "ha arrancado la $who"
+  Remove-Work
+  exit
+}
+
+# 5. No ha arrancado: se cierra ese proceso, solo ese y sus hijos, y se vuelve a la versión anterior.
+if (-not $proc) { Write-Log 'no ha arrancado: no se pudo abrir' }
+elseif ($proc.HasExited) { Write-Log "no ha arrancado: se cerró sin decirlo (salida $($proc.ExitCode))" }
+else { Write-Log "no ha arrancado: no lo dijo en $StartTimeout s" }
+if ($proc -and -not $proc.HasExited) {
+  & taskkill.exe /PID $proc.Id /T /F | Out-Null
+  [void]$proc.WaitForExit(15000)
+}
+# Si queda otro abierto desde esta carpeta, no lo abrió el instalador: no se cierra. Con él abierto no se puede
+# volver a la anterior, así que se le espera.
+if (-not (Wait-Closed $OthersTimeout)) {
+  Write-Log "sigue abierto otro launcher de $($To): se queda la $Version"
+  exit
+}
+$why = 'no arrancó'
+if (-not (Restore-Previous)) { $why += ', y no se pudo dejar todo como estaba' }
+Set-Result "error|$Version|$why"
+[void](Start-Launcher)
 `

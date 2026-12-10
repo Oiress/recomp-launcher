@@ -152,15 +152,37 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - El arranque se prueba lanzándolo de verdad (`spawn` y luego `starterScript`), con rutas con espacios, comillas, `&` y `%`.
     - El instalador tiene que seguir vivo cuando sale quien lo lanzó.
     - Un PowerShell lanzado con `spawn({ detached: true })` no tiene consola y sale con 0 sin hacer nada. Por eso se arranca en dos pasos.
+    - El script que instala (`APPLY_SCRIPT`) se prueba con launchers falsos:
+      - son copias de `node.exe` llamadas `Recomp Launcher.exe`, con el subsistema de ventanas (2 en la cabecera PE, donde `node.exe` lleva 3) para que no abran consolas;
+      - corren un script que reciben como primer argumento y hacen lo que diga el `resources\app.asar` de su carpeta (un JSON): arrancar y escribir el aviso, quedarse colgado con un hijo suelto o cerrarse sin avisar. Tras volver atrás, se portan como la anterior;
+      - `-StartTimeout` y `-OthersTimeout` acortan los plazos.
+
+      Casos:
+      - la buena: instala, la abre con los mismos argumentos y borra `updates`;
+      - la colgada: cierra ese proceso y su hijo, y la instalación queda byte a byte como estaba, sin lo que añadió;
+      - la que se cierra sola: vuelve sin esperar el plazo;
+      - otro abierto a mano desde la misma carpeta: no lo cierra, lo espera y luego vuelve;
+      - un fichero que no se puede leer: sin copia no se toca nada;
+      - uno que no se puede escribir: robocopy falla y vuelve atrás.
   - De punta a punta, sin tocar GitHub:
     1. Haz una copia vieja: `npx electron-builder --win dir -c.extraMetadata.version=0.1.0 "-c.directories.output=<carpeta temporal>"`.
     2. Haz el zip nuevo con `npm run release -- --solo-zip`.
-    3. Monta un servidor local que imite `/repos/<repo>/releases/latest` y sirva ese zip.
-    4. Arranca la copia vieja con `RL_UPDATE_FEED=http://127.0.0.1:<puerto>`. Solo vale para localhost y no manda la sesión de GitHub.
+    3. Haz otro roto, como el de la 0.5.1:
+       - `npx electron-builder --win zip --publish never --config <fichero>`, con la configuración de `package.json`, `"!**/node_modules/pend/**"` en `files` y otra versión en `extraMetadata`;
+       - mira con `@electron/asar` (`listPackage`) que de verdad le falta `pend`.
+    4. Monta un servidor local que imite `/repos/<repo>/releases/latest` y sirva esos zips. Que se pueda cambiar cuál es la última.
+    5. Arranca la copia vieja con `RL_UPDATE_FEED=http://127.0.0.1:<puerto>`. Solo vale para localhost y no manda la sesión de GitHub.
        - Ábrela fuera del job de la terminal, como la abriría el usuario: con `Invoke-CimMethod Win32_Process Create` y un `.cmd` que ponga la variable.
        - Si la terminal mata su árbol de procesos al acabar, se lleva también al instalador.
 
-    Comprueba que descarga, que instala al reiniciar, que vuelve a abrirse ya actualizada y que limpia `updates`.
+    Comprueba:
+    - con la buena: que descarga, que instala al reiniciar, que vuelve a abrirse ya actualizada y que limpia `updates`;
+    - con la rota:
+      - que su proceso sigue vivo con el aviso de Electron y, al minuto, se cierra;
+      - que la instalación queda como estaba (el SHA-256 de cada fichero);
+      - que la anterior se abre con los mismos argumentos y avisa «No se pudo instalar la X (no arrancó). Sigues con la Y.»;
+    - lo que hizo el instalador, en `logs\actualizacion.log` del perfil de prueba;
+    - el aviso a través de otra instancia: con la app de prueba abierta, abre otra igual (el mismo ejecutable y `--user-data-dir`) con `RL_UPDATE_SIGNAL=<perfil>\updates\arrancado.txt`. Sale enseguida, y la que estaba abierta escribe el fichero.
 
 ## Publicar una versión
 
@@ -176,6 +198,8 @@ Si publicas desde una copia aparte (un worktree), copia en ella `node_modules` d
 
 Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento.
 
+Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.1 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
+
 ## Dónde está cada cosa
 
 - `src/main/`
@@ -188,7 +212,21 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
   - `checksums.ts`: el SHA-256 con que se comprueba lo descargado. Puede ser el de GitHub o el del `SHA256SUMS` de la release; si el catálogo da `sumsKey`, solo el de ese fichero firmado. `download.ts` espera y lo vuelve a pedir si el servidor contesta 429;
   - `assetpick.ts` y `exekind.ts`: qué fichero de la release se descarga. Con `releaseTag`, solo de las releases de ese juego. Un `.exe` con «setup» o «installer» en el nombre solo se elige si ninguna release trae otra cosa para Windows. Antes de descargarlo se mira qué es (solo la cabecera, con peticiones Range): un programa, como el de ssrecomp, que compila el juego con tu copia, se instala tal cual; un instalador (NSIS, Inno Setup, WiX, autoextraíble), no, y se explica;
-  - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar);
+  - `selfupdate.ts` y `updatecore.ts`: versiones nuevas del propio launcher (buscar al abrir, descargar, instalar al reiniciar). Si la nueva no arranca, se vuelve sola a la anterior:
+    - el instalador (`APPLY_SCRIPT`, un PowerShell aparte) guarda antes en `updates\copia-anterior` todo lo de la instalación que la nueva sustituye, y apunta lo que añade. Sin esa copia no instala:
+      - el ejecutable y el `app.asar` van juntos: el ejecutable lleva la huella del asar;
+      - con otro Electron cambian también sus DLL, sus `.pak` y `locales`;
+    - abre la nueva con `RL_UPDATE_SIGNAL` y espera a que escriba `updates\arrancado.txt`:
+      - la nueva lo escribe cuando ya se ve su ventana y la interfaz ha pedido sus datos (`launcherStarted`);
+      - si se encuentra otra instancia abierta, le pasa el encargo (`additionalData` del candado de instancia única), y avisa esa;
+      - no basta con ver el proceso: con un error al cargar, Electron enseña «A JavaScript error occurred in the main process» y el proceso sigue vivo, sin ventana;
+    - si el aviso no llega en 60 s, o la nueva se cierra sin darlo:
+      - cierra ese proceso, solo ese (por su id, con sus hijos);
+      - deja la instalación como estaba y abre la anterior con los mismos argumentos;
+      - en `resultado.txt` queda «no arrancó»;
+      - si hay otro launcher abierto desde la misma carpeta, no lo cierra: lo espera;
+    - lo que hizo, paso a paso, queda en `logs\actualizacion.log`;
+    - `RL_UPDATE_SIGNAL` y `arrancado.txt` son un contrato con los launchers ya instalados: si una versión deja de escribirlo, todos vuelven a la anterior;
   - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`);
   - `remote.ts`, `remotecore.ts` y `sunshine.ts`: jugar en Android (Sunshine y Moonlight). `remotecore.ts` (las apps de Moonlight, solo red local, argumentos `--rl-remote`) y `sunshine.ts` (su API) no dependen de Electron;
   - `assets/`: imágenes que viajan con la app, como la portada de «Recomp Launcher» para Moonlight. Se importan con `?asset`. Lo que esté fuera de `src/` no se empaqueta.

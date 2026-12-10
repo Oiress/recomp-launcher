@@ -5,7 +5,7 @@ import { startInBigPicture, watchBigPicture } from './bigpicture'
 import { refreshReleases, registerIpc, startupSync } from './ipc'
 import { handleRemoteArgs, startRemote } from './remote'
 import { parseRemoteArgs } from './remotecore'
-import { startLauncherUpdates } from './selfupdate'
+import { launcherStarted, signalForInstance, startLauncherUpdates, takeInstallerSignal } from './selfupdate'
 import { store } from './store'
 
 app.setName('Recomp Launcher')
@@ -13,8 +13,11 @@ registerArtScheme()
 
 // Sunshine abre el launcher al empezar y al acabar una sesión desde Android (ver remote.ts).
 const remoteArgs = parseRemoteArgs(process.argv)
-// Sin el launcher abierto, «se acabó la sesión» no tiene nada que hacer: no se abre.
-const primary = app.requestSingleInstanceLock() && remoteArgs?.action !== 'end'
+// Abierto por el instalador de una versión nueva: espera a que digas que has arrancado (ver selfupdate.ts).
+const updateSignal = takeInstallerSignal()
+// Sin el launcher abierto, «se acabó la sesión» no tiene nada que hacer: no se abre. Si ya hay uno abierto,
+// recibe los argumentos y, si a este lo abrió el instalador, dónde avisar.
+const primary = app.requestSingleInstanceLock(updateSignal ? { updateSignal } : undefined) && remoteArgs?.action !== 'end'
 if (!primary) {
   app.quit()
 }
@@ -47,7 +50,10 @@ function createWindow(): void {
   })
 
   watchBigPicture(mainWindow)
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show()
+    launcherStarted('window')
+  })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
@@ -63,7 +69,9 @@ function createWindow(): void {
   }
 }
 
-app.on('second-instance', (_e, argv) => {
+app.on('second-instance', (_e, argv, _cwd, data) => {
+  // La instancia que abrió el instalador se ha encontrado esta abierta: avisa esta por ella.
+  if (data && typeof data === 'object' && 'updateSignal' in data) signalForInstance(data.updateSignal)
   const remote = parseRemoteArgs(argv)
   if (remote) {
     handleRemoteArgs(remote)

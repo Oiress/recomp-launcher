@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, parse } from 'node:path'
 import { app, shell } from 'electron'
 import type { LauncherUpdate } from '@shared/types'
 import { extractZip, unwrapRoot } from './archive'
@@ -10,19 +10,32 @@ import { runningIds } from './launcher'
 import { paths } from './paths'
 import { rawFs } from './rawfs'
 import { launcherRepo, store } from './store'
-import { APPLY_SCRIPT, assetSha256, commandLine, encodePowerShell, parseUpdateResult, pickLauncherAsset, starterScript, type UpdateAsset } from './updatecore'
+import {
+  APPLY_SCRIPT,
+  assetSha256,
+  commandLine,
+  encodePowerShell,
+  parseUpdateResult,
+  pickLauncherAsset,
+  signalPath,
+  starterScript,
+  UPDATE_SIGNAL_ENV,
+  type UpdateAsset
+} from './updatecore'
 import { compareVersions, errorMessage, versionFromTag } from './util'
 
-// La carpeta updates trae un app.asar: con el fs normal de Electron no se puede escribir, se ve como una
-// carpeta y, en cuanto se mira, queda abierto y no deja borrarla. Todo lo de esa carpeta, sin asar.
-const { mkdir, readFile, rm, stat, unlink, writeFile } = rawFs.promises
+// La carpeta updates trae un app.asar (en la versión descargada y en la copia de la anterior): con el fs
+// normal de Electron no se puede escribir, se ve como una carpeta y, en cuanto se mira, queda abierto y no
+// deja borrarla. Todo lo de esa carpeta, sin asar.
+const { mkdir, readdir, readFile, rm, stat, statfs, unlink, writeFile } = rawFs.promises
 const present = (p: string): Promise<boolean> => stat(p).then(() => true, () => false)
 
 /**
  * Versiones nuevas del propio launcher. Al abrir (y cada 6 horas) mira la última release del
  * repositorio del launcher en GitHub. Si es más nueva, la descarga cuando se lo pides, la comprueba
  * con el SHA-256 que publica GitHub y la instala al reiniciar: un PowerShell aparte espera a que el
- * launcher se cierre, copia la versión nueva encima y lo vuelve a abrir.
+ * launcher se cierre, guarda lo que va a sustituir, copia la versión nueva encima y la abre. Si no dice
+ * que ha arrancado (ver launcherStarted), vuelve a dejar la anterior y la abre.
  */
 
 const CHECK_EVERY = 6 * 3600_000
@@ -80,17 +93,12 @@ function changed(): void {
   emit({ type: 'launcher-update', update: view() ?? null })
 }
 
-/** El aviso de cómo fue la última actualización, para enseñarlo cuando la interfaz ya escucha. */
-export function takeStartupNotice(): { level: 'success' | 'error'; message: string } | undefined {
-  const n = startupNotice
-  startupNotice = undefined
-  return n
-}
-
-/** Al abrir: cuenta cómo fue la actualización anterior, limpia y programa las comprobaciones. */
-export async function startLauncherUpdates(): Promise<void> {
-  try {
-    if (await present(resultFile())) {
+/** Cómo fue la última actualización: lo que dejó el instalador en resultado.txt. Se lee una vez, al abrir. */
+let lastUpdate: Promise<void> | undefined
+function readLastUpdate(): Promise<void> {
+  lastUpdate ??= (async () => {
+    try {
+      if (!(await present(resultFile()))) return
       const r = parseUpdateResult(await readFile(resultFile(), 'utf8'))
       const now = app.getVersion()
       if (r?.ok && compareVersions(now, r.version) === 0) {
@@ -99,12 +107,83 @@ export async function startLauncherUpdates(): Promise<void> {
         const why = r.ok ? 'los ficheros se copiaron, pero sigue abriéndose la versión anterior' : r.detail
         startupNotice = { level: 'error', message: `No se pudo instalar la ${r.version}${why ? ` (${why})` : ''}. Sigues con la ${now}.` }
       }
+    } catch {
+      /* sin aviso */
     }
-  } catch {
-    /* sin aviso */
-  }
-  // Lo descargado ya no hace falta: se instaló o se descargará otra vez.
-  await rm(updatesDir(), { recursive: true, force: true }).catch(() => undefined)
+  })()
+  return lastUpdate
+}
+
+/** El aviso de cómo fue la última actualización, para enseñarlo cuando la interfaz ya escucha. */
+export async function takeStartupNotice(): Promise<{ level: 'success' | 'error'; message: string } | undefined> {
+  await readLastUpdate()
+  const n = startupNotice
+  startupNotice = undefined
+  return n
+}
+
+/*
+ * El aviso de que esta versión ha arrancado, para el instalador que la abrió (APPLY_SCRIPT): la abre con
+ * RL_UPDATE_SIGNAL, que dice dónde escribirlo, y si no lo ve a tiempo vuelve a dejar la versión anterior.
+ * Se escribe cuando la ventana ya se ve y la interfaz ha pedido sus datos: el proceso principal ha cargado
+ * entero, y la interfaz también, y hablan entre ellos.
+ */
+let openedByInstaller = false
+const signals = new Set<string>()
+const started = { window: false, ui: false }
+let signalling: Promise<void> = Promise.resolve()
+
+/**
+ * Al empezar, antes de pedir el candado de instancia única: si te ha abierto el instalador, dónde espera el
+ * aviso. La variable se quita, para que no la hereden los juegos.
+ */
+export function takeInstallerSignal(): string | undefined {
+  const value = process.env[UPDATE_SIGNAL_ENV]
+  if (value === undefined) return undefined
+  delete process.env[UPDATE_SIGNAL_ENV]
+  openedByInstaller = true
+  const file = signalPath(value)
+  if (file) signals.add(file)
+  return file
+}
+
+/** La instancia que abrió el instalador se ha encontrado esta ya abierta: esta avisa por ella. */
+export function signalForInstance(value: unknown): void {
+  const file = signalPath(value)
+  if (!file) return
+  signals.add(file)
+  flushSignals()
+}
+
+/** Ya se ve la ventana ('window') o la interfaz ha pedido sus datos ('ui'). Con las dos, ha arrancado. */
+export function launcherStarted(part: keyof typeof started): void {
+  started[part] = true
+  flushSignals()
+}
+
+function flushSignals(): void {
+  if (!signals.size || !started.window || !started.ui) return
+  signalling = signalling.then(async () => {
+    // Antes, el resultado de la instalación leído: en cuanto ve el aviso, el instalador lo borra todo.
+    await readLastUpdate()
+    for (const file of [...signals]) {
+      signals.delete(file)
+      try {
+        await mkdir(dirname(file), { recursive: true })
+        await writeFile(file, app.getVersion(), 'utf8')
+      } catch {
+        /* sin aviso, el instalador volverá a la versión anterior */
+      }
+    }
+  })
+}
+
+/** Al abrir: limpia lo de la actualización anterior y programa las comprobaciones. */
+export async function startLauncherUpdates(): Promise<void> {
+  await readLastUpdate()
+  // Lo descargado ya no hace falta: se instaló o se descargará otra vez. Si te ha abierto el instalador, lo
+  // borra él cuando avisas de que has arrancado: ahí está la copia de la versión anterior, por si no.
+  if (!openedByInstaller) await rm(updatesDir(), { recursive: true, force: true }).catch(() => undefined)
 
   const auto = (): void => {
     if (store.settings.checkLauncherUpdates && autoChecks()) void checkLauncherUpdate(false)
@@ -231,6 +310,16 @@ export function downloadLauncherUpdate(): Promise<void> {
   return downloading
 }
 
+/** Lo que ocupan los ficheros de una carpeta (sin asar: un app.asar cuenta como el fichero que es). */
+async function treeSize(dir: string): Promise<number> {
+  let total = 0
+  for (const d of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, d.name)
+    total += d.isDirectory() ? await treeSize(p) : (await stat(p)).size
+  }
+  return total
+}
+
 /** Cierra el launcher, instala la versión descargada y lo vuelve a abrir. */
 export async function installLauncherUpdate(): Promise<void> {
   const u = current
@@ -246,6 +335,15 @@ export async function installLauncherUpdate(): Promise<void> {
     await unlink(probe)
   } catch {
     throw new Error(`No puedo escribir en la carpeta del launcher (${installDir}). Descarga la versión nueva desde GitHub y cámbiala a mano.`)
+  }
+  // El instalador guarda antes lo que va a sustituir (casi tanto como lo descargado): sin sitio, ni se empieza.
+  const need = (await treeSize(staged)) + 64 * 1024 * 1024
+  const disk = await statfs(updatesDir()).catch(() => undefined)
+  if (disk && disk.bavail * disk.bsize < need) {
+    const drive = parse(updatesDir()).root.replace(/[\\/]+$/, '')
+    throw new Error(
+      `Para instalar la ${u.version} hacen falta unos ${Math.ceil(need / 1048576)} MB libres en el disco ${drive} (antes de cambiarla se guarda una copia de la que tienes).`
+    )
   }
   const script = join(updatesDir(), 'instalar.ps1')
   await writeFile(script, `﻿${APPLY_SCRIPT}`, 'utf8')
@@ -268,7 +366,11 @@ export async function installLauncherUpdate(): Promise<void> {
     '-Version',
     u.version,
     '-Result',
-    resultFile()
+    resultFile(),
+    '-Work',
+    updatesDir(),
+    '-Log',
+    join(paths.logs(), 'actualizacion.log')
   ]
   // Se vuelve a abrir con los mismos argumentos (p. ej. un perfil aparte con --user-data-dir).
   const relaunch = process.argv.slice(1)
