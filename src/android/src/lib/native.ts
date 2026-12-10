@@ -1,6 +1,7 @@
 // Puente con el plugin nativo RecompNative (android/app/src/main/java/.../RecompNativePlugin.kt).
 // En el navegador (npm run android:dev) lo sustituye una imitación (native-web.ts) para probar la interfaz.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import type { SaveKind } from '@shared/savesync'
 
 export interface DeviceInfo {
   /** API de Android (34 = Android 14). */
@@ -23,6 +24,8 @@ export interface DeviceInfo {
   appVersionCode: number
   /** Si el usuario ya le ha dado al launcher el permiso «Instalar apps desconocidas». */
   canInstall: boolean
+  /** Si puede leer y escribir las partidas de otros juegos («Acceso a todos los archivos»). */
+  storage?: boolean
   freeBytes: number
 }
 
@@ -94,6 +97,48 @@ export interface RecompNativePlugin {
   secretGet(options: { name: string }): Promise<{ value?: string }>
   secretSet(options: { name: string; value: string }): Promise<void>
   addListener(eventName: 'downloadProgress', listener: (event: DownloadProgress) => void): Promise<PluginListenerHandle>
+
+  /* Partidas compartidas con el PC (rutas «{storage}/…» del catálogo). */
+  storageAccess(): Promise<{ granted: boolean; allFiles: boolean }>
+  /** Abre «Acceso a todos los archivos» en los ajustes de Android (o su diálogo, hasta Android 10). */
+  requestStorageAccess(): Promise<{ granted: boolean }>
+  saveScan(options: { path: string; kind: SaveKind }): Promise<{ exists: boolean; files: SaveScanFile[] }>
+  saveZip(options: { name: string; meta: string; files: { path: string; zip: string }[]; dest: 'cache' | 'backup'; game?: string }): Promise<{ path: string; size: number }>
+  saveReadMeta(options: { zip: string }): Promise<{ meta: string }>
+  saveRestore(options: { zip: string; targets: SaveRestoreTarget[] }): Promise<{ files: number }>
+  saveBackups(options: { game: string }): Promise<{ files: { path: string; name: string; size: number; mtime: number }[] }>
+  githubUpload(options: { url: string; token: string; path: string }): Promise<{ status: number; body: string }>
+  githubDownload(options: { url: string; token: string; name: string }): Promise<{ path: string; size: number }>
+
+  /* Mandos. */
+  gamepads(): Promise<{ pads: Gamepad[] }>
+  addListener(eventName: 'gamepads', listener: (event: { pads: Gamepad[] }) => void): Promise<PluginListenerHandle>
+}
+
+/** Un fichero de partidas: su ruta dentro de la entrada (con «/»), dónde está, tamaño, fecha y SHA-256. */
+export interface SaveScanFile {
+  rel: string
+  path: string
+  size: number
+  mtime: number
+  sha256: string
+}
+
+export interface SaveRestoreTarget {
+  index: number
+  path: string
+  kind: SaveKind
+  /** Para `glob`: la expresión regular del patrón (sin distinguir mayúsculas). */
+  pattern?: string
+  exclude?: string[]
+}
+
+/** Un mando conectado (también el que lleva puesto una consola Android). */
+export interface Gamepad {
+  id: number
+  name: string
+  vendor: number
+  product: number
 }
 
 export const isNative = Capacitor.isNativePlatform()

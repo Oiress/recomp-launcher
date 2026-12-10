@@ -54,6 +54,15 @@ Todo en `{storage}/RSDK/v4/` (`/storage/emulated/0/RSDK/v4/`):
 - **Desinstalar no las borra.** `RSDK/v4` está en el almacenamiento compartido, así que sobreviven a reinstalar (lo que hará falta cuando cambie la firma).
 - **Ojo al cambiar de juego.** Sonic 1 y Sonic 2 usarían los mismos `SData.bin` y `UData.bin`: hay que apartarlos antes de cambiar `Data.rsdk`.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `sonic-1-2`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-sonic-1-2` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [sonic-1-2.md](../sonic-1-2.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/RSDK/v4/SData.bin` (fichero) con `{install}/SData.bin` del PC.
+  - 1: `{storage}/RSDK/v4/UData.bin` (fichero) con `{install}/UData.bin` del PC.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Lo que lee el jugador** (`note`): «La partida y los logros pasan tal cual entre el PC y el móvil. En los dos tiene que estar el mismo juego, Sonic 1 o Sonic 2: usan los mismos nombres de fichero. Si en el móvil tu partida se llama SGame.bin (la de las apps oficiales), cámbiale el nombre a SData.bin. Cambia de partida con el juego cerrado.»
+
 ## Mods
 
 - **Cargador propio** ([V4] `README.md` L22–23; `RSDKv4/ModAPI.cpp` L58–100 y L160–220):

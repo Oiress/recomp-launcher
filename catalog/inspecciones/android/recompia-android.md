@@ -130,6 +130,18 @@ Pasos de la app, en inglés: «Get started» → «Storage access» → «Game f
   - `assets/prompts/prompt_icons.pak`, `album/` (capturas) y, si existen, `drivers/`, `mods/` y `save-backup-*`.
   - Para la nube bastan `save/` y `coop-saves/`.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `recompia`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-recompia` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [recompia.md](../recompia.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/Recompia/save` (carpeta, sin `*.commit`, `*.journal.*`, `*.work.*`, `coop-uid.txt` y `uuid-backup`) con `{install}/save` del PC.
+  - 1: `{storage}/Recompia/coop-saves` (carpeta, sin `*.commit`, `*.journal.*` y `*.work.*`) con `{install}/coop-saves` del PC.
+- **Lo demás del PC** (posiciones 2 y 3) no se toca en el móvil, y restaurar en el PC una copia del móvil no lo vacía.
+- **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
+- **Del PC solo:** `profiles.json` y `profiles` (posiciones 2 y 3), y las partidas cooperativas a pantalla partida.
+- **No se copian** `coop-uid.txt` ni `uuid-backup`, que son de cada equipo, ni los ficheros a medio escribir (`*.commit`, `*.journal.*` y `*.work.*`). En el PC, el manifiesto integrado los deja fuera igual (`saves_exclude`).
+- **Lo que lee el jugador** (`note`): «Usa la misma versión de Recompia en los dos. En el PC, juega con la cuenta por defecto (sin perfiles ni partida importada): el móvil solo abre esa. Las partidas cooperativas a pantalla partida son solo del PC. Cambia de partida con el juego cerrado.»
+
 ## Mods
 
 - **La app no tiene página de mods**: en `java/` no aparecen ni `romfs_mod` ni la carpeta `mods`.

@@ -58,3 +58,38 @@ export async function getJson<T>(url: string, headers: Record<string, string> = 
     clearTimeout(timer)
   }
 }
+
+/**
+ * Cualquier método, con cuerpo JSON (la nube de partidas y el inicio de sesión con GitHub). Igual que
+ * getJson: CapacitorHttp en el móvil, fetch en el navegador de pruebas.
+ */
+export async function requestJson<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  url: string,
+  headers: Record<string, string> = {},
+  body?: unknown,
+  timeoutMs = 20000
+): Promise<HttpResult<T>> {
+  const host = new URL(url, location.href).host
+  const h = body === undefined ? headers : { 'Content-Type': 'application/json', ...headers }
+  if (isNative) {
+    try {
+      const r = await CapacitorHttp.request({ method, url, headers: h, data: body, responseType: 'json', connectTimeout: timeoutMs, readTimeout: timeoutMs })
+      return { status: r.status, data: parse(r.data) as T | null, headers: lower(r.headers) }
+    } catch {
+      throw new NetworkError(`No hay conexión con ${host}.`)
+    }
+  }
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(url, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal, cache: 'no-store' })
+    const out: Record<string, string> = {}
+    res.headers.forEach((v, k) => (out[k.toLowerCase()] = v))
+    return { status: res.status, data: parse(await res.text()) as T | null, headers: out }
+  } catch {
+    throw new NetworkError(`No hay conexión con ${host}.`)
+  } finally {
+    clearTimeout(timer)
+  }
+}

@@ -62,6 +62,8 @@
   - un mod HMM con `SaveFile` la manda a `<carpeta del mod>\<SaveFile>\SYS-DATA`, y gana el primero;
   - `ACH-DATA` y `EXT-DATA` siguen a la carpeta redirigida y, al leer, caen a `save\` si no existen (`user/achievement_manager.cpp` L112–123; `user/persistent_storage_manager.cpp` L41–46).
 - **Copiar** `save`, `mlsave` y `config.toml`. Nunca `game`, `update`, `dlc` ni `patched`: son de 6 a 10 GiB y se rehacen con el asistente.
+- **Compartidas con Android** (`crossSave` de `unleashed-android`): solo `save` del modo normal (posición 0), con sus logros y extras. No pasan `mlsave`, los ajustes ni la partida del modo portátil (posición 3), que no tiene pareja en el móvil.
+  - Como `config.toml` cambia al salir del juego, el PC puede subir copias nuevas sin haber avanzado, y el móvil las ve como un cambio en la nube. Detalle en [android/unleashed-android.md](android/unleashed-android.md).
 
 ## Ajustes
 

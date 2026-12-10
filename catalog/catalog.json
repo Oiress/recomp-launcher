@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "recomps": [
     {
       "id": "recompia",
@@ -23,8 +23,9 @@
         "accent": "#4fd1a1"
       },
       "manifest": {
+        "saves": ["{install}/save"],
         "saves_add": ["{install}/coop-saves", "{install}/profiles.json", "{install}/profiles"],
-        "saves_exclude": ["*.commit", "*.journal.*", "*.work.*"],
+        "saves_exclude": ["*.commit", "*.journal.*", "*.work.*", "coop-uid.txt", "uuid-backup"],
         "prepare": {
           "label": "Compilar el juego con tu copia (unos 7 minutos) y traducir sus shaders (de 1 a 2 horas la primera vez)",
           "texts": {
@@ -1663,6 +1664,641 @@
           }
         ]
       }
+    },
+    {
+      "id": "soh",
+      "name": "Zelda: Ocarina of Time",
+      "project": "Ship of Harkinian",
+      "repo": "HarbourMasters/Shipwright",
+      "console": "n64",
+      "description": "Ocarina of Time como juego nativo de PC, hecho desde su decompilación: panorámico, más fotogramas, randomizer y un menú enorme de mejoras.",
+      "requires": "Tu ROM de The Legend of Zelda: Ocarina of Time de N64 (NTSC 1.0, 1.1 o 1.2, o PAL 1.0 o 1.1) o de los discos de GameCube (también Master Quest), en .z64, .n64 o .v64 (no dentro de un .zip). El juego te la pide la primera vez que lo abres: contesta «Yes» a «Generate one now?». Puedes comprobarla en ship.equipment.",
+      "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Randomizer", "Estados de guardado"],
+      "asset": "^SoH-.+-Win64\\.zip$",
+      "exe": ["soh.exe"],
+      "saves": ["{install}/Save"],
+      "links": [
+        {"label": "Web y guía", "url": "https://www.shipofharkinian.com/setup-guide"},
+        {"label": "Comprobar la ROM", "url": "https://ship.equipment/"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/16121"},
+        {"label": "Discord", "url": "https://discord.com/invite/harbourmasters"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-shipwright-cover-e4775e61.jpg",
+        "hero": "https://recomplauncher.com/media/pc-shipwright-hero_web-a676439f.jpg",
+        "logo": "https://recomplauncher.com/media/pc-shipwright-logo-d1aaa3a0.png",
+        "icon": "https://recomplauncher.com/media/pc-shipwright-icon-842eaae7.png"
+      },
+      "manifest": {
+        "saves_exclude": ["*.temp"],
+        "folders": {"data": "{install}", "saves": "{install}/Save", "mods": "{install}/mods", "logs": "{install}/logs"},
+        "config": [{"id": "main", "format": "json", "file": "{install}/shipofharkinian.json"}],
+        "settings": [
+          {
+            "id": "backend",
+            "label": "API gráfica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Si el juego se cierra nada más abrirlo, prueba OpenGL. Se aplica la próxima vez que lo abras; dentro del juego está en Settings → Graphics.",
+            "defaults": {"Window/Backend/Id": "1", "Window/Backend/Name": "DirectX 11"},
+            "choices": [
+              {"label": "DirectX 11", "set": {"Window/Backend/Id": "1", "Window/Backend/Name": "DirectX 11"}},
+              {"label": "OpenGL", "set": {"Window/Backend/Id": "2", "Window/Backend/Name": "OpenGL"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa al abrir",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Dentro del juego se cambia con F11.",
+            "defaults": {"Window/Fullscreen/Enabled": "false"},
+            "choices": [
+              {"label": "No", "set": {"Window/Fullscreen/Enabled": "false"}},
+              {"label": "Sí", "set": {"Window/Fullscreen/Enabled": "true"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2ship",
+      "name": "Zelda: Majora's Mask",
+      "project": "2 Ship 2 Harkinian",
+      "repo": "2ship2harkinian/2ship2harkinian",
+      "console": "n64",
+      "description": "Majora's Mask como juego nativo de PC, hecho desde su decompilación: panorámico, más fotogramas, randomizer y muchas mejoras.",
+      "requires": "Tu ROM de The Legend of Zelda: Majora's Mask, versión USA de N64 o la USA de GameCube (Collector's Edition), en .z64, .n64 o .v64 (no dentro de un .zip). La europea y la japonesa no valen. El juego te la pide la primera vez que lo abres: contesta «Yes» a «Generate one now?». Puedes comprobarla en 2ship.equipment.",
+      "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Randomizer"],
+      "asset": "^2Ship-.+-Win64\\.zip$",
+      "exe": ["2ship.exe"],
+      "saves": ["{install}/saves"],
+      "links": [
+        {"label": "Comprobar la ROM", "url": "https://2ship.equipment/"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/20371"},
+        {"label": "Discord", "url": "https://discord.com/invite/sxrPyuh697"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-2ship2harkinian-cover-d5769dba.jpg",
+        "hero": "https://recomplauncher.com/media/pc-2ship2harkinian-hero_web-2d21c66f.jpg",
+        "logo": "https://recomplauncher.com/media/pc-2ship2harkinian-logo-e5ad15c3.png",
+        "icon": "https://recomplauncher.com/media/pc-2ship2harkinian-icon-74627781.png"
+      },
+      "manifest": {
+        "folders": {"data": "{install}", "saves": "{install}/saves", "mods": "{install}/mods", "logs": "{install}/logs"},
+        "config": [{"id": "main", "format": "json", "file": "{install}/2ship2harkinian.json"}],
+        "settings": [
+          {
+            "id": "backend",
+            "label": "API gráfica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Si el juego se cierra nada más abrirlo, prueba OpenGL. Se aplica la próxima vez que lo abras; dentro del juego está en Settings (F1).",
+            "defaults": {"Window/Backend/Id": "1", "Window/Backend/Name": "DirectX 11"},
+            "choices": [
+              {"label": "DirectX 11", "set": {"Window/Backend/Id": "1", "Window/Backend/Name": "DirectX 11"}},
+              {"label": "OpenGL", "set": {"Window/Backend/Id": "2", "Window/Backend/Name": "OpenGL"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa al abrir",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Dentro del juego se cambia con F11.",
+            "defaults": {"Window/Fullscreen/Enabled": "false"},
+            "choices": [
+              {"label": "No", "set": {"Window/Fullscreen/Enabled": "false"}},
+              {"label": "Sí", "set": {"Window/Fullscreen/Enabled": "true"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm64coopdx",
+      "name": "Super Mario 64",
+      "project": "sm64coopdx",
+      "repo": "coop-deluxe/sm64coopdx",
+      "console": "n64",
+      "description": "Super Mario 64 en línea para hasta 16 jugadores en el mismo mundo, con mods de Lua, romhacks y personajes nuevos. Continúa sm64ex-coop.",
+      "requires": "Tu ROM de Super Mario 64 de N64, versión USA, en .z64 sin cambiar el orden de bytes (MD5 20b854b239203baf6c961b850a4a51a2, SHA-1 9bef1128717f958171a4afac3ed78ee2bb4e86ce). No valen la europea, la japonesa ni la Shindou, ni un .n64, .v64 o .zip. El juego la pide la primera vez: arrástrala a su ventana o déjala en su carpeta de datos.",
+      "tags": ["Multijugador en línea", "Mods de Lua", "Romhacks", "Hasta 16 jugadores"],
+      "asset": "^sm64coopdx_Windows\\.zip$",
+      "exe": ["sm64coopdx.exe"],
+      "saves": ["{appdata}/sm64coopdx/sm64_save_file.bin", "{appdata}/sm64coopdx/sav"],
+      "links": [
+        {"label": "Mods", "url": "https://mods.sm64coopdx.com"},
+        {"label": "Web de sm64coopdx", "url": "https://sm64coopdx.com"},
+        {"label": "Discord de sm64coopdx", "url": "https://discord.gg/TJVKHS4"},
+        {"label": "Guía de mods de Lua", "url": "https://github.com/coop-deluxe/sm64coopdx/blob/main/docs/lua/lua.md"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-sm64coopdx-cover-1c100008.jpg",
+        "hero": "https://recomplauncher.com/media/pc-sm64coopdx-hero_web-d488db4f.jpg",
+        "logo": "https://recomplauncher.com/media/pc-sm64coopdx-logo-ac786273.png",
+        "icon": "https://recomplauncher.com/media/pc-sm64coopdx-icon-560f2e30.png"
+      },
+      "manifest": {
+        "start": {"program": ["sm64coopdx.exe"], "args": ["--skip-update-check"]},
+        "folders": {
+          "data": "{appdata}/sm64coopdx",
+          "mods": "{appdata}/sm64coopdx/mods",
+          "dynos": "{appdata}/sm64coopdx/dynos/packs"
+        },
+        "actions": [
+          {
+            "id": "open_data",
+            "label": "Abrir la carpeta de datos",
+            "help": "Ahí van la partida, los ajustes y tu ROM. Si dejas tu .z64 en esta carpeta, el juego la encuentra solo.",
+            "open": "data"
+          },
+          {
+            "id": "open_mods",
+            "label": "Abrir la carpeta de mods",
+            "help": "Cada mod es un .lua suelto o una carpeta con main.lua. Se activan en el juego al crear la partida.",
+            "open": "mods"
+          },
+          {"id": "open_dynos", "label": "Abrir la carpeta de packs DynOS", "open": "dynos"}
+        ],
+        "settings": [
+          {
+            "id": "backend",
+            "label": "Renderizador",
+            "group": "Gráficos",
+            "in": "args",
+            "help": "El juego usa OpenGL y pasa solo a DirectX 11 si OpenGL no funciona. Elegirlo aquí vale para cada arranque y no cambia lo que tengas en el juego.",
+            "choices": [
+              {"label": "El del juego", "args": []},
+              {"label": "OpenGL", "args": ["--backend", "opengl"]},
+              {"label": "DirectX 11", "args": ["--backend", "directx"]}
+            ]
+          },
+          {
+            "id": "window",
+            "label": "Ventana",
+            "group": "Gráficos",
+            "in": "args",
+            "choices": [
+              {"label": "Como la dejaste", "args": []},
+              {"label": "Pantalla completa", "args": ["--fullscreen"]},
+              {"label": "En ventana", "args": ["--windowed"]}
+            ]
+          },
+          {
+            "id": "skip_intro",
+            "label": "Saltar las intros",
+            "group": "Inicio",
+            "in": "args",
+            "help": "Se salta las intros de Peach y Lakitu en una partida sin estrellas.",
+            "choices": [{"label": "No", "args": []}, {"label": "Sí", "args": ["--skip-intro"]}]
+          },
+          {
+            "id": "discord",
+            "label": "Presencia en Discord",
+            "group": "Inicio",
+            "in": "args",
+            "advanced": true,
+            "choices": [{"label": "Sí", "args": []}, {"label": "No", "args": ["--no-discord"]}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "banjorecomp",
+      "name": "Banjo-Kazooie",
+      "project": "Banjo: Recompiled",
+      "repo": "BanjoRecomp/BanjoRecomp",
+      "console": "n64",
+      "description": "Banjo-Kazooie como juego nativo de PC: panorámico, altas tasas de fotogramas, notas y jinjos que se guardan, cámara analógica y mods.",
+      "requires": "Tu ROM de Banjo-Kazooie para N64, versión USA 1.0 (NTSC-U), en .z64, .n64 o .v64 (no dentro de un .zip). No vale la USA 1.1 ni la europea o la japonesa. SHA-1 de la .z64: 1fe1632098865f639e22c11b9a81ee8f29c75d7a. El juego te la pide la primera vez que lo abres.",
+      "tags": ["Panorámico", "Alta tasa de fps", "Mods", "Texturas HD"],
+      "asset": "^BanjoRecompiled-v[0-9.]+-Windows\\.zip$",
+      "exe": ["BanjoRecompiled.exe"],
+      "saves": [
+        "{local}/BanjoRecompiled/saves/bk.n64.us.1.0.bin",
+        "{local}/BanjoRecompiled/saves",
+        "{local}/BanjoRecompiled/*.json",
+        "{install}/saves"
+      ],
+      "links": [
+        {"label": "Mods en Thunderstore", "url": "https://thunderstore.io/c/banjo-recompiled/"},
+        {"label": "Discord de N64: Recompiled", "url": "https://discord.gg/AWZThJ4dPf"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-banjorecomp-cover-7494ba55.jpg",
+        "hero": "https://recomplauncher.com/media/pc-banjorecomp-hero_web-ed2fef19.jpg",
+        "logo": "https://recomplauncher.com/media/pc-banjorecomp-logo-f4acf5ec.png",
+        "icon": "https://recomplauncher.com/media/pc-banjorecomp-icon-9574d3b2.png"
+      },
+      "manifest": {
+        "folders": {
+          "data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{local}/BanjoRecompiled"}],
+          "mods": [{"path": "{install}/mods", "if": "{install}/portable.txt"}, {"path": "{local}/BanjoRecompiled/mods"}]
+        },
+        "config": [
+          {
+            "id": "graphics",
+            "format": "json",
+            "file": [
+              {"path": "{install}/graphics.json", "if": "{install}/portable.txt"},
+              {"path": "{local}/BanjoRecompiled/graphics.json"}
+            ]
+          },
+          {
+            "id": "general",
+            "format": "json",
+            "file": [
+              {"path": "{install}/general.json", "if": "{install}/portable.txt"},
+              {"path": "{local}/BanjoRecompiled/general.json"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "api_option",
+            "label": "API gráfica",
+            "in": "graphics",
+            "group": "Gráficos",
+            "help": "El juego no la ofrece en su menú. Vulkan puede ir mejor con algunas tarjetas.",
+            "defaults": {"api_option": "Auto"},
+            "choices": [
+              {"label": "Automática", "set": {"api_option": "Auto"}},
+              {"label": "Direct3D 12", "set": {"api_option": "D3D12"}},
+              {"label": "Vulkan", "set": {"api_option": "Vulkan"}}
+            ]
+          },
+          {
+            "id": "msaa_option",
+            "label": "Antialiasing (MSAA)",
+            "in": "graphics",
+            "group": "Gráficos",
+            "defaults": {"msaa_option": "MSAA2X"},
+            "choices": [
+              {"label": "No", "set": {"msaa_option": "None"}},
+              {"label": "2x", "set": {"msaa_option": "MSAA2X"}},
+              {"label": "4x", "set": {"msaa_option": "MSAA4X"}}
+            ]
+          },
+          {
+            "id": "rr_option",
+            "label": "Fotogramas por segundo",
+            "in": "graphics",
+            "group": "Gráficos",
+            "defaults": {"rr_option": "Display"},
+            "choices": [
+              {"label": "Como la consola", "set": {"rr_option": "Original"}},
+              {"label": "Los de la pantalla", "set": {"rr_option": "Display"}},
+              {"label": "60", "set": {"rr_option": "Manual", "rr_manual_value": "60"}},
+              {"label": "120", "set": {"rr_option": "Manual", "rr_manual_value": "120"}},
+              {"label": "144", "set": {"rr_option": "Manual", "rr_manual_value": "144"}},
+              {"label": "165", "set": {"rr_option": "Manual", "rr_manual_value": "165"}},
+              {"label": "240", "set": {"rr_option": "Manual", "rr_manual_value": "240"}}
+            ]
+          },
+          {
+            "id": "hpfb_option",
+            "label": "Framebuffer de alta precisión",
+            "in": "graphics",
+            "group": "Gráficos",
+            "advanced": true,
+            "help": "El juego no lo ofrece en su menú.",
+            "defaults": {"hpfb_option": "Off"},
+            "choices": [
+              {"label": "No", "set": {"hpfb_option": "Off"}},
+              {"label": "Automático", "set": {"hpfb_option": "Auto"}},
+              {"label": "Sí", "set": {"hpfb_option": "On"}}
+            ]
+          },
+          {
+            "id": "note_saving_mode",
+            "label": "Guardar notas y jinjos",
+            "in": "general",
+            "group": "Juego",
+            "help": "Como en la versión de Xbox 360: lo que coges no hay que volver a cogerlo al volver al nivel. Cuenta al entrar o salir de un nivel.",
+            "defaults": {"note_saving_mode": "On"},
+            "choices": [
+              {"label": "Notas y jinjos", "set": {"note_saving_mode": "On"}},
+              {"label": "Solo notas", "set": {"note_saving_mode": "Notes"}},
+              {"label": "Solo jinjos", "set": {"note_saving_mode": "Jinjos"}},
+              {"label": "No, como en N64", "set": {"note_saving_mode": "Off"}}
+            ]
+          },
+          {
+            "id": "analog_cam_mode",
+            "label": "Cámara con el stick derecho",
+            "in": "general",
+            "group": "Juego",
+            "defaults": {"analog_cam_mode": "Off"},
+            "choices": [{"label": "No", "set": {"analog_cam_mode": "Off"}}, {"label": "Sí", "set": {"analog_cam_mode": "On"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sonic-1-2",
+      "name": "Sonic the Hedgehog 1 y 2",
+      "project": "RSDKv4 Decompilation",
+      "repo": "RSDKModding/RSDKv4-Decompilation",
+      "console": "genesis",
+      "description": "El motor de las versiones de 2013 de Sonic 1 y Sonic 2 (las rehechas para móvil), reconstruido en C++. Se juega con el paquete de datos de tu copia oficial.",
+      "requires": "El Data.rsdk de tu copia oficial de Sonic 1 o de Sonic 2 (2013), copiado en la carpeta del juego. El mejor es el de las apps de Android o iOS (el mismo que uses en el móvil); el de Sonic Origins necesita retoques. Un juego por instalación.",
+      "tags": ["Plataformas", "Panorámico", "Mods", "Logros"],
+      "asset": "^v4-windows-x64\\.zip$",
+      "exe": ["RSDKv4.exe"],
+      "saves": ["{install}/SData.bin", "{install}/UData.bin"],
+      "links": [
+        {"label": "Cómo sacar los datos de tu copia", "url": "https://rsdkmodding.com/Guides/Games/Sonic1-2/Datapack/"},
+        {"label": "Preguntas frecuentes", "url": "https://github.com/RSDKModding/RSDKv4-Decompilation/blob/main/FAQ.md"},
+        {"label": "Mods de Sonic 1", "url": "https://gamebanana.com/games/6620"},
+        {"label": "Mods de Sonic 2", "url": "https://gamebanana.com/games/6526"},
+        {"label": "Scripts decompilados", "url": "https://github.com/RSDKModding/RSDKv4-Script-Decompilation"}
+      ],
+      "manifest": {
+        "folders": {"mods": [{"path": "{install}/mods"}]},
+        "config": [{"id": "main", "format": "ini", "file": "{install}/settings.ini"}],
+        "settings": [
+          {
+            "id": "language",
+            "label": "Idioma",
+            "in": "main",
+            "group": "General",
+            "help": "Los idiomas que haya de verdad dependen de tu Data.rsdk.",
+            "defaults": {"Game/Language": "0"},
+            "choices": [
+              {"label": "Inglés", "set": {"Game/Language": "0"}},
+              {"label": "Español", "set": {"Game/Language": "4"}},
+              {"label": "Francés", "set": {"Game/Language": "1"}},
+              {"label": "Italiano", "set": {"Game/Language": "2"}},
+              {"label": "Alemán", "set": {"Game/Language": "3"}},
+              {"label": "Japonés", "set": {"Game/Language": "5"}}
+            ]
+          },
+          {
+            "id": "game_type",
+            "label": "Tu Data.rsdk es de",
+            "in": "main",
+            "group": "General",
+            "defaults": {"Game/GameType": "0"},
+            "choices": [
+              {"label": "La app de móvil", "set": {"Game/GameType": "0"}},
+              {"label": "Sonic Origins", "set": {"Game/GameType": "1"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"Window/FullScreen": "false"},
+            "choices": [
+              {"label": "No", "set": {"Window/FullScreen": "false"}},
+              {"label": "Sí", "set": {"Window/FullScreen": "true"}}
+            ]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical (VSync)",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Enciéndela solo con una pantalla de 60 Hz: el juego va a la velocidad de los fotogramas y con más hercios corre de más. Apagada (lo normal), el juego se limita solo a 60, pero la imagen puede cortarse y un núcleo del procesador va al 100 %.",
+            "defaults": {"Window/VSync": "false"},
+            "choices": [{"label": "No", "set": {"Window/VSync": "false"}}, {"label": "Sí", "set": {"Window/VSync": "true"}}]
+          },
+          {
+            "id": "scaling",
+            "label": "Escalado",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"Window/ScalingMode": "0"},
+            "choices": [
+              {"label": "Píxeles nítidos", "set": {"Window/ScalingMode": "0"}},
+              {"label": "Suavizado", "set": {"Window/ScalingMode": "1"}}
+            ]
+          },
+          {
+            "id": "window_scale",
+            "label": "Tamaño de la ventana",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"Window/WindowScale": "2"},
+            "choices": [
+              {"label": "x1", "set": {"Window/WindowScale": "1"}},
+              {"label": "x2", "set": {"Window/WindowScale": "2"}},
+              {"label": "x3", "set": {"Window/WindowScale": "3"}},
+              {"label": "x4", "set": {"Window/WindowScale": "4"}}
+            ]
+          },
+          {
+            "id": "dev_menu",
+            "label": "Menú de desarrollo",
+            "in": "main",
+            "group": "General",
+            "advanced": true,
+            "help": "Con él, Esc abre el menú de desarrollo, donde está la lista de mods (MODS).",
+            "defaults": {"Dev/DevMenu": "false"},
+            "choices": [{"label": "No", "set": {"Dev/DevMenu": "false"}}, {"label": "Sí", "set": {"Dev/DevMenu": "true"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sonic-cd",
+      "name": "Sonic CD",
+      "project": "RSDKv3 Decompilation",
+      "repo": "RSDKModding/RSDKv3-Decompilation",
+      "console": "genesis",
+      "description": "El motor de Sonic CD (2011), la versión rehecha para PC, consolas y móvil, reconstruido en C++. Se juega con el paquete de datos de tu copia oficial.",
+      "requires": "El Data.rsdk de tu copia oficial de Sonic CD (2011), copiado en la carpeta del juego: de Steam (el original o Sonic Origins, que necesita retoques) o de las apps de Android o iOS (el mismo que uses en el móvil). Las escenas de vídeo solo funcionan con los .ogv del Sonic CD original de Steam, en la carpeta videos; sin ellos, el juego va igual.",
+      "tags": ["Plataformas", "Panorámico", "Mods"],
+      "asset": "^v3-windows-x64\\.zip$",
+      "exe": ["RSDKv3.exe"],
+      "saves": ["{install}/SData.bin", "{install}/UData.bin"],
+      "links": [
+        {"label": "Cómo sacar los datos de tu copia", "url": "https://rsdkmodding.com/Guides/Games/SonicCD/Datapack/"},
+        {"label": "Preguntas frecuentes", "url": "https://github.com/RSDKModding/RSDKv3-Decompilation/blob/master/FAQ.md"},
+        {"label": "Mods", "url": "https://gamebanana.com/games/6108"},
+        {"label": "Scripts decompilados", "url": "https://github.com/RSDKModding/RSDKv3-Script-Decompilation"}
+      ],
+      "manifest": {
+        "folders": {"mods": [{"path": "{install}/mods"}], "videos": [{"path": "{install}/videos"}]},
+        "config": [{"id": "main", "format": "ini", "file": "{install}/settings.ini"}],
+        "settings": [
+          {
+            "id": "language",
+            "label": "Idioma",
+            "in": "main",
+            "group": "General",
+            "defaults": {"Game/Language": "0"},
+            "choices": [
+              {"label": "Inglés", "set": {"Game/Language": "0"}},
+              {"label": "Español", "set": {"Game/Language": "4"}},
+              {"label": "Francés", "set": {"Game/Language": "1"}},
+              {"label": "Italiano", "set": {"Game/Language": "2"}},
+              {"label": "Alemán", "set": {"Game/Language": "3"}},
+              {"label": "Japonés", "set": {"Game/Language": "5"}}
+            ]
+          },
+          {
+            "id": "game_type",
+            "label": "Tu Data.rsdk es de",
+            "in": "main",
+            "group": "General",
+            "defaults": {"Game/GameType": "0"},
+            "choices": [
+              {"label": "Steam (el original) o la app de móvil", "set": {"Game/GameType": "0"}},
+              {"label": "Sonic Origins", "set": {"Game/GameType": "1"}}
+            ]
+          },
+          {
+            "id": "spindash",
+            "label": "Estilo del spindash",
+            "in": "main",
+            "group": "General",
+            "defaults": {"Game/OriginalControls": "-1"},
+            "choices": [
+              {"label": "El que diga la partida", "set": {"Game/OriginalControls": "-1"}},
+              {"label": "El de Sonic 2", "set": {"Game/OriginalControls": "0"}},
+              {"label": "El de Sonic CD", "set": {"Game/OriginalControls": "1"}}
+            ]
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "in": "main",
+            "group": "Gráficos",
+            "defaults": {"Window/FullScreen": "false"},
+            "choices": [
+              {"label": "No", "set": {"Window/FullScreen": "false"}},
+              {"label": "Sí", "set": {"Window/FullScreen": "true"}}
+            ]
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical (VSync)",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Enciéndela solo con una pantalla de 60 Hz: el juego va a la velocidad de los fotogramas y con más hercios corre de más. Apagada (lo normal), el juego se limita solo a 60, pero la imagen puede cortarse y un núcleo del procesador va al 100 %.",
+            "defaults": {"Window/VSync": "false"},
+            "choices": [{"label": "No", "set": {"Window/VSync": "false"}}, {"label": "Sí", "set": {"Window/VSync": "true"}}]
+          },
+          {
+            "id": "renderer",
+            "label": "Renderizador",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Con los datos de móvil, el de OpenGL dibuja bien los logos de la pantalla de título.",
+            "defaults": {"Window/HardwareRenderer": "false"},
+            "choices": [
+              {"label": "Por software (como en PC)", "set": {"Window/HardwareRenderer": "false"}},
+              {"label": "OpenGL (como en móvil)", "set": {"Window/HardwareRenderer": "true"}}
+            ]
+          },
+          {
+            "id": "scaling",
+            "label": "Escalado",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Con el renderizador OpenGL, cualquier opción menos «Píxeles nítidos» suaviza.",
+            "defaults": {"Window/ScalingMode": "0"},
+            "choices": [
+              {"label": "Píxeles nítidos", "set": {"Window/ScalingMode": "0"}},
+              {"label": "Escalado entero", "set": {"Window/ScalingMode": "1"}},
+              {"label": "Bilineal nítido", "set": {"Window/ScalingMode": "2"}},
+              {"label": "Bilineal", "set": {"Window/ScalingMode": "3"}}
+            ]
+          },
+          {
+            "id": "screen_width",
+            "label": "Ancho de la imagen",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "Con los datos de Steam, 400 arregla el rótulo de cada fase, que con 424 sale un poco movido.",
+            "defaults": {"Window/ScreenWidth": "424"},
+            "choices": [
+              {"label": "424 (panorámico)", "set": {"Window/ScreenWidth": "424"}},
+              {"label": "400 (el del original de Steam)", "set": {"Window/ScreenWidth": "400"}}
+            ]
+          },
+          {
+            "id": "dev_menu",
+            "label": "Menú de desarrollo",
+            "in": "main",
+            "group": "General",
+            "advanced": true,
+            "help": "Con él, Esc abre el menú de desarrollo, donde está la lista de mods (MODS).",
+            "defaults": {"Dev/DevMenu": "false"},
+            "choices": [{"label": "No", "set": {"Dev/DevMenu": "false"}}, {"label": "Sí", "set": {"Dev/DevMenu": "true"}}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "snap64recomp",
+      "name": "Pokémon Snap",
+      "project": "Snap64 Recomp",
+      "repo": "JackandBeans/Snap64Recomp",
+      "console": "n64",
+      "description": "Pokémon Snap de N64 recompilado de forma estática a un programa nativo de PC: juega como el cartucho y trae, si quieres, panorámico, más fotogramas, ratón y giroscopio para apuntar, exportar fotos y mods.",
+      "requires": "Tu ROM de Pokémon Snap de N64, versión USA (SHA-1 edc7c49cc568c045fe48be0d18011c30f393cbaf), en .z64, .v64 o .n64, sin comprimir. Las versiones japonesa, europea y australiana no valen. El juego te la pide la primera vez que lo abres.",
+      "tags": ["Ultrapanorámico", "Alta tasa de fps", "Teclado y ratón", "Mods"],
+      "asset": "^Snap64Recomp-\\d+\\.\\d+\\.\\d+-win64\\.zip$",
+      "exe": ["Snap64Recomp.exe"],
+      "saves": ["{install}/saves"],
+      "links": [
+        {"label": "Manual", "url": "https://github.com/JackandBeans/Snap64Recomp/blob/main/docs/MANUAL.md"},
+        {"label": "Mods en Thunderstore", "url": "https://thunderstore.io/c/pokemon-snap-recompiled/"},
+        {"label": "Mods del autor", "url": "https://github.com/JackandBeans/Snap64RecompMods/releases"},
+        {"label": "Discusiones", "url": "https://github.com/JackandBeans/Snap64Recomp/discussions"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-snap64recomp-cover-35d746b2.jpg",
+        "hero": "https://recomplauncher.com/media/pc-snap64recomp-hero_web-916efe65.jpg",
+        "logo": "https://recomplauncher.com/media/pc-snap64recomp-logo-cb0c0f75.png",
+        "icon": "https://recomplauncher.com/media/pc-snap64recomp-icon-86fb5b5f.png"
+      },
+      "manifest": {
+        "saves_exclude": ["*.temp"],
+        "folders": {
+          "saves": [{"path": "{install}/saves"}],
+          "mods": [{"path": "{install}/mods"}],
+          "screenshots": [{"path": "{install}/photos"}]
+        },
+        "exit_codes": {
+          "1": "El juego no pudo arrancar. Suele ser la tarjeta gráfica: actualiza su controlador o prueba la otra API gráfica en Ajustes. El motivo lo dijo el propio juego en un cuadro antes de cerrarse."
+        },
+        "config": [{"id": "main", "format": "json", "file": "{install}/snapsettings.json"}],
+        "settings": [
+          {
+            "id": "graphics_api",
+            "label": "API gráfica",
+            "in": "main",
+            "group": "Gráficos",
+            "help": "El juego no la ofrece en su menú. Direct3D 12 es la normal; Vulkan está poco probada en Windows y sirve si Direct3D 12 falla. Cuenta desde el siguiente arranque.",
+            "defaults": {"graphics_api": "0"},
+            "choices": [{"label": "Direct3D 12", "set": {"graphics_api": "0"}}, {"label": "Vulkan", "set": {"graphics_api": "1"}}]
+          },
+          {
+            "id": "snap_station",
+            "label": "Snap Station siempre conectada",
+            "in": "main",
+            "group": "Juego",
+            "help": "Deja la impresora de la Snap Station conectada desde el menú del título en cada arranque. Sin esto, se elige cada vez en el título. Imprimir reinicia el juego dos veces.",
+            "defaults": {"snap_station": "false"},
+            "choices": [{"label": "No", "set": {"snap_station": "false"}}, {"label": "Sí", "set": {"snap_station": "true"}}]
+          },
+          {
+            "id": "pad_enabled",
+            "label": "Usar mandos",
+            "in": "main",
+            "group": "Controles",
+            "advanced": true,
+            "help": "No: el juego no abre ningún mando y sigue con teclado y ratón. Sirve si un mando no le deja arrancar.",
+            "defaults": {"pad_enabled": "true"},
+            "choices": [{"label": "Sí", "set": {"pad_enabled": "true"}}, {"label": "No", "set": {"pad_enabled": "false"}}]
+          }
+        ]
+      }
     }
   ],
   "antivirus": [
@@ -1707,6 +2343,27 @@
       "reason": "VirusTotal marcó el instalador de la v0.4.2 en 4 de 75 antivirus; Symantec lo da como troyano (issue #16).",
       "url": "https://github.com/ClickingMaster/ssrecomp/issues/16",
       "date": "2026-12-09"
+    },
+    {
+      "repo": "HarbourMasters/Shipwright",
+      "name": "Ship of Harkinian",
+      "reason": "En 2022, un antivirus marcó como Gen:Variant.Lazy.257289 el OTRGui.exe que traía entonces, y el equipo lo dio por un falso positivo (issue #1861). Su guía de instalación avisa de falsos positivos de SmartScreen y del antivirus.",
+      "url": "https://github.com/HarbourMasters/Shipwright/issues/1861",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "coop-deluxe/sm64coopdx",
+      "name": "sm64coopdx",
+      "reason": "Windows Defender marcaba como virus el parcheador de la 0.2.3, y Windows no dejaba descomprimirlo; el equipo dice que lo marca sin motivo (issue #71). En 2025, VirusBarrier marcó la versión para Mac (issue #993).",
+      "url": "https://github.com/coop-deluxe/sm64coopdx/issues/71",
+      "date": "2026-12-10"
+    },
+    {
+      "repo": "RSDKModding/RSDKv4-Decompilation",
+      "name": "Sonic 1 y 2 (RSDKv4)",
+      "reason": "En VirusTotal, 1 de 67 antivirus (Bkav Pro) marca como malware el zip de Windows de la 1.3.3 (W32.Malware.C05A20A5).",
+      "url": "https://www.virustotal.com/gui/file/e491bb9556b48bdb1fd656801a5bd7ce19dc0b7a31693bff754f619a9a8fa814/detection",
+      "date": "2026-12-10"
     }
   ]
 }

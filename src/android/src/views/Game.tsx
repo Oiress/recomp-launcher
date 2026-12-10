@@ -1,6 +1,6 @@
 // La ficha de un juego: instalar, actualizar, jugar y desinstalar, y todo lo que hay que saber de él
 // (lo que pide, cómo prepararlo, dónde guarda, mods, logros y controles).
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { androidVersion, KIND_LABEL, type AndroidEntry } from '@shared/android'
 import { consoleInfo } from '@shared/consoles'
 import { bytes, dateTime } from '@renderer/lib/format'
@@ -8,9 +8,11 @@ import { Markdown } from '@renderer/lib/markdown'
 import { Art, ConsoleChip, Icon, Progress, Sheet, Spinner, type IconName } from '../components/ui'
 import { pickRelease } from '../lib/apkpick'
 import { entryById, isInstalled, updateFor, useApp, type Job, type State } from '../lib/app'
-import { loadReleases, play, removeUserEntry, uninstall } from '../lib/actions'
+import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { cancel, grantPermission, install, trustAndInstall, uninstallThenInstall } from '../lib/installer'
 import { openUrl, RecompNative } from '../lib/native'
+import { DeckCtx } from '../deck/pad'
+import { CloudSaves, usePlay } from './Cloud'
 
 export function GameSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useApp()
@@ -34,11 +36,7 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
   const pkg = entry.package ? s.packages[entry.package] : undefined
   const job = s.jobs[entry.id]
   const rel = s.releases[entry.repo]
-  const device = s.device
-  const latest = useMemo(
-    () => (rel?.list && device ? pickRelease(rel.list, entry, device.abis, s.settings.prerelease) : null),
-    [rel?.list, device, entry, s.settings.prerelease]
-  )
+  const latest = useLatest(entry, s)
   const update = updateFor(s, entry)
   const accent = entry.art?.accent ?? c.color
 
@@ -108,65 +106,7 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
           </div>
         </section>
 
-        {entry.description && <p className="game__desc">{entry.description}</p>}
-
-        {entry.notes && (
-          <div className="note note--warn">
-            <Icon name="alert" />
-            <p>{entry.notes}</p>
-          </div>
-        )}
-
-        {entry.source !== 'builtin' && (
-          <div className="note">
-            <Icon name="info" />
-            <p>
-              {entry.source === 'user'
-                ? 'Lo has añadido tú: el launcher no lo ha revisado. Lo que pide para jugar está en su página de GitHub.'
-                : 'Viene del catálogo público y el launcher aún no lo ha revisado a fondo. Lo que pide para jugar está en su página de GitHub.'}
-            </p>
-          </div>
-        )}
-
-        <Compat entry={entry} s={s} />
-
-        {(entry.requires || entry.setup?.length) && (
-          <Section icon="box" title="Lo que pones tú">
-            {entry.requires && <p>{entry.requires}</p>}
-            {entry.setup?.length ? (
-              <ol className="steps">
-                {entry.setup.map((step, i) => (
-                  <li key={i}>{step}</li>
-                ))}
-              </ol>
-            ) : null}
-            <p className="fine">El launcher nunca descarga los ficheros del juego: salen siempre de tu propia copia.</p>
-          </Section>
-        )}
-
-        {entry.data && (
-          <Section icon="folder" title="Dónde van tus ficheros">
-            <p>{entry.data}</p>
-          </Section>
-        )}
-
-        {entry.saves?.length ? <Saves entry={entry} /> : null}
-
-        {entry.mods && (
-          <Section icon="puzzle" title="Mods">
-            <p>{entry.mods}</p>
-          </Section>
-        )}
-        {entry.achievements && (
-          <Section icon="trophy" title="Logros">
-            <p>{entry.achievements}</p>
-          </Section>
-        )}
-        {entry.controls && (
-          <Section icon="gamepad" title="Controles">
-            <p>{entry.controls}</p>
-          </Section>
-        )}
+        <GameInfo entry={entry} s={s} cloud />
 
         {latest?.release.body?.trim() && <ReleaseNotes tag={latest.release.tag} date={latest.release.published} body={latest.release.body} />}
 
@@ -196,7 +136,90 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
   )
 }
 
-function StatusLine({ installed, versionName, update }: { installed: boolean; versionName?: string; update?: string }) {
+/**
+ * Lo que hay que saber del juego: qué es, qué pide, dónde van sus ficheros, partidas, mods… En el modo
+ * Deck, la nube va en su propia pestaña (cloud = false) y cada bloque de texto se puede enfocar.
+ */
+export function GameInfo({ entry, s, cloud }: { entry: AndroidEntry; s: State; cloud?: boolean }) {
+  const deck = useContext(DeckCtx)
+  return (
+    <>
+      {entry.description && <p className="game__desc" tabIndex={deck ? 0 : undefined}>{entry.description}</p>}
+
+      {entry.notes && (
+        <div className="note note--warn" tabIndex={deck ? 0 : undefined}>
+          <Icon name="alert" />
+          <p>{entry.notes}</p>
+        </div>
+      )}
+
+      {entry.source !== 'builtin' && (
+        <div className="note" tabIndex={deck ? 0 : undefined}>
+          <Icon name="info" />
+          <p>
+            {entry.source === 'user'
+              ? 'Lo has añadido tú: el launcher no lo ha revisado. Lo que pide para jugar está en su página de GitHub.'
+              : 'Viene del catálogo público y el launcher aún no lo ha revisado a fondo. Lo que pide para jugar está en su página de GitHub.'}
+          </p>
+        </div>
+      )}
+
+      <Compat entry={entry} s={s} />
+
+      {(entry.requires || entry.setup?.length) && (
+        <Section icon="box" title="Lo que pones tú">
+          {entry.requires && <p>{entry.requires}</p>}
+          {entry.setup?.length ? (
+            <ol className="steps">
+              {entry.setup.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+          ) : null}
+          <p className="fine">El launcher nunca descarga los ficheros del juego: salen siempre de tu propia copia.</p>
+        </Section>
+      )}
+
+      {entry.data && (
+        <Section icon="folder" title="Dónde van tus ficheros">
+          <p>{entry.data}</p>
+        </Section>
+      )}
+
+      {entry.saves?.length ? <Saves entry={entry} /> : null}
+
+      {cloud && entry.crossSave && <CloudSaves entry={entry} />}
+
+      {entry.mods && (
+        <Section icon="puzzle" title="Mods">
+          <p>{entry.mods}</p>
+        </Section>
+      )}
+      {entry.achievements && (
+        <Section icon="trophy" title="Logros">
+          <p>{entry.achievements}</p>
+        </Section>
+      )}
+      {entry.controls && (
+        <Section icon="gamepad" title="Controles">
+          <p>{entry.controls}</p>
+        </Section>
+      )}
+    </>
+  )
+}
+
+/** La versión que se instalaría (según el móvil y si quieres las preliminares). */
+export function useLatest(entry: AndroidEntry, s: State) {
+  const list = s.releases[entry.repo]?.list
+  const device = s.device
+  return useMemo(
+    () => (list && device ? pickRelease(list, entry, device.abis, s.settings.prerelease) : null),
+    [list, device, entry, s.settings.prerelease]
+  )
+}
+
+export function StatusLine({ installed, versionName, update }: { installed: boolean; versionName?: string; update?: string }) {
   if (!installed) return <p className="status">No instalado</p>
   return (
     <p className="status status--ok">
@@ -206,7 +229,7 @@ function StatusLine({ installed, versionName, update }: { installed: boolean; ve
   )
 }
 
-function MainActions({
+export function MainActions({
   entry,
   installed,
   update,
@@ -221,12 +244,14 @@ function MainActions({
   loading: boolean
   error?: string
 }) {
+  const p = usePlay(entry)
   if (installed)
     return (
       <div className="game__buttons">
-        <button type="button" className="btn btn--primary btn--big" data-autofocus onClick={() => void play(entry)}>
-          <Icon name="play" /> Jugar
+        <button type="button" className="btn btn--primary btn--big" data-autofocus disabled={p.checking} onClick={p.start}>
+          {p.checking ? <Spinner /> : <Icon name="play" />} Jugar
         </button>
+        {p.dialog}
         {update && (
           <button type="button" className="btn btn--accent btn--big" onClick={() => void install(entry)}>
             <Icon name="download" /> Actualizar a {update.tag}
@@ -338,7 +363,7 @@ function Compat({ entry, s }: { entry: AndroidEntry; s: State }) {
   )
 }
 
-function placeText(p: string, pkg?: string): string {
+export function placeText(p: string, pkg?: string): string {
   return p
     .replace('{storage}', 'Almacenamiento interno')
     .replace('{data}', `Android/data/${pkg ?? '<la app>'}/files`)
@@ -361,7 +386,7 @@ function Saves({ entry }: { entry: AndroidEntry }) {
   )
 }
 
-function ReleaseNotes({ tag, date, body }: { tag: string; date: string; body: string }) {
+export function ReleaseNotes({ tag, date, body }: { tag: string; date: string; body: string }) {
   const [open, setOpen] = useState(false)
   const long = body.length > 700
   return (
@@ -378,9 +403,18 @@ function ReleaseNotes({ tag, date, body }: { tag: string; date: string; body: st
   )
 }
 
-function Section({ icon, title, aside, children }: { icon: IconName; title: string; aside?: string; children: ReactNode }) {
+export function Section({ icon, title, aside, children }: { icon: IconName; title: string; aside?: string; children: ReactNode }) {
+  // En el modo Deck, un apartado solo de texto se enfoca con la cruceta (para leerlo entero).
+  const deck = useContext(DeckCtx)
+  const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (deck && !el.querySelector('button, a[href], input, select, textarea')) el.tabIndex = 0
+    else el.removeAttribute('tabindex')
+  })
   return (
-    <section className="section">
+    <section className="section" ref={ref}>
       <h2 className="section__title">
         <Icon name={icon} size={20} />
         <span>{title}</span>

@@ -4,7 +4,7 @@ import { KIND_LABEL, type AndroidEntry } from '@shared/android'
 import { consoleInfo } from '@shared/consoles'
 import { Art, ConsoleChip, Empty, Icon, Progress } from '../components/ui'
 import { isInstalled, libraryEntries, updateFor, useApp, type State } from '../lib/app'
-import { play } from '../lib/actions'
+import { usePlay } from './Cloud'
 
 export function Library({ onOpen, onDiscover }: { onOpen: (id: string) => void; onDiscover: () => void }) {
   const s = useApp()
@@ -45,7 +45,7 @@ export function Library({ onOpen, onDiscover }: { onOpen: (id: string) => void; 
   )
 }
 
-function jobText(s: State, e: AndroidEntry): { text: string; pct?: number } | null {
+export function jobText(s: State, e: AndroidEntry): { text: string; pct?: number } | null {
   const job = s.jobs[e.id]
   if (!job) return null
   if (job.phase === 'download') return { text: job.paused ? 'En pausa' : 'Descargando', pct: job.total ? (job.done ?? 0) / job.total : undefined }
@@ -60,6 +60,7 @@ function Featured({ entry, s, onOpen }: { entry: AndroidEntry; s: State; onOpen:
   const job = jobText(s, entry)
   const update = updateFor(s, entry)
   const accent = entry.art?.accent ?? consoleInfo(entry.console).color
+  const p = usePlay(entry)
   return (
     <section className="featured" style={{ '--accent': accent } as React.CSSProperties}>
       <Art entry={entry} kind="hero" className="featured__art" eager />
@@ -79,10 +80,11 @@ function Featured({ entry, s, onOpen }: { entry: AndroidEntry; s: State; onOpen:
         ) : null}
         <div className="featured__buttons">
           {installed && !job && (
-            <button type="button" className="btn btn--primary" data-autofocus onClick={() => void play(entry)}>
+            <button type="button" className="btn btn--primary" data-autofocus disabled={p.checking} onClick={p.start}>
               <Icon name="play" /> Jugar
             </button>
           )}
+          {p.dialog}
           <button type="button" className="btn btn--glass" onClick={() => onOpen(entry.id)}>
             <Icon name="info" /> Ficha
           </button>

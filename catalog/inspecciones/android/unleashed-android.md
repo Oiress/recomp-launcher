@@ -155,6 +155,18 @@ Dónde están y quién llega a ellas:
   - el PR #152, abierto, pasaría `.config` a `Android/media` en las instalaciones nuevas;
   - el issue #188 pide guardar las partidas fuera de la app.
 
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `unleashedrecomp`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-unleashedrecomp` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [unleashedrecomp.md](../unleashedrecomp.md).
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{storage}/Android/media/com.sega.sonicunr/UnleashedRecomp/.config/UnleashedRecomp/save` (carpeta) con `{config}/UnleashedRecomp/save` del PC.
+- **Lo demás del PC** (posiciones 1, 2, 3, 4 y 5) no se toca en el móvil, y restaurar en el PC una copia del móvil no lo vacía.
+- **Versiones:** el port numera las suyas a su manera, así que no se comparan con las del PC (`versions: "own"`) y las copias del móvil no la llevan.
+- **Solo con el juego en `Android/media`** («Elegir almacenamiento del juego» en la app). En su carpeta de `Android/data`, la del principio, el launcher no llega.
+- **Con el PC en modo portátil** (`portable.txt` junto al exe), su partida está en la posición 3 (`{install}/save`), que no tiene pareja en el móvil: no pasa de un lado a otro, pero tampoco se borra. Pendiente (prioridad baja).
+- **El `config.toml` del PC** cambia al salir del juego, al cambiar la ventana y al arrancar si hace más de 6 horas que no busca actualizaciones. Así, el PC puede subir una copia nueva sin haber avanzado, y el móvil la ve como «ha cambiado en la nube». No borra nada, pero molesta. Pendiente (prioridad baja): que la huella del PC no cuente los ajustes.
+- **Lo que lee el jugador** (`note`): «Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): en su carpeta de Android/data, la que usa al principio, este launcher no llega. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega.»
+
 ## Mods
 
 - **Mods de datos de HedgeModManager y UnleashedModManager**, con su `mod.ini`: los mismos que en el PC. La comunidad está en GameBanana ([A] `README.md` L103–113; [U]).

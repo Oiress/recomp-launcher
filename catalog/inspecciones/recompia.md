@@ -57,6 +57,8 @@
 - Cooperativo (`coop.rs`, `coop_save.rs`): `{install}\coop-saves\<id>\`, junto a la carpeta de partidas, con `coop.marker`, `coop.json`, `account\…` y `stamp.json`.
 - Copias propias (`docs/save-backups.md`): `{install}\save-backups\<cuenta>\<aaaammdd-hhmmss>-<tipo>\`, según `[backup]` en `pkp.ini` (`interval_minutes` 0 = no, `keep` 10, `on_exit` 1). Las hace Jugar, en la ventana y con `--play` (`play_run.rs`).
 - La cuenta de Cloud Islands está fuera de la carpeta del juego (`%LOCALAPPDATA%\PokopiaLauncher`, `docs/cloud-island/README.md`): no se copia.
+- **Copias del launcher** (manifiesto integrado del catálogo): `save` y, con `saves_add`, también `coop-saves`, `profiles.json` y `profiles`. Se quedan fuera lo que está a medio escribir (`*.commit`, `*.journal.*` y `*.work.*`) y `coop-uid.txt` y `uuid-backup`, que son de cada equipo (`saves_exclude`).
+- **Compartidas con Android** (`crossSave` de `recompia-android`): `save` (posición 0) y `coop-saves` (posición 1). Los perfiles son solo del PC, y restaurar en el PC una copia del móvil no los vacía. Detalle en [android/recompia-android.md](android/recompia-android.md).
 
 ## Ajustes
 

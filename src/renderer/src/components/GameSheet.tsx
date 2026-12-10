@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react'
 import { forgeName, repoLabel, repoUrl } from '@shared/forge'
+import { versionGap, versionGapText } from '@shared/savesync'
 import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, SyncVerdict } from '@shared/types'
 import { api, type SaveTargetInfo } from '../lib/api'
 import { artUrl } from '../lib/art'
@@ -143,6 +144,11 @@ export function SavesTab({ game }: { game: GameView }) {
 
   if (!inst) return null
   const hasSaves = !!targets?.length
+  // Si la copia es de otra versión del juego, se avisa antes de restaurarla.
+  const gapNote = (v?: string): string => {
+    const g = versionGap(v, inst.version)
+    return g ? ` ${versionGapText(g)}` : ''
+  }
 
   const backupNow = async () => {
     const r = await run(() => api.backupNow(id))
@@ -153,7 +159,7 @@ export function SavesTab({ game }: { game: GameView }) {
   const restoreLocal = async (b: BackupInfo) => {
     const c = await confirm({
       title: 'Restaurar esta copia',
-      body: `Volverás a tus partidas del ${dateTime(b.createdAt)}. Tu estado actual se guarda antes como copia, así que podrás deshacerlo.`,
+      body: `Volverás a tus partidas del ${dateTime(b.createdAt)}. Tu estado actual se guarda antes como copia, así que podrás deshacerlo.${gapNote(b.version)}`,
       confirmLabel: 'Restaurar'
     })
     if (c.ok) await run(() => api.restoreBackup(id, b.file))
@@ -176,7 +182,7 @@ export function SavesTab({ game }: { game: GameView }) {
   const restoreCloud = async (s: CloudSnapshot) => {
     const c = await confirm({
       title: 'Usar esta partida de la nube',
-      body: `Se descargará la copia subida desde ${s.device} el ${dateTime(s.createdAt)}. Tu estado actual se guarda antes como copia.`,
+      body: `Se descargará la copia subida desde ${s.device} el ${dateTime(s.createdAt)}. Tu estado actual se guarda antes como copia.${gapNote(s.version)}`,
       confirmLabel: 'Descargar y usar'
     })
     if (c.ok) await run(() => api.cloudRestore(id, s))

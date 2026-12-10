@@ -2,7 +2,7 @@
 // y añadir un repositorio a mano. La instalación está en installer.ts.
 import type { AndroidEntry } from '@shared/android'
 import { pickRelease } from './apkpick'
-import { allEntries, getState, patchLibrary, setState, toast, type LibraryRecord, type Settings } from './app'
+import { allEntries, DEFAULT_SETTINGS, getState, patchLibrary, setState, toast, type CloudState, type LibraryRecord, type Settings, type SyncRecord } from './app'
 import { curatedCatalog, publicCatalog } from './catalog'
 import { getToken, GhError, parseRepo, releases, repoInfo } from './github'
 import { errorText, RecompNative } from './native'
@@ -10,18 +10,25 @@ import { loadJson } from './store'
 
 /** Arranque: lo guardado, el móvil, el catálogo, lo instalado y si hay versiones nuevas. */
 export async function init(): Promise<void> {
-  const [library, settings, user] = await Promise.all([
+  const [library, settings, user, cloud, synced] = await Promise.all([
     loadJson<Record<string, LibraryRecord>>('library', {}),
     loadJson<Partial<Settings>>('settings', {}),
-    loadJson<AndroidEntry[]>('user', [])
+    loadJson<AndroidEntry[]>('user', []),
+    loadJson<CloudState>('cloud', {}),
+    loadJson<Record<string, SyncRecord>>('cloud-synced', {})
   ])
-  setState({ library, settings: { prerelease: false, ...settings }, user })
-  const [device, curated, token] = await Promise.all([
+  setState({ library, settings: { ...DEFAULT_SETTINGS, ...settings }, user, cloud, synced })
+  // Primero el móvil y los mandos (es rápido): con eso se elige entre la interfaz táctil y el modo Deck.
+  const [device, pads] = await Promise.all([
     RecompNative.device().catch(() => null),
-    curatedCatalog(),
-    getToken()
+    RecompNative.gamepads()
+      .then((r) => r.pads)
+      .catch(() => [])
   ])
-  setState({ device, curated: curated.games, curatedUpdated: curated.updated, hasToken: !!token, ready: true })
+  setState({ device, pads, booted: true })
+  void RecompNative.addListener('gamepads', ({ pads }) => setState({ pads })).catch(() => {})
+  const [curated, token] = await Promise.all([curatedCatalog(), getToken()])
+  setState({ curated: curated.games, curatedUpdated: curated.updated, hasToken: !!token, ready: true })
   // Lo que quedara de una descarga anterior (la app se cerró a medias).
   void RecompNative.clearDownloads().catch(() => {})
   await refreshPackages()

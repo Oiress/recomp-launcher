@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, CloudDownload, FileText, FolderOpen, LoaderCircle, Play, Plus, Search, Sparkles, TriangleAlert } from 'lucide-react'
 import { repoLabel } from '@shared/forge'
+import { versionGap, versionGapText } from '@shared/savesync'
 import type { AddPreview, CatalogEntry, GameView, PrepareResult, RLInput, SyncVerdict } from '@shared/types'
 import { api, type DetectResult } from '../lib/api'
 import { errMsg, useApp, type ConfirmOptions, type ConfirmResult } from '../lib/context'
@@ -415,6 +416,7 @@ export function CloudChoiceDialog({
   const { play } = useApp()
   const snap = verdict.kind === 'cloud-newer' || verdict.kind === 'conflict' ? verdict.snapshot : undefined
   const conflict = verdict.kind === 'conflict'
+  const gap = versionGap(snap?.version, game.installed?.version)
   const choose = (c: 'cloud' | 'local') => {
     onClose()
     void play(game.entry.id, c, action)
@@ -440,6 +442,12 @@ export function CloudChoiceDialog({
               </div>
             </div>
           </div>
+        </div>
+      )}
+      {gap && (
+        <div className="status-line status-line--warn">
+          <TriangleAlert size={17} />
+          {versionGapText(gap)}
         </div>
       )}
       <div className="modal__foot">

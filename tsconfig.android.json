@@ -28,6 +28,9 @@
     "src/shared/**/*",
     "src/renderer/src/lib/format.ts",
     "src/renderer/src/lib/markdown.tsx",
+    "src/renderer/src/lib/gamepad.ts",
+    "src/renderer/src/bigpicture/keys.ts",
+    "src/renderer/src/bigpicture/sounds.ts",
     "catalog/android.json"
   ]
 }

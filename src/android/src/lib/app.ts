@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type { AndroidEntry } from '@shared/android'
 import { pickRelease, sameVersion, type Pick } from './apkpick'
 import type { GhRelease } from './github'
-import type { DeviceInfo, PackageState } from './native'
+import type { DeviceInfo, Gamepad, PackageState } from './native'
 import { saveJson } from './store'
 
 /** Lo que el launcher apunta de cada juego que ha instalado (o que ha encontrado instalado). */
@@ -23,6 +23,58 @@ export interface LibraryRecord {
 export interface Settings {
   /** Ofrecer también las versiones preliminares (pre-releases). */
   prerelease: boolean
+  /** Modo Deck (la interfaz para el mando): solo con mando o en la tele, siempre o nunca. */
+  deck: 'auto' | 'on' | 'off'
+  /** Los sonidos del modo Deck. */
+  deckSounds: boolean
+  /** Antes de jugar, mirar si la nube tiene una partida más reciente (de tu PC, por ejemplo). */
+  cloudCheck: boolean
+  /** Al volver de un juego, subir su partida si ha cambiado. */
+  cloudAuto: boolean
+  /** Cómo se llama este móvil en las copias de la nube (sin él, su modelo). */
+  deviceName?: string
+}
+
+export const DEFAULT_SETTINGS: Settings = { prerelease: false, deck: 'auto', deckSounds: true, cloudCheck: true, cloudAuto: true }
+
+/** La nube de partidas (la del launcher de PC): con qué cuenta y repositorio, y si se puede usar. */
+export interface CloudState {
+  /** Tu usuario de GitHub, si has iniciado sesión. */
+  login?: string
+  /** «usuario/recomp-launcher-data». */
+  repo?: string
+  /** ok; sin acceso al repositorio (no existe o no le has dado acceso a la app); público (no se usa); error. */
+  status?: 'ok' | 'no-repo' | 'public' | 'error'
+  message?: string
+  checkedAt?: number
+}
+
+/** Una copia de partidas en la nube. */
+export interface CloudSnapshot {
+  assetId: number
+  name: string
+  createdAt: string
+  device: string
+  fingerprint: string
+  bytes: number
+  version?: string
+}
+
+/** Lo que este móvil apuntó la última vez que subió o bajó la partida de un juego. */
+export interface SyncRecord {
+  fingerprint: string
+  asset: string
+  at: string
+}
+
+/** Cómo va la partida de un juego frente a la nube. */
+export interface SyncInfo {
+  kind: 'in-sync' | 'local-newer' | 'cloud-newer' | 'conflict' | 'no-cloud' | 'no-storage' | 'error'
+  latest?: CloudSnapshot
+  local?: { files: number; bytes: number }
+  message?: string
+  busy?: 'check' | 'upload' | 'restore'
+  checkedAt?: number
 }
 
 export type JobPhase = 'release' | 'download' | 'extract' | 'verify' | 'install' | 'needs' | 'error' | 'cancelled' | 'done'
@@ -47,6 +99,8 @@ export interface ReleaseState {
 }
 
 export interface State {
+  /** Ya se sabe qué móvil es y si hay mando: decide entre la interfaz táctil y el modo Deck. */
+  booted: boolean
   ready: boolean
   device: DeviceInfo | null
   curated: AndroidEntry[]
@@ -62,9 +116,16 @@ export interface State {
   catalogLoading: boolean
   hasToken: boolean
   toast?: { text: string; id: number }
+  cloud: CloudState
+  /** Por juego (id de la ficha de Android). */
+  sync: Record<string, SyncInfo>
+  synced: Record<string, SyncRecord>
+  /** Mandos conectados. */
+  pads: Gamepad[]
 }
 
 let state: State = {
+  booted: false,
   ready: false,
   device: null,
   curated: [],
@@ -73,11 +134,15 @@ let state: State = {
   user: [],
   packages: {},
   library: {},
-  settings: { prerelease: false },
+  settings: DEFAULT_SETTINGS,
   jobs: {},
   releases: {},
   catalogLoading: false,
-  hasToken: false
+  hasToken: false,
+  cloud: {},
+  sync: {},
+  synced: {},
+  pads: []
 }
 
 const listeners = new Set<() => void>()
@@ -94,6 +159,8 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
   if (before.library !== state.library) persist('library', () => state.library)
   if (before.settings !== state.settings) persist('settings', () => state.settings)
   if (before.user !== state.user) persist('user', () => state.user)
+  if (before.cloud !== state.cloud) persist('cloud', () => state.cloud)
+  if (before.synced !== state.synced) persist('cloud-synced', () => state.synced)
 }
 
 const timers: Record<string, number> = {}
