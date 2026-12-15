@@ -8,7 +8,7 @@ import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/typ
 import { isSetupExe } from './assetpick'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { ForgeError, repoFile, repoInfo, type RepoInfo } from './forge'
-import { api, USER_AGENT } from './github'
+import { api, getToken, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
 import { latestRelease } from './releases'
@@ -68,20 +68,35 @@ export async function getEntry(id: string): Promise<CatalogEntry> {
   return e
 }
 
+/** catalog/catalog.json por la API (con la sesión, vale también si el repositorio es privado). */
+async function catalogViaApi(repo: string): Promise<unknown> {
+  return api<string>(`/repos/${repo}/contents/catalog/catalog.json`, {
+    headers: { Accept: 'application/vnd.github.raw+json' }
+  }).catch(async () => {
+    // Algunas versiones de la API devuelven JSON con el contenido en base64.
+    const j = await api<{ content: string }>(`/repos/${repo}/contents/catalog/catalog.json`)
+    return Buffer.from(j.content, 'base64').toString('utf8')
+  })
+}
+
+/** catalog/catalog.json de raw.githubusercontent.com: no gasta las consultas a la API (60 por hora sin sesión). */
+async function catalogViaRaw(repo: string): Promise<string> {
+  const res = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/catalog/catalog.json`, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(30_000)
+  })
+  if (!res.ok) throw new Error(`raw.githubusercontent.com respondió ${res.status}`)
+  return res.text()
+}
+
 /**
- * Descarga catalog/catalog.json del repositorio del launcher (el de Ajustes o el de siempre). Va con tu
- * sesión si la hay; el de siempre es público y también llega sin ella.
+ * Descarga catalog/catalog.json del repositorio del launcher (el de Ajustes o el de siempre). Con sesión, por la
+ * API; sin ella, de raw.githubusercontent.com (el de siempre es público), y por la API si no llega.
  */
 export async function refreshRemoteCatalog(): Promise<boolean> {
   const repo = launcherRepo()
   try {
-    const text = await api<string>(`/repos/${repo}/contents/catalog/catalog.json`, {
-      headers: { Accept: 'application/vnd.github.raw+json' }
-    }).catch(async () => {
-      // Algunas versiones de la API devuelven JSON con el contenido en base64.
-      const j = await api<{ content: string }>(`/repos/${repo}/contents/catalog/catalog.json`)
-      return Buffer.from(j.content, 'base64').toString('utf8')
-    })
+    const text = (await getToken()) ? await catalogViaApi(repo) : await catalogViaRaw(repo).catch(() => catalogViaApi(repo))
     const parsed = (typeof text === 'string' ? JSON.parse(text) : text) as CatalogFile
     if (!Array.isArray(parsed?.recomps)) return false
     remote = parsed

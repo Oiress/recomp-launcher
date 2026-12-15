@@ -1,15 +1,19 @@
-// Releases de GitHub, con caché y ETag para gastar pocas consultas (sin cuenta son 60 por hora).
+// Releases de GitHub, con caché y ETag para gastar pocas consultas (sin cuenta son 60 por hora). Sin token, las de
+// los juegos del catálogo salen del índice de releases (releaseindex.ts), que no gasta ninguna.
 // El token es opcional y se guarda cifrado en el móvil; solo se manda a api.github.com.
+import { indexedReleases, indexedRepo, type IndexRelease } from '@shared/releaseindex'
 import { getJson, NetworkError } from './http'
 import { RecompNative } from './native'
+import { releaseIndex } from './releaseindex'
 import { cacheGet, cachePut } from './store'
 
 export interface GhAsset {
   name: string
   size: number
   url: string
-  downloads: number
-  updated: string
+  /** Las releases que vienen del índice no lo traen. */
+  downloads?: number
+  updated?: string
   /** SHA-256 del fichero que publica GitHub (hexadecimal), si lo publica. */
   sha256?: string
 }
@@ -137,30 +141,53 @@ interface RawRelease {
   assets: { name: string; size: number; browser_download_url: string; download_count: number; updated_at: string; digest?: string | null }[]
 }
 
-/** Las últimas releases publicadas (sin borradores), la más nueva primero. */
-export function releases(repo: string, force = false): Promise<GhRelease[]> {
-  return api<RawRelease[], GhRelease[]>(`/repos/${repo}/releases?per_page=20`, 20 * 60_000, force, (raw) =>
-    raw
-      .filter((r) => !r.draft)
-      .map((r) => ({
-        tag: r.tag_name,
-        name: r.name || r.tag_name,
-        // Las notas largas se recortan: la caché vive en localStorage.
-        body: (r.body ?? '').slice(0, 12000),
-        prerelease: r.prerelease,
-        published: r.published_at ?? r.created_at,
-        page: r.html_url,
-        assets: r.assets.map((a) => ({
-          name: a.name,
-          size: a.size,
-          url: a.browser_download_url,
-          downloads: a.download_count,
-          updated: a.updated_at,
-          // «sha256:<hex>»; GitHub lo da en las releases desde 2025.
-          sha256: /^sha256:[0-9a-f]{64}$/i.test(a.digest ?? '') ? a.digest!.slice(7).toLowerCase() : undefined
-        }))
-      }))
-  )
+const PER_PAGE = 20
+
+// «sha256:<hex>»; GitHub lo da en las releases desde 2025.
+const sha256Of = (digest?: string | null): string | undefined =>
+  /^sha256:[0-9a-f]{64}$/i.test(digest ?? '') ? digest!.slice(7).toLowerCase() : undefined
+
+function shape(r: RawRelease | IndexRelease): GhRelease {
+  return {
+    tag: r.tag_name,
+    name: r.name || r.tag_name,
+    // Las notas largas se recortan: la caché vive en localStorage.
+    body: (r.body ?? '').slice(0, 12000),
+    prerelease: r.prerelease,
+    published: r.published_at ?? r.created_at,
+    page: r.html_url,
+    assets: r.assets.map((a) => ({
+      name: a.name,
+      size: a.size,
+      url: a.browser_download_url,
+      ...('download_count' in a ? { downloads: a.download_count, updated: a.updated_at } : {}),
+      sha256: sha256Of(a.digest)
+    }))
+  }
+}
+
+/**
+ * Las últimas releases publicadas (sin borradores), la más nueva primero. Sin token salen del índice, si el
+ * repositorio está en él. Al pedirlas a mano (`force`: buscar versiones nuevas, instalar) se pregunta a GitHub, que
+ * el índice puede ser de hace un cuarto de hora. Si GitHub no contesta (el límite, sin conexión), lo que tenga el
+ * índice.
+ */
+export async function releases(repo: string, force = false): Promise<GhRelease[]> {
+  if (!force && !(await getToken())) {
+    const hit = indexedReleases(await releaseIndex(), repo, PER_PAGE)
+    if (hit) return hit.map(shape)
+  }
+  try {
+    return await api<RawRelease[], GhRelease[]>(`/repos/${repo}/releases?per_page=${PER_PAGE}`, 20 * 60_000, force, (raw) =>
+      raw.filter((r) => !r.draft).map(shape)
+    )
+  } catch (err) {
+    // Un repositorio que no existe o un token que GitHub no acepta se cuentan tal cual.
+    if (err instanceof GhError && (err.kind === 'notfound' || err.kind === 'auth')) throw err
+    const hit = indexedRepo(await releaseIndex(), repo)
+    if (hit?.releases.length) return hit.releases.slice(0, PER_PAGE).map(shape)
+    throw err
+  }
 }
 
 interface RawRepo {

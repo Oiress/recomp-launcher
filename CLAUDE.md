@@ -82,6 +82,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 - **Inicio de Windows.** El launcher solo se pone en el inicio de Windows si el usuario lo activa en Ajustes, y solo toca su propia entrada. Las pruebas usan otra, con su perfil en el nombre, y la quitan al acabar.
 - **App del usuario.** No se cierra ni se sobrescribe la app empaquetada mientras está abierta (`release\win-unpacked`). `npm run dist` necesita que esté cerrada: se le pide antes.
 - **Este repositorio es público** (`Oiress/recomp-launcher`), y sus releases también. No se sube nada privado: ni partidas, ni credenciales, ni datos de la cuenta. Lo privado va a `recomp-launcher-data`.
+  - La tarea del índice de releases (`.github/workflows/indice-releases.yml`) solo lee releases públicas y solo escribe en la rama `releases-index`.
 
 ## Probar
 
@@ -109,6 +110,9 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `icoFromPngs`: la cabecera y dónde empieza cada imagen.
 
     Importa sin extensión: con el mismo `--import`.
+  - `src/shared/releaseindex.ts` y `scripts/release-index.mjs`, el índice de releases:
+    - el formato: qué se descarta al leerlo, cuándo es viejo (6 horas) y que `indexedReleases` manda a la API si el índice trae menos de las pedidas y el repositorio tiene más;
+    - el script, contra un GitHub falso en 127.0.0.1 (`GITHUB_API_URL`), desde una copia con un catálogo de prueba: qué repositorios entran en cada índice, sin borradores, notas solo de las más nuevas, la misma revisión si nada cambia, y que no escribe nada si falla más de un tercio.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -150,6 +154,17 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - Publica en las releases un `SHA256SUMS`: uno bueno, y uno con el SHA-256 del zip mal (no se instala).
   - Con `sumsKey` en la entrada (en el `user-catalog.json` del perfil de prueba vale igual), firma su `SHA256SUMS` con una clave de prueba: una firma mala no se instala, ni se hace la copia de seguridad de antes; una buena, sí.
   - Contesta algún 429 (con `Retry-After`) antes de servir un fichero: el launcher espera y lo vuelve a pedir.
+- **El índice de releases, sin sesión de GitHub.**
+  - Para que la app de prueba vaya sin sesión hay que esconderle GitHub CLI: fuera del `PATH` y con `LOCALAPPDATA` en una carpeta vacía. Con `GH_CONFIG_DIR` vacío no basta: `gh auth token` sigue dando la sesión que guarda Windows.
+  - `RL_RELEASE_INDEX=http://127.0.0.1:<puerto>` lleva el índice a un servidor local que imite `releases-status.json` y `releases.json`, con ETag. Solo vale para localhost.
+  - Las consultas a la API no se hacen de verdad: gastarían el cupo sin sesión de la conexión, que es también el del móvil. Sin empaquetar, `NODE_OPTIONS=--require <fichero>` carga un `fetch` que las apunta y contesta 403 con `x-ratelimit-remaining: 0`. Así se ve cuántas haría.
+  - Hay que cubrir:
+    - con el índice al día, ninguna consulta a la API al abrir ni con «Buscar novedades», y en la biblioteca la versión inventada del índice;
+    - Versiones y «Buscar ahora» preguntan a GitHub y, si no contesta, enseñan lo del índice;
+    - al volver a abrir, solo se pide el estado; con otra revisión, el índice con su ETag (un 304 vale);
+    - con un estado de hace más de 6 horas, el índice no se usa;
+    - la app empaquetada, donde `NODE_OPTIONS` no vale: la búsqueda automática del launcher ve la versión del índice, y la descarga va por el enlace público y sin credenciales.
+  - En la app del móvil, ver «El índice de releases» en el «Probar» de Android.
 - **Avisos de antivirus, con un repositorio falso.** Nunca se pulsa «Instalar» en una recomp marcada de verdad, ni se abre su vista previa al añadirla: esa vista lee la cabecera de su `setup.exe`.
   - En el `catalog/catalog.json` de la copia de prueba, apunta en `antivirus` un repositorio del Gitea falso y otro de verdad.
   - El falso cubre la pregunta antes de instalar (cancelar no descarga nada; «Instalar igualmente» sí), la de Versiones y la vista previa al añadirlo.
@@ -230,6 +245,10 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `releaseindex.ts`: el índice de releases en el PC (ver `src/shared/releaseindex.ts`).
+    - Sin sesión de GitHub, las versiones de los juegos del catálogo y las del launcher salen de él, sin gastar las 60 consultas por hora. Con sesión se pregunta a la API como siempre, y al índice si no contesta.
+    - Al instalar, en Versiones (por las notas) y con «Buscar ahora» se pregunta a GitHub: el índice puede ir un cuarto de hora por detrás.
+    - Sin sesión, el catálogo se baja de raw.githubusercontent.com, y la versión nueva del launcher, por su enlace público;
   - `saves.ts`: las copias de partidas. Al restaurar, una entrada que la copia no trae no se vacía: puede venir del móvil, que no la tiene;
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
   - `checksums.ts`: el SHA-256 con que se comprueba lo descargado. Puede ser el de GitHub o el del `SHA256SUMS` de la release; si el catálogo da `sumsKey`, solo el de ese fichero firmado. `download.ts` espera y lo vuelve a pedir si el servidor contesta 429;
@@ -276,6 +295,7 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
   - `antivirus.ts`: qué repositorio tiene aviso de antivirus;
   - `catalog.ts`: qué entradas del catálogo curado sabe usar cada versión del launcher (`fromLauncher`);
   - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
+  - `releaseindex.ts`: el formato del índice de releases, el mismo en el PC y en el móvil. Las releases de cada juego de los dos catálogos y las del launcher, en un fichero que no gasta consultas a la API.
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
   - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar;
@@ -303,6 +323,10 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
   - `styles/bigpicture.css`: el estilo de big picture, sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en blanco.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
 - `scripts/release.mjs`, `scripts/packdeps.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
+- `scripts/release-index.mjs` y `.github/workflows/indice-releases.yml`: el índice de releases.
+  - La tarea lo genera cada cuarto de hora, y cuando cambia el catálogo en `main`: un juego nuevo del catálogo entra solo.
+  - Lo deja en la rama `releases-index`, en tres ficheros: `releases-status.json` (cuándo y qué revisión), `releases.json` (todos) y `releases-android.json` (los del catálogo de Android y el launcher).
+  - GitHub apaga las tareas programadas de un repositorio público tras 60 días sin actividad. Entonces el índice se queda viejo y los launchers vuelven a preguntar a la API; se vuelve a encender en la pestaña Actions del repositorio.
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
 
 ## App Android
@@ -434,6 +458,9 @@ Es la misma regla que en el escritorio, con estos cambios:
       - varias llamadas a la vez, que renuevan una sola vez;
       - un token de renovar rechazado: se cierra la sesión y se pide iniciarla otra vez;
       - lo mismo en el modo Deck.
+  - **El índice de releases.** `rl-dev-index` en `localStorage` (`http://127.0.0.1:<puerto>`) lo pide a un servidor local que imite `releases-status.json` y `releases-android.json`, con CORS. Solo vale en `npm run android:dev`.
+    - Las consultas a `api.github.com` se cortan con Playwright (`context.route`), contestando 403 con `x-ratelimit-remaining: 0`: así no se gasta el cupo de la conexión.
+    - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace más de 6 horas no se usa.
 - **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`). Prueban `SaveFiles`:
   - que solo vale el almacenamiento compartido;
   - que cuenta los ficheros como el PC;
@@ -475,6 +502,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `actions.ts`: arrancar, paquetes instalados, versiones, jugar, desinstalar y añadir un repositorio;
     - `installer.ts`: descargar, comprobar e instalar;
     - `github.ts`: releases con caché y ETag, y el token;
+    - `releaseindex.ts`: el índice de releases del móvil (`releases-android.json`). Sin token, las releases salen de él; «Buscar versiones nuevas» e instalar preguntan a GitHub, y al índice si no contesta;
     - `http.ts`: CapacitorHttp en el móvil;
     - `catalog.ts`;
     - `apkpick.ts`: qué APK de la release se descarga;

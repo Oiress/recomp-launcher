@@ -1,0 +1,64 @@
+# Índice de releases (ver src/shared/releaseindex.ts y scripts/release-index.mjs).
+#
+# Cada cuarto de hora mira las releases de los juegos de los dos catálogos y las del launcher, y las deja en la rama
+# releases-index (releases.json, releases-android.json y releases-status.json). Los launchers los leen de
+# raw.githubusercontent.com, sin gastar las 60 consultas por hora que GitHub deja sin sesión. La rama lleva un solo
+# commit: cada vez se sustituye entero.
+#
+# Solo lee lo público (las releases de cada repositorio, sin borradores) y solo escribe en esa rama.
+name: Índice de releases
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - catalog/catalog.json
+      - catalog/android.json
+      - scripts/release-index.mjs
+      - src/shared/releaseindex.ts
+      - .github/workflows/indice-releases.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: indice-releases
+  cancel-in-progress: false
+
+jobs:
+  indice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            catalog/catalog.json
+            catalog/android.json
+            scripts/release-index.mjs
+            src/shared/releaseindex.ts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Generar el índice
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-index.mjs --out "$RUNNER_TEMP/indice"
+
+      - name: Dejarlo en la rama releases-index
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/indice"
+          git init -q -b releases-index
+          git add releases.json releases-android.json releases-status.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Índice de releases'
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/releases-index

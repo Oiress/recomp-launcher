@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process'
 import { isGithub, type RepoRef } from '@shared/forge'
+import { indexedReleases, indexedRepo, indexedTag } from '@shared/releaseindex'
 import type { CatalogEntry, ReleaseAsset, ReleaseInfo } from '@shared/types'
 import { pickAsset, pickAssetDetail, releasesOfEntry } from './assetpick'
 import { findSums } from './checksums'
 import { giteaApi } from './forge'
-import { api } from './github'
+import { api, getToken } from './github'
+import { releaseIndex } from './releaseindex'
 import { store } from './store'
 import { versionFromTag } from './util'
 
@@ -74,18 +76,35 @@ function toInfo(r: GhRelease, a?: GhAsset): ReleaseInfo {
  * Las releases de GitHub, o de un Gitea o Forgejo (contestan con los mismos campos; allí, 50 como mucho).
  * Con `stable`, Gitea y Forgejo las dan ya sin las preliminares: Longshot publica varias nocturnas al día y
  * su última estable se queda enseguida fuera de la primera página. En GitHub se filtran después.
+ *
+ * En GitHub, sin sesión, salen del índice de releases (`releaseindex.ts`) si el repositorio está en él: así no se
+ * gastan las 60 consultas por hora. Con `fresh` (al instalar, o para ver todas las notas) se pregunta a GitHub
+ * igualmente. Si GitHub no contesta (el límite, sin conexión), lo que tenga el índice.
  */
-export async function listReleases(ref: RepoRef, perPage = 15, stable = false): Promise<GhRelease[]> {
+export async function listReleases(ref: RepoRef, perPage = 15, stable = false, fresh = false): Promise<GhRelease[]> {
   if (!isGithub(ref))
     return giteaApi<GhRelease[]>(ref.host!, `/repos/${ref.repo}/releases?limit=${Math.min(perPage, 50)}${stable ? '&pre-release=false' : ''}`)
-  return api<GhRelease[]>(`/repos/${ref.repo}/releases?per_page=${perPage}`, { useCache: true, maxAge: 5 * 60_000 })
+  if (!fresh && !(await getToken())) {
+    const hit = indexedReleases(await releaseIndex(), ref.repo, perPage)
+    if (hit) return hit
+  }
+  try {
+    return await api<GhRelease[]>(`/repos/${ref.repo}/releases?per_page=${perPage}`, { useCache: true, maxAge: 5 * 60_000 })
+  } catch (err) {
+    const hit = indexedRepo(await releaseIndex(), ref.repo)
+    if (hit?.releases.length) return hit.releases.slice(0, perPage)
+    throw err
+  }
 }
 
-/** La release más reciente que tiene un fichero para Windows. */
-export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | undefined> {
+/**
+ * La release más reciente que tiene un fichero para Windows. Con `fresh`, preguntando a GitHub aunque no haya
+ * sesión: al instalar, el índice puede ser de hace un cuarto de hora (y una nocturna, haber cambiado de fichero).
+ */
+export async function latestRelease(entry: CatalogEntry, fresh = false): Promise<ReleaseInfo | undefined> {
   const allowPre = !!(entry.prerelease || store.settings.includePrereleases)
   // Con `releaseTag` se piden más: las del otro juego del repositorio, o las nocturnas, no cuentan.
-  const releases = releasesOfEntry(await listReleases(entry, entry.releaseTag ? 50 : 15, !allowPre), entry.releaseTag)
+  const releases = releasesOfEntry(await listReleases(entry, entry.releaseTag ? 50 : 15, !allowPre, fresh), entry.releaseTag)
   const sorted = releases
     .filter((r) => !r.draft && (allowPre || !r.prerelease))
     .sort((a, b) => Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at))
@@ -105,9 +124,12 @@ export async function latestRelease(entry: CatalogEntry): Promise<ReleaseInfo | 
   return sorted[0] ? toInfo(sorted[0]) : undefined
 }
 
-/** Todas las releases publicadas, de la más nueva a la más antigua (preliminares incluidas). */
+/**
+ * Todas las releases publicadas, de la más nueva a la más antigua (preliminares incluidas). Se piden a GitHub: el
+ * índice solo trae las notas de las más nuevas.
+ */
 export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
-  let releases = await listReleases(entry, 50)
+  let releases = await listReleases(entry, 50, false, true)
   // Fuera de GitHub, también las estables que las nocturnas hayan dejado fuera de esas 50.
   if (!isGithub(entry)) {
     const seen = new Set(releases.map((r) => r.tag_name))
@@ -120,9 +142,20 @@ export async function releaseList(entry: CatalogEntry): Promise<ReleaseInfo[]> {
     .map((r) => toInfo(r, pickAsset(r.assets, pattern)))
 }
 
+/** Una release por su etiqueta (para instalarla): se pregunta a GitHub, y si no contesta, al índice. */
 export async function releaseByTag(entry: CatalogEntry, tag: string): Promise<ReleaseInfo | undefined> {
   const path = `/repos/${entry.repo}/releases/tags/${encodeURIComponent(tag)}`
-  const r = isGithub(entry) ? await api<GhRelease>(path, { useCache: true }) : await giteaApi<GhRelease>(entry.host!, path)
+  let r: GhRelease
+  if (!isGithub(entry)) r = await giteaApi<GhRelease>(entry.host!, path)
+  else {
+    try {
+      r = await api<GhRelease>(path, { useCache: true })
+    } catch (err) {
+      const hit = indexedTag(await releaseIndex(), entry.repo, tag)
+      if (!hit) throw err
+      r = hit
+    }
+  }
   const a = pickAsset(r.assets, await assetPattern(entry))
   return toInfo(r, a)
 }

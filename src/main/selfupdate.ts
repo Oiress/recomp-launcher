@@ -1,14 +1,16 @@
 import { spawn } from 'node:child_process'
 import { basename, dirname, join, parse } from 'node:path'
 import { app, shell } from 'electron'
+import { indexedLatest, type IndexRelease } from '@shared/releaseindex'
 import type { LauncherUpdate } from '@shared/types'
 import { extractZip, unwrapRoot } from './archive'
 import { downloadFile } from './download'
 import { emit, tasks, toast } from './events'
-import { api, authHeaders, getToken, GithubError } from './github'
+import { api, authHeaders, getToken, GithubError, USER_AGENT } from './github'
 import { runningIds } from './launcher'
 import { paths } from './paths'
 import { rawFs } from './rawfs'
+import { releaseIndex } from './releaseindex'
 import { relaunchArgs } from './shortcutcore'
 import { launcherRepo, store } from './store'
 import {
@@ -52,6 +54,26 @@ interface GhReleaseLite {
   html_url: string
   published_at?: string | null
   assets?: UpdateAsset[]
+}
+
+/** La última del índice, con la forma de `/releases/latest`. */
+function liteFromIndex(r: IndexRelease | undefined, repo: string): GhReleaseLite | undefined {
+  if (!r) return undefined
+  return {
+    tag_name: r.tag_name,
+    name: r.name,
+    body: r.body,
+    html_url: r.html_url,
+    published_at: r.published_at,
+    assets: r.assets.map((a) => ({
+      id: a.id,
+      name: a.name,
+      size: a.size,
+      url: `https://api.github.com/repos/${repo}/releases/assets/${a.id}`,
+      browser_download_url: a.browser_download_url,
+      digest: a.digest
+    }))
+  }
 }
 
 let current: (LauncherUpdate & { asset?: UpdateAsset }) | undefined
@@ -229,22 +251,28 @@ export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | u
     await readLastUpdate()
     const feed = testFeed()
     const repo = launcherRepo()
-    let rel: GhReleaseLite
+    // Sin sesión, la búsqueda automática mira el índice de releases (no gasta las 60 consultas por hora). «Buscar
+    // ahora» pregunta a GitHub, que el índice puede ser de hace un cuarto de hora; si no contesta, al índice.
+    let rel: GhReleaseLite | undefined = !feed && !manual && !(await getToken()) ? liteFromIndex(indexedLatest(await releaseIndex(), repo), repo) : undefined
     try {
-      rel = await api<GhReleaseLite>(feed ? `${feed}/repos/${repo}/releases/latest` : `/repos/${repo}/releases/latest`, {
+      rel ??= await api<GhReleaseLite>(feed ? `${feed}/repos/${repo}/releases/latest` : `/repos/${repo}/releases/latest`, {
         anonymous: !!feed,
         useCache: !feed
       })
     } catch (err) {
-      if (!manual) return view()
-      if (err instanceof GithubError && err.status === 404) {
-        throw new Error(
-          (await getToken())
-            ? `No hay ninguna versión publicada en ${repo}.`
-            : `No encuentro versiones en ${repo}. Si el repositorio es privado, conecta tu cuenta de GitHub.`
-        )
+      const notFound = err instanceof GithubError && err.status === 404
+      rel = !feed && !notFound ? liteFromIndex(indexedLatest(await releaseIndex(), repo), repo) : undefined
+      if (!rel) {
+        if (!manual) return view()
+        if (notFound) {
+          throw new Error(
+            (await getToken())
+              ? `No hay ninguna versión publicada en ${repo}.`
+              : `No encuentro versiones en ${repo}. Si el repositorio es privado, conecta tu cuenta de GitHub.`
+          )
+        }
+        throw err
       }
-      throw err
     }
     const version = versionFromTag(rel.tag_name)
     const now = app.getVersion()
@@ -305,10 +333,12 @@ export function downloadLauncherUpdate(): Promise<void> {
     staged = undefined
     changed()
     try {
-      const feed = testFeed()
+      // Sin sesión, por su enlace público: por la API gastaría una de las 60 consultas por hora, y si ya se han
+      // gastado, no se podría descargar. Con sesión, por la API (vale también si el repositorio es privado).
+      const direct = !!testFeed() || !(await getToken())
       let last = 0
-      await downloadFile(feed ? asset.browser_download_url : `https://api.github.com/repos/${launcherRepo()}/releases/assets/${asset.id}`, zip, {
-        headers: feed ? {} : { ...(await authHeaders()), Accept: 'application/octet-stream' },
+      await downloadFile(direct ? asset.browser_download_url : `https://api.github.com/repos/${launcherRepo()}/releases/assets/${asset.id}`, zip, {
+        headers: direct ? { 'User-Agent': USER_AGENT } : { ...(await authHeaders()), Accept: 'application/octet-stream' },
         totalHint: asset.size,
         expectedSha256: assetSha256(asset),
         onProgress: (p) => {

@@ -49,7 +49,7 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
   const existing = store.game(id)
   await ensureGameClosed(id, !existing ? 'instalarlo' : tag ? 'cambiar de versión' : 'actualizarlo')
   const entry = await getEntry(id)
-  const release = tag ? await releaseByTag(entry, tag) : await latestRelease(entry)
+  const release = tag ? await releaseByTag(entry, tag) : await latestRelease(entry, true)
   if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en ${forgeName(entry)}.` : 'Este proyecto no tiene releases publicadas.')
   if (!release.asset) throw new Error(`La release ${release.tag} no trae un fichero para Windows.`)
   const asset = release.asset
