@@ -3,6 +3,24 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.5
+
+### En el PC
+
+- **Sin cuenta de GitHub ya no se acaban las consultas.** Las versiones de los juegos del catálogo y las del propio
+  launcher salen ahora de un solo fichero, que se pone al día cada cuarto de hora y no cuenta para el límite de
+  GitHub (60 consultas por hora sin cuenta). Antes, el launcher hacía una consulta por juego cada media hora y se
+  acababan enseguida.
+- **Con tu cuenta de GitHub conectada, todo sigue como antes.** Y si GitHub no contesta, el launcher tira de ese
+  fichero.
+- Al instalar, en Versiones y con «Buscar ahora», el launcher sigue preguntando a GitHub, para tener lo último al
+  momento.
+
+### App para Android
+
+- **Lo mismo en el móvil.** Sin token, las versiones salen de ese fichero, así que el móvil ya no gasta las
+  consultas que comparte con el PC de tu misma red. «Buscar versiones nuevas» sigue preguntando a GitHub.
+
 ## 0.5.4
 
 ### En el PC
