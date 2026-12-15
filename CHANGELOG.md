@@ -3,6 +3,23 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.5.4
+
+### En el PC
+
+- **Accesos directos de cada juego.** En su ficha, Gestionar → «Acceso directo», lo pones en el escritorio o en el
+  menú Inicio, con el icono del juego. Con doble clic se abre el launcher y arranca el juego, así se guardan tus
+  partidas al salir. Si el launcher ya estaba abierto, vuelve su ventana y arranca el juego.
+- **Seguir en segundo plano.** Al cerrar la ventana, el launcher se queda junto al reloj y, cuando cierras el juego,
+  hace la copia de tus partidas y la sube a tu nube. Viene activado, así que la X ya no lo cierra: se cambia en
+  Ajustes → «Segundo plano». Para salir del todo: clic derecho en su icono y «Salir».
+- **Abrir al iniciar Windows.** También en Ajustes → «Segundo plano». Se abre sin ventana, junto al reloj, listo para
+  guardar tus partidas.
+
+### App para Android
+
+- Sin cambios: esta versión trae los accesos directos y el segundo plano del launcher del PC.
+
 ## 0.5.3
 
 ### En el PC
