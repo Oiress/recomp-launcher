@@ -79,6 +79,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - De sus aplicaciones solo se tocan las que llevan la marca `recomp-launcher`.
   - Su usuario se guarda cifrado (`safeStorage`) y su API solo se llama en 127.0.0.1.
   - Al cerrar la sesión de Moonlight, el juego no se cierra: podría perder la partida.
+- **Inicio de Windows.** El launcher solo se pone en el inicio de Windows si el usuario lo activa en Ajustes, y solo toca su propia entrada. Las pruebas usan otra, con su perfil en el nombre, y la quitan al acabar.
 - **App del usuario.** No se cierra ni se sobrescribe la app empaquetada mientras está abierta (`release\win-unpacked`). `npm run dist` necesita que esté cerrada: se le pide antes.
 - **Este repositorio es público** (`Oiress/recomp-launcher`), y sus releases también. No se sube nada privado: ni partidas, ni credenciales, ni datos de la cuenta. Lo privado va a `recomp-launcher-data`.
 
@@ -101,6 +102,13 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
   - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera.
   - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
+  - `src/main/shortcutcore.ts`, lo de los accesos directos y del inicio de Windows que no necesita Electron:
+    - `parseLaunchArgs`: el último `--rl-play` válido, y nada si es una sesión de Moonlight;
+    - `relaunchArgs`, `startupName` y `shortcutCommand`, con comillas en las rutas con espacios;
+    - `shortcutFileName`: caracteres prohibidos y nombres reservados de Windows;
+    - `icoFromPngs`: la cabecera y dónde empieza cada imagen.
+
+    Importa sin extensión: con el mismo `--import`.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -110,6 +118,17 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - **La biblioteca, en una carpeta de prueba** (`libraryDir` en su `settings.json`). Sin ella, el perfil nuevo usa `D:\Games\Recomps` si existe `D:\Games` (`defaultLibraryDir`, en `paths.ts`), que puede ser la biblioteca de verdad del usuario: se instalaría encima de sus juegos.
   - **Las entradas de `fromLauncher`** solo salen si la versión de la app es la de su grupo o una más nueva. En la copia de prueba, sube la `version` de su `package.json`.
   - Cierra la app de prueba al acabar: abierta, sigue sincronizando. Cierra solo tus procesos, por su `--user-data-dir` en la línea de órdenes. Nunca todos los `electron.exe`: pueden ser la prueba de otra sesión.
+  - **La X no la cierra**: «Seguir en segundo plano» viene activado y solo esconde la ventana. Ciérrala con `rl:quit`. Para ver desde fuera si se ve, `IsWindowVisible` de su ventana, buscándola por el id de su proceso; para pulsar la X, mándale `WM_CLOSE`.
+  - **Accesos directos e inicio de Windows, en sitios de prueba.**
+    - `RL_SHORTCUT_DIR=<carpeta>` deja los accesos directos en `<carpeta>\Escritorio` y `<carpeta>\Menu Inicio\Recomp Launcher`, no en los del usuario.
+    - Con `--user-data-dir`, la entrada del inicio de Windows se llama «Recomp Launcher (<carpeta del perfil>)», y la del launcher de verdad no se toca. Al acabar, mira con `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run` que no quede.
+    - El juego falso es una copia de `node.exe` con el subsistema de ventanas (ver «Actualización del propio launcher»). Lleva su script en `launchArgs` y sus partidas en `savesOverride`.
+    - Abre el acceso directo con `Start-Process <.lnk>` de dos maneras:
+      - con el launcher abierto y escondido: vuelve la ventana y arranca el juego;
+      - con él cerrado: lo abre y arranca el juego.
+
+      Al cerrar el juego tiene que hacerse la copia de las partidas, también con la ventana escondida.
+    - `--rl-startup` arranca sin ventana; sin «Seguir en segundo plano», con ella.
   - **Si otra sesión prueba a la vez** en esta carpeta, no le pises el `out/` ni el puerto CDP.
     - Compila aparte: `npx electron-vite build --outDir <carpeta>\out`.
     - En `<carpeta>` pon `package.json`, `catalog/` y en `node_modules/` las dependencias del proceso principal: `yauzl`, `yazl`, `7zip-bin`, `buffer-crc32` y `pend`.
@@ -233,11 +252,22 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
       - solo sale si la buscas en Ajustes → «Buscar ahora», y la ventana avisa de que la última vez no arrancó;
       - vuelve a ofrecerse sola si sale otra versión o si en la release cambian el zip por otro;
       - el apunte se borra cuando ya tienes esa versión o una más nueva;
+    - al volver a abrirlo, con la nueva o con la anterior, van los mismos argumentos menos los de una sola vez (`relaunchArgs`: `--rl-play`, `--rl-remote` y `--rl-startup`). Así no vuelve a lanzar un juego;
     - lo que hizo, paso a paso, queda en `logs\actualizacion.log`;
     - `RL_UPDATE_SIGNAL` y `arrancado.txt` son un contrato con los launchers ya instalados: si una versión deja de escribirlo, todos vuelven a la anterior;
   - `rawfs.ts`: el `fs` sin asar (`original-fs`). Lo que pueda ser un `.asar` se escribe, se mira y se borra con él: el `fs` normal de Electron lo trata como un paquete (`Invalid package`, `EBUSY`);
   - `remote.ts`, `remotecore.ts` y `sunshine.ts`: jugar en Android (Sunshine y Moonlight). `remotecore.ts` (las apps de Moonlight, solo red local, argumentos `--rl-remote`) y `sunshine.ts` (su API) no dependen de Electron;
-  - `assets/`: imágenes que viajan con la app, como la portada de «Recomp Launcher» para Moonlight. Se importan con `?asset`. Lo que esté fuera de `src/` no se empaqueta.
+  - `background.ts`: seguir en segundo plano y abrir al iniciar Windows.
+    - Con «Seguir en segundo plano» (Ajustes, activado de serie), la X esconde la ventana. El launcher sigue junto al reloj y hace la copia de las partidas al cerrar el juego, y sus avisos salen como avisos de Windows.
+    - «Salir», en el menú de su icono, pregunta antes si hay un juego abierto o una tarea en marcha.
+    - La entrada del inicio de Windows (la clave `Run` del usuario) lo abre con `--rl-startup`: sin ventana si sigue en segundo plano. Solo cuenta como activada si abre este mismo launcher, no otra copia ni una carpeta de antes;
+  - `shortcuts.ts` y `shortcutcore.ts`: el acceso directo de cada juego (Gestionar → «Acceso directo»).
+    - Abre el launcher con `--rl-play=<id>`. Si ya está abierto, la segunda instancia se lo pasa, y la interfaz lo juega con el flujo normal (nube, preparar…).
+    - Su icono es un `.ico` hecho con el icono del juego o con su carátula, en `icons\` del perfil.
+    - Un acceso directo que no es nuestro y se llama igual no se pisa: el nuestro va con otro nombre.
+    - `shortcutcore.ts` no depende de Electron;
+  - `invocation.ts`: cómo se arranca este launcher (ejecutable, app y perfil). Lo usan los accesos directos, el inicio de Windows y las apps de Moonlight;
+  - `assets/`: imágenes que viajan con la app, como la portada de «Recomp Launcher» para Moonlight y el icono junto al reloj (`tray-16`, `-24` y `-32`). Se importan con `?asset`. Lo que esté fuera de `src/` no se empaqueta.
   - `bigpicture.ts`: la ventana en big picture. Pone la pantalla completa y un zoom que deja la interfaz en 720 px lógicos de alto, sea cual sea la pantalla;
   - `browse.ts`: lo que enseña el explorador de archivos de big picture (sitios, unidades con su espacio libre y carpetas). Solo lee nombres, tamaños y fechas, nunca el contenido;
 - `src/shared/`:

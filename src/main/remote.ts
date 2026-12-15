@@ -2,11 +2,13 @@ import { execFile, spawn } from 'node:child_process'
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeImage, net, safeStorage, shell, type NativeImage } from 'electron'
+import { nativeImage, net, safeStorage, shell, type NativeImage } from 'electron'
 import type { RemoteSession, RemoteStatus } from '@shared/types'
 import launcherCover from './assets/recomp-launcher-cover.png?asset'
 import { allEntries } from './catalog'
 import { emit, onStateChanged, stateChanged } from './events'
+import { showMainWindow } from './background'
+import { launcherInvocation } from './invocation'
 import { isRunning } from './launcher'
 import { paths } from './paths'
 import {
@@ -24,7 +26,6 @@ import {
   sunshineBase,
   syncApps,
   type LanCheckId,
-  type LauncherInvocation,
   type RemoteArgs,
   type SunshineApp
 } from './remotecore'
@@ -175,19 +176,9 @@ async function wantedApps(): Promise<Wanted[]> {
 
 const coversDir = (): string => join(paths.userData(), 'remote', 'covers')
 
-function invocation(): LauncherInvocation {
-  return {
-    exe: process.execPath,
-    // Sin empaquetar (npm run dev, pruebas), Electron necesita la carpeta de la app.
-    appPath: app.isPackaged ? undefined : app.getAppPath(),
-    // Con un perfil que no es el de siempre (pruebas), Sunshine tiene que avisar a ese.
-    userDataDir: process.argv.some((a) => /^--user-data-dir(=|$)/.test(a)) ? app.getPath('userData') : undefined
-  }
-}
-
 function desiredApps(wanted: Wanted[]): SunshineApp[] {
   const covers = store.settings.remote?.covers ?? {}
-  const inv = invocation()
+  const inv = launcherInvocation()
   return wanted.map((w) => sunshineApp({ key: w.key, name: w.name, image: covers[w.key] ? join(coversDir(), coverFileName(w.key)) : undefined }, inv))
 }
 
@@ -345,7 +336,7 @@ export async function remoteSetSync(on: boolean): Promise<void> {
 }
 
 async function signature(): Promise<string> {
-  return JSON.stringify([invocation(), await wantedApps()])
+  return JSON.stringify([launcherInvocation(), await wantedApps()])
 }
 
 async function autoSync(): Promise<void> {
@@ -456,20 +447,8 @@ let pendingPlay: string | undefined
 
 export const remoteSession = (): RemoteSession => session
 
-/** Saca la ventana al frente. Windows no deja hacerlo desde otro proceso: «siempre encima» un momento sí. */
-function bringToFront(): void {
-  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed())
-  // Recién abierto, la ventana se enseña sola al estar lista.
-  if (!w || (!w.isVisible() && !w.isMinimized())) return
-  if (w.isMinimized()) w.restore()
-  w.show()
-  w.setAlwaysOnTop(true)
-  w.focus()
-  w.moveTop()
-  setTimeout(() => {
-    if (!w.isDestroyed()) w.setAlwaysOnTop(false)
-  }, 600)
-}
+/** Saca la ventana al frente, también si estaba escondida junto al reloj (recién abierta, sale al estar lista). */
+const bringToFront = (): void => showMainWindow()
 
 /** Lo que manda Sunshine al empezar o acabar una sesión (ver remotecore.ts). */
 export function handleRemoteArgs(a: RemoteArgs): void {

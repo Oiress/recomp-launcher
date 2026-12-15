@@ -1,11 +1,14 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { registerArtProtocol, registerArtScheme } from './art'
+import { attachMainWindow, showMainWindow } from './background'
 import { startInBigPicture, watchBigPicture } from './bigpicture'
 import { refreshReleases, registerIpc, startupSync } from './ipc'
 import { handleRemoteArgs, startRemote } from './remote'
 import { parseRemoteArgs } from './remotecore'
 import { launcherStarted, signalForInstance, startLauncherUpdates, takeInstallerSignal } from './selfupdate'
+import { openedAtLogin, parseLaunchArgs } from './shortcutcore'
+import { requestLaunch } from './shortcuts'
 import { store } from './store'
 
 app.setName('Recomp Launcher')
@@ -15,6 +18,9 @@ registerArtScheme()
 const remoteArgs = parseRemoteArgs(process.argv)
 // Abierto por el instalador de una versión nueva: espera a que digas que has arrancado (ver selfupdate.ts).
 const updateSignal = takeInstallerSignal()
+// Un acceso directo de un juego: abrir el launcher y el juego (ver shortcuts.ts). Tras actualizarse, no: el
+// instalador lo vuelve a abrir con los argumentos de antes, y el juego no se lanza sin que lo pidas otra vez.
+const launchId = updateSignal ? null : parseLaunchArgs(process.argv)
 // Sin el launcher abierto, «se acabó la sesión» no tiene nada que hacer: no se abre. Si ya hay uno abierto,
 // recibe los argumentos y, si a este lo abrió el instalador, dónde avisar.
 const primary = app.requestSingleInstanceLock(updateSignal ? { updateSignal } : undefined) && remoteArgs?.action !== 'end'
@@ -24,7 +30,7 @@ if (!primary) {
 
 let mainWindow: BrowserWindow | null = null
 
-function createWindow(): void {
+function createWindow(hidden: boolean): void {
   // Abrir ya en big picture: la ventana nace a pantalla completa, sin pasar por la de escritorio.
   const bp = store.settings.bigPicture
   const bpFullscreen = bp.startIn && bp.fullscreen
@@ -50,10 +56,9 @@ function createWindow(): void {
   })
 
   watchBigPicture(mainWindow)
-  mainWindow.once('ready-to-show', () => {
-    mainWindow?.show()
-    launcherStarted('window')
-  })
+  // Se enseña al estar lista; escondida junto al reloj si la abrió Windows al iniciar (background.ts). Cuenta
+  // como arrancada igual: la interfaz ya ha pintado.
+  attachMainWindow(mainWindow, { hidden, onReady: () => launcherStarted('window') })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
@@ -77,10 +82,12 @@ app.on('second-instance', (_e, argv, _cwd, data) => {
     handleRemoteArgs(remote)
     return
   }
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
-  }
+  // La entrada de inicio de Windows con el launcher ya abierto: nada que hacer.
+  if (openedAtLogin(argv)) return
+  // Abrirlo otra vez (o un acceso directo) lo saca, también si estaba escondido junto al reloj.
+  showMainWindow()
+  const launch = parseLaunchArgs(argv)
+  if (launch) requestLaunch(launch)
 })
 
 app.whenReady().then(async () => {
@@ -88,7 +95,10 @@ app.whenReady().then(async () => {
   await store.load()
   registerArtProtocol()
   registerIpc()
-  createWindow()
+  // Abierto por Windows al iniciar sesión: sin ventana, si al cerrarla sigue en segundo plano.
+  createWindow(!updateSignal && !remoteArgs && !launchId && openedAtLogin(process.argv) && store.settings.closeToTray)
+  // Abierto por un acceso directo: la interfaz lo recoge al cargar y lanza el juego.
+  if (launchId) requestLaunch(launchId)
   // Abierto por Sunshine: la interfaz lo recoge al cargar (Big Picture y, si se pidió, el juego).
   if (remoteArgs) handleRemoteArgs(remoteArgs)
   startRemote()
@@ -99,6 +109,7 @@ app.whenReady().then(async () => {
   void startLauncherUpdates()
 })
 
+// Solo llega aquí al salir del todo: con «seguir en segundo plano», cerrar la ventana la esconde (background.ts).
 app.on('window-all-closed', () => {
   app.quit()
 })

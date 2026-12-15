@@ -597,6 +597,13 @@ export interface Settings {
   launcherRepo?: string
   /** Al abrir (y cada 6 horas), mirar si hay una versión nueva del launcher. */
   checkLauncherUpdates: boolean
+  /**
+   * Al cerrar la ventana, seguir abierto junto al reloj: así guarda tus partidas cuando cierras el juego
+   * (ver src/main/background.ts). Para salir del todo, «Salir» en el menú de su icono.
+   */
+  closeToTray: boolean
+  /** Ya se avisó (una vez) de que, al cerrar la ventana, el launcher sigue junto al reloj. */
+  trayHintShown?: boolean
   /** Jugar en Android: Sunshine en este PC y Moonlight en el móvil (ver src/main/remote.ts). */
   remote?: {
     /** Usuario y contraseña de Sunshine, cifrados con el almacén seguro del sistema. */
@@ -624,8 +631,29 @@ export interface Settings {
   bigPicture: BigPictureSettings
 }
 
+/** La entrada del launcher en el inicio de Windows. */
+export interface StartupStatus {
+  /** Solo en Windows. */
+  available: boolean
+  on: boolean
+  /** Está, pero desactivada en el Administrador de tareas (Aplicaciones de arranque). */
+  disabledInWindows: boolean
+}
+
+/** Dónde va el acceso directo de un juego. */
+export type ShortcutPlace = 'desktop' | 'start'
+
+export interface ShortcutResult {
+  path: string
+  place: ShortcutPlace
+  /** Ya había uno de este juego y se ha puesto al día. */
+  replaced: boolean
+}
+
 export interface AppState {
   settings: Settings
+  /** Abrir el launcher al iniciar Windows (no es un ajuste guardado: lo dice Windows). */
+  startup: StartupStatus
   games: GameView[]
   tasks: Record<string, TaskState>
   github: GithubStatus
@@ -781,6 +809,8 @@ export type LauncherEvent =
   | { type: 'session-ended'; gameId: string; seconds: number }
   | { type: 'remote'; session: RemoteSession }
   | { type: 'launcher-update'; update: LauncherUpdate | null }
+  /** Un acceso directo ha pedido un juego: la interfaz lo recoge con rl:takeLaunch. */
+  | { type: 'launch' }
 
 /* ------------------------------------------------------------------ */
 /* Explorador de archivos (big picture: elegir con el mando)            */

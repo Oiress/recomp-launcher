@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Archive, Compass, HardDrive, Info, MonitorPlay } from 'lucide-react'
+import { Archive, Compass, HardDrive, Info, MonitorPlay, Power } from 'lucide-react'
 import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
 import type { BigPictureSettings } from '@shared/types'
 import { api, type SettingsPatch } from '../lib/api'
@@ -196,6 +196,42 @@ export function SettingsView() {
               onChange={(i) => void save({ bigPicture: { buttons: PAD_LAYOUTS[i].id } })}
             />
           </div>
+        </section>
+
+        <section className="card">
+          <h3 className="section__title">
+            <Power size={18} />
+            Segundo plano
+          </h3>
+          <div className="row">
+            <div className="row__main">
+              <div className="row__label">Seguir en segundo plano al cerrar</div>
+              <div className="row__sub">
+                Al cerrar la ventana, el launcher se queda junto al reloj y guarda tus partidas cuando cierras el juego. Para salir del todo: clic derecho en su
+                icono y «Salir».
+              </div>
+            </div>
+            <Toggle on={s.closeToTray} onChange={(v) => void save({ closeToTray: v })} label="Seguir en segundo plano al cerrar" />
+          </div>
+          {state.startup.available && (
+            <div className="row">
+              <div className="row__main">
+                <div className="row__label">Abrir al iniciar Windows</div>
+                <div className="row__sub">
+                  {state.startup.disabledInWindows
+                    ? 'Windows lo tiene desactivado en el Administrador de tareas («Aplicaciones de arranque»). Actívalo aquí para permitirlo otra vez.'
+                    : s.closeToTray
+                      ? 'Se abre sin ventana, junto al reloj, listo para guardar tus partidas.'
+                      : 'Se abre con su ventana al iniciar sesión.'}
+                </div>
+              </div>
+              <Toggle
+                on={state.startup.on && !state.startup.disabledInWindows}
+                onChange={(v) => void run(() => api.setOpenAtLogin(v))}
+                label="Abrir al iniciar Windows"
+              />
+            </div>
+          )}
         </section>
 
         <section className="card">

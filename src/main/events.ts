@@ -12,8 +12,17 @@ export function emit(evt: LauncherEvent): void {
   }
 }
 
-export function toast(level: 'info' | 'success' | 'error', message: string): void {
+type ToastLevel = 'info' | 'success' | 'error'
+const toastListeners: ((level: ToastLevel, message: string) => void)[] = []
+
+/** Avisa también al proceso principal de cada aviso (con la ventana escondida, salen como avisos de Windows). */
+export function onToast(fn: (level: ToastLevel, message: string) => void): void {
+  toastListeners.push(fn)
+}
+
+export function toast(level: ToastLevel, message: string): void {
   emit({ type: 'toast', level, message })
+  for (const fn of toastListeners) fn(level, message)
 }
 
 const stateListeners: (() => void)[] = []

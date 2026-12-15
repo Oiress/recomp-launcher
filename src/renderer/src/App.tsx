@@ -263,6 +263,35 @@ export function App() {
   // Jugar desde Android: al empezar una sesión en Moonlight se entra en big picture (y se abre el juego que pidió).
   useRemoteSession({ session: state?.remoteSession, setBigPicture, play })
 
+  // El acceso directo de un juego: el launcher se abre (o sale al frente) y lanza el juego con el flujo normal
+  // (nube, preparar, elegir ejecutable). Se recoge al cargar y con cada aviso.
+  const launchHooks = useRef({ play, goTo, games, tasks, notify })
+  launchHooks.current = { play, goTo, games, tasks, notify }
+  useEffect(() => {
+    if (!loaded) return
+    const take = async () => {
+      const id = await api.takeLaunch().catch(() => null)
+      if (!id) return
+      const h = launchHooks.current
+      const g = h.games.find((x) => x.entry.id === id)
+      if (!g) {
+        h.notify('error', 'Ese acceso directo es de un juego que ya no está en tu biblioteca.')
+        return
+      }
+      h.goTo('library', id)
+      if (!g.installed) {
+        h.notify('info', `${g.entry.name} ya no está instalado. Instálalo otra vez para usar su acceso directo.`)
+        return
+      }
+      // Abierto o instalándose, actualizándose…: basta con enseñarlo (como «Jugar» en la biblioteca).
+      if (!g.running && !h.tasks[id]) await h.play(id)
+    }
+    void take()
+    return window.rl.onEvent((evt) => {
+      if (evt.type === 'launch') void take()
+    })
+  }, [loaded])
+
   const refresh = async () => {
     setRefreshing(true)
     await run(() => api.refresh())

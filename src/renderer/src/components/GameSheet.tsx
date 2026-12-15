@@ -12,6 +12,8 @@ import {
   FolderOpen,
   FolderSearch,
   History,
+  LayoutGrid,
+  MonitorDown,
   RefreshCw,
   RotateCcw,
   Save,
@@ -22,7 +24,7 @@ import {
 } from 'lucide-react'
 import { forgeName, repoLabel, repoUrl } from '@shared/forge'
 import { versionGap, versionGapText } from '@shared/savesync'
-import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, SyncVerdict } from '@shared/types'
+import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, ShortcutPlace, SyncVerdict } from '@shared/types'
 import { api, type SaveTargetInfo } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
@@ -539,7 +541,7 @@ function folderLabel(f: string): string {
 }
 
 export function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
-  const { run, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
+  const { run, notify, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
   const actions = useGameActions()
   const e = game.entry
   const inst = game.installed
@@ -571,6 +573,10 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
   }
   const uninstall = () => actions.uninstall(game)
   const remove = () => actions.removeFromLibrary(game)
+  const makeShortcut = async (where: ShortcutPlace) => {
+    const r = await run(() => api.createShortcut(e.id, where))
+    if (r) notify('success', `Acceso directo de ${e.name} ${r.replaced ? 'actualizado' : 'creado'} en ${where === 'desktop' ? 'el escritorio' : 'el menú Inicio'}.`)
+  }
 
   // Solo con paso de preparación: un manifiesto puede pedir ficheros sin él, y entonces no hay nada que preparar.
   const canPrepare = !!inst && !!game.manifest?.hasPrepare
@@ -701,6 +707,30 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
                 </button>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {inst && (
+        <section className="section">
+          <h3 className="section__title">Acceso directo</h3>
+          <div className="card">
+            <div className="row">
+              <div className="row__main">
+                <div className="row__label">Abrir el juego con doble clic</div>
+                <div className="row__sub">Abre el launcher y el juego a la vez, así se guardan tus partidas al salir.</div>
+              </div>
+              <div className="row__actions">
+                <button type="button" className="btn btn--small" onClick={() => void makeShortcut('desktop')}>
+                  <MonitorDown size={14} />
+                  En el escritorio
+                </button>
+                <button type="button" className="btn btn--small" onClick={() => void makeShortcut('start')}>
+                  <LayoutGrid size={14} />
+                  En el menú Inicio
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       )}

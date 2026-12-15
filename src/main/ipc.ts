@@ -3,7 +3,8 @@ import { mkdir, readdir, realpath } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings } from '@shared/types'
+import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings, ShortcutPlace } from '@shared/types'
+import { setOpenAtLogin, startupStatus, syncTray } from './background'
 import { setBigPicture, setFullScreen } from './bigpicture'
 import { listDir, places } from './browse'
 import { addUserEntry, allEntries, curatedCatalog, discover, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
@@ -44,6 +45,7 @@ import {
   openLauncherRelease,
   takeStartupNotice
 } from './selfupdate'
+import { createGameShortcut, takeLaunch } from './shortcuts'
 import { store } from './store'
 import { compareReleases, errorMessage, exists, rmrf } from './util'
 
@@ -95,6 +97,7 @@ async function buildState(): Promise<AppState> {
   const curated = await curatedCatalog()
   return {
     settings: store.settings,
+    startup: startupStatus(),
     games,
     tasks: { ...tasks },
     github: await githubStatus(),
@@ -471,6 +474,7 @@ export function registerIpc(): void {
       bigPicture: { ...cur.bigPicture, ...(patch.bigPicture ?? {}) }
     }
     await store.saveSettings()
+    if (patch.closeToTray !== undefined) syncTray()
     if (patch.includePrereleases !== undefined) {
       releases.clear()
       void refreshReleases()
@@ -510,7 +514,14 @@ export function registerIpc(): void {
     if (typeof dir !== 'string' || !dir.trim()) throw new Error('Carpeta no válida.')
     return listDir(dir)
   })
-  // Como cerrar la ventana: lo que pase con un juego abierto o una tarea es lo mismo que con la X.
+  // Accesos directos de los juegos: abren el launcher y el juego (shortcuts.ts).
+  handle('rl:createShortcut', (id: string, where: ShortcutPlace) => createGameShortcut(id, where))
+  handle('rl:takeLaunch', () => takeLaunch())
+  handle('rl:setOpenAtLogin', (on: boolean) => {
+    setOpenAtLogin(!!on)
+    stateChanged()
+  })
+  // Salir del todo, aunque esté activado seguir en segundo plano (big picture pregunta antes si hay un juego abierto).
   handle('rl:quit', () => {
     setImmediate(() => app.quit())
   })

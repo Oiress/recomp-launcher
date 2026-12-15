@@ -21,6 +21,8 @@ import type {
   RemoteStatus,
   RLInput,
   Settings,
+  ShortcutPlace,
+  ShortcutResult,
   SyncVerdict
 } from '@shared/types'
 
@@ -156,6 +158,11 @@ export const api = {
   removeEntry: (id: string) => call<void>('rl:removeEntry', id),
 
   saveSettings: (patch: SettingsPatch) => call<void>('rl:saveSettings', patch),
+  setOpenAtLogin: (on: boolean) => call<void>('rl:setOpenAtLogin', on),
+  /** Acceso directo de un juego (escritorio o menú Inicio): abre el launcher y el juego. */
+  createShortcut: (id: string, where: ShortcutPlace) => call<ShortcutResult>('rl:createShortcut', id, where),
+  /** El juego que pidió un acceso directo, una sola vez. */
+  takeLaunch: () => call<string | null>('rl:takeLaunch'),
   gameSettings: (id: string) => call<GameSettingRow[]>('rl:gameSettings', id),
   setGameSetting: (id: string, settingId: string, choice: number) => call<void>('rl:setGameSetting', id, settingId, choice),
 

@@ -54,24 +54,27 @@ async function fetchToCache(url: string): Promise<string | null> {
   return file
 }
 
+/** El fichero local de una imagen de un juego: la de la caché (se descarga la primera vez) o la ruta, si es una imagen. */
+export async function artFile(src: string): Promise<string | null> {
+  if (/^https?:\/\//i.test(src)) {
+    let p = pending.get(src)
+    if (!p) {
+      p = fetchToCache(src).finally(() => pending.delete(src))
+      pending.set(src, p)
+    }
+    return p
+  }
+  return TYPES[extname(src).toLowerCase()] ? src : null
+}
+
 export function registerArtProtocol(): void {
   protocol.handle('rl-art', async (req) => {
     try {
       const target = new URL(req.url).searchParams.get('u')
       if (!target) return new Response(null, { status: 400 })
-      let file: string | null
-      if (/^https?:\/\//i.test(target)) {
-        let p = pending.get(target)
-        if (!p) {
-          p = fetchToCache(target).finally(() => pending.delete(target))
-          pending.set(target, p)
-        }
-        file = await p
-      } else {
-        // Solo imágenes locales: nada de servir otros ficheros del disco.
-        if (!TYPES[extname(target).toLowerCase()]) return new Response(null, { status: 403 })
-        file = target
-      }
+      // Solo imágenes locales: nada de servir otros ficheros del disco.
+      if (!/^https?:\/\//i.test(target) && !TYPES[extname(target).toLowerCase()]) return new Response(null, { status: 403 })
+      const file = await artFile(target)
       if (!file) return new Response(null, { status: 404 })
       const body = await readFile(file)
       return new Response(new Uint8Array(body), {

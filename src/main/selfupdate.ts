@@ -9,6 +9,7 @@ import { api, authHeaders, getToken, GithubError } from './github'
 import { runningIds } from './launcher'
 import { paths } from './paths'
 import { rawFs } from './rawfs'
+import { relaunchArgs } from './shortcutcore'
 import { launcherRepo, store } from './store'
 import {
   APPLY_SCRIPT,
@@ -405,8 +406,9 @@ export async function installLauncherUpdate(): Promise<void> {
     '-Log',
     join(paths.logs(), 'actualizacion.log')
   ]
-  // Se vuelve a abrir con los mismos argumentos (p. ej. un perfil aparte con --user-data-dir).
-  const relaunch = process.argv.slice(1)
+  // Se vuelve a abrir con los mismos argumentos (p. ej. un perfil aparte con --user-data-dir), menos los de una
+  // sola vez: abrir un juego, una sesión de Moonlight, arrancar escondido al iniciar Windows.
+  const relaunch = relaunchArgs(process.argv.slice(1))
   if (relaunch.length) args.push('-ArgsB64', Buffer.from(commandLine(relaunch), 'utf8').toString('base64'))
   // El PowerShell de Windows por su ruta: sin ruta, Windows lo buscaría antes en la carpeta actual.
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')

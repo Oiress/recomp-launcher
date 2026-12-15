@@ -25,6 +25,7 @@ function defaultSettings(): Settings {
     useRecompLauncherMetadata: true,
     deviceName: hostname(),
     checkLauncherUpdates: true,
+    closeToTray: true,
     cloud: { enabled: false, keep: 10, autoUpload: true, checkBeforePlay: true },
     github: {},
     bigPicture: { startIn: false, fullscreen: true, sounds: true, buttons: 'auto' }

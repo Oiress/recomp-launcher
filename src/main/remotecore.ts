@@ -18,7 +18,8 @@ export const RL_MARK = 'recomp-launcher'
 export const LAUNCHER_KEY = '@launcher'
 export const LAUNCHER_APP_NAME = 'Recomp Launcher'
 
-const GAME_ID = /^[\w.-]{1,100}$/
+/** Un id de juego tal como llega en `--rl-play=<id>`. */
+export const GAME_ID = /^[\w.-]{1,100}$/
 
 /* ------------------------------ argumentos ------------------------------ */
 
