@@ -1,9 +1,23 @@
 # Índice de releases (ver src/shared/releaseindex.ts y scripts/release-index.mjs).
 #
-# Cada cuarto de hora mira las releases de los juegos de los dos catálogos y las del launcher, y las deja en la rama
-# releases-index (releases.json, releases-android.json y releases-status.json). Los launchers los leen de
-# raw.githubusercontent.com, sin gastar las 60 consultas por hora que GitHub deja sin sesión. La rama lleva un solo
-# commit: cada vez se sustituye entero.
+# Mira las releases de los juegos de los dos catálogos y las del launcher, y las deja en la rama releases-index
+# (releases.json, releases-android.json y releases-status.json). Los launchers los leen de raw.githubusercontent.com,
+# sin gastar las 60 consultas por hora que GitHub deja sin sesión. La rama lleva un solo commit: cada vez se
+# sustituye entero.
+#
+# Cuándo se lanza:
+# - Programada cada cuarto de hora, pero GitHub la lanza cuando puede. En diciembre de 2026, cada 2 a 11 horas (14 la
+#   primera vez): nunca se acerca al cuarto de hora, parece un freno de GitHub, así que más líneas de cron no ayudarían.
+#   Por eso los launchers aceptan un índice de hasta 24 horas (RELEASE_INDEX_MAX_AGE).
+# - Al cambiar el catálogo en main: un juego nuevo del catálogo entra solo.
+# - Al publicar, retirar, cambiar o borrar una release del launcher: los launchers sin sesión ven la versión nueva
+#   enseguida, sin esperar a la programada.
+# - Cuando la versión para Linux (linux.yml) acaba bien en una release. Añade el AppImage unos minutos después de
+#   publicarla, con el GITHUB_TOKEN, y eso no lanza ninguna tarea: sin esto, el índice tendría la release sin él hasta
+#   la siguiente vez, y un launcher de Linux sin sesión vería una versión nueva que no puede instalar.
+# - A mano (workflow_dispatch).
+# No se vuelve a lanzar sola con workflow_dispatch: para esperar entre una vez y otra habría que tener un runner
+# ocupado, y sin esperar sería un bucle.
 #
 # Solo lee lo público (las releases de cada repositorio, sin borradores) y solo escribe en esa rama.
 name: Índice de releases
@@ -19,22 +33,33 @@ on:
       - scripts/release-index.mjs
       - src/shared/releaseindex.ts
       - .github/workflows/indice-releases.yml
+  release:
+    types: [published, unpublished, edited, deleted]
+  workflow_run:
+    workflows: ['Versión para Linux']
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: indice-releases
-  cancel-in-progress: false
-
 jobs:
   indice:
+    # Tras la versión para Linux, solo si ha subido el AppImage: la lanzó una release y acabó bien. Las de cada push a
+    # main salen como saltadas.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success')
+    # Una detrás de otra. En el trabajo y no en toda la tarea: una saltada no entra en la cola, y no cancela otra que
+    # espera su turno.
+    concurrency:
+      group: indice-releases
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
+          # El catálogo de main, el que leen los launchers. Lanzada por una release, cogería el de su etiqueta.
+          ref: main
           persist-credentials: false
           sparse-checkout: |
             catalog/catalog.json
