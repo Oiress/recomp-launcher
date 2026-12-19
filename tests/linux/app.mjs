@@ -1,6 +1,6 @@
 // La versión para Linux de punta a punta, con el AppImage de verdad (RL_APPIMAGE). Solo en Linux, con pantalla
 // (xvfb-run). Lo lanza .github/workflows/linux.yml; a mano:
-//   RL_APPIMAGE=release/RecompLauncher-<versión>-linux-x86_64.AppImage xvfb-run -a node tests/linux/app.mjs
+//   RL_APPIMAGE=release/RecompLauncher-<versión>-linux-x86_64.AppImage xvfb-run -a node --import ./tests/ts-resolve.mjs tests/linux/app.mjs
 //
 // Todo va en una carpeta de prueba, con su propio HOME (y sus carpetas XDG): el perfil (nube apagada), la biblioteca,
 // un Steam falso con dos Proton falsos, los accesos directos (RL_SHORTCUT_DIR) y la entrada del inicio de sesión.

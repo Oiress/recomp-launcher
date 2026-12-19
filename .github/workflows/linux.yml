@@ -94,7 +94,7 @@ jobs:
           RL_APPIMAGE: release/RecompLauncher-${{ env.VERSION }}-linux-x86_64.AppImage
           RL_PRUEBA_DIR: ${{ runner.temp }}/prueba-app
           RL_CAPTURAS: ${{ runner.temp }}/capturas
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node tests/linux/app.mjs
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node --import ./tests/ts-resolve.mjs tests/linux/app.mjs
 
       - name: Prueba de la actualización del launcher
         env:
@@ -102,7 +102,7 @@ jobs:
           RL_APPIMAGE_VIEJA: ${{ runner.temp }}/vieja/RecompLauncher-0.1.0-linux-x86_64.AppImage
           RL_PRUEBA_DIR: ${{ runner.temp }}/prueba-actualizar
           RL_CAPTURAS: ${{ runner.temp }}/capturas
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node tests/linux/actualizar.mjs
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node --import ./tests/ts-resolve.mjs tests/linux/actualizar.mjs
 
       - name: Capturas
         if: always()

@@ -1,6 +1,6 @@
 // La actualización del propio launcher en Linux, de punta a punta, sin tocar GitHub. Solo en Linux, con pantalla
 // (xvfb-run). Lo lanza .github/workflows/linux.yml; a mano:
-//   RL_APPIMAGE=<el de esta versión> RL_APPIMAGE_VIEJA=<uno con la 0.1.0> xvfb-run -a node tests/linux/actualizar.mjs
+//   RL_APPIMAGE=<el de esta versión> RL_APPIMAGE_VIEJA=<uno con la 0.1.0> xvfb-run -a node --import ./tests/ts-resolve.mjs tests/linux/actualizar.mjs
 //
 // Un servidor en 127.0.0.1 hace de GitHub (RL_UPDATE_FEED): /repos/<repo>/releases/latest y sus ficheros.
 // 1. La vieja ve la nueva, la descarga, la instala al reiniciar y se vuelve a abrir ya actualizada.
