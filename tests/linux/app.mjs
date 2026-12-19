@@ -63,13 +63,14 @@ const PROTON9 = join(STEAM, 'steamapps', 'common', 'Proton 9.0')
 const GE = join(STEAM, 'compatibilitytools.d', 'GE-Proton10-4')
 const PROTON_LOG = join(T, 'proton.log')
 const PROTON_SCRIPT = String.raw`#!/bin/sh
-# Proton falso: apunta cómo lo llaman y hace del programa de Windows.
+# Proton falso: apunta cómo lo llaman y hace del programa de Windows. Con printf: el echo de dash
+# entiende las barras de las rutas de Windows (\r, \b…) como caracteres de control.
 {
-  echo "proton=$0"
-  echo "args=$*"
-  echo "STEAM_COMPAT_DATA_PATH=$STEAM_COMPAT_DATA_PATH"
-  echo "STEAM_COMPAT_CLIENT_INSTALL_PATH=$STEAM_COMPAT_CLIENT_INSTALL_PATH"
-  echo "SteamAppId=$SteamAppId SteamGameId=$SteamGameId"
+  printf 'proton=%s\n' "$0"
+  printf 'args=%s\n' "$*"
+  printf 'STEAM_COMPAT_DATA_PATH=%s\n' "$STEAM_COMPAT_DATA_PATH"
+  printf 'STEAM_COMPAT_CLIENT_INSTALL_PATH=%s\n' "$STEAM_COMPAT_CLIENT_INSTALL_PATH"
+  printf 'SteamAppId=%s SteamGameId=%s\n' "$SteamAppId" "$SteamGameId"
 } >> "$RL_TEST_DIR/proton.log"
 [ "$1" = waitforexitandrun ] || exit 9
 shift
@@ -86,7 +87,7 @@ case "$(basename "$linux")" in
     echo 'progress 1 Hecho'
     ;;
   juego.exe)
-    echo "abierto $*" >> "$dir/marcador.txt"
+    printf 'abierto %s\n' "$*" >> "$dir/marcador.txt"
     save="$STEAM_COMPAT_DATA_PATH/pfx/drive_c/users/steamuser/AppData/Roaming/JuegoProton"
     mkdir -p "$save"
     date +%s%N > "$save/save.dat"
