@@ -498,6 +498,66 @@ Falta:
 - Qué sale en la barra con Windows en otros idiomas: `texts` solo traduce del inglés.
 - La versión Linux, la de Mac y la de ARM.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.7.1-beta.1; código en la etiqueta `v0.7.1-beta.1`). Tiene aviso de antivirus: del AppImage solo se han mirado el nombre y el tamaño.
+
+### Fichero
+
+- Cada release trae `Savage_Wind-<versión>-x86_64.AppImage` y el de aarch64, cada uno con su `.sig` (inspección automática, `report.md`).
+- Con el `releaseTag` del catálogo (`^v\d`), el launcher se queda con la v0.7.1-beta.1 y elige solo `Savage_Wind-0.7.1-beta.1-x86_64.AppImage` (106,6 MB). No hace falta `linux.asset`.
+- Se hace en un contenedor de Ubuntu 22.04, para que valga desde glibc 2.35 (`tools/linux/appimage.sh`, l. 1-6), con appimagetool 1.9.1 y el runtime tipo 2 `20251108` (`tools/linux/package.sh`, l. 92-103).
+  - Lleva zig, `swgen` y el código con el que se compila el juego en tu PC, pero nada del juego (l. 1-8 y 55-59).
+- Lleva su `recomplauncher.json` dentro (l. 54: «RecompLauncher reads /recomplauncher.json from inside the AppImage»). Este launcher no lo lee, porque solo mira `{install}/recomplauncher.json` (`src/main/manifest.ts`, l. 19-29).
+  - Además, ese manifiesto nombra `Savage_Wind-x86_64.AppImage`, sin la versión, y el launcher deja el fichero con el nombre de la release (`src/main/installer.ts`, l. 133-136).
+
+### Qué abre y preparación
+
+- El programa es el AppImage, el único de la carpeta: la búsqueda automática lo encuentra.
+- `mode: "native"`: el proyecto dice que Wine y Proton no están soportados, y que el AppImage existe para no necesitarlos (`docs/FAQ.md`, l. 597-600). Con Wine, zig falla al bloquear su caché (#366, cerrado).
+- El launcher no puede prepararlo:
+  - la preparación del juego (`--prepare --game <carpeta>`) va por el nombre del AppImage sin versión, que no casa;
+  - la del catálogo no tiene programa, así que en Linux se quita (`src/main/manifest.ts`, l. 61).
+- No hace falta: la primera vez, el propio juego pide la carpeta de tu copia, la prepara y luego entra (`docs/linux.md`, l. 15-19; `runtime/main.c`, l. 534). Tarda unos 15 minutos, también en la Deck, y necesita unos 20 GB (`docs/FAQ.md`, l. 66-80).
+- `start.args: ["--game"]`, como en su manifiesto: con la copia preparada, entra directo en el juego. La primera vez tras una actualización abre antes su configuración, que termina de ponerla al día (`runtime/main.c`, l. 442-445 y 533-544).
+- «Configuración de Savage Wind» (`--config`) también existe en Linux (`docs/linux.md`, l. 16-18; `runtime/main.c`, l. 441). Hoy el launcher la quita en Linux, por no llevar programa (ver «Qué falta»).
+- No se actualiza solo: con `RECOMPLAUNCHER=1` sabe que lo instaló un launcher (`runtime/update_core.c`, l. 371-383; `runtime/post_update.c`, l. 406-426 y 462-463).
+
+### Partidas y carpeta de datos
+
+- En Linux todo va a `$XDG_DATA_HOME/savagewind`, o a `~/.local/share/savagewind`: los archivos del juego (`extracted/`), las partidas, `savagewind.ini`, las cachés y el registro (`runtime/paths.c`, l. 83-99; `docs/linux.md`, l. 21-25; `docs/saves.md`, l. 5-14). En Windows, junto a `savagewind.exe`.
+- `linux.saves`: las entradas 0-2 del PC (`{install}/save`, `{install}/save-profiles` y `{install}/save_profile.txt`) → las mismas en `{local}/savagewind`.
+  - Las entradas 6-8 de su manifiesto ya son esas rutas, pero en otra posición. Con el mapa, las copias valen en los dos sistemas.
+- Son los mismos ficheros: para llevar las partidas a otra instalación basta copiar la carpeta `save` entera (`docs/saves.md`, l. 16-17).
+- `SAVAGEWIND_DATA_ROOT` cambia la carpeta (`docs/data-folder.md`, l. 3-5 y 50-64). Con `{install}` en `start.env` quedaría todo como en Windows, pero se apartaría de lo que documenta el proyecto, y quien ya lo usaba tendría que prepararlo otra vez. No se propone.
+
+### Ajustes, mods y logros
+
+- `savagewind.ini`, `mods/` y `mods.txt` van en la carpeta de datos (`runtime/mods.c`, l. 554-556 y 598-603). `linux.manifest` pone `config`, `folders` (partidas, registros y mods) y las acciones «Partidas» y «Registros».
+- Los ajustes del catálogo solo traducen los del juego. Sin su manifiesto, en Linux se quedarían sin opciones: `linux.manifest` repite las opciones y los valores de su `recomplauncher.json`.
+- HDR: en Linux, solo con Wayland (`docs/linux.md`, l. 187-195).
+- DLSS: la configuración baja la biblioteca de NVIDIA a la carpeta de datos (`docs/linux.md`, l. 172-185). FSR 4 no viene para Linux: solo va si pones tú la biblioteca de AMD (`docs/FAQ.md`, l. 213-215). La generación de fotogramas no se ha probado ni en Linux ni en la Deck (l. 217-220).
+- Logros: `achievements.txt`, en la carpeta de datos (ver «Logros»).
+
+### Requisitos y problemas
+
+- glibc 2.35, Vulkan 1.3 (o 1.2 con algunas extensiones) y SSE4.2 (`docs/linux.md`, l. 11-14).
+- FUSE: su runtime necesita `fusermount3` (paquete `fuse3`) o `--appimage-extract-and-run` (`docs/linux.md`, l. 34-35).
+  - El launcher mira el runtime del AppImage: este lo monta si hay `/dev/fuse` y un `fusermount` o `fusermount3` con setuid. Si no, lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`, que descomprime 106 MB en cada arranque (`appImageMounts`, `src/main/platform.ts`).
+- Steam Deck: es la portátil que prueban (`docs/FAQ.md`, l. 592-595). Para el giroscopio en el modo juego usa el de SDL o, si no llega, un servidor DSU que se instala aparte (SteamDeckGyroDSU); añadido a Steam, sin forzar Proton (`docs/linux.md`, l. 44-77).
+- Se protege del entorno de otro AppImage: si `APPIMAGE` no es el suyo, no se actualiza encima (`runtime/update_appimage.c`, l. 52-66). Su comentario cuenta que un launcher en AppImage pasa su `APPIMAGE` y su `APPDIR` a los juegos. Este ya no: los quita antes de abrir el juego (`withoutAppImageEnv`, `src/main/platformcore.ts`).
+- Issues: #1771 (abierto: la preparación se queda en el 95 %, también en la Deck); #1588 (tirones en la Deck) y #1589 (cierre al salir en Linux), cerrados.
+- Al desinstalarlo quedan los ~20 GB de `~/.local/share/savagewind`.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: con `releaseTag`, elige el AppImage de la release buena, lo instala y lo abre; el juego se prepara solo.
+- Hecho (2026-12-19): la entrada `linux` del catálogo (modo, partidas, carpetas, ajustes y acciones).
+- Hecho (2026-12-19), en el launcher: las acciones con `run` y sin programa ya no se quitan en Linux, que se abren con el de jugar, así que sale «Configuración de Savage Wind»; y un AppImage con el runtime nuevo se monta si hay un `fusermount` o `fusermount3` con setuid, sin descomprimirlo en cada arranque.
+- Falta, prioridad media: leer el `recomplauncher.json` de dentro del AppImage, o dejar el AppImage con un nombre fijo. Así valdrían los programas de su manifiesto y la preparación del launcher.
+- Falta, prioridad baja: avisar al desinstalar de que quedan los datos de `~/.local/share/savagewind`.
+- Sin probar en un Linux de verdad.
+
 ## Fuentes
 
 - **Releases:**
@@ -517,3 +577,8 @@ Falta:
 - **VirusTotal:** consultado el 2026-12-10, por el SHA-256.
 - **Imágenes:** catálogo público de recomplauncher.com, id `savagewindrecomp`.
 - **Launcher:** `src/main/releases.ts`, `assetpick.ts`, `launcher.ts`, `build.ts`, `manifest.ts`, `manifestmerge.ts`, `config.ts`, `copycheck.ts`, `installer.ts`, `archive.ts`, `saves.ts`, `checksums.ts`, `achievements.ts`, `util.ts` e `ipc.ts`; `src/shared/types.ts` y `savesync.ts`.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs Revivedx/SavageWindRecomp --linux` (solo el nombre y el tamaño de los ficheros: aviso de antivirus);
+  - código en la etiqueta `v0.7.1-beta.1`: `docs/linux.md`, `docs/FAQ.md`, `docs/saves.md`, `docs/data-folder.md`, `recomplauncher.json`, `tools/linux/package.sh`, `tools/linux/appimage.sh`, `tools/linux/AppRun`, `tools/linux/savagewind.desktop`, `runtime/paths.c`, `runtime/main.c`, `runtime/mods.c`, `runtime/romfs_build.c`, `runtime/update_core.c`, `runtime/post_update.c` y `runtime/update_appimage.c`;
+  - issues #1771, #366, #1588 y #1589;
+  - launcher: `src/main/manifest.ts` (`loadManifest`, `gameManifest`), `manifestmerge.ts`, `installer.ts`, `platform.ts` (`hasFuse2`), `launcher.ts` y `saves.ts`.

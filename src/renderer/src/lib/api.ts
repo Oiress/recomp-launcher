@@ -15,6 +15,7 @@ import type {
   LauncherUpdate,
   ModSettingValue,
   ModsView,
+  PlatformInfo,
   PlayResult,
   PrepareResult,
   ReleaseInfo,
@@ -159,6 +160,8 @@ export const api = {
 
   saveSettings: (patch: SettingsPatch) => call<void>('rl:saveSettings', patch),
   setOpenAtLogin: (on: boolean) => call<void>('rl:setOpenAtLogin', on),
+  /** Linux: vuelve a buscar los Proton instalados. */
+  rescanProton: () => call<PlatformInfo>('rl:platform'),
   /** Acceso directo de un juego (escritorio o menú Inicio): abre el launcher y el juego. */
   createShortcut: (id: string, where: ShortcutPlace) => call<ShortcutResult>('rl:createShortcut', id, where),
   /** El juego que pidió un acceso directo, una sola vez. */

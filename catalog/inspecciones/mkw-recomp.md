@@ -208,6 +208,92 @@ Falta:
 - **Partidas sin `account.uid`** (prioridad baja): avisar al restaurar una copia que no lo tenga (#1096).
 - **Pestaña Mods propia** (prioridad baja): el gestor del propio juego ya cubre instalar, ordenar y reconstruir.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.1.26; código en la etiqueta `v0.1.26`). Tiene aviso de antivirus: de sus releases solo se han mirado los nombres y los tamaños de los ficheros, sin descargar ni leer ninguno. Lo demás sale del código, la wiki y los issues.
+
+### Fichero
+
+- Tres AppImage por release: `mkw-recomp-<versión>-x86_64.AppImage` (232 MB en la v0.1.26), `-x86_64-noavx2.AppImage` (desde la v0.1.22) y `-aarch64.AppImage` (inspección automática, `report.md`; wiki, Installation, l. 5). No hay `.tar` ni `.zip` de Linux.
+- La elección automática vale: el `x86_64`, o el `-noavx2` si la CPU no tiene AVX2. No hace falta `linux.asset`.
+- **Es el juego**, no un instalador: lleva `mkw` (el programa y su pantalla de inicio), sus bibliotecas en `lib/` y `setup/`, con el Python y los scripts que preparan el juego (`tools/build/release.py`, l. 1-15 y 172-199; `.github/workflows/release.yml`, l. 26-77).
+- Se compila contra un sysroot de Debian 11, y `release.py` no lo empaqueta si necesita una glibc más nueva que la 2.31 (l. 178).
+
+### Qué abre
+
+- En la raíz del AppImage va un `recomplauncher.json` para Linux (`release.py`, l. 155-170 y 184). Es el de `tools/build/recomplauncher.json` con:
+  - `AppRun` como programa de jugar y de preparar;
+  - para preparar, `--recomplauncher --source={input:game} --game {data} --romfs copy --port <versión>`;
+  - `mkwgame.so` en vez de `mkwgame.dll` en `done`.
+- Está hecho para un launcher que descomprime el AppImage, como RecompLauncher (`release.py`, l. 5-12; `README.md`, l. 88-94).
+- **El launcher no lo ve**: deja el AppImage tal cual, con el nombre de la release.
+  - De ese manifiesto no le llegan ni la preparación, ni las partidas, ni los ajustes. El catálogo no los trae: en Windows salen del zip.
+  - La preparación del catálogo no tiene programa y en Linux se quita (`gameManifest`, `src/main/manifest.ts`).
+  - «Jugar» abre el único AppImage de la carpeta, sin argumentos.
+- El `AppRun`, con `RECOMPLAUNCHER=1` (el launcher lo pone siempre), abre `mkw` desde el propio AppImage (`release.py`, l. 72-80).
+- `mkw` toma como carpeta del juego la de `RECOMPLAUNCHER_DATA` (`{install}/recompdata`) si no se ha elegido otra (`runtime/core/base/cfg.c`, l. 1199-1210). Ahí van el juego compilado, `mkw.ini`, las partidas, los mods y los registros (wiki, Installation, l. 62-71).
+- Con `RECOMPLAUNCHER=1` no se actualiza solo: las versiones las pone el launcher (`runtime/ui/launcher/launcher_update.cpp`, l. 230-237).
+
+### Preparación
+
+- La hace el propio juego. Sin preparar, «Jugar» abre su pantalla de inicio, aunque esté puesta para saltarse (`runtime/ui/launcher/launcher.cpp`, l. 2225-2256). Ahí el jugador elige su copia y pulsa **Set up**, que compila el juego en `{install}/recompdata` (`README.md`, l. 82-91).
+  - La primera vez baja las herramientas de NVIDIA para los shaders: 84 MB en Linux (`README.md`, l. 85).
+  - En Linux, con 12 hilos, unos 12 minutos (ver «Duración»).
+  - Tras una versión nueva, vuelve a preparar solo lo que cambió (wiki, Installation, l. 58-60).
+- Lo que baja va a la carpeta del juego, porque la del AppImage es de solo lectura (`runtime/ui/launcher/libs_fetch.cpp`, l. 96; `docs/project/upscaling.md`, l. 40).
+- En Linux, el juego sustituye a la pantalla de inicio en el mismo proceso (`execv`), así que el AppImage sigue montado mientras se juega (`runtime/core/boot/main.c`, l. 850-852).
+- Duda: sin probar que el AppImage montado prepare y juegue bien así. El `AppRun` da por hecho que, con `RECOMPLAUNCHER=1`, está descomprimido en una carpeta en la que se puede escribir (`release.py`, l. 76-78).
+
+### Partidas
+
+- `{data}/profile`, igual que en el PC (`tools/build/recomplauncher.json`, l. 36). La wiki da la misma carpeta `profile/` en Windows y en Linux (Installation, l. 62-71).
+- Las copias deberían valer en los dos sistemas: la misma ruta (`{data}` es `{install}/recompdata` en los dos) y el mismo código (`runtime/sdk/fs/fs_host.c`). Sin probar.
+- Como el launcher no ve el manifiesto del AppImage, las pone el catálogo, con la entrada 0 del PC:
+
+```json
+"saves": [{ "index": 0, "spec": "{data}/profile", "path": "{data}/profile", "kind": "dir" }]
+```
+
+### Ajustes, mods y logros
+
+- `{data}/mkw.ini`, como en el PC. `linux.manifest` repite el `config` y los 7 ajustes del manifiesto del juego, con los mismos valores (`tools/build/recomplauncher.json`, l. 29-35 y 41-123).
+- Mods: `{data}/mods` (wiki, Installation, l. 70). Los gestiona la pantalla de inicio del juego.
+  - La acción «Gestor de mods de MKW» del catálogo no trae programa (`run.args: ["--launcher"]`). En Linux se abre con el de jugar, el AppImage (`gameManifest`; hasta el 2026-12-19 se quitaba).
+  - En Linux no se pone `MKW_START_SCREEN=skip`: con su valor por defecto, `auto`, la pantalla de inicio se enseña siempre fuera del modo de juego de Steam (`cfg.c`, l. 199). Con la acción de vuelta, ya se podría poner (ver «Falta»).
+- Logros: no tiene (ver «Logros»).
+- Escalado en Linux (`docs/project/upscaling.md`):
+  - FSR 3.1 va dentro del programa, sin descargas (l. 40-42);
+  - DLSS necesita el controlador propietario de NVIDIA; al elegirlo, el juego baja su biblioteca a la carpeta del juego (l. 21-23 y 36-40);
+  - FSR 4: AMD no publica biblioteca para Linux, y el jugador tiene que poner una (l. 80-81);
+  - la generación de fotogramas de FSR no tiene biblioteca para Linux (l. 42; propuesta abierta en #1228).
+- Los mensajes de los códigos 70 y 71 del catálogo nombran `recompdata\logs\mkw.log`: en Linux, con `/`.
+
+### Requisitos y problemas
+
+- glibc 2.31 o más nueva (Debian 11, Ubuntu 20.04, SteamOS), x86-64 con AVX2 (o el `-noavx2`, con SSE4.2), Vulkan 1.3 (se recomienda `VK_EXT_mesh_shader`) y 16 GB de RAM (`README.md`, l. 79-80 y 98-100; wiki, Installation, l. 5 y 10).
+- Vigila las escrituras con `userfaultfd` (Linux 6.7 o más nuevo; `runtime/platform/README.md`, l. 10). En un contenedor que no lo deja, va varias veces más lento (`README.md`, l. 100-101).
+- FUSE: runtime type2 estático, sin libfuse2 (`release.py`, l. 12-15). El launcher lo monta si hay `/dev/fuse` y un `fusermount` o `fusermount3` con setuid. Si no, lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`: se descomprime entero (unos 232 MB) en cada arranque, pero el juego y las partidas siguen en `{data}` (`appImageMounts`, `src/main/platform.ts`).
+- Steam Deck: tiene su propio perfil de ajustes (`MKW_DEVICE_PROFILE`, `cfg.c`, l. 76), y la pantalla táctil hace de la de la consola (`README.md`, l. 124).
+- Issues abiertos de Linux:
+  - #708: texturas negras en Linux;
+  - #1085 y #1244: no funciona bien en las Radeon Polaris (RX 580);
+  - #1170: parones de 5 s con NVIDIA en Linux;
+  - #1165: Intel Arc (Mesa ANV) enseña fotogramas viejos;
+  - #50: se cierra al empezar en una ROG Ally X con SteamOS (la GPU se pierde con RADV);
+  - #700 y #1239: la GPU al 100 %.
+
+### Con Proton
+
+- No hace falta: va nativo. El proyecto solo cuenta una prueba del programa de Windows en Linux, la de FSR 4 con GE-Proton 11-3 y Wine 11.0, sin llegar a jugar (`docs/project/upscaling.md`, l. 68-78).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: baja el AppImage bueno (o el `-noavx2`), lo marca ejecutable y lo abre con `RECOMPLAUNCHER_DATA`. El juego se prepara en su pantalla de inicio. Con `linux.saves` y `linux.manifest`, las copias de partidas, los ajustes y las carpetas van como en el PC.
+- Falta, prioridad alta (launcher): descomprimir los AppImage, como RecompLauncher, y leer su `recomplauncher.json`. Con eso valdría el manifiesto del juego: la preparación desde el launcher, con su barra, y sin repetir en el catálogo las partidas y los ajustes.
+- Hecho (2026-12-19), en el launcher: en Linux, las acciones `run` sin `program` se abren con el programa de jugar, así que vuelve «Gestor de mods de MKW».
+- Falta, prioridad baja: poner `MKW_START_SCREEN=skip` en `linux.manifest.start.env`, como en Windows, para que Jugar entre directo una vez preparado (la pantalla de inicio sale igual si falta preparar). Mejor después de probarlo en Linux.
+- Falta, prioridad media: probar con una copia de prueba la preparación y una partida con el AppImage montado.
+
 ## Fuentes
 
 - https://github.com/adriadam10/mkw-recomp: README.md, CHANGELOG.md (0.1.12–0.1.23, apartados «Tested») y releases v0.1.20–v0.1.23 con sus assets (orden de la API en `releases/latest`)
@@ -219,3 +305,6 @@ Falta:
 - Issues: #1096, #1108, #840, #971, #457, #794, #1074, #1078, #1130, #927, #903, #1025 y #1032
 - GameBanana: https://gamebanana.com/apiv11/Game/22152/ProfilePage y `apiv11/Mod/Index` filtrado por juego 22152
 - Launcher: `src/main/releases.ts` (`scoreAsset`, `pickAsset`), `src/main/build.ts`, `src/main/config.ts` y `src/main/launcher.ts`
+- Linux (etiqueta `v0.1.26`; nada de las releases leído, por el aviso de antivirus): `tools/build/release.py`, `tools/build/recomplauncher.json`, `tools/build/README.md`, `.github/workflows/release.yml`, `README.md`, `docs/project/upscaling.md`, `runtime/core/base/cfg.c`, `runtime/core/boot/main.c`, `runtime/platform/README.md`, `runtime/ui/launcher/launcher.cpp`, `launcher_update.cpp` y `libs_fetch.cpp`
+- Linux: wiki, Installation (raw.githubusercontent.com/wiki/adriadam10/mkw-recomp/Installation.md); issues #50, #700, #708, #1085, #1150, #1165, #1170, #1228, #1239 y #1244
+- Linux, launcher (estado a 2026-12-18): `src/main/installer.ts`, `src/main/manifest.ts` (`gameManifest`, `resolveProgram`) y `src/main/launcher.ts` (`launcherEnv`)

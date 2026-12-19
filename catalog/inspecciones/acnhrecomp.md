@@ -170,6 +170,64 @@ Falta:
 - **Aviso sobre `users.txt`** (prioridad baja): lleva parte del nombre de la cuenta de Windows. Va a tu repositorio privado, pero conviene decirlo.
 - **Añadir el DLC sin la copia** (prioridad baja): `acnh_prepare` lo admite, pero el launcher pide también la copia en todos los juegos.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.13.0; código en la etiqueta `v0.13.0`).
+
+### Fichero
+
+- La release trae `ACNHRecomp-v0.13.0-linux-x64.tar.gz` (106 MB; 381 MB descomprimido, 12.102 ficheros, todo dentro de `ACNHRecomp/`). 18 releases traen uno (inspección automática, `report.md`).
+- El launcher lo elige solo: tar con «linux» y x64. No hay AppImage ni `.deb`. No hace falta `linux.asset`.
+- Lo hace la CI en Ubuntu 22.04 (glibc 2.35) (`.github/workflows/build.yml`, l. 130-183; `tools/package_release_linux.sh`, l. 1-8). Dentro (`package_release_linux.sh`, l. 46-97):
+  - `ACNHRecomp Launcher`: la ventana del juego;
+  - `acnh` (x86-64-v3, AVX2) y `acnh_compat` (x86-64-v2, para CPU sin AVX2): la ventana elige uno;
+  - `acnh_prepare`: la preparación por línea de órdenes;
+  - `libSDL3.so.0`, `libvpx`, `libvorbis` y `libogg` junto a ellos (`$ORIGIN`);
+  - `tools/zig/` y `tools/shaders/spirv_harness` (NativeAOT, sin .NET), `mods/` (pt-BR y SpeedFix), `Start ACNHRecomp.sh` y `recomplauncher.json`.
+- Al ser un tar, lo descomprime el `tar` del sistema: conserva permisos y enlaces.
+
+### Qué abre y preparación
+
+- Su `recomplauncher.json` es el mismo del repositorio y del zip de Windows (`package_release_linux.sh`, l. 94). Nombra los programas de los tres sistemas (l. 31-62):
+  - prepara `acnh_prepare <carpeta> --dlc=… --out {data}/game --progress`, y termina con `{data}/game/game.ini` y `{data}/game/.import/complete`;
+  - juega `ACNHRecomp Launcher` con `RECOMPLAUNCHER=1`, `NX_DATA_ROOT={data}/game` y `NX_LOG`.
+- En Linux encuentra `acnh_prepare` y `ACNHRecomp Launcher`, sin `.exe`. No hace falta `linux.exe`.
+  - `Start ACNHRecomp.sh` solo abre el mismo programa.
+- La preparación es la misma que en Windows: los mismos textos, `exit_codes` y reglas del catálogo. Usa el Zig y la herramienta de shaders que trae el tar, sin descargar nada (`package_release_linux.sh`, l. 72-83).
+  - Compila el código para `game/linux-x64/` (l. 7). Una carpeta preparada en Windows no vale para jugar en Linux, ni al revés: se prepara en cada sistema.
+- Con `RECOMPLAUNCHER=1`, su ventana no busca versiones nuevas (`launcher/desktop.cpp`, l. 328-340).
+
+### Partidas
+
+- El juego usa la carpeta de `NX_DATA_ROOT`, que el manifiesto fija en `{data}/game` (`runtime/src/platform_linux.cpp`, l. 230-233).
+  - Las 12 entradas del PC (`{data}/game/user/...` y `{data}/game/users.txt`; manifiesto, l. 63-76) son las mismas rutas en Linux.
+- Son los mismos ficheros: el mismo programa. Sin `linux.saves`, las copias van y vienen entre el PC y Linux, en el mismo orden. `saves_exclude` (`nextendo_account.json`) vale igual.
+- `users.txt` puede llevar parte del nombre de la cuenta: aquí, el usuario de Linux (ver «Partidas»).
+- La ventana guarda su `launcher.ini` con `SDL_GetPrefPath`, en `~/.local/share/ACNHRecomp/` (`launcher/files.cpp`, l. 197-206). No es partida.
+  - Sin el launcher, la carpeta del juego por defecto sería `~/.local/share/ACNHRecomp/Game` (l. 208-220).
+
+### Ajustes, mods y logros
+
+- `{data}/game/config.ini`, como en Windows (manifiesto, l. 94-102). Los 9 ajustes del manifiesto y los 10 del catálogo valen igual.
+- Mods: `{data}/game/mods`, como en Windows. La primera vez, el juego copia ahí pt-BR y SpeedFix del `mods/` del tar (`package_release_linux.sh`, l. 92-93; `README.txt`, l. 31-33).
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- x86-64 con SSE4.2 (con `acnh_compat`, sin AVX2), glibc 2.35 o más nueva y Vulkan 1.3 (Mesa o NVIDIA) (`README.txt` del tar, l. 39-40; manifiesto, l. 465-470).
+- Si hay `DISPLAY`, prefiere X11 (XWayland) a Wayland: con Wayland, libdecor con GTK cerraba el juego en algunos GNOME. `SDL_VIDEO_DRIVER` manda sobre eso (`runtime/src/platform_linux.cpp`, l. 914-917).
+- Issues de Linux: los de cuelgues y pantallas negras (#7, #40 y #100) están cerrados. Abiertos, ninguno solo de Linux. #122 (tirones) no dice el sistema.
+- No hay nada de Wine ni Proton: la versión de Linux es nativa.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya, sin datos del catálogo:
+  - elige y descomprime el tar y quita `ACNHRecomp/`;
+  - lee su manifiesto, prepara con `acnh_prepare` y juega con `ACNHRecomp Launcher`;
+  - las partidas van y vienen con el PC (todo en `{data}/game`).
+- Falta, prioridad baja: probarlo en Linux con una copia de prueba (preparación, Jugar y restaurar una copia del PC).
+- Falta, prioridad baja: el aviso de `users.txt` (ya pendiente en Windows) vale también para el usuario de Linux.
+
 ## Fuentes
 
 - https://github.com/Nycolazs/ProjectDodo/blob/main/recomplauncher.json · tests/recomplauncher_test.py
@@ -178,3 +236,6 @@ Falta:
 - https://github.com/Nycolazs/ProjectDodo/blob/main/docs/VERSIONS.md · docs/NEXTENDO.md · docs/LOCAL_PLAY.md · README.md («With RecompLauncher», requisitos, tabla de compilación)
 - https://github.com/Nycolazs/ProjectDodo/releases/tag/v0.12.1 · https://github.com/Nycolazs/ProjectDodo/issues (títulos consultados el 2026-12-05)
 - Launcher, revisado a las 22:50: `src/main/launcher.ts` (`runPrepare`, reconstrucción sin copia, `trackerOpts`, `done`), `src/main/manifest.ts` (`mergeManifest`, `rebuildsWithoutCopy`, `saveSpecs`), `src/main/build.ts` (`makeTranslator`), `src/main/saves.ts` (`index`, `excludeRe`), `src/main/config.ts` (`readGameSettings`, `lineSet`), `src/renderer/src/components/Dialogs.tsx` (`SetupDialog`)
+- Linux (etiqueta `v0.13.0`): `ACNHRecomp-v0.13.0-linux-x64.tar.gz` leído (lista, `recomplauncher.json`, `README.txt`, `Start ACNHRecomp.sh`); https://github.com/Nycolazs/ProjectDodo/tree/v0.13.0 — `tools/package_release_linux.sh`, `.github/workflows/build.yml`, `launcher/main.cpp`, `launcher/files.cpp`, `launcher/desktop.cpp`, `runtime/src/platform_linux.cpp`
+- Linux: issues #7, #40, #100 (cerrados) y #122 (abierto)
+- Linux, launcher (estado a 2026-12-18): `src/main/platformcore.ts`, `src/main/archive.ts` (`extractTar`), `src/main/manifest.ts` (`gameManifest`), `src/main/saves.ts`

@@ -3,6 +3,21 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### En Linux
+
+- **Recomp Launcher, también en Linux y en la Steam Deck.** Sale en cada versión como AppImage, junto al zip de
+  Windows.
+- **Cada juego, en su versión para Linux si la tiene.** Si no la tiene, o la suya no vale, se instala la de Windows
+  y se abre con Proton: el de Steam o GE-Proton, el que elijas en Ajustes. Cada juego va en su propio prefijo.
+- **Tus partidas van y vienen con el PC**, aunque en Linux el juego las guarde en otra carpeta.
+- **Lo demás, como en Windows:** preparar con su barra, ajustes, mods, accesos directos, abrir al iniciar sesión,
+  seguir en segundo plano y big picture. El icono junto al reloj sale si tu escritorio lo enseña (en GNOME, con la
+  extensión AppIndicator). Jugar en Android con Sunshine, de momento, solo en Windows.
+- **Se actualiza solo**, y si una versión nueva no arranca, vuelve a la anterior.
+- En la ficha de cada juego, una nota con lo que conviene saber en Linux: qué pide, dónde guarda y cómo se prepara.
+
 ## 0.5.5
 
 ### En el PC

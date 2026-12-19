@@ -9,6 +9,7 @@ import { ago, bytes, CONSOLE_OPTIONS, dateTime } from '../lib/format'
 import { AntivirusNotice } from './Antivirus'
 import { BuildProgress } from './BuildProgress'
 import { Cover, Modal, ProgressPill, Toggle } from './ui'
+import { downloadsFor } from '../lib/os'
 
 /* ------------------------------- confirmar ------------------------------- */
 
@@ -638,7 +639,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
                 {preview.latest ? (
                   <>
                     <span className="mono">{preview.latest.version}</span> · {ago(preview.latest.publishedAt)}
-                    {preview.latest.asset ? ` · ${bytes(preview.latest.asset.size)}` : ' · sin descarga para Windows'}
+                    {preview.latest.asset ? ` · ${bytes(preview.latest.asset.size)}` : ` · sin descarga para ${downloadsFor()}`}
                   </>
                 ) : (
                   'Sin versiones publicadas'

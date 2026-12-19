@@ -64,9 +64,54 @@ export interface CatalogEntry {
    * leer el catálogo, también en Descubrir y al añadir un repositorio; no se guarda con la entrada.
    */
   antivirus?: AntivirusFlag
+  /**
+   * Lo que cambia en Linux (sale del apartado «Linux» de su informe en catalog/inspecciones). Sin él, el launcher de
+   * Linux instala la versión para Linux que encuentre en la release y, si no hay, la de Windows con Proton.
+   */
+  linux?: LinuxSpec
   /** De dónde viene la entrada. */
   source?: 'builtin' | 'user'
   addedAt?: string
+}
+
+/** Cómo se juega un juego del catálogo en Linux. */
+export interface LinuxSpec {
+  /**
+   * native: la versión para Linux de la release. proton: la de Windows, abierta con Proton (si la de Linux no
+   * funciona, o la release no la trae). Sin `mode`: la de Linux si la hay; si no, Proton.
+   */
+  mode?: 'native' | 'proton'
+  /** Expresión regular para el fichero de Linux x86_64 de cada release (AppImage, .tar.* o .zip). */
+  asset?: string
+  /** Programas a probar (en orden) en la versión para Linux, como `exe`. Un AppImage, un binario o un .sh. */
+  exe?: string[]
+  /**
+   * Dónde guarda la versión para Linux cada entrada de las `saves` del juego de PC, por su posición: así una copia
+   * del PC se restaura en su sitio en Linux, y al revés. Las que no salen aquí no se copian en Linux.
+   */
+  saves?: LinuxSaveMap[]
+  /** Lo que el catálogo añade o corrige al manifiesto en la versión para Linux (prepare, folders, config…). */
+  manifest?: RecompManifest
+  /** Lo que conviene saber al jugarlo en Linux (se enseña en la ficha). */
+  note?: string
+}
+
+/** Una entrada de las `saves` del PC y su sitio en la versión para Linux. */
+export interface LinuxSaveMap {
+  /** Posición de la entrada en las `saves` del juego de PC. */
+  index: number
+  /** La entrada del PC, para el informe y para comprobar que la posición sigue siendo esa. */
+  spec?: string
+  /**
+   * Dónde está en Linux, con {config} (~/.config), {local} (~/.local/share), {home} o {install}. Para `glob`,
+   * el último trozo es el patrón («*.json»).
+   */
+  path: string
+  kind: 'dir' | 'file' | 'glob'
+  /** Solo para `file`: cómo se llama en el PC, si en Linux tiene otro nombre. */
+  pcName?: string
+  /** Lo que no va en las copias, como `saves_exclude`. */
+  exclude?: string[]
 }
 
 /**
@@ -311,6 +356,11 @@ export interface InstalledGame {
   argSettings?: Record<string, number>
   /** Casillas de la preparación que marcaste (ids de `prepare.options`). */
   prepareOptions?: string[]
+  /**
+   * Solo en Linux: si está instalada la versión para Linux («native») o la de Windows, que se abre con Proton
+   * («proton»). Lo decide el fichero que se instaló.
+   */
+  variant?: 'native' | 'proton'
 }
 
 export interface ReleaseAsset {
@@ -330,6 +380,11 @@ export interface ReleaseInfo {
   htmlUrl: string
   body?: string
   asset?: ReleaseAsset
+  /**
+   * Solo en Linux: si `asset` es la versión para Linux («native») o la de Windows, que se abre con Proton
+   * («proton»).
+   */
+  variant?: 'native' | 'proton'
   /** El SHA256SUMS de la release y su firma (.sig), si los trae. */
   sums?: { url: string; sig?: string }
 }
@@ -629,6 +684,29 @@ export interface Settings {
   /** Ficheros que valen para varios juegos (p. ej. `switch.prod-keys`): la ruta que elegiste la última vez. */
   sharedInputs?: Record<string, string>
   bigPicture: BigPictureSettings
+  /** Solo en Linux: con qué Proton se abren los juegos que solo tienen versión de Windows. */
+  proton?: {
+    /** La carpeta del Proton elegido. Vacío: el primero de la lista (el estable más nuevo de Steam). */
+    dir?: string
+    /** Más carpetas donde buscar Proton (una con su script `proton`, o una con varios). */
+    extraDirs?: string[]
+  }
+}
+
+/** Un Proton instalado (src/main/platformcore.ts). */
+export interface ProtonInfo {
+  name: string
+  dir: string
+  kind: 'valve' | 'experimental' | 'ge' | 'other'
+}
+
+/** El sistema donde corre el launcher y, en Linux, los Proton que hay. */
+export interface PlatformInfo {
+  os: 'win32' | 'linux' | 'other'
+  /** Solo en Linux. */
+  protons?: ProtonInfo[]
+  /** El que se usa: el elegido en Ajustes o, sin elegir, el primero. */
+  proton?: ProtonInfo
 }
 
 /** La entrada del launcher en el inicio de Windows. */
@@ -652,6 +730,8 @@ export interface ShortcutResult {
 
 export interface AppState {
   settings: Settings
+  /** Windows o Linux (y en Linux, Proton). */
+  platform: PlatformInfo
   /** Abrir el launcher al iniciar Windows (no es un ajuste guardado: lo dice Windows). */
   startup: StartupStatus
   games: GameView[]

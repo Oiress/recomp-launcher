@@ -7,6 +7,7 @@ import { errMsg, useApp } from '../../lib/context'
 import { ago, bytes, dateTime } from '../../lib/format'
 import { markAntivirusSeen } from '../Antivirus'
 import { Markdown } from '../../lib/markdown'
+import { downloadsFor } from '../../lib/os'
 
 /** Compara versiones tipo semver de forma tolerante (igual que el proceso principal). */
 function cmp(a: string, b: string): number {
@@ -129,7 +130,7 @@ export function VersionsTab({ game }: { game: GameView }) {
         {list === null ? (
           <div className="empty card--spaced">Consultando {site}…</div>
         ) : !usable.length ? (
-          !error && <div className="empty card--spaced">No hay versiones con descarga para Windows.</div>
+          !error && <div className="empty card--spaced">No hay versiones con descarga para {downloadsFor()}.</div>
         ) : (
           <ol className="versions">
             {usable.map((r) => {
@@ -181,7 +182,7 @@ export function VersionsTab({ game }: { game: GameView }) {
         )}
         {hidden > 0 && (
           <p className="hint">
-            {hidden === 1 ? 'Hay 1 publicación sin descarga para Windows' : `Hay ${hidden} publicaciones sin descarga para Windows`}: no se muestran.
+            {hidden === 1 ? `Hay 1 publicación sin descarga para ${downloadsFor()}` : `Hay ${hidden} publicaciones sin descarga para ${downloadsFor()}`}: no se muestran.
           </p>
         )}
         {game.running && <p className="hint">Cierra el juego para cambiar de versión.</p>}

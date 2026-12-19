@@ -1,4 +1,4 @@
-import { win32 } from 'node:path'
+import { posix, win32 } from 'node:path'
 import { GAME_ID, type LauncherInvocation } from './remotecore'
 import { commandLine } from './updatecore'
 
@@ -53,7 +53,8 @@ export function startupArgs(inv: LauncherInvocation): string[] {
  * pisa la del launcher de verdad.
  */
 export function startupName(inv: LauncherInvocation): string {
-  return inv.userDataDir ? `Recomp Launcher (${win32.basename(inv.userDataDir)})` : 'Recomp Launcher'
+  const base = inv.userDataDir ? (inv.userDataDir.includes('\\') ? win32.basename(inv.userDataDir) : posix.basename(inv.userDataDir)) : ''
+  return base ? `Recomp Launcher (${base})` : 'Recomp Launcher'
 }
 
 /** Sin empaquetar, Electron necesita la carpeta de la app; con un perfil aparte, ese perfil. */
@@ -111,4 +112,86 @@ export function icoFromPngs(images: readonly IconImage[]): Buffer {
     offset += img.png.length
   })
   return Buffer.concat([head, ...list.map((i) => Buffer.from(i.png))])
+}
+
+/* ------------------------------ Linux: ficheros .desktop ------------------------------ */
+
+/**
+ * Un argumento en la línea Exec de un .desktop. Lo que lleva espacios u otros símbolos va entre comillas, con «\»
+ * delante de «"», «`», «$» y «\»; un «%» va doble. Y como el valor es una cadena, cada «\» vuelve a ir doble (lo
+ * dice la especificación: un «\» de verdad entre comillas son cuatro).
+ */
+export function desktopExecArg(arg: string): string {
+  const plain = /^[A-Za-z0-9_\-./=:+,@]+$/.test(arg)
+  const quoted = plain ? arg : `"${arg.replace(/[\\"`$]/g, (c) => `\\${c}`)}"`
+  return quoted.replace(/%/g, '%%').replace(/\\/g, '\\\\')
+}
+
+/** Una clave de texto de un .desktop: sin saltos de línea, con «\» doble. */
+const desktopText = (s: string): string => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, ' ').trim()
+
+export interface DesktopEntry {
+  name: string
+  comment?: string
+  exec: string[]
+  icon?: string
+  /** Clave propia, para reconocer luego el fichero (X-RecompLauncher-Game=<id>). */
+  gameId?: string
+  categories?: string
+}
+
+/** El texto de un .desktop (Desktop Entry 1.5) que abre un programa con sus argumentos. */
+export function desktopEntryText(e: DesktopEntry): string {
+  const lines = [
+    '[Desktop Entry]',
+    'Type=Application',
+    'Version=1.5',
+    `Name=${desktopText(e.name)}`,
+    ...(e.comment ? [`Comment=${desktopText(e.comment)}`] : []),
+    `Exec=${e.exec.map(desktopExecArg).join(' ')}`,
+    ...(e.icon ? [`Icon=${desktopText(e.icon)}`] : []),
+    'Terminal=false',
+    `Categories=${e.categories ?? 'Game;'}`,
+    ...(e.gameId ? [`X-RecompLauncher-Game=${e.gameId}`] : [])
+  ]
+  return `${lines.join('\n')}\n`
+}
+
+/** La línea de órdenes de un .desktop, ya separada y sin escapes (para ver si abre este launcher y qué juego). */
+export function parseDesktopExec(text: string): string[] | undefined {
+  const line = /^Exec=(.*)$/m.exec(text)?.[1]
+  if (line === undefined) return undefined
+  const value = line.replace(/\\\\/g, '\\')
+  const out: string[] = []
+  let cur = ''
+  let inQuotes = false
+  let has = false
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i]
+    if (inQuotes) {
+      if (c === '\\' && i + 1 < value.length) cur += value[++i]
+      else if (c === '"') inQuotes = false
+      else cur += c
+    } else if (c === '"') {
+      inQuotes = true
+      has = true
+    } else if (c === ' ') {
+      if (has || cur) out.push(cur)
+      cur = ''
+      has = false
+    } else {
+      cur += c
+      has = true
+    }
+  }
+  if (has || cur) out.push(cur)
+  return out.map((a) => a.replace(/%%/g, '%'))
+}
+
+/** El nombre del .desktop de un juego en el escritorio: su nombre, sin «/» ni caracteres de control. */
+export function desktopFileName(name: string): string {
+  // eslint-disable-next-line no-control-regex
+  let n = name.normalize('NFC').replace(/[/\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')
+  if (n.length > 80) n = n.slice(0, 80).trim()
+  return `${n || 'Juego'}.desktop`
 }

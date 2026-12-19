@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Inspección a fondo de un repositorio de recomp antes de meterlo en el catálogo.
 //
-//   node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta] [--android]
+//   node scripts/inspect-repo.mjs owner/repo [owner/repo ...] [--out carpeta] [--android | --linux]
 //   node scripts/inspect-repo.mjs https://git.magicbean.dev/MagicBeanDev/Longshot   (Gitea o Forgejo)
 //
 // Con --android mira el APK para Android en lugar del zip de Windows: lee por rangos su
@@ -17,18 +17,25 @@
 //   README.md   el README completo
 //   files/      recomplauncher.json y los ficheros de texto pequeños del zip
 //
+// Con --linux mira el fichero de Linux que elegiría el launcher (el mismo pickLinuxAsset de
+// src/main/platformcore.ts) y, si es un zip, lo lee por rangos igual (en files-linux/). Un
+// AppImage o un .tar.* no se pueden leer así: solo salen su nombre y su tamaño. De un repositorio
+// con aviso de antivirus en el catálogo no lee ningún fichero.
+//
 // No descarga los zips: pide solo el índice del zip (peticiones Range) y los ficheros
 // pequeños que interesan. En GitHub usa `gh` si está (con tu sesión) o la API pública
 // (con GITHUB_TOKEN si existe). Un Gitea o un Forgejo se consulta siempre sin sesión.
 
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { inflateRawSync } from 'node:zlib'
 import { apkContents, apkSigningCert, certFromPkcs7, parseAxml, sha256, summarizeApkManifest } from './apkparse.mjs'
+// Node 24 ejecuta .ts: la misma elección del fichero de Linux que hace el launcher.
+import { linuxAssetKind, pickLinuxAsset } from '../src/main/platformcore.ts'
 
 const execFileP = promisify(execFile)
 const UA = 'recomp-launcher-inspector'
@@ -172,7 +179,9 @@ async function zipIndexR(reader) {
       }
       x += 4 + len
     }
-    entries.push({ name, method, comp, size, offset, dir: name.endsWith('/') })
+    // Hecho en Unix (versión «made by» 3): los bits altos de los atributos externos son su modo (rwx).
+    const unixMode = cd.readUInt8(p + 5) === 3 ? cd.readUInt32LE(p + 38) >>> 16 : undefined
+    entries.push({ name, method, comp, size, offset, dir: name.endsWith('/'), unixMode })
     p += 46 + n + e + c
   }
   entries.cdOffset = cdOffset
@@ -477,48 +486,190 @@ async function inspectWindows(r, releases, dir) {
   r.windowsCount = releases.filter((x) => pickWindows(x.assets).length).length
 
   // Dentro del zip
-  if (winAsset && /\.zip$/i.test(winAsset.name)) {
-    try {
-      const entries = await zipIndex(winAsset.browser_download_url, winAsset.size)
-      const root = commonRoot(entries)
-      const rel = (e) => e.name.slice(root.length)
-      const files = entries.filter((e) => !e.dir)
-      r.zip = {
-        root,
-        count: files.length,
-        unpacked: files.reduce((s, e) => s + e.size, 0),
-        exes: files.filter((e) => /\.(exe|bat|cmd)$/i.test(e.name)).map(rel),
-        top: [...new Set(entries.map((e) => rel(e).split('/')[0]).filter(Boolean))].sort(),
-        hints: files
-          .map(rel)
-          .filter((n) => /(^|\/)(mods?|plugins?|addons?|patches|texture|achiev|trophy|saves?|config|settings|profiles?|scripts?|shaders?|lua)(\/|\.|_|$)|\.(nrm|pkmod|ini|toml|cfg|yaml|yml|lua|py)$/i.test(n))
-          .slice(0, 80)
-      }
-      const wanted = files.filter((e) => {
-        const n = rel(e)
-        if (/(^|\/)recomplauncher\.json$/i.test(n)) return true
-        const depth = n.split('/').length
-        return depth <= 3 && e.size <= 48 * 1024 && /\.(ini|toml|json|txt|md|cfg|yaml|yml)$/i.test(n) && !/licen[cs]e|third.?party|notices?|copying|credits/i.test(n)
-      })
-      wanted.sort((a, b) => (/recomplauncher\.json$/i.test(b.name) ? 1 : 0) - (/recomplauncher\.json$/i.test(a.name) ? 1 : 0))
-      for (const e of wanted.slice(0, 16)) {
-        try {
-          const data = await zipRead(winAsset.browser_download_url, e)
-          const safe = rel(e).replace(/[\\/:*?"<>|]+/g, '__')
-          await writeFile(join(dir, 'files', safe), data)
-          if (/recomplauncher\.json$/i.test(e.name) && !r.manifest) {
-            r.manifestPath = rel(e)
-            r.manifest = JSON.parse(data.toString('utf8').replace(/^\uFEFF/, ''))
-          }
-        } catch (err) {
-          r.notes.push(`No pude leer ${e.name}: ${err.message}`)
-        }
-      }
-    } catch (err) {
-      r.notes.push(`No pude leer el índice de ${winAsset.name}: ${err.message}`)
-    }
-  } else if (winAsset) {
+  if (winAsset && /\.zip$/i.test(winAsset.name)) r.zip = await readZip(r, winAsset, dir, (n) => /\.(exe|bat|cmd)$/i.test(n))
+  else if (winAsset) {
     r.notes.push(`${winAsset.name} no es un zip: no se puede mirar dentro sin descargarlo.`)
+  }
+}
+
+/**
+ * Lee por rangos el índice de un zip y sus ficheros pequeños (el recomplauncher.json, los .ini…), sin descargarlo
+ * entero. `isProgram` dice qué cuenta como programa (en Windows, .exe/.bat/.cmd; en Linux, otra cosa).
+ */
+async function readZip(r, asset, dir, isProgram, sub = 'files') {
+  try {
+    const entries = await zipIndex(asset.browser_download_url, asset.size)
+    const root = commonRoot(entries)
+    const rel = (e) => e.name.slice(root.length)
+    const files = entries.filter((e) => !e.dir)
+    const zip = {
+      root,
+      count: files.length,
+      unpacked: files.reduce((s, e) => s + e.size, 0),
+      exes: files.map(rel).filter((n) => isProgram(n)),
+      top: [...new Set(entries.map((e) => rel(e).split('/')[0]).filter(Boolean))].sort(),
+      hints: files
+        .map(rel)
+        .filter((n) => /(^|\/)(mods?|plugins?|addons?|patches|texture|achiev|trophy|saves?|config|settings|profiles?|scripts?|shaders?|lua)(\/|\.|_|$)|\.(nrm|pkmod|ini|toml|cfg|yaml|yml|lua|py)$/i.test(n))
+        .slice(0, 80),
+      // Con el modo de Unix (zip hecho en Linux): los que llevan permiso de ejecución.
+      executable: entries.filter((e) => !e.dir && e.unixMode !== undefined && e.unixMode & 0o111).map(rel).slice(0, 40)
+    }
+    // Para mirar dentro de un .tar.gz que vaya dentro (no sale en report.json).
+    Object.defineProperty(zip, 'files', { value: files, enumerable: false })
+    await mkdir(join(dir, sub), { recursive: true })
+    const wanted = files.filter((e) => {
+      const n = rel(e)
+      if (/(^|\/)recomplauncher\.json$/i.test(n)) return true
+      const depth = n.split('/').length
+      return depth <= 3 && e.size <= 48 * 1024 && /\.(ini|toml|json|txt|md|cfg|yaml|yml|sh|desktop)$/i.test(n) && !/licen[cs]e|third.?party|notices?|copying|credits/i.test(n)
+    })
+    wanted.sort((a, b) => (/recomplauncher\.json$/i.test(b.name) ? 1 : 0) - (/recomplauncher\.json$/i.test(a.name) ? 1 : 0))
+    for (const e of wanted.slice(0, 16)) {
+      try {
+        const data = await zipRead(asset.browser_download_url, e)
+        const safe = rel(e).replace(/[\\/:*?"<>|]+/g, '__')
+        await writeFile(join(dir, sub, safe), data)
+        if (/recomplauncher\.json$/i.test(e.name)) {
+          const key = sub === 'files' ? 'manifest' : 'linuxManifest'
+          if (!r[key]) {
+            r[`${key}Path`] = rel(e)
+            r[key] = JSON.parse(data.toString('utf8').replace(/^\uFEFF/, ''))
+          }
+        }
+      } catch (err) {
+        r.notes.push(`No pude leer ${e.name}: ${err.message}`)
+      }
+    }
+    return zip
+  } catch (err) {
+    r.notes.push(`No pude leer el índice de ${asset.name}: ${err.message}`)
+    return undefined
+  }
+}
+
+/** Repositorios con aviso de antivirus en el catálogo: de ellos no se lee ningún fichero de sus releases. */
+async function antivirusRepos() {
+  try {
+    const c = JSON.parse(await readFile(new URL('../catalog/catalog.json', import.meta.url), 'utf8'))
+    return new Set((c.antivirus ?? []).map((a) => `${a.host ? `${a.host}/` : ''}${a.repo}`.toLowerCase()))
+  } catch {
+    return new Set()
+  }
+}
+
+/** Linux: el fichero que elegiría el launcher (pickLinuxAsset) y, si es un zip, lo que trae dentro. */
+async function inspectLinux(r, releases, dir) {
+  // El de Windows solo para el apartado de antivirus (su SHA-256); no se lee.
+  const winRel = releases.find((x) => !x.prerelease && pickWindows(x.assets).length) ?? releases.find((x) => pickWindows(x.assets).length)
+  const win = winRel ? pickWindows(winRel.assets)[0] : undefined
+  r.windows = win ? { release: winRel.tag_name, prerelease: winRel.prerelease, name: win.name, size: win.size, digest: win.digest ?? null, regex: assetRegex(win.name) } : null
+  r.windowsCount = releases.filter((x) => pickWindows(x.assets).length).length
+
+  const pick = (x) => pickLinuxAsset(x.assets)
+  const chosen = releases.find((x) => !x.prerelease && pick(x)) ?? releases.find((x) => pick(x))
+  const asset = chosen ? pick(chosen) : undefined
+  r.linuxCount = releases.filter((x) => pick(x)).length
+  r.linux = asset
+    ? { release: chosen.tag_name, prerelease: chosen.prerelease, name: asset.name, size: asset.size, digest: asset.digest ?? null, kind: linuxAssetKind(asset.name), regex: assetRegex(asset.name) }
+    : null
+  // Lo demás para Linux de esa release (otras variantes, Flatpak, .deb…), para comparar.
+  const rel = chosen ?? releases[0]
+  r.linuxOthers = (rel?.assets ?? [])
+    .filter((a) => a !== asset && /linux|ubuntu|steam-?deck|appimage|flatpak|\.deb$|\.rpm$|\.tar\.|\.tgz$/i.test(a.name))
+    .map((a) => ({ name: a.name, size: a.size }))
+  if (!asset) return
+  if ((await antivirusRepos()).has(`${r.host ? `${r.host}/` : ''}${r.repo}`.toLowerCase())) {
+    r.notes.push(`Tiene aviso de antivirus en el catálogo: no se lee ningún fichero de sus releases (tampoco ${asset.name}).`)
+    return
+  }
+  const TAR_RE = /\.(tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2?|tar)$/i
+  if (/\.zip$/i.test(asset.name)) {
+    // En Linux, un programa es un AppImage, un .sh o un fichero sin extensión (lo confirma el permiso de ejecución).
+    const isProgram = (n) => /\.(appimage|sh|x86_64|run)$/i.test(n) || (!/\.[a-z0-9]{1,8}$/i.test(n.split('/').pop()) && n.split('/').length <= 3)
+    r.linuxZip = await readZip(r, asset, dir, isProgram, 'files-linux')
+    // Muchos zip de Linux (los de GitHub Actions) traen un solo .tar.gz dentro, para no perder los permisos.
+    const only = r.linuxZip?.files.length === 1 ? r.linuxZip.files[0] : undefined
+    if (only && TAR_RE.test(only.name)) {
+      if (only.comp > TAR_MAX) r.notes.push(`${only.name} (dentro del zip) pesa ${mb(only.comp)}: no se lee.`)
+      else r.linuxTar = await tarSummary(r, dir, `${only.name} (dentro del zip)`, () => zipRead(asset.browser_download_url, only))
+    }
+  } else if (TAR_RE.test(asset.name)) {
+    if (asset.size > TAR_MAX) r.notes.push(`${asset.name} pesa ${mb(asset.size)}: no se descarga para mirar dentro.`)
+    else
+      r.linuxTar = await tarSummary(r, dir, asset.name, async () => {
+        const res = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'recomp-launcher-inspect' }, redirect: 'follow' })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return Buffer.from(await res.arrayBuffer())
+      })
+  } else r.notes.push(`${asset.name} no es un zip ni un .tar: no se puede mirar dentro sin descargarlo (un AppImage se abre con --appimage-extract en Linux).`)
+}
+
+/** Hasta este tamaño se descarga un .tar.* de Linux para ver qué trae (solo su lista: no se descomprime). */
+const TAR_MAX = 300 * 1024 * 1024
+/** El tar de Windows (bsdtar) entiende las rutas C:\…; el de Git Bash, no. */
+const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+
+/**
+ * Lo que trae un .tar.*: se guarda un momento en su propia carpeta, se lista con tar (sin descomprimirlo en disco) y
+ * se borra. Solo nombres, tamaños y permisos: nada se ejecuta.
+ */
+async function tarSummary(r, dir, label, getBytes) {
+  const tmp = join(dir, 'descarga')
+  await mkdir(tmp, { recursive: true })
+  const file = join(tmp, 'linux.tar' + (/\.(gz|tgz)\b/i.test(label) ? '.gz' : /\.(xz|txz)\b/i.test(label) ? '.xz' : /bz2/i.test(label) ? '.bz2' : ''))
+  try {
+    await writeFile(file, await getBytes())
+    const { stdout } = await execFileP(TAR, ['-tvf', file], { maxBuffer: 64 * 1024 * 1024 })
+    const entries = []
+    for (const line of stdout.split(/\r?\n/)) {
+      // bsdtar: «-rwxr-xr-x  0 1001 118  1234 Dec 10 12:34 nombre»; GNU tar: «-rwxr-xr-x u/g 1234 2024-12-10 12:34 nombre».
+      const m =
+        /^([dlbcps-][rwxsStT-]{9})\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s+(.+?)(?: -> .*| link to .*)?$/.exec(line) ??
+        /^([dlbcps-][rwxsStT-]{9})\S*\s+\S+\s+(\d+)\s+\d{4}-\d\d-\d\d\s+[\d:]+\s+(.+?)(?: -> .*| link to .*)?$/.exec(line)
+      if (m) entries.push({ mode: m[1], size: Number(m[2]), name: m[3].replace(/^\.\//, '') })
+    }
+    const files = entries.filter((e) => e.mode[0] === '-')
+    const root = commonRoot(entries.map((e) => ({ name: e.mode[0] === 'd' && !e.name.endsWith('/') ? `${e.name}/` : e.name })))
+    const rel = (n) => n.slice(root.length)
+    // Los ficheros de texto pequeños (el recomplauncher.json, los .sh, los .ini…), a files-linux/, como los del zip.
+    const wanted = files.filter((e) => {
+      const n = rel(e.name)
+      if (/(^|\/)recomplauncher\.json$/i.test(n)) return true
+      return n.split('/').length <= 3 && e.size <= 48 * 1024 && /\.(ini|toml|json|txt|md|cfg|yaml|yml|sh|desktop)$/i.test(n) && !/licen[cs]e|third.?party|notices?|copying|credits/i.test(n)
+    })
+    await mkdir(join(dir, 'files-linux'), { recursive: true })
+    for (const e of wanted.slice(0, 16)) {
+      try {
+        const { stdout: data } = await execFileP(TAR, ['-xOf', file, e.name], { encoding: 'buffer', maxBuffer: 1024 * 1024 })
+        await writeFile(join(dir, 'files-linux', rel(e.name).replace(/[\\/:*?"<>|]+/g, '__')), data)
+        if (/recomplauncher\.json$/i.test(e.name) && !r.linuxManifest) {
+          r.linuxManifestPath = rel(e.name)
+          r.linuxManifest = JSON.parse(data.toString('utf8').replace(/^\uFEFF/, ''))
+        }
+      } catch (err) {
+        r.notes.push(`No pude sacar ${e.name} de ${label}: ${err.message}`)
+      }
+    }
+    return {
+      label,
+      root,
+      count: files.length,
+      unpacked: files.reduce((s, e) => s + e.size, 0),
+      executable: files.filter((e) => /x/.test(e.mode)).map((e) => rel(e.name)).slice(0, 40),
+      links: entries.filter((e) => e.mode[0] === 'l').map((e) => rel(e.name)).slice(0, 20),
+      top: [...new Set(entries.map((e) => rel(e.name).split('/')[0]).filter(Boolean))].sort(),
+      hints: files
+        .map((e) => rel(e.name))
+        .filter((n) => /(^|\/)(mods?|plugins?|addons?|patches|texture|achiev|trophy|saves?|config|settings|profiles?|scripts?|shaders?|lua)(\/|\.|_|$)|\.(nrm|pkmod|ini|toml|cfg|yaml|yml|lua|py|desktop)$/i.test(n))
+        .slice(0, 60),
+      manifest: files.some((e) => /(^|\/)recomplauncher\.json$/i.test(e.name))
+    }
+  } catch (err) {
+    r.notes.push(`No pude mirar dentro de ${label}: ${err.message}`)
+    return undefined
+  } finally {
+    await rm(tmp, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
@@ -559,7 +710,10 @@ async function inspect({ repo, host }, outRoot, opts = {}) {
     assets: x.assets.map((a) => ({ name: a.name, size: a.size, digest: a.digest ?? null, downloads: a.download_count, url: a.browser_download_url }))
   }))
   if (opts.android) await inspectAndroid(r, releases, outRoot)
-  else await inspectWindows(r, releases, dir)
+  else if (opts.linux) {
+    r.mode = 'linux'
+    await inspectLinux(r, releases, dir)
+  } else await inspectWindows(r, releases, dir)
 
   // README y árbol del repositorio
   if (host) {
@@ -639,6 +793,36 @@ function toMarkdown(r) {
     L.push(`- Regex sugerida para \`asset\`: \`${r.windows.regex}\``, '')
   } else L.push('## Sin fichero de Windows en ninguna release', '')
   if (android && r.windowsCount) L.push(`> También publica para Windows (${r.windowsCount} releases).`, '')
+  if (r.mode === 'linux') {
+    if (r.linux) {
+      L.push(`## Fichero de Linux (${r.linuxCount} releases con uno)`, '')
+      L.push(`- ${r.linux.name} (${mb(r.linux.size)}, ${r.linux.kind}) de ${r.linux.release}${r.linux.prerelease ? ' (preliminar)' : ''}: el que elegiría el launcher de Linux`)
+      L.push(`- SHA-256 publicado por ${r.host ?? 'GitHub'}: ${r.linux.digest ?? 'no'}`)
+      L.push(`- Regex sugerida para \`linux.asset\` (solo si la elección automática no vale): \`${r.linux.regex}\``)
+    } else L.push('## Sin fichero de Linux en ninguna release: en Linux iría con Proton', '')
+    if (r.linuxOthers?.length) L.push(`- Otros ficheros para Linux en esa release: ${r.linuxOthers.map((a) => `${a.name} (${mb(a.size)})`).join(', ')}`)
+    L.push('')
+    if (r.linuxZip) {
+      const z = r.linuxZip
+      L.push(`## Dentro del zip de Linux (${z.count} ficheros, ${mb(z.unpacked)} descomprimido${z.root ? `, todo dentro de \`${z.root}\`` : ''})`, '')
+      L.push(`- Programas (por el nombre): ${z.exes.join(', ') || '—'}`)
+      if (z.executable.length) L.push(`- Con permiso de ejecución: ${z.executable.join(', ')}`)
+      L.push(`- Primer nivel: ${z.top.join(', ')}`)
+      if (z.hints.length) L.push(`- Pistas (mods, logros, ajustes…):`, ...z.hints.map((h) => `  - ${h}`))
+      L.push('')
+    }
+    if (r.linuxTar) {
+      const t = r.linuxTar
+      L.push(`## Dentro de ${t.label} (${t.count} ficheros, ${mb(t.unpacked)}${t.root ? `, todo dentro de \`${t.root}\`` : ''})`, '')
+      L.push(`- Con permiso de ejecución: ${t.executable.join(', ') || '—'}`)
+      if (t.links.length) L.push(`- Enlaces: ${t.links.join(', ')}`)
+      L.push(`- Primer nivel: ${t.top.join(', ')}`)
+      if (t.hints.length) L.push(`- Pistas (mods, logros, ajustes…):`, ...t.hints.map((h) => `  - ${h}`))
+      L.push(`- recomplauncher.json: ${t.manifest ? 'sí' : 'no'}`, '')
+    }
+    L.push(`## recomplauncher.json en el de Linux: ${r.linuxManifest ? `sí (${r.linuxManifestPath})` : r.linuxZip || r.linuxTar ? 'no' : 'no se sabe (no se ha leído)'}`, '')
+    if (r.linuxManifest) L.push(...summarizeManifest(r.linuxManifest), '')
+  }
 
   L.push('## Antivirus', '')
   const sha = /^sha256:([0-9a-f]{64})$/i.exec(r.windows?.digest ?? '')?.[1]
@@ -695,17 +879,18 @@ function toMarkdown(r) {
 const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
 const androidMode = args.includes('--android')
+const linuxMode = args.includes('--linux')
 const outRoot = resolve(outIdx >= 0 ? args[outIdx + 1] : join(tmpdir(), 'recomp-inspect'))
 const repos = args.filter((a, i) => !a.startsWith('--') && (outIdx < 0 || i !== outIdx + 1)).map(parseTarget)
 if (!repos.length) {
-  console.error('Uso: node scripts/inspect-repo.mjs owner/repo|https://servidor/owner/repo [...] [--out carpeta] [--android]')
+  console.error('Uso: node scripts/inspect-repo.mjs owner/repo|https://servidor/owner/repo [...] [--out carpeta] [--android | --linux]')
   process.exit(2)
 }
 let failed = 0
 for (const target of repos) {
   const name = `${target.host ? `${target.host}/` : ''}${target.repo}`
   try {
-    const dir = await inspect(target, outRoot, { android: androidMode })
+    const dir = await inspect(target, outRoot, { android: androidMode, linux: linuxMode })
     console.log(`OK    ${name} -> ${dir}`)
   } catch (err) {
     failed++

@@ -776,6 +776,174 @@ Falta:
 - El enlace al «HD Texture Pack» que el README da por puesto.
 - Del APK: si la firma es la misma en todas las releases, sus permisos y sus ficheros (falta `--android`).
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v2.5.8` (2026-12-12) · Modo: **native** (la release trae un AppImage de Linux x86_64, y el launcher ya lo elige solo).
+- Fuentes abreviadas: **[M]** gminustwo/msr2ds en `v2.5.8` (`01f49fa`); **[N]** las notas de las releases v2.5.7 y v2.5.8; **[R]** la inspección automática para Linux (`inspect-repo.mjs --linux`, su `report.md`); **[I]** los issues, leídos el 2026-12-18; **[L]** este launcher. «L…» son líneas. (Más arriba, [M] es la v2.5.7.)
+- El AppImage no se ha descargado ni abierto. Lo que lleva sale del script que lo hace, [M] `tools/package/appimage.sh`, y del código.
+- `main` lleva 7 commits más que la v2.5.8: las tablas de iluminación, un hilo propio para los comandos gráficos con 4 núcleos o menos, las etiquetas de prueba «2.5.8a» y «2.5.8b» y un workflow que filtra comentarios (`gh api repos/gminustwo/msr2ds/compare/v2.5.8...main`). No cambian nada de la entrada `linux`.
+
+### Fichero
+
+- La v2.5.8 trae `msr2ds-2.5.8-x86_64.AppImage` (4 585 976 bytes, sha256 `6975176e1cd90b72f473b4fd9704d0dbd7da921a5c8161f939961567b5c47fa4` según GitHub) y `msr2ds-2.5.8-aarch64.AppImage` [R]. No hay `.tar.*` ni zip de Linux.
+- 19 releases traen AppImage. De la v2.5.1 a la v2.5.6 solo salió el APK de Android [R].
+- **El launcher elige el de x86_64, y es el bueno:** un AppImage vale 10 y «x86_64» suma 2; el de ARM64 se descarta en un PC x86-64 [L] `src/main/platformcore.ts` L100–146. No hace falta `linux.asset`.
+- El `releaseTag` del PC (`^v?([2-9]|[1-9]\d+)\.`) también deja fuera la serie 1.x en Linux: se aplica antes de elegir el fichero [L] `src/main/releases.ts` L150–160.
+- No lo hace una CI (en la v2.5.8 no hay `.github/workflows`): el autor lo compila en WSL, con Ubuntu 24.04 y linuxdeploy [M] `tools/package/appimage.sh` L1–11 y L62–68; `README.md` L746–756.
+- El script lo llama `msr-native-<versión>-<arch>.AppImage` [M] `appimage.sh` L63, y la release lo sube como `msr2ds-…`. El actualizador del juego solo mira el final, `-x86_64.AppImage` [M] `README.md` L801–808.
+
+### Qué trae y qué se abre
+
+- El AppImage lleva [M] `appimage.sh` L8–11 y L30–68:
+  - el programa, `usr/bin/msr-native`, que es a la vez el launcher del juego y el juego;
+  - el recompilador (`usr/share/msr-native/recomp/`, en Python), que hace el código nativo con la copia del jugador;
+  - el `.desktop`, el icono y las licencias. Nada del juego;
+  - las bibliotecas que reúne linuxdeploy, salvo el cargador de Vulkan. glibc, X11, Wayland y el sonido son los del sistema.
+- No trae `recomplauncher.json`: el script no copia el del repositorio, y el launcher solo lee el de `{install}` [L] `src/main/manifest.ts` L19–29. Vale el `manifest` del catálogo, con `linux.manifest`.
+- **Qué se abre.** El `start` del catálogo no nombra programa (solo `env`), y su `exe` (`msr-native-direct.exe`, `msr-native.exe`) no cuenta en Linux. Así que el launcher busca, encuentra el AppImage y lo abre [L] `src/main/launcher.ts` L254–261; `manifest.ts` L205–225.
+  - **Sin argumentos** abre el launcher del juego, o el juego si el jugador encendió «Skip the launcher» [M] `native/runtime/main.c` L938; `native/runtime/msr/launcher.cpp` L3757–3768.
+  - **Con `--direct`** juega directamente, como `msr-native-direct.exe` en Windows. Si falta la copia o el código nativo, si hay una versión nueva o si el juego se cierra con error, abre el launcher del juego [M] `main.c` L940; `launcher.cpp` L3648–3692 y L3770–3776; `README.md` L139–148. `linux.manifest` se lo pone en `start.args`.
+  - `--direct` tiene que ir solo (`argc == 2`) [M] `main.c` L938–940. Con otro argumento («Argumentos extra» de la ficha), el programa no lo reconoce y sale con 2 [M] `main.c` L954–974. Antes crea `user/logs` en la carpeta en que se abre, que es `{install}` [M] `main.c` L942; `native/runtime/log.c` L312–327 y L393–397; [L] `launcher.ts` L269–272 y L288. Eso lo pasa a modo portátil (ver «Partidas»).
+- **El `msr-native-direct.sh`.** Con el código nativo listo, el juego escribe junto al AppImage (la carpeta de `$APPIMAGE`) un `msr-native-direct.sh` que hace `exec '<nombre del AppImage>' --direct`. Lo reescribe cada vez que se abre, si ha cambiado [M] `launcher.cpp` L754–779, L2917–2940 y L2958–3038. El README lo propone para el modo juego de Steam [M] `README.md` L162–168.
+  - Desde entonces, la búsqueda encuentra dos programas, el AppImage y el `.sh`. El launcher pregunta cuál abrir y lo recuerda [L] `launcher.ts` L257–260; `src/renderer/src/components/Dialogs.tsx` L469–500; `src/main/ipc.ts` L306–308.
+  - Al actualizar, el launcher pone el AppImage nuevo, con la versión en el nombre, y borra el anterior [L] `src/main/installer.ts` L133–136 y L155–156. Pero no olvida el programa elegido [L] `installer.ts` L160–169; `launcher.ts` L254:
+    - si se eligió el AppImage, ya no existe, y «Jugar» da error;
+    - si se eligió el `.sh`, apunta al AppImage borrado hasta que el juego lo reescriba, y eso solo pasa cuando el juego se abre. Falla sin aviso: el launcher solo explica los códigos de `exit_codes` [L] `launcher.ts` L162–196.
+  - `linux.exe` no lo arregla: lleva nombres exactos, y el del AppImage cambia con cada versión [L] `manifest.ts` L174–182. Ver «Falta».
+
+### Preparación
+
+- **La hace el launcher del propio juego, como en Windows** (ver «Preparación», más arriba). En su pestaña Game se elige la copia, con «Browse...» o escribiendo la ruta, y se pulsa «Build the native code» [M] `README.md` L128–132; `launcher.cpp` L1–8.
+- Con `--direct`, si falta la copia o el código nativo, se abre ese launcher [M] `launcher.cpp` L3648–3659. «Jugar» la primera vez lleva a él, igual que en Windows.
+- En Linux [M] `launcher.cpp` L538–562, L1145–1159 y L1182–1300:
+  - usa el Python 3 del sistema (3.8 o más nuevo, con `lzma`, `zipfile`, `tarfile` y `concurrent.futures`). Si no lo hay, descarga Python 3.12 (python-build-standalone);
+  - descarga Zig 0.15.2 (53,7 MB) y capstone 5.0.9 (1,5 MB), comprobados con su SHA-256, en `user/msr/recomp-kit/`;
+  - descarga con el `curl` del sistema y descomprime con su `tar`.
+- El código nativo se compila para glibc 2.28 y x86-64-v2 (SSE4.2), y las cachés de Zig van al kit [M] `tools/msr/recomp/build_module.py` L175–183.
+- **Cuánto tarda:** «unos minutos» [M] `README.md` L130–131; en la Steam Deck o en equipos lentos, más de media hora (L91–93).
+- **El cuadro para elegir la copia** necesita `zenity` o `kdialog`. Sin ellos, se escribe la ruta [M] `launcher.cpp` L1365–1374 y L1422–1491; `README.md` L128–129.
+- No hace falta `prepare` en el catálogo: en Windows tampoco lo tiene.
+
+### Partidas
+
+- **Carpeta de usuario en Linux** [M] `launcher.cpp` L19–21 y L235–269 (`DataRoot`); `README.md` L250–261:
+  - la de `MSR_NATIVE_HOME`, si está;
+  - si no, `user/` junto al AppImage, **solo si esa carpeta ya existe** (modo portátil);
+  - si no, `$XDG_DATA_HOME/msr-native` o `~/.local/share/msr-native`: la carpeta de usuario es `~/.local/share/msr-native/user`.
+- En Windows es distinto: `user\` junto al programa se crea si se puede escribir, y por eso allí va en `{install}` [M] `launcher.cpp` L252–256.
+- Al abrir, el programa crea `<raíz>/user/msr` y se pone en `<raíz>`. El juego usa rutas relativas, `user/…` [M] `launcher.cpp` L3433–3439; `main.c` L978–1009.
+- Con el launcher, la carpeta del juego no tiene `user/`. **La partida va a `~/.local/share/msr-native/user/native-save/savedata`**, no a `{install}/user/…` como en Windows.
+- **Los ficheros son los mismos:** `profile0` a `profile2`, con `samus.bmssv`, `common.bmssv` y `pkprfl.bmssv`, del mismo código en todos los sistemas [M] `README.md` L263–274 (ver «Partidas», más arriba). Las copias valen en los dos sentidos.
+
+| index | PC | Linux | kind |
+| --- | --- | --- | --- |
+| 0 | `{install}/user/native-save/savedata` | `{local}/msr-native/user/native-save/savedata` | dir |
+| 1 | `{local}/msr-native/user/native-save/savedata` (si `{install}` no se puede escribir) | no se usa: en Linux sería la misma carpeta | — |
+
+- **Hace falta `linux.saves`.** Sin él, el launcher usa las rutas del PC con las carpetas de Linux, y solo restaura entre entradas de igual ruta [L] `src/main/saves.ts` L82–96:
+  - una copia de Windows trae la partida en la entrada 0, y se restauraría en `{install}/user/native-save/savedata`. Eso crea `{install}/user`, y el juego pasaría a modo portátil, sin la copia elegida ni el código nativo, que están en `~/.local/share`: habría que volver a compilar;
+  - una copia de Linux la traería en la entrada 1, que en Windows va a `%LOCALAPPDATA%`, donde el juego no mira.
+- Con `linux.saves`, la entrada 0 va a `{local}/msr-native/…`, y la 1 se queda fuera [L] `saves.ts` L68–81.
+- Abrir la carpeta de partidas usa la primera entrada, y la crea si no existe [L] `src/main/ipc.ts` L244–248 y L329–345. Sin `linux.saves`, crearía `{install}/user/native-save/savedata`, con el mismo efecto.
+- No se copian, como en Windows: el estado rápido, `msr/recomp/`, `recomp-kit/` y `settings.ini`.
+
+### Ajustes, mods y logros
+
+- Todo va en la carpeta de usuario, con las mismas rutas que en Windows: `msr/settings.ini`, `mods/game/`, `mods/textures/`, `logs/` y `launcher.log` [M] `README.md` L263–274 y L678–683.
+- Las listas de `folders` y `config` del catálogo prueban `{install}/user`, luego `{local}/msr-native/user`, y si no existe ninguna, `{install}/user` [L] `src/main/manifest.ts` L183–195 (`resolvePathEntries`). En Linux, antes de la primera partida, eso es `{install}/user`:
+  - abrir una carpeta desde la ficha la crea [L] `ipc.ts` L329–345;
+  - cambiar un ajuste escribe `{install}/user/msr/settings.ini` [L] `src/main/config.ts` L132–135 y L170–173.
+
+  Las dos cosas crean `{install}/user` y pasan el juego a modo portátil. `linux.manifest` cambia el último paso por `{local}/msr-native/user`. La mezcla sustituye cada carpeta y la ruta del `config` [L] `src/main/manifestmerge.ts` L35 y L38.
+- Al jugar, el launcher no escribe `settings.ini`: el `config` del catálogo no tiene `new`, `ensure` ni `always` [L] `config.ts` L286–303.
+- **Ajustes:** de los 22 del catálogo, el README solo da por de Windows el HDR [M] `README.md` L179–182 y L388. `linux.manifest` esconde `hdr` con `"choices": []`, porque el launcher se salta los ajustes sin opciones [L] `manifestmerge.ts` L22 y L39; `config.ts` L218.
+  - Discord Rich Presence también va en Linux, por su socket [M] `native/runtime/msr/discord.cpp` L1–5 y L168–184.
+- **Mods:** `mods/game/` y `mods/textures/`, como en Windows. Para Randovania, en Linux, una carpeta propia dentro de `mods/game` (la de Azahar es solo de Windows) [M] `README.md` L606–610.
+- **Logros:** no tiene (ver «Logros», más arriba).
+- **La acción «Launcher del juego»** abre `msr-native.exe --launcher`. En Linux se quita, porque su programa es de Windows [L] `gameManifest`, `src/main/manifest.ts`. Para volver a ponerla basta un `run` sin programa, que se abre con el de jugar, pero hoy ese puede ser el `.sh`. Ver «Falta».
+- **El actualizador del juego:** `MSR_UPDATE_URL=off`, del `start.env` del catálogo, también lo apaga en Linux [M] `launcher.cpp` L2131–2134. `linux.manifest.start` solo añade `args`, y la mezcla conserva el `env` [L] `manifestmerge.ts` L28.
+
+### Requisitos y problemas
+
+- x86-64 (o ARM64, con su AppImage) y un procesador con SSE4.2 [M] `build_module.py` L180–183.
+- Gráfica con Vulkan 1.3 [M] `README.md` L108. Con «Automática», sin Vulkan 1.3 usa OpenGL 3.3 (ver «Ajustes», más arriba); sin ninguno de los dos no abre ventana y sale con 1 [M] `launcher.cpp` L3526–3531. El cargador de Vulkan es el del sistema [M] `appimage.sh` L68.
+- X11 o Wayland, los del sistema [M] `appimage.sh` L8–9.
+  - Desde la 2.5.7 dibuja a los píxeles de la pantalla en Wayland con escalado (#105) [N] v2.5.7.
+  - Su ritmo de fotogramas sigue el refresco de la pantalla, con un controlador que tenga el «present wait» de Vulkan (#108) [N] v2.5.7.
+- Para la primera compilación: internet, `curl` y `tar`, y 1 GB libre [M] `README.md` L110–111; `launcher.cpp` L1197–1225. Python 3.8 o más nuevo, o lo descarga. Para «Browse...», `zenity` o `kdialog`.
+- **Duda: la glibc.** Se compila en Ubuntu 24.04 (glibc 2.39), y el AppImage usa la del sistema [M] `appimage.sh` L2 y L8–9. Sin leerlo no se sabe cuál pide.
+- **FUSE.** linuxdeploy lo empaqueta con su propio runtime [M] `appimage.sh` L63–68. No hace falta saber cuál: el launcher lo mira, y si no puede montarlo lo abre con `APPIMAGE_EXTRACT_AND_RUN=1` [L] `appImageMounts`, `src/main/platform.ts`.
+- **Steam Deck:** el juego empieza con «Steam Deck: 60 FPS with texture packs» (3x, 60 FPS y V-Sync) [M] `README.md` L162–168. Para el modo juego, el README propone añadir `msr-native-direct.sh` a Steam. Desde el launcher no hace falta.
+- **La 2.5.8 pasó a SDL 3** y no se probó en Linux [N] v2.5.8.
+- **Issues abiertos de Linux** [I]:
+  - #125 (2026-12-13): con la 2.5.8, en KDE Wayland a 2560×1440 y 240 Hz, la imagen se queda en 1280×720 y se ve borrosa; con OpenGL, peor. Con la 2.5.7 iba bien. Lo abrió alguien que usa «recomplauncher», otro launcher.
+  - #131 (2026-12-18): en un portátil con Intel UHD 615 (Debian 13, KDE), de 10 a 20 FPS con Vulkan y 1 FPS con OpenGL. Usa RecompLauncher 0.95.0-beta.2, también el otro.
+- **Cerrados de Linux** [I]:
+  - #56: la gráfica dedicada, con `PWR_VK_DEVICE` (2.0.7);
+  - #86, #89, #91 y #92: Vulkan con RADV de Mesa 26.3 (2.4.0);
+  - #105 y #108 (2.5.7);
+  - #127: el aspecto tras alt-tab, cerrado como cosa del controlador;
+  - #60 (ARM64), #94 (dos pantallas con gamescope), y #15 y #27 (la Steam Deck en la 1.x).
+- Ningún issue habla de FUSE, Wine, Proton, Bazzite, zenity ni kdialog.
+
+### Proton
+
+- No hace falta: hay versión para Linux, y es la que el proyecto propone para la Steam Deck [M] `README.md` L119–120.
+- Ni los issues ni la documentación hablan de Wine o Proton [I].
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "saves": [
+    { "index": 0, "spec": "{install}/user/native-save/savedata", "path": "{local}/msr-native/user/native-save/savedata", "kind": "dir" }
+  ],
+  "manifest": {
+    "start": { "args": ["--direct"] },
+    "folders": {
+      "user": [{ "path": "{install}/user", "if": "{install}/user" }, { "path": "{local}/msr-native/user" }],
+      "saves": [{ "path": "{install}/user/native-save/savedata", "if": "{install}/user" }, { "path": "{local}/msr-native/user/native-save/savedata" }],
+      "mods": [{ "path": "{install}/user/mods", "if": "{install}/user" }, { "path": "{local}/msr-native/user/mods" }],
+      "logs": [{ "path": "{install}/user/logs", "if": "{install}/user" }, { "path": "{local}/msr-native/user/logs" }]
+    },
+    "config": [
+      { "id": "main", "file": [{ "path": "{install}/user/msr/settings.ini", "if": "{install}/user" }, { "path": "{local}/msr-native/user/msr/settings.ini" }] }
+    ],
+    "settings": [{ "id": "hdr", "choices": [] }],
+    "exit_codes": {
+      "1": "msr2ds no ha podido abrir su ventana: no encontró una gráfica con Vulkan 1.3 u OpenGL 3.3. El motivo está en launcher.log, en su carpeta «Datos de usuario».",
+      "2": "msr2ds no ha reconocido algún argumento. En Linux se abre con --direct, que tiene que ir solo: quita los «Argumentos extra» de la ficha."
+    }
+  },
+  "note": "La primera vez se abre el launcher del juego: elige tu copia (con «Browse...», que necesita zenity o kdialog, o escribiendo la ruta) y pulsa «Build the native code». Descarga sus herramientas con curl, y en la Steam Deck puede tardar más de media hora."
+}
+```
+
+- Sin `mode` ni `asset`: el AppImage es el bueno. Sin `exe`: no hay un nombre fijo que poner (ver «Falta»).
+- Las carpetas y el ajuste siguen al juego: `{install}/user` si existe (modo portátil) y, si no, `~/.local/share/msr-native/user`.
+- **Otra forma, descartada:** poner `MSR_NATIVE_HOME={install}` en `start.env`, junto a `MSR_UPDATE_URL`, lo dejaría todo en `{install}/user`, como en Windows. Así valdrían las rutas del PC, sin `linux.saves` ni carpetas. Pero se aparta de lo que el juego hace y explica en Linux, y quien ya lo jugaba fuera del launcher tendría que volver a compilar.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho (sin probar en Linux):
+  - elige el AppImage de x86_64, lo deja tal cual y lo marca ejecutable; al actualizar, borra el anterior;
+  - lo abre montado o, si no se puede, con `APPIMAGE_EXTRACT_AND_RUN=1`. Hasta la primera compilación es el único programa;
+  - `MSR_UPDATE_URL=off` apaga el actualizador del juego también en Linux;
+  - con la entrada `linux` del catálogo (2026-12-19), las partidas, las carpetas, los ajustes y `--direct`;
+  - no le pasa las variables del AppImage del launcher (`withoutAppImageEnv`, 2026-12-19).
+- Falta:
+  - **El programa tras la primera compilación** (prioridad alta, launcher): el juego escribe `msr-native-direct.sh` junto al AppImage, el launcher pregunta cuál abrir y lo recuerda, y tras actualizar lo recordado ya no vale (ver «Qué trae y qué se abre»). Arreglos posibles:
+    - que en Linux la búsqueda solo cuente los programas de la release (los `files` del marcador de la instalación);
+    - que se olvide un programa recordado que ya no existe;
+    - o que `linux.exe` acepte comodines (`msr2ds-*-x86_64.AppImage`).
+  - **Probarlo en un Linux de verdad** (prioridad alta), con una copia aislada: el AppImage no se ha abierto.
+  - **La acción «Launcher del juego»** (prioridad media): el launcher ya abre en Linux las acciones sin `program` con el de jugar (2026-12-19). Falta ponerla en `linux.manifest` (`{ "id": "launcher", "run": { "args": ["--launcher"] } }`) cuando se arregle lo del programa tras la primera compilación: hoy se abriría con el programa recordado, que puede ser el `.sh`.
+  - **Big picture y el modo juego de la Deck** (prioridad media): la primera vez hay que usar el launcher del juego y su «Browse...». Falta ver si se puede con el mando y dentro de gamescope.
+  - **«Argumentos extra»** (prioridad baja, launcher): con `--direct`, cualquier argumento más hace que el juego salga con 2 y cree `{install}/user/logs` (modo portátil). El código 2 de `exit_codes` lo explica; mejor sería no añadirlos, o avisar en la ficha.
+  - **El modo portátil** (prioridad baja): si alguien crea `user/` junto al AppImage, el juego guarda allí, y `linux.saves` no lo sigue (no tiene `if`).
+  - **El actualizador del juego fuera del launcher** (prioridad baja): abierto desde Steam con el `.sh`, el juego busca versiones y puede actualizarse solo. Pone la nueva con el nombre del AppImage viejo [M] `launcher.cpp` L1849–1850; `README.md` L153–157, y el launcher seguiría creyendo que tiene la anterior.
+  - **Volver a mirarlo con la próxima versión** (prioridad baja): la 2.5.8 es la primera con SDL 3, no se probó en Linux y tiene #125 abierto.
+
 ## Fuentes
 
 - **Releases:**
@@ -802,3 +970,8 @@ Falta:
   - `releases.ts` (`latestRelease`, `releaseList`) y `assetpick.ts` (`pickAssetDetail`, `releasesOfEntry`);
   - `installer.ts` y `archive.ts` (instalar, actualizar, desinstalar) y `build.ts`;
   - `src/shared/types.ts` (`CatalogEntry`, `RLConfig`, `RLSetting`).
+- **Linux (2026-12-18):**
+  - código en https://github.com/gminustwo/msr2ds/tree/v2.5.8: `README.md`, `recomplauncher.json`, `tools/package/appimage.sh`, `native/runtime/main.c`, `log.c`, `native/runtime/msr/launcher.cpp`, `discord.cpp` y `tools/msr/recomp/build_module.py`; lo que trae `main` de más, con `gh api repos/gminustwo/msr2ds/compare/v2.5.8...main`;
+  - release https://github.com/gminustwo/msr2ds/releases/tag/v2.5.8, sus notas y las de https://github.com/gminustwo/msr2ds/releases/tag/v2.5.7; lista `gh api repos/gminustwo/msr2ds/releases` e inspección automática con `--linux`. El AppImage no se descargó;
+  - issues https://github.com/gminustwo/msr2ds/issues/125 y /131 (abiertos), y /15, /27, /56, /60, /86, /89, /91, /92, /94, /105, /108 y /127 (cerrados), de las búsquedas «linux», «appimage», «steam deck», «wayland», «fuse», «proton», «wine», «bazzite», «zenity» y «kdialog»;
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`), `releases.ts`, `installer.ts`, `platform.ts` (`spawnGameProgram`), `manifest.ts` (`gameManifest`, `findExecutables`, `resolveProgram`, `resolvePathEntries`), `manifestmerge.ts`, `launcher.ts` (`play`, `launcherEnv`, `endSession`), `saves.ts` (`saveTargets`), `config.ts` e `ipc.ts`; `src/renderer/src/components/Dialogs.tsx` (`PickExeDialog`) y `GameSheet.tsx`; `src/shared/types.ts` (`RLAction`).

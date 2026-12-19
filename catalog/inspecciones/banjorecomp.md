@@ -382,3 +382,136 @@ Falta:
 - No se ha abierto el juego. El zip sí se ha descargado entero en la prueba del paso 6, y trae los 44 ficheros de la lista.
 - Que el port de Android lea de verdad una partida de v1.0.2: se deduce del código, que es el mismo salvo esos 8 bytes. No se ha probado en un móvil.
 - Que el juego del móvil acepte un `banjo-kazooie.bin` escrito por otra app en la carpeta elegida. Lo busca por nombre cada vez, así que debería.
+
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v1.0.2` (2026-07-31) · Modo: **native** (la release trae el juego compilado para Linux x86_64, y el README lo da por bueno en Linux y en la Steam Deck).
+- Fuentes abreviadas: **[B]** BanjoRecomp en `v1.0.2` (`ec85963`); **[RT]** N64ModernRuntime en `ca568b6`; **[RF]** RecompFrontend en `d0d90ba`; **[SDL]** libsdl-org/SDL en `release-2.30.3`; **[S2C]** libsdl-org/sdl2-compat en `70eb2f9` (`main`, 2026-12-17); **[R]** el `.tar.gz` de Linux de la v1.0.2, descargado y leído sin ejecutar nada (su lista y, del programa, sus bibliotecas, su glibc y sus símbolos); **[I]** la inspección automática con `--linux`; **[L]** este launcher. «L…» son líneas.
+- Es la misma familia que Zelda (ver «Linux» en `zelda64recomp.md`): el mismo runtime, el mismo cuadro de ficheros y las mismas rutas. Aquí va lo que cambia.
+
+### Fichero
+
+- La v1.0.2 trae para Linux `BanjoRecompiled-v1.0.2-Linux-X64.tar.gz` (8 380 240 bytes, sha256 `a34a4d361221171ea638e0165301fff817c53b9cd46167c5affd37867cfc7ad0`, el mismo que publica GitHub), otro de ARM64 y un Flatpak (`…-Linux-Flatpak-X64.zip`) [I]; [R].
+- El launcher elige el de x86_64: el Flatpak queda fuera y ARM64 pierde [L] `src/main/platformcore.ts` L100–125. No hace falta `linux.asset`.
+- La v1.0.0 y la v1.0.1 lo traían en un `.zip` (`…-Linux-X64.zip`), que el launcher también elige. No se ha mirado por dentro.
+- La CI lo compila en Ubuntu 22.04, sin contenedor, con clang 15. Compila e instala SDL2 2.30.3 en esa máquina, pero no lo mete en el tar: el juego usa el SDL2 del sistema [B] `.github/workflows/validate.yml` L5–8, L22–23, L48, L56–61, L94 y L99.
+
+### Qué trae y qué se abre
+
+- 41 entradas, sin carpeta raíz: el programa `BanjoRecompiled` (21 316 648 bytes, con permiso de ejecución), `assets/` y `recompcontrollerdb.txt` [R]; [B] `validate.yml` L99.
+- No trae `recomplauncher.json`. `BanjoRecompiled` es el único ELF, y la búsqueda automática lo abre: no hace falta `linux.exe` [L] `src/main/launcher.ts` L254–261; `src/main/manifest.ts` L205.
+- Busca `assets/` y `recompcontrollerdb.txt` en el directorio de trabajo [RF] `recompui/src/util/file.cpp` L117–125; [B] `src/main/main.cpp` L703. Abierto desde otro sitio no carga las fuentes y se cierra (#188, cerrado). El launcher lo abre con `cwd` en su carpeta [L] `launcher.ts` L288.
+- Sin argumentos en Linux: `--show-console` es solo de Windows [B] `main.cpp` L639 y L646.
+
+### Preparación
+
+- No tiene, como en Windows: el juego pide la ROM con «Load ROM» y la guarda convertida en su carpeta de datos, como `bk.n64.us.1.0.z64` [RT] `librecomp/src/recomp.cpp` L63–65 y L408.
+- El cuadro es el de nativefiledialog-extended con GTK 3 ([R] el programa pide `libgtk-3.so.0`). Aquí `NFD_Init()` sí se llama en Linux [B] `main.cpp` L688–689 (issue #61, cerrado el 2026-01-10). El mismo cuadro sale al instalar mods [RF] `recompui/src/composites/ui_mod_menu.cpp` L307.
+- En algunos escritorios Wayland, «Load ROM» cierra el juego (#138, abierto):
+  - Moudoux: con `SDL_VIDEODRIVER=x11` funciona (2026-01-25);
+  - DarioSamo, del proyecto: con el modo portátil (`portable.txt`) y la ROM `.z64` al lado, llamada `bk.n64.us.1.0.z64`, no hace falta el cuadro (2026-01-25);
+  - el Flatpak va bien en Fedora 43 con Wayland (2026-01-25), y otro jugador lo arregló compilando nativefiledialog-extended con GTK 4 y sin libdecor (2026-01-28).
+- Como en Zelda, `SDL_VIDEODRIVER=x11` vale con el SDL2 de verdad y con sdl2-compat [S2C] `src/sdl2_compat.c` L706 y L957–963, y SDL 2 ya prueba X11 antes que Wayland [SDL] `src/video/SDL_video.c` L67–77.
+
+### Partidas
+
+- En Linux, la carpeta de datos es `$HOME/.config/BanjoRecompiled`, tal cual: no mira `XDG_CONFIG_HOME` [RF] `recompui/src/util/file.cpp` L99–111; [B] `include/banjo_config.h` L11; `README.md` L103–106.
+  - `APP_FOLDER_PATH` manda sobre ella ([RF] `file.cpp` L86–90). El launcher no la pone.
+  - Con `portable.txt` en el directorio de trabajo, es ese directorio ([RF] `file.cpp` L62–65; README L113–114). Vale `{install}/portable.txt`, como en Windows.
+- Sin `linux.saves`, el launcher la buscaría en `~/.local/share/BanjoRecompiled` (`{local}` en Linux), donde el juego no escribe [L] `src/main/platformcore.ts` L29; `src/main/saves.ts` L57–97.
+- Los ficheros son los mismos: `saves/bk.n64.us.1.0.bin` (2048 bytes) con su `.bak`, los JSON de ajustes y `mods.json`, escritos por el mismo runtime (ver «Partidas»). Las copias van y vienen entre Windows y Linux, por posición [L] `saves.ts` L68–81.
+- La posición 0 es la que se comparte con el móvil (`crossSave`). Una copia hecha en Linux lleva esa posición con la entrada del PC, así que el móvil debería poder restaurarla [L] `saves.ts` L74.
+
+  | index | PC | Linux | kind |
+  | --- | --- | --- | --- |
+  | 0 | `{local}/BanjoRecompiled/saves/bk.n64.us.1.0.bin` | `{home}/.config/BanjoRecompiled/saves/bk.n64.us.1.0.bin` | file |
+  | 1 | `{local}/BanjoRecompiled/saves` | `{home}/.config/BanjoRecompiled/saves` | dir |
+  | 2 | `{local}/BanjoRecompiled/*.json` | `{home}/.config/BanjoRecompiled/*.json` | glob |
+  | 3 | `{install}/saves` | `{install}/saves` | dir |
+
+### Ajustes, mods y logros
+
+- Los mismos JSON, en la carpeta de datos. `linux.manifest` cambia las `folders` y los `config` del catálogo a `{home}/.config/BanjoRecompiled`, con su variante portátil [L] `src/main/manifestmerge.ts` L17–23, L35 y L38.
+- `api_option`: en Linux el juego solo conoce «Auto» y «Vulkan», y no lo enseña en su menú [RF] `recompui/src/config/ui_config_tab_graphics.cpp` L44–65 y L344–351.
+  - Un valor que no conoce, como el `D3D12` de una copia de Windows, vuelve a «Auto» [RT] `librecomp/src/config.cpp` L476–487. Aquí no rompe nada, a diferencia de Zelda.
+  - En Linux el ajuste no sirve (las dos opciones son Vulkan): `linux.manifest` lo esconde con `"choices": []` [L] `manifestmerge.ts` L39; `src/main/config.ts` L218.
+- Steam Deck: el juego la reconoce (placa de Valve o `SteamDeck=1`) y arranca a pantalla completa [RF] `recompui/src/util/steam_deck.cpp` L6–28; `ui_config_tab_graphics.cpp` L17–19.
+- Mods: los mismos `.nrm` y `.rtz`, en `~/.config/BanjoRecompiled/mods`.
+  - En Linux, el código nativo es una `.so` (o `.so.N`) [RF] `recompui/src/composites/ui_mod_installer.cpp` L11–17; [RT] `librecomp/src/mods.cpp` L173–182. «Open Mods Folder» usa `xdg-open` [RF] `ui_mod_menu.cpp` L296.
+  - Un paquete de Thunderstore que solo traiga `.dll` no carga su parte nativa.
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- Bibliotecas del sistema [R]: SDL2 (`libSDL2-2.0.so.0`), GTK 3 (con GDK, Pango, Cairo, ATK, GdkPixbuf y GLib), FreeType, HarfBuzz y `libatomic.so.1`. No pide `libstdc++.so.6`: el C++ va dentro.
+- **glibc 2.35** o más nueva, la de Ubuntu 22.04, donde se compila [R]; [B] `validate.yml` L23. Pide más que Zelda (2.27).
+- **SDL2 2.26 o más nueva**: usa `SDL_GetJoystickGUIDInfo` y `SDL_GetWindowSizeInPixels`, que llegaron en la 2.26.0 [R]; [SDL] `WhatsNew.txt` L41–50.
+  - En una Steam Deck con SteamOS 3.4.8 se cerraba con «undefined symbol: SDL_GetJoystickGUIDInfo» (#216). Reonu, del proyecto, lo cerró porque esa versión de SteamOS es de mayo de 2023, y pidió reabrirlo si pasa con una actual (2026-01-28).
+  - Ubuntu 22.04 tiene la glibc que pide, pero su SDL2 es la 2.0.20 (packages.ubuntu.com): tampoco arranca, como Zelda. Debian 12 trae la 2.26.5 (packages.debian.org).
+  - Duda, como en Zelda: el 127 de `exit_codes` es lo que hace el cargador de glibc; no se ha visto con este juego.
+- CPU x86-64 con SSE4.1 [B] `README.md` L40. En #143 (cerrado) no arrancaba en un Core 2 Quad Q6700, tampoco con la versión de Windows por Steam.
+- Sin ningún dispositivo de sonido no arranca: sale con 1 [B] `main.cpp` L695–700. No va en `exit_codes`: no se ha comprobado que sea el único caso que sale con 1.
+- Una gráfica con Vulkan 1.2 [B] `README.md` L33–37.
+- Issues de Linux abiertos (consultados el 2026-12-18):
+  - #138: «Load ROM» lo cierra en algunos Wayland (ver «Preparación»);
+  - #161: Steam Input no llega a la versión de Linux; con la de Windows por Proton, sí;
+  - #149: ruido fuerte al cambiar de salida de sonido o al volver de la suspensión, también en la Deck;
+  - #317: en el modo juego de la Deck se abre el teclado virtual de Steam al arrancar;
+  - #326: el Flatpak se cierra al arrancar (el launcher no usa el Flatpak).
+- Steam Deck: el README explica cómo añadir el programa a Steam desde el modo escritorio [B] `README.md` L87–90.
+
+### Proton
+
+- No hace falta: va en «native».
+- Con la versión de Windows por Proton, Steam Input sí llega (#161). Con Proton, la partida iría donde en Windows, dentro del prefijo [L] `saves.ts` L66–67.
+- Como en Zelda, sería la salida con un SDL2 anterior a la 2.26 o una glibc anterior a la 2.35. Pero el jugador no puede elegir Proton para un juego con versión de Linux: solo el catálogo, con `linux.mode`.
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "saves": [
+    { "index": 0, "spec": "{local}/BanjoRecompiled/saves/bk.n64.us.1.0.bin", "path": "{home}/.config/BanjoRecompiled/saves/bk.n64.us.1.0.bin", "kind": "file" },
+    { "index": 1, "spec": "{local}/BanjoRecompiled/saves", "path": "{home}/.config/BanjoRecompiled/saves", "kind": "dir" },
+    { "index": 2, "spec": "{local}/BanjoRecompiled/*.json", "path": "{home}/.config/BanjoRecompiled/*.json", "kind": "glob" },
+    { "index": 3, "spec": "{install}/saves", "path": "{install}/saves", "kind": "dir" }
+  ],
+  "manifest": {
+    "start": { "env": { "SDL_VIDEODRIVER": "x11" } },
+    "folders": {
+      "data": [{ "path": "{install}", "if": "{install}/portable.txt" }, { "path": "{home}/.config/BanjoRecompiled" }],
+      "mods": [{ "path": "{install}/mods", "if": "{install}/portable.txt" }, { "path": "{home}/.config/BanjoRecompiled/mods" }]
+    },
+    "config": [
+      { "id": "graphics", "format": "json", "file": [{ "path": "{install}/graphics.json", "if": "{install}/portable.txt" }, { "path": "{home}/.config/BanjoRecompiled/graphics.json" }] },
+      { "id": "general", "format": "json", "file": [{ "path": "{install}/general.json", "if": "{install}/portable.txt" }, { "path": "{home}/.config/BanjoRecompiled/general.json" }] }
+    ],
+    "settings": [{ "id": "api_option", "choices": [] }],
+    "exit_codes": {
+      "127": "El juego no ha podido arrancar en este Linux: falta una biblioteca del sistema o es demasiado vieja. Pide glibc 2.35 y SDL2 2.26 o más nuevas (Ubuntu 22.04 trae la 2.0.20 de SDL2), GTK 3, FreeType y HarfBuzz."
+    }
+  },
+  "note": "En Linux guarda en ~/.config/BanjoRecompiled y pide glibc 2.35 y SDL2 2.26 o más nuevas (Ubuntu 22.04 no llega), GTK 3, una CPU con SSE4.1 y una gráfica con Vulkan 1.2. Se abre con X11 (XWayland), porque en algunos escritorios Wayland el cuadro para cargar la ROM lo cierra."
+}
+```
+
+### Fuentes
+
+- Código en https://github.com/BanjoRecomp/BanjoRecomp/tree/v1.0.2: `src/main/main.cpp`, `include/banjo_config.h`, `README.md` y `.github/workflows/validate.yml`.
+- RecompFrontend en https://github.com/N64Recomp/RecompFrontend/tree/d0d90ba: `recompui/src/util/file.cpp`, `recompui/src/util/steam_deck.cpp`, `recompui/src/config/ui_config_tab_graphics.cpp`, `recompui/src/composites/ui_mod_installer.cpp` y `ui_mod_menu.cpp`. Runtime en https://github.com/N64Recomp/N64ModernRuntime/tree/ca568b6: `librecomp/src/config.cpp`, `mods.cpp` y `recomp.cpp`.
+- SDL: https://github.com/libsdl-org/SDL/tree/release-2.30.3 (`WhatsNew.txt`, `src/video/SDL_video.c`) y https://github.com/libsdl-org/sdl2-compat (`src/sdl2_compat.c`, en `70eb2f9`). Versiones de SDL2: https://packages.ubuntu.com/jammy/libsdl2-2.0-0 y https://packages.debian.org/bookworm/libsdl2-2.0-0.
+- Release https://github.com/BanjoRecomp/BanjoRecomp/releases/tag/v1.0.2: el `.tar.gz` de Linux, descargado y leído sin ejecutar nada, y la inspección automática con `--linux`.
+- Issues https://github.com/BanjoRecomp/BanjoRecomp/issues/138, /161, /149, /317, /326, /216, /188, /143 y /61, consultados el 2026-12-18.
+- Launcher: `src/main/platformcore.ts` (`xdgDirs`, `pickLinuxAsset`), `manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `config.ts`, `saves.ts` (`saveTargets`) y `launcher.ts` (`play`).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho:
+  - baja el `.tar.gz` de x86_64 y abre `BanjoRecompiled` desde su carpeta, que es lo que necesita para cargar `assets/` (#188);
+  - el modo portátil funciona igual, porque el juego se abre desde su carpeta;
+  - con la entrada `linux` del catálogo (2026-12-19), las partidas, las carpetas y los ajustes en `~/.config/BanjoRecompiled`, `SDL_VIDEODRIVER=x11`, el ajuste de la API escondido y el aviso del código 127.
+- Falta:
+  - **Poner la ROM desde el launcher** (prioridad alta en Linux; media en Windows): escribir `bk.n64.us.1.0.z64` en `~/.config/BanjoRecompiled` se salta el cuadro que lo cierra en algunos Wayland (#138). Es lo que propone el proyecto, en modo portátil.
+  - **Probar el `SDL_VIDEODRIVER=x11`** (prioridad media), como en Zelda: en GNOME con Wayland, en KDE y en la Deck.
+  - **Mods de Thunderstore en Linux** (prioridad media, con la tarea de Zelda): las `.so` en vez de las `.dll`.
+  - **Mirar las bibliotecas antes de instalar** (prioridad baja, launcher): glibc 2.35 y SDL2 2.26.

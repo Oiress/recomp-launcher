@@ -207,6 +207,73 @@ Falta:
 - **Aviso de reconstruir** (prioridad media, con la pestaña Mods): cuando un mod trae `exefs/`.
 - **`.dkb-setup-done` como `done`** (cuando salga la release): hoy la release usa `{install}/game/dkb.exe`.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.7.1; código en la etiqueta `v0.7.1`). Tiene aviso de antivirus: de sus releases solo se han mirado los nombres y los tamaños, sin descargar ni leer ningún fichero. Lo demás sale del código, la documentación y los issues.
+
+### Fichero
+
+- Hay dos ficheros para Linux, y ninguno es el juego: los dos lo compilan en el PC del jugador con su copia.
+  - `DKB-Setup-<versión>-linux-x86_64.tar.gz` (4,7 MB): el paquete de fuentes. Lleva el código, el instalador de línea de órdenes, `setup.sh`, `play.sh` y `recomplauncher.json`, sin ningún binario. Compila con los paquetes del sistema (`tools/make_release_posix.py`, l. 1-10; `docs/installer.md`, l. 469-476; `README.md`, l. 266-268). Sale en las 17 releases.
+  - `DKB-Setup-<versión>-x86_64.AppImage` (215 MB): el instalador con todo dentro (Python, LLVM, el sysroot de Steam Runtime 3 y la biblioteca del runtime ya compilada). Su `AppRun` abre la ventana de instalación (`tools/make_release_linux.py`, l. 1-12 y 508-524; `docs/installer.md`, l. 507-511). Sale desde la v0.4.0, también en la última.
+  - Fuentes: inspección automática (`report.json`) y `.github/workflows/dkb-release.yml`, l. 4, 75, 100 y 147-159.
+- **La elección automática (el `.tar.gz`) es la buena hoy.** Es el único que el launcher sabe preparar (ver abajo). No hace falta `linux.asset`.
+
+### Qué trae y qué se abre
+
+- El `.tar.gz` lleva en su raíz el `recomplauncher.json` de `tools/release/` tal cual (`tools/make_release.py`, l. 497-511; `docs/recomp-launcher.md`, l. 17-28):
+  - prepara con `setup.sh --prepare --source={input:game} --update={input:update} --dlc={input:dlc} --dest {install}/game`, con `done` en `{install}/game/.dkb-setup-done` y `keeps_copy` (`tools/release/recomplauncher.json`, l. 28-34);
+  - juega con `play.sh`, que abre `game/dkb` desde su carpeta, o sale con 1 si aún no está compilado (l. 35-37; `tools/release/play.sh`, l. 1-12);
+  - partidas, carpetas, `dkb.ini` y ajustes, como en Windows (l. 38-49 y 55-134).
+- El launcher lo usa tal cual: `setup.sh` (el primero de la lista) y `play.sh` son programas de Linux. Como el manifiesto dice qué abrir, no hace falta `exe`.
+- El AppImage lleva otro manifiesto: prepara y juega con el `setup.sh` de dentro del AppImage (`--play {install}/game`) (`tools/make_release.py`, l. 506-511; `tools/make_release_linux.py`, l. 517-524 y 799). Está hecho para un launcher que lo descomprime, como RecompLauncher. Este launcher lo deja como un fichero y no vería nada de eso.
+
+### Preparación
+
+- `setup.sh` comprueba antes lo que hace falta. Si falta algo, lo dice y sale con 1 sin empezar (`tools/release/setup.sh`, l. 67-100 y 196-205; `docs/recomp-launcher.md`, l. 45-49):
+  - Linux 6.7 o más nuevo, en x86-64;
+  - clang, lld, ninja, las cabeceras de SDL3, Opus, libvpx, zstd y Vulkan, spirv-tools y git;
+  - uv y el SDK de .NET 10: si solo faltan esos dos, los baja a `build/tools` y comprueba su SHA (uv, unos 20 MB; .NET, unos 200 MB) (l. 150-171).
+- Con `RECOMPLAUNCHER=1` deja el Python de uv, su caché y las carpetas de .NET y NuGet en `build/`, dentro del juego (`setup.sh`, l. 207-218; `docs/recomp-launcher.md`, l. 41-43). Luego crea `.venv` con Python 3.12, instala sus paquetes y abre `python -m installer --game bananza` (l. 219-228). Necesita internet.
+- El instalador es el de Windows, con las mismas líneas `progress` y `wrong-input` (`docs/installer.md`, l. 490-498).
+  - Los textos del catálogo valen, menos uno: en Linux el paso de compilar empieza con «Compiling dkb», sin `.exe`, y esa línea sale en inglés hasta la siguiente, «Compiling dkb.exe», que sí está traducida (`installer/events.py`, l. 200-204; `installer/bananza.py`, l. 49 y 2259; `installer/text/en.json`, l. 5 y 321).
+- **El registro de la compilación está en otro sitio.** En el paquete de fuentes, la carpeta temporal es `build/install-temp` (`installer/layout.py`, l. 149-163; `docs/recomp-launcher.md`, l. 58-59). El de la compilación queda en `{install}/build/install-temp/dkb-game-<huella>/logs/compile.log` (`installer/bananza.py`, l. 916, 1407, 1954-1963 y 2203). El `progress_logs` del catálogo (`{install}/temp/dkb-*/…`) es el de Windows: `linux.manifest` pone el de Linux.
+- **Casillas.**
+  - DLSS: en Linux, `--dlss accept` también baja el modelo, `libnvidia-ngx-dlss.so.310.9.16`, junto al juego (`installer/dlss.py`, l. 1-12 y 34-36; `installer/cli.py`, l. 196-198). La casilla del catálogo es `os: ["windows"]`: `linux.manifest` la abre también a Linux.
+  - FSR 4: `--fsr4 accept` baja las bibliotecas de Windows. En Linux, AMD no publica la suya, y hay que poner aparte una para Vulkan (`docs/dkb-dlss.md`, l. 257-269). La casilla sigue solo en Windows.
+  - Solo en Linux: `--fsr4fi accept` hace el paquete de la generación de fotogramas FSR 4 con la biblioteca de AMD (`docs/dkb-framegen.md`, l. 107-111; `installer/cli.py`, l. 186-190). Queda pendiente.
+- En la Steam Deck faltan los paquetes de compilar y el sistema es de solo lectura: con el `.tar.gz`, la preparación se para en la comprobación.
+
+### Partidas
+
+- `{install}/game/profile`, igual que en el PC: todo va junto al ejecutable, en `game/` (`tools/release/recomplauncher.json`, l. 38; `docs/recomp-launcher.md`, l. 53 y 77-79).
+- Dentro, la misma estructura en los dos sistemas: `save/<usuario>/`, `save-tx/`, `save-backup/`, `temp/` y `cache/` (`runtime/fs_host.c`, l. 4-17). La ruta es la misma con `{install}`: las copias van y vienen sin `linux.saves` (sin probar entre sistemas).
+
+### Ajustes, mods y logros
+
+- `{install}/game/dkb.ini` y `{install}/game/mods`, como en Windows (`tools/release/recomplauncher.json`, l. 39-49).
+- El juego guarda la caché de shaders de Mesa en `game/mesa-cache` y le sube el límite a 10 GiB (`docs/installer.md`, l. 537-540).
+- Escalado en Linux: FSR 3.1 va dentro; DLSS necesita una RTX con el controlador propietario de NVIDIA, no nouveau ni NVK (`docs/dkb-dlss.md`, l. 9-15); FSR 4, la biblioteca para Vulkan que pone el jugador (l. 257-269). `linux.manifest` lo explica en la ayuda de «Escalado».
+- Logros: no tiene (ver «Logros»).
+
+### Requisitos y problemas
+
+- Linux 6.7 o más nuevo (la protección contra escritura de `userfaultfd`), x86-64 y un controlador de Vulkan 1.3 con `VK_EXT_external_memory_host` (`tools/make_release_posix.py`, l. 63-66; `tools/release/recomplauncher.json`, l. 52). Además, los paquetes de la preparación.
+- Es una versión preliminar: la compilación desde las fuentes está comprobada en AMD y NVIDIA, pero las partidas largas no (`tools/make_release_posix.py`, l. 60; `README.md`, l. 266-268).
+- El AppImage pide otra cosa: glibc 2.34 para la preparación, y el juego que hace, 2.31 (`docs/installer.md`, l. 527-532).
+- No hay issues abiertos de Linux que impidan jugar. Abiertos que salen en Linux o la Steam Deck: #524 y #571 (partículas que aparecen donde no deben), y #3 (pruebas en otras GPU).
+- El proyecto no dice nada de Wine ni de Proton.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: baja el `.tar.gz`, lo descomprime con sus permisos, lee su manifiesto, lo prepara con `setup.sh` (barra, textos y errores) y lo abre con `play.sh`. Partidas, ajustes y mods, como en el PC.
+- Con `linux.manifest`: la cuenta «[n/m]» mientras compila (leída del registro de Linux), la casilla de DLSS en Linux y la ayuda del escalado.
+- Falta, prioridad alta: probar la preparación entera en Linux, con los paquetes instalados y una copia de prueba.
+- Falta, prioridad media (launcher): poder nombrar en el manifiesto un `*.AppImage` aunque el fichero lleve la versión en el nombre. Así valdría el AppImage, que lo trae todo y sirve también en la Steam Deck: su preparación escribe en `--dest` y deja ahí dentro su carpeta temporal (`docs/installer.md`, l. 533-536; `docs/recomp-launcher.md`, l. 65-73).
+- Falta, prioridad baja:
+  - la casilla de la generación de fotogramas FSR 4 (`--fsr4fi accept`), solo en Linux, y el ajuste para usarla;
+  - «Compiling dkb» en los `texts` del catálogo (vale para todos: en Windows no sale).
+
 ## Fuentes
 
 - https://github.com/Lucas-blip-png/dkb-pc-recomp: README.md y release v0.5.7, con sus assets y sha256
@@ -216,3 +283,7 @@ Falta:
 - Issues y PR: #586, #590, #591, #595, #609, #651, #642, #573, #562, #660, #655 y #669
 - GameBanana: https://gamebanana.com/apiv11/Game/23092/ProfilePage y `apiv11/Mod/Index` filtrado por juego 23092
 - Launcher: `src/main/build.ts` (`BuildTracker`), `src/main/config.ts` y `src/main/launcher.ts`
+- Linux (2026-12-18), en la etiqueta v0.7.1: `tools/make_release_posix.py`, `tools/make_release_linux.py`, `tools/make_release.py` (`build_sources`), `tools/release/setup.sh`, `tools/release/play.sh` y `tools/release/recomplauncher.json`; `.github/workflows/dkb-release.yml` y `dkb-linux.yml`
+- Linux: `installer/bananza.py` (`work_folder`, `nested_work`, `run_tool`), `installer/layout.py`, `installer/events.py` (`LauncherReporter`), `installer/cli.py`, `installer/dlss.py`, `installer/fsr4.py`, `installer/text/en.json` y `runtime/fs_host.c`
+- Linux: `README.md`, `docs/installer.md` («Linux release» y «Bananza Linux and macOS packages»), `docs/recomp-launcher.md`, `docs/requirements.md`, `docs/dkb-dlss.md` y `docs/dkb-framegen.md`; issues abiertos #3, #524 y #571, y búsquedas de linux, appimage, steam deck, setup.sh y proton
+- Linux, del launcher: `src/main/manifestmerge.ts`, `src/main/manifest.ts` (`visibleOptions`), `src/main/build.ts` (`makeTranslator`), `src/main/launcher.ts` (`progress_logs`), `src/main/installer.ts` y `src/main/archive.ts`

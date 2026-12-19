@@ -1,14 +1,18 @@
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { app, nativeImage, shell, type NativeImage } from 'electron'
 import type { CatalogEntry, ShortcutPlace, ShortcutResult } from '@shared/types'
+import { launcherIconFile } from './appicon'
 import { artFile } from './art'
 import { getEntry } from './catalog'
 import { emit } from './events'
 import { launcherInvocation } from './invocation'
 import { paths } from './paths'
-import { icoFromPngs, shortcutCommand, shortcutFileName } from './shortcutcore'
+import { xdgDirs } from './platformcore'
+import { desktopEntryText, desktopFileName, icoFromPngs, shortcutCommand, shortcutFileName } from './shortcutcore'
 import { store } from './store'
 import { exists } from './util'
 
@@ -30,10 +34,11 @@ function shortcutDir(where: ShortcutPlace): string {
 const PLACE: Record<ShortcutPlace, string> = { desktop: 'el escritorio', start: 'el menú Inicio' }
 
 export async function createGameShortcut(id: string, where: ShortcutPlace): Promise<ShortcutResult> {
-  if (process.platform !== 'win32') throw new Error('Los accesos directos solo se crean en Windows.')
+  if (process.platform !== 'win32' && process.platform !== 'linux') throw new Error('Los accesos directos solo se crean en Windows y Linux.')
   if (where !== 'desktop' && where !== 'start') throw new Error('Sitio no válido.')
   const entry = await getEntry(id)
   if (!store.game(id)?.installDir) throw new Error('Instala el juego antes de crear su acceso directo.')
+  if (process.platform === 'linux') return createLinuxShortcut(entry, where)
 
   const { target, args } = shortcutCommand(launcherInvocation(), id)
   const dir = shortcutDir(where)
@@ -80,6 +85,54 @@ function isOurs(file: string, target: string, id: string): boolean {
   }
 }
 
+/* ------------------------------ Linux ------------------------------ */
+
+/**
+ * En Linux, un .desktop: en el escritorio, o en el menú de aplicaciones (~/.local/share/applications, donde también
+ * lo encuentra Steam en «Añadir un juego que no es de Steam»).
+ */
+async function createLinuxShortcut(entry: CatalogEntry, where: ShortcutPlace): Promise<ShortcutResult> {
+  const inv = launcherInvocation()
+  const test = testDir()
+  const dir =
+    where === 'desktop'
+      ? test
+        ? join(test, 'Escritorio')
+        : app.getPath('desktop')
+      : test
+        ? join(test, 'Menu Inicio')
+        : join(xdgDirs(process.env, homedir()).data, 'applications')
+  await mkdir(dir, { recursive: true })
+  const names =
+    where === 'start'
+      ? [`recomp-launcher-${entry.id}.desktop`]
+      : [entry.name, `${entry.name} (Recomp Launcher)`, ...[2, 3, 4, 5].map((n) => `${entry.name} (Recomp Launcher ${n})`)].map(desktopFileName)
+  let file: string | undefined
+  let replaced = false
+  for (const name of names) {
+    const candidate = join(dir, name)
+    const text = await readFile(candidate, 'utf8').catch(() => null)
+    if (text === null) {
+      file = candidate
+      break
+    }
+    if (new RegExp(`^X-RecompLauncher-Game=${entry.id}\\s*$`, 'm').test(text)) {
+      file = candidate
+      replaced = true
+      break
+    }
+  }
+  if (!file) throw new Error(`Ya hay varios accesos directos con el nombre de ${entry.name} en ${PLACE[where]}.`)
+  // Sin carátula, el del launcher (en Windows, el .lnk ya lleva el del ejecutable).
+  const icon = (await gameIcon(entry, 'png').catch(() => undefined)) ?? launcherIconFile()
+  const exec = [inv.exe, ...(inv.appPath ? [inv.appPath] : []), ...(inv.userDataDir ? [`--user-data-dir=${inv.userDataDir}`] : []), `--rl-play=${entry.id}`]
+  await writeFile(file, desktopEntryText({ name: entry.name, comment: `Abre ${entry.name} con Recomp Launcher`, exec, icon, gameId: entry.id }))
+  // Para que el escritorio lo abra con doble clic (en GNOME, además, marcado como de confianza).
+  await chmod(file, 0o755)
+  if (where === 'desktop') execFile('gio', ['set', file, 'metadata::trusted', 'true'], () => undefined)
+  return { path: file, place: where, replaced }
+}
+
 /* ------------------------------ el icono ------------------------------ */
 
 const ICON_SIZES = [256, 64, 48, 32, 24, 16]
@@ -88,7 +141,7 @@ const ICON_SIZES = [256, 64, 48, 32, 24, 16]
  * El icono del juego en un .ico: su icono cuadrado del catálogo o, si no lo tiene, su carátula entera sobre fondo
  * transparente. Cada imagen distinta va en un fichero con otro nombre, porque Windows guarda los iconos en caché.
  */
-async function gameIcon(entry: CatalogEntry): Promise<string | undefined> {
+async function gameIcon(entry: CatalogEntry, format: 'ico' | 'png' = 'ico'): Promise<string | undefined> {
   const src = entry.art?.icon ?? entry.art?.cover
   if (!src) return undefined
   const file = await artFile(src)
@@ -97,11 +150,13 @@ async function gameIcon(entry: CatalogEntry): Promise<string | undefined> {
   // Lo que nativeImage no sabe leer (webp, avif) sale vacío.
   if (img.isEmpty()) return undefined
   const square = contain(img, 256)
-  const ico = icoFromPngs(ICON_SIZES.map((size) => ({ size, png: square.resize({ width: size, height: size, quality: 'best' }).toPNG() })))
+  // En Linux, un PNG de 256 px (el escritorio lo escala).
+  const data =
+    format === 'png' ? square.toPNG() : icoFromPngs(ICON_SIZES.map((size) => ({ size, png: square.resize({ width: size, height: size, quality: 'best' }).toPNG() })))
   const dir = join(paths.userData(), 'icons')
   await mkdir(dir, { recursive: true })
-  const out = join(dir, `${entry.id}-${createHash('sha1').update(ico).digest('hex').slice(0, 10)}.ico`)
-  if (!(await exists(out))) await writeFile(out, ico)
+  const out = join(dir, `${entry.id}-${createHash('sha1').update(data).digest('hex').slice(0, 10)}.${format}`)
+  if (!(await exists(out))) await writeFile(out, data)
   return out
 }
 

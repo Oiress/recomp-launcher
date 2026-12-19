@@ -219,6 +219,88 @@ Falta:
 - **Tiempo de juego del propio juego** (prioridad baja): mostrar `playtime.txt`.
 - **Prueba con una copia real** (prioridad alta): la preparación se ha probado con el juego falso, no con el juego de verdad.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.5.3; código en la etiqueta `v0.5.3`). Tiene aviso de antivirus: de sus releases solo se han mirado los nombres y los tamaños de los ficheros, sin descargar ni leer ninguno. Lo demás sale del código, la documentación y los issues.
+
+**Decisión: `mode: "proton"`.** La versión de Linux es un instalador en AppImage que el launcher no puede preparar tal como instala hoy los AppImage (ver «Qué abre y preparación con la versión de Linux»).
+
+### Fichero
+
+- La versión de Linux es `TotK-Setup-<versión>-x86_64-pgo.AppImage` (241 MB en la v0.5.3). 24 de las 27 releases traen un AppImage (inspección automática, `report.md`). Es el único fichero de Linux, y el launcher lo elegiría solo.
+- De la v0.4.1 a la v0.5.2-rc1 salían dos, con `-pgo` y sin él (unos 223 MB). Sin `-pgo`, el juego se compila sin los perfiles de ejecución y a -O1; solo sirve para distinguir un fallo de PGO (`tools/make_release_linux.py`, l. 599-601). Si vuelven a salir los dos, el bueno es el `-pgo`.
+- **Es el instalador, no el juego.** Su `AppRun` abre la ventana de instalación (`python3 -m installer.gui`). El juego (`game/totk`) lo compila en el PC del jugador, con el LLVM, el Python y las bibliotecas que lleva dentro (`make_release_linux.py`, l. 1-25 y 432-464; `docs/installer.md`, l. 259-280).
+- Con Proton se instala `TotK-Setup-<versión>-windows.zip` (163 MB en la v0.5.3), el mismo que en Windows.
+
+### Qué abre y preparación con la versión de Linux
+
+- El AppImage lleva en su raíz el `recomplauncher.json` del repositorio (`make_release_linux.py`, l. 477-481). Para Linux dice:
+  - preparar con `TotK-Setup-x86_64.AppImage --launcher-prepare --base=… --update=… --keys=… --firmware=…`;
+  - jugar con `TotK-Setup-x86_64.AppImage --play` (`recomplauncher.json`, l. 34-35 y 62-63).
+- Está hecho para un launcher que **descomprime el AppImage en la carpeta del juego** y abre su `AppRun` (`docs/installer.md`, l. 302-328). Es lo que hace RecompLauncher (recomplauncher.com; su `docs/DEVELOPERS.md`, «AppImages»):
+  - el AppImage se descomprime en la carpeta del juego y se borra;
+  - un programa del manifiesto que acaba en `.AppImage` abre el `AppRun` de esa carpeta, aunque el fichero se llamara de otra manera;
+  - se abre con `APPDIR` puesto y sin `APPIMAGE`.
+- Así, `--launcher-prepare` compila el juego en `{install}/game` con las mismas líneas `progress` y `wrong-input` que en Windows, y acaba con `{install}/game/build-cache/rebuild.txt` (`installer/recomplauncher.py`, l. 1-18, 32 y 163-164; `docs/installer.md`, l. 310-314). `--play` abre `game/totk`, o sale con 2 si no está (`make_release_linux.py`, l. 456-461).
+  - Necesita la sesión gráfica (`DISPLAY` o `WAYLAND_DISPLAY`): preparar los shaders abre una ventana (`docs/installer.md`, l. 263-264).
+  - Su carpeta temporal es `.setup-temp`, dentro de la instalación (l. 288-289).
+  - DLSS y FSR 4 son `os: ["windows"]` (`recomplauncher.json`, l. 46 y 55): en Linux no se ofrecen.
+- **El launcher no lo puede preparar así**: copia el AppImage tal cual, con el nombre de la release.
+  - No ve el manifiesto, que va dentro del AppImage. Y aunque lo viera, sus programas (`TotK-Setup-x86_64.AppImage`) no se llaman como el fichero (`TotK-Setup-0.5.3-x86_64-pgo.AppImage`).
+  - Con el manifiesto del catálogo, la preparación no tiene programa para Linux y se quita.
+  - Montado, el `AppRun` está en una carpeta de solo lectura, y la preparación escribe junto a él, en `game/` (`installer/recomplauncher.py`, l. 163-164).
+  - Si no puede montarlo, el launcher lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`: se descomprime en una carpeta temporal que se borra al salir (runtime type2 20251108, `runtime.c`, l. 1609 y 1661-1662). El juego compilado se perdería.
+  - «Jugar» lo abriría sin argumentos: la ventana de instalación, que instala donde diga el jugador, fuera del launcher.
+
+### Con Proton
+
+- Con el zip de Windows vale su manifiesto: prepara con `recomplauncher.cmd`, porque el AppImage de la lista no está en el zip, y juega con `TotK-Setup.exe --play` (`recomplauncher.json`, l. 34-35 y 62-63; `docs/installer.md`, l. 310-312). El launcher abre el `.cmd` con `proton waitforexitandrun cmd /c` (`src/main/platformcore.ts`, `protonCommand`).
+- La preparación compila el juego dentro de Proton, con el Python y el LLVM de Windows (en Windows, de 15 a 40 minutos la primera vez). No hay pruebas de que funcione:
+  - en RecompLauncher, con la 0.5.2-rc2, `recomplauncher.cmd` bajo Proton no escribió ninguna línea `progress` ni llegó a `rebuild.txt`; `AppRun --launcher-prepare`, sí (comentario del 2026-12-03 en #1046, escrito por una IA en nombre de un jugador);
+  - por eso la v0.5.3 pone el AppImage delante en `prepare.program`, y solo el zip de Windows lleva el `.cmd` (`docs/installer.md`, l. 310-312).
+- Jugando: en #251 (cerrado), un jugador saca 8 FPS más con la versión de Windows y Proton que con la nativa (CachyOS, RTX 3050 de portátil). Otro, en Batocera, menos de 15 FPS con Proton y con Wine.
+- Con Proton, el launcher cuenta las casillas como de Windows y ofrece DLSS y FSR 4 (`visibleOptions`, `src/main/manifest.ts`). Que funcionen dentro de Proton está sin comprobar.
+
+### Partidas
+
+- `{install}/game/profile` en las dos versiones: el manifiesto es el mismo en el zip y en el AppImage (`recomplauncher.json`, l. 192; `docs/installer.md`, l. 322-325).
+- El código que las escribe no distingue sistemas: `<profile>/save/<uid>/`, con `save-tx`, `save-backup`, `temp`, `cache` y `sdcard` (`runtime/fs_host.c`, l. 5-14 y 645-667). Las copias deberían valer en los dos (sin probar).
+- Con Proton, tal cual. Con la versión de Linux descomprimida en `{install}`, también. No hace falta `linux.saves`.
+
+### Ajustes, mods y logros
+
+- `{install}/game/totk.ini`, `{install}/game/mods` y `{install}/game/logs` en las dos versiones (`docs/installer.md`, l. 322-325).
+- Con la versión de Linux, Mesa guarda su caché de shaders en `game/mesa-cache`, no en `~/.cache` (`docs/installer.md`, l. 290-291).
+- FSR 4 en Linux: petición abierta (#1469).
+- Para reconstruir con mods, la versión de Linux abre `$APPIMAGE --rebuild <carpeta>` (`docs/installer.md`, l. 176-178). Descomprimida no hay `APPIMAGE`: duda de cómo reconstruye entonces.
+
+### Requisitos y problemas
+
+- Lo de Windows, más Linux 6.7 o más nuevo y glibc 2.34 (`README.md`, l. 97-99; `recomplauncher.json`, l. 204-206; `docs/installer.md`, l. 282-287 y 297).
+  - El juego se compila contra el Steam Runtime 3 «sniper» (glibc 2.31) y solo necesita glibc, el cargador de Vulkan y el SDL3 que va a su lado.
+- El AppImage usa el runtime type2 estático: no necesita libfuse2 (`make_release_linux.py`, l. 24).
+- En la Steam Deck, el README pide abrirlo en el modo escritorio (`README.md`, l. 102).
+- El autor no prueba la versión de Linux: la prueba la comunidad (notas de la v0.5.3).
+- Issues abiertos de Linux:
+  - #512: el AppImage 0.3.1 falla en «Preparing shaders» en Ubuntu 22.04 (libdecor);
+  - #1419: pide quitar el requisito de `libdecor-0.so.0` (Batocera);
+  - #727: el SDL3 que trae no tiene Wayland;
+  - #919: falla la compilación en CachyOS;
+  - #1705: el guardado se queda bloqueado (0.5.1, Linux);
+  - #1450 y #1037: peor rendimiento en Linux y en una Legion Go;
+  - #1402: se cuelga en Intel Iris Xe;
+  - #813: el giroscopio del DualSense va y viene en Linux;
+  - #1853 y #1266: ritmo de fotogramas y objetos que parpadean en la Steam Deck.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Con `mode: "proton"`: instala el zip de Windows, prepara con `recomplauncher.cmd` y abre `TotK-Setup.exe --play` con Proton. Partidas, ajustes y carpetas, los del PC. Sin probar.
+- Falta, prioridad alta: probar con Proton la preparación entera, con una copia de prueba. Si no avanza, como en #1046, TotK no se puede ofrecer en Linux.
+- Falta, prioridad alta (launcher): descomprimir los AppImage en la carpeta del juego, como RecompLauncher, y que un programa `*.AppImage` del manifiesto abra su `AppRun` con `APPDIR`.
+  - Con eso valdría la versión de Linux tal cual (`mode: "native"`, `asset` `-x86_64-pgo\.AppImage$`), sin Proton, con su manifiesto, sus partidas y sus ajustes.
+  - Lo mismo pasa con otros AppImage que llevan el manifiesto dentro (Super Odyssey).
+- Falta, prioridad media: con la versión de Linux, probar la preparación con la sesión gráfica abierta, y la reconstrucción con mods sin `APPIMAGE`.
+
 ## Fuentes
 
 - Repositorio y releases: https://github.com/valentderah/totk-pc-recomp (README.md, releases v0.5.2 y anteriores)
@@ -228,3 +310,7 @@ Falta:
 - GameBanana: https://gamebanana.com/apiv11/Game/7617/ProfilePage y `apiv11/Mod/Index` filtrado por juego 7617
 - Launcher: `src/main/launcher.ts` (`runPrepare`, `spawnProgram`), `src/main/ipc.ts` (`rl:openFolder`), `src/main/saves.ts`
 - Especificación de RecompLauncher: DEVELOPERS.md (`prepare`, `keeps_copy`, `prepare.options`, inputs `role: key`)
+- Linux (etiqueta `v0.5.3`; nada de las releases leído, por el aviso de antivirus): https://github.com/valentderah/totk-pc-recomp/tree/v0.5.3 — `recomplauncher.json`, `README.md`, `docs/installer.md` («Linux release» y «RecompLauncher»), `tools/make_release_linux.py`, `installer/recomplauncher.py`; notas de la release v0.5.3
+- Linux: issues #251, #512, #727, #813, #919, #1037, #1046, #1266, #1402, #1419, #1450, #1469, #1705 y #1853
+- RecompLauncher (recomplauncher.com), `docs/DEVELOPERS.md`, apartado «AppImages» (https://github.com/elripalda/RecompLauncher, commit 9c9ced0301 del 2026-12-18)
+- Linux, launcher (estado a 2026-12-18): `src/main/platformcore.ts`, `src/main/installer.ts`, `src/main/manifest.ts` (`gameManifest`)

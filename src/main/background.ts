@@ -1,15 +1,18 @@
-import { readFileSync } from 'node:fs'
-import { win32 } from 'node:path'
-import { app, BrowserWindow, dialog, Menu, nativeImage, Tray, type MenuItemConstructorOptions, type NativeImage } from 'electron'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, win32 } from 'node:path'
+import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, Tray, type MenuItemConstructorOptions, type NativeImage } from 'electron'
 import type { StartupStatus } from '@shared/types'
 import tray16 from './assets/tray-16.png?asset'
 import tray24 from './assets/tray-24.png?asset'
 import tray32 from './assets/tray-32.png?asset'
+import { launcherIconFile } from './appicon'
 import { getEntry } from './catalog'
 import { onStateChanged, onToast, tasks } from './events'
 import { launcherInvocation } from './invocation'
 import { runningIds } from './launcher'
-import { startupArgs, startupName } from './shortcutcore'
+import { xdgDirs } from './platformcore'
+import { desktopEntryText, parseDesktopExec, startupArgs, startupName } from './shortcutcore'
 import { store } from './store'
 
 /**
@@ -82,6 +85,14 @@ function hideToTray(): void {
   if (!store.settings.trayHintShown) {
     store.settings.trayHintShown = true
     void store.saveSettings()
+    // En Linux, el icono solo sale si el escritorio lo enseña (en GNOME, con la extensión AppIndicator).
+    if (process.platform === 'linux') {
+      desktopNotice(
+        'Recomp Launcher sigue abierto',
+        'Guardará tus partidas cuando cierres el juego. Para volver, ábrelo otra vez o pulsa su icono, si tu escritorio lo enseña. Para salir del todo: «Salir» en ese icono, o apaga «Seguir en segundo plano» en Ajustes y cierra la ventana.'
+      )
+      return
+    }
     tray?.displayBalloon({
       iconType: 'info',
       title: 'Recomp Launcher sigue abierto',
@@ -167,11 +178,34 @@ async function quitFromTray(): Promise<void> {
   app.quit()
 }
 
-// Con la ventana escondida, los avisos (la copia de tus partidas, sobre todo) salen como avisos de Windows.
+// Con la ventana escondida, los avisos (la copia de tus partidas, sobre todo) salen como avisos de Windows, o del
+// escritorio en Linux.
 onToast((level, message) => {
   if (!tray || windowVisible()) return
+  if (process.platform === 'linux') return desktopNotice('Recomp Launcher', message, level === 'error')
   tray.displayBalloon({ iconType: level === 'error' ? 'error' : 'info', title: 'Recomp Launcher', content: message, noSound: level !== 'error' })
 })
+
+/** Los avisos que siguen en pantalla: sin una referencia, Electron puede tirarlos y su clic no llega. */
+const notices = new Set<Notification>()
+
+/** Linux: un aviso del escritorio (el globo del icono es solo de Windows). Pulsarlo saca la ventana. */
+function desktopNotice(title: string, body: string, error = false): void {
+  if (!Notification.isSupported()) return
+  const n = new Notification({ title, body, silent: !error, icon: launcherIconFile() })
+  const done = (): void => {
+    notices.delete(n)
+  }
+  n.on('click', () => {
+    done()
+    showMainWindow()
+  })
+  n.on('close', done)
+  notices.add(n)
+  // Por si el escritorio no avisa al quitarlo: no se guardan más de unos pocos.
+  if (notices.size > 10) notices.delete(notices.values().next().value as Notification)
+  n.show()
+}
 
 /* ------------------------------ abrir al iniciar Windows ------------------------------ */
 
@@ -183,6 +217,7 @@ const samePath = (a: string, b: string): boolean => win32.normalize(a).toLowerCa
  * apagado, y activarlo la cambia para que abra este.
  */
 export function startupStatus(): StartupStatus {
+  if (process.platform === 'linux') return linuxStartupStatus()
   if (process.platform !== 'win32') return { available: false, on: false, disabledInWindows: false }
   const inv = launcherInvocation()
   const name = startupName(inv)
@@ -194,8 +229,55 @@ export function startupStatus(): StartupStatus {
 
 /** Activarla la deja también permitida en el Administrador de tareas (lo has pedido tú). */
 export function setOpenAtLogin(on: boolean): StartupStatus {
-  if (process.platform !== 'win32') throw new Error('Solo en Windows.')
+  if (process.platform === 'linux') return setLinuxOpenAtLogin(on)
+  if (process.platform !== 'win32') throw new Error('Solo en Windows y Linux.')
   const inv = launcherInvocation()
   app.setLoginItemSettings({ openAtLogin: on, path: inv.exe, args: startupArgs(inv), name: startupName(inv) })
   return startupStatus()
+}
+
+/* ------------------------------ Linux: autostart ------------------------------ */
+
+/**
+ * En Linux, la entrada es un .desktop en ~/.config/autostart (lo leen KDE, GNOME y los demás escritorios). Como en
+ * Windows, solo cuenta si abre este mismo launcher (este AppImage), y con un perfil de pruebas va con otro nombre.
+ */
+function autostartFile(): string {
+  const slug = startupName(launcherInvocation())
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return join(xdgDirs(process.env, homedir()).config, 'autostart', `${slug}.desktop`)
+}
+
+function linuxStartupStatus(): StartupStatus {
+  const file = autostartFile()
+  let text = ''
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    return { available: true, on: false, disabledInWindows: false }
+  }
+  const exec = parseDesktopExec(text)
+  const on = !!exec && exec[0] === launcherInvocation().exe
+  // Desactivada en la configuración del escritorio, sin borrarla.
+  const disabled = /^Hidden=true\s*$/m.test(text) || /^X-GNOME-Autostart-enabled=false\s*$/m.test(text)
+  return { available: true, on, disabledInWindows: on && disabled }
+}
+
+function setLinuxOpenAtLogin(on: boolean): StartupStatus {
+  const file = autostartFile()
+  if (on) {
+    const inv = launcherInvocation()
+    mkdirSync(join(file, '..'), { recursive: true })
+    writeFileSync(
+      file,
+      desktopEntryText({ name: startupName(inv), comment: 'Abre Recomp Launcher al iniciar sesión', exec: [inv.exe, ...startupArgs(inv)], icon: launcherIconFile(), categories: 'Game;' })
+    )
+  } else if (existsSync(file)) {
+    // Solo la nuestra: un fichero con ese nombre que no abre un Recomp Launcher no se toca.
+    const exec = parseDesktopExec(readFileSync(file, 'utf8')) ?? []
+    if (exec.some((a) => a === '--rl-startup')) rmSync(file, { force: true })
+  }
+  return linuxStartupStatus()
 }

@@ -212,6 +212,59 @@ Falta:
 - **Imágenes** (prioridad baja). Motivo: recomplauncher.com no tiene a este juego ([A]).
 - **«Vídeos» con tilde** en Gestionar (prioridad baja): añadir `videos: 'Vídeos'` a `FOLDER_LABELS`. Motivo de no hacerlo aquí: es código, no del catálogo.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release 1.3.3; código en la etiqueta `1.3.3`). Sin aviso de antivirus. `v3-linux.zip` se ha descargado y abierto para leerlo, sin ejecutar nada.
+
+### Fichero
+
+- `v3-linux.zip` (0,3 MB). Dentro solo va `linux.tar.gz`, y dentro de este solo `RSDKv3` (791 312 bytes, con permiso de ejecución). La CI lo mete en un tar para que no pierda ese permiso (`.github/workflows/build.yml`, l. 112-138).
+- El launcher lo elige solo: es el único fichero con «linux» en el nombre (`src/main/platformcore.ts`, l. 82-119). Lo descomprime, saca el tar de dentro y deja `{install}/RSDKv3` (`src/main/installer.ts`, l. 148-150; `src/main/archive.ts`, l. 170-177). No hace falta `linux.asset`.
+
+### Qué abre y preparación
+
+- Un solo programa, `RSDKv3`. La búsqueda automática lo encuentra (`src/main/manifest.ts`, `findExecutables`). No hace falta `linux.exe`.
+- El launcher lo abre desde la carpeta del juego (`src/main/launcher.ts`, l. 288). En Linux, como en Windows, el motor lo busca y lo escribe todo ahí:
+  - `BASE_PATH` es `""` (`RSDKv3/RetroEngine.hpp`, l. 86-87 y 101-103);
+  - `Data.rsdk` se busca en esa carpeta (`RetroEngine.cpp`, l. 302-303);
+  - lo demás también va ahí: `settings.ini`, `SData.bin`, `UData.bin`, `mods/` y `videos/` (`Userdata.cpp`, l. 281-287 y 326-336; `ModAPI.cpp`, l. 71).
+- Hay un `getXDGDataPath` para Linux, pero está comentado y no se usa (`Userdata.cpp`, l. 80-95 y 722-723).
+- No hay preparación: el jugador pone su `Data.rsdk` en la carpeta del juego, como en Windows. Sin él, escribe `usage.txt` y se cierra.
+- Para los scripts, el juego cree que está en Windows: en Linux su plataforma es `RETRO_STANDARD`, que vale 0, como `RETRO_WIN` (`RetroEngine.hpp`, l. 41, 54 y 204-205).
+
+### Partidas
+
+- Las mismas que en el PC y en el mismo sitio: `{install}/SData.bin` y `{install}/UData.bin`. Las escribe el mismo código, con enteros de 4 bytes little-endian, así que son idénticas.
+- `saves` vale tal cual. No hace falta `linux.saves`: las copias van y vienen entre Windows, Linux y el móvil (`src/main/saves.ts`, l. 83-96).
+- En Linux no existe `UseSteamDir`: solo está en Windows (`Userdata.cpp`, l. 348-350).
+- Mayúsculas y minúsculas: el juego comprueba si existe `Udata.bin` (l. 725) y luego escribe `UData.bin`. En Linux no hay problema, porque todos los ficheros se abren con `fcaseopen`, que no distingue mayúsculas (`RSDKv3/Reader.hpp`, l. 4-8; `CMakeLists.txt`, l. 181; `fcaseopen.c`, l. 99-111). Por lo mismo, valen `data.rsdk` o `Mods/`. Es una lectura del código: no se ha probado.
+
+### Ajustes, mods y logros
+
+- `settings.ini`, `mods/` y `videos/` van en la carpeta del juego, como en Windows. La `config` y las carpetas del catálogo valen tal cual.
+- Los nueve ajustes valen en Linux. «Renderizador» también: con SDL2, OpenGL está (`RetroEngine.hpp`, l. 115-137).
+- Los logros van en `UData.bin`, igual que en Windows.
+
+### Requisitos y problemas
+
+- Medido en el ELF:
+  - pide glibc 2.38 o más nueva (por `__isoc23_sscanf` y `__isoc23_strtol`) y la libstdc++ de GCC 13 (`GLIBCXX_3.4.32`). No va en Ubuntu 22.04 (glibc 2.35) ni en Debian 12 (2.36); sí en Ubuntu 24.04 o Fedora 39 y más nuevos;
+  - usa las bibliotecas del sistema, sin `RPATH`: `libSDL2-2.0.so.0`, `libGLEW.so.2.2`, `libGL.so.1`, `libogg.so.0`, `libvorbis.so.0`, `libvorbisfile.so.3` y `libtheoradec.so.1`.
+- Se compila en `ubuntu-latest` con esas bibliotecas (`build.yml`, l. 112-138; `platforms/Linux.cmake`).
+- El README solo explica cómo compilarlo en Linux (l. 71-77), no cómo jugar.
+- Issues:
+  - #245, «Linux Wayland is broken»: se cerró el 2025-10-31, como «potentially fixed», con el commit `7c6474ea`, que va en la 1.3.3;
+  - #201: en una Steam Deck, con la versión de Windows y Wine 6.0 de Lutris, Sonic no saltaba. En los comentarios, con la de Linux iba bien;
+  - #230 y #272 (abiertos): son del Flatpak, no del zip de la release.
+- Proton: no hace falta. Si el sistema no tiene esas bibliotecas o esa glibc, la versión de Windows (con las bibliotecas dentro) con Proton sería la salida. No se ha probado.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip, saca el tar, abre `RSDKv3` desde su carpeta y copia `SData.bin` y `UData.bin`. Los ajustes y las carpetas valen.
+- Hecho (2026-12-19), en la entrada `linux`: una `note` con lo que pide del sistema y el aviso del código 127, que da el cargador de Linux si falta algo.
+- Falta, prioridad baja: comprobarlo en una Steam Deck. No se sabe si SteamOS trae GLEW y libtheora.
+- Sin probar en un Linux de verdad: no se ha abierto el juego.
+
 ## Fuentes
 
 - Releases: <https://github.com/RSDKModding/RSDKv3-Decompilation/releases/tag/1.3.3>. Lista: `gh api repos/RSDKModding/RSDKv3-Decompilation/releases`. Contenido de los zip de 1.3.3, 1.3.2 y 1.3.0: su directorio central, leído con peticiones Range.
@@ -224,3 +277,8 @@ Falta:
 - Scripts ([S]): `Scripts/Menu/LoadSaveMenu.txt`, `Scripts/Global/Ring.txt` y `Scripts/R7/Amy2.txt`.
 - Issues: RSDKv3 #272, #237, #230, #229 y #180; RSDKv4 #408 (abiertos a 2026-12-10).
 - Launcher: `src/main/launcher.ts`, `installer.ts`, `config.ts`, `paths.ts` y `src/shared/savesync.ts`.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs RSDKModding/RSDKv3-Decompilation --linux`. Además, `v3-linux.zip` descargado (su SHA-256 es el `digest` de GitHub, `b8991441…a086`), con su `linux.tar.gz` abierto; el ELF `RSDKv3`, leído sin ejecutarlo (`DT_NEEDED`, `RPATH` y versiones de glibc y libstdc++);
+  - código en la etiqueta `1.3.3`: `RSDKv3/RetroEngine.hpp`, `RetroEngine.cpp`, `Userdata.cpp`, `ModAPI.cpp`, `Reader.hpp`, `fcaseopen.c`, `main.cpp`, `CMakeLists.txt`, `platforms/Linux.cmake`, `README.md` y `.github/workflows/build.yml`; la comparación `7c6474ea...1.3.3`;
+  - issues #245, #201, #230 y #272;
+  - launcher: `src/main/platformcore.ts` (`scoreLinuxAsset`), `installer.ts`, `archive.ts` (`unwrapInnerTar`), `manifest.ts` (`findExecutables`), `launcher.ts` y `saves.ts`.

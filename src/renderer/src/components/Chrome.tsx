@@ -1,5 +1,5 @@
 import { CircleAlert, CircleArrowUp, CircleCheck, Cloud, Compass, Gamepad2, Info, MonitorPlay, RefreshCw, Settings2, Smartphone, X, type LucideIcon } from 'lucide-react'
-import type { AppState } from '@shared/types'
+import type { AppState, PlatformInfo } from '@shared/types'
 import { artUrl } from '../lib/art'
 import { launcherUpdateLabel } from './LauncherUpdate'
 import type { ViewId } from '../lib/context'
@@ -88,10 +88,13 @@ const DOCK: { id: ViewId; label: string; Icon: LucideIcon; gem: string }[] = [
 /** Las secciones en el orden del dock (big picture usa el mismo, con sus mismos nombres y gemas). */
 export const SECTIONS = DOCK
 
-export function Dock({ view, onChange }: { view: ViewId; onChange: (v: ViewId) => void }) {
+/** Las de este sistema: jugar desde Android (Sunshine) solo está hecho para Windows. */
+export const sectionsFor = (os: PlatformInfo['os'] | undefined): typeof DOCK => (os === 'linux' ? DOCK.filter((s) => s.id !== 'remote') : DOCK)
+
+export function Dock({ view, onChange, os }: { view: ViewId; onChange: (v: ViewId) => void; os?: PlatformInfo['os'] }) {
   return (
     <nav className="dock" aria-label="Secciones">
-      {DOCK.map(({ id, label, Icon, gem }) => (
+      {sectionsFor(os).map(({ id, label, Icon, gem }) => (
         <button
           key={id}
           type="button"

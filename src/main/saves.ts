@@ -8,7 +8,7 @@ import yazl from 'yazl'
 import { compareSaveFiles, excludeRe, fingerprintLine, isCacheDir, MAX_SAVE_FILE, wildcard, type SnapshotMeta } from '@shared/savesync'
 import type { BackupInfo } from '@shared/types'
 import { getEntry } from './catalog'
-import { expandPath, loadManifest, makeCtx, saveSpecs, untouchedUntilPrepared } from './manifest'
+import { expandPath, gameCtx, gameManifest, programOs, saveSpecs, untouchedUntilPrepared } from './manifest'
 import { paths } from './paths'
 import { store } from './store'
 import { exists, isDir, readJson, rmrf, safeName, stamp } from './util'
@@ -36,6 +36,13 @@ export interface SaveTarget {
   pattern?: RegExp
   /** Lo que no se copia (`saves_exclude`), sobre la ruta relativa con «/». */
   exclude?: RegExp[]
+  /** Solo `file`: su nombre en las copias, si aquí se llama de otra manera (el del PC, `pcName`). */
+  name?: string
+  /**
+   * Solo se restaura de una copia cuya entrada sea esta misma (`spec`): con la versión para Linux sin el apartado de
+   * partidas del catálogo, la misma posición en el PC puede ser otra cosa.
+   */
+  sameSpecOnly?: boolean
 }
 
 interface FileRec {
@@ -51,11 +58,28 @@ export async function saveTargets(gameId: string): Promise<SaveTarget[]> {
   const game = store.game(gameId)
   if (!game?.installDir) return []
   const entry = await getEntry(gameId)
-  const manifest = await loadManifest(game.installDir, entry.manifest)
-  const specs = saveSpecs(manifest, entry, game)
-  const ctx = makeCtx(game.installDir, game.inputs)
+  const manifest = await gameManifest(game.installDir, entry, game)
+  const ctx = gameCtx(game)
   // Las carpetas elegidas a mano se copian enteras.
   const exclude = game.savesOverride?.length ? undefined : (manifest?.saves_exclude ?? []).filter(Boolean).map(excludeRe)
+  const linux = programOs(game) === 'linux'
+  // Con la versión para Linux, las partidas que dice el catálogo, cada una en la posición de la del PC: así las copias
+  // van y vienen entre los dos. (Con Proton no hace falta: el juego guarda donde en Windows, dentro de su prefijo.)
+  if (linux && !game.savesOverride?.length && entry.linux?.saves?.length) {
+    const out: SaveTarget[] = []
+    for (const m of entry.linux.saves) {
+      const p = expandPath(m.path, ctx)
+      if (!p) continue
+      // En las copias va la entrada del PC (la dice el informe del juego), no la ruta de Linux.
+      const spec = m.spec ?? entry.manifest?.saves?.[m.index] ?? entry.saves?.[m.index] ?? m.path
+      const ex = m.exclude ? m.exclude.filter(Boolean).map(excludeRe) : exclude
+      if (m.kind === 'glob') out.push({ index: m.index, spec, path: dirname(p), kind: 'glob', pattern: wildcard(basename(p)), exclude: ex })
+      else if (m.kind === 'dir') out.push({ index: m.index, spec, path: p, kind: 'dir', exclude: ex })
+      else out.push({ index: m.index, spec, path: p, kind: 'file', name: m.pcName })
+    }
+    return out
+  }
+  const specs = saveSpecs(manifest, entry, game)
   const out: SaveTarget[] = []
   for (let i = 0; i < specs.length; i++) {
     const p = expandPath(specs[i], ctx)
@@ -69,6 +93,7 @@ export async function saveTargets(gameId: string): Promise<SaveTarget[]> {
       out.push({ index: i, spec: specs[i], path: p, kind: 'file' })
     }
   }
+  if (linux) for (const t of out) t.sameSpecOnly = true
   return out
 }
 
@@ -100,7 +125,7 @@ async function collect(targets: SaveTarget[]): Promise<FileRec[]> {
     if (t.kind === 'dir') await walk(t.path, t.path, t.index, out, t.exclude)
     else if (t.kind === 'file') {
       const st = await stat(t.path).catch(() => null)
-      if (st?.isFile() && st.size <= MAX_FILE) out.push({ entry: t.index, rel: basename(t.path), abs: t.path, size: st.size })
+      if (st?.isFile() && st.size <= MAX_FILE) out.push({ entry: t.index, rel: t.name ?? basename(t.path), abs: t.path, size: st.size })
     } else {
       try {
         for (const d of await readdir(t.path, { withFileTypes: true })) {
@@ -306,12 +331,16 @@ export async function restoreSnapshot(gameId: string, zipFile: string): Promise<
   // Una entrada que llega vacía no se vacía aquí: el otro equipo puede no tenerla (el móvil no
   // tiene las partidas a pantalla partida de Recompia), y eso no quiere decir que se borrasen.
   const filled = await entriesWithFiles(zipFile)
-  const entries = meta.entries.filter((e) => filled.has(e.index))
-  const targets = await saveTargets(gameId)
+  const all = await saveTargets(gameId)
+  // Una entrada que aquí solo vale si es la misma (Linux sin el apartado de partidas del catálogo) se salta si no lo es.
+  const targets = all.filter((t) => !t.sameSpecOnly || meta.entries.some((e) => e.index === t.index && e.spec === t.spec))
+  const entries = meta.entries.filter((e) => filled.has(e.index) && targets.some((t) => t.index === e.index))
+  if (!entries.length && targets.length < all.length && filled.size)
+    throw new Error('Esa copia no trae nada que se pueda poner aquí: es de otro equipo, y en la versión para Linux de este juego las partidas van en otro sitio.')
   const game = store.game(gameId)
   if (game) {
     // Antes de la primera preparación no se escribe nada dentro de la carpeta del juego.
-    const manifest = await loadManifest(game.installDir, (await getEntry(gameId).catch(() => undefined))?.manifest)
+    const manifest = await gameManifest(game.installDir, await getEntry(gameId).catch(() => undefined), game)
     for (const e of entries) {
       const t = targets.find((x) => x.index === e.index)
       if (t && (await untouchedUntilPrepared(manifest, game, t.path)))

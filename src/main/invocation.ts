@@ -7,7 +7,9 @@ import type { LauncherInvocation } from './remotecore'
  */
 export function launcherInvocation(): LauncherInvocation {
   return {
-    exe: process.execPath,
+    // En Linux, desde un AppImage, el propio AppImage: process.execPath está dentro de él, en una carpeta que solo
+    // existe mientras está abierto.
+    exe: (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) || process.execPath,
     // Sin empaquetar (npm run dev, pruebas), Electron necesita la carpeta de la app.
     appPath: app.isPackaged ? undefined : app.getAppPath(),
     // Con un perfil que no es el de siempre (pruebas), hay que abrir ese.

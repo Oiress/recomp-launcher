@@ -5,6 +5,7 @@ import {
   Cloud,
   CloudDownload,
   CloudUpload,
+  Cpu,
   Disc3,
   Download,
   ExternalLink,
@@ -541,11 +542,15 @@ function folderLabel(f: string): string {
 }
 
 export function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
-  const { run, notify, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
+  const { state, run, notify, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
   const actions = useGameActions()
   const e = game.entry
   const inst = game.installed
   const latest = game.latest
+  // En Linux: la versión para Linux del juego, o la de Windows con Proton.
+  const linux = state.platform.os === 'linux'
+  const variant = inst ? (inst.variant ?? 'native') : latest?.variant
+  const menuName = linux ? 'el menú de aplicaciones' : 'el menú Inicio'
   const [needs, setNeeds] = useState<RLInput[] | undefined>(game.manifest?.inputs ?? game.previewInputs)
   const busy = !!tasks[e.id] || game.running
 
@@ -575,7 +580,7 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
   const remove = () => actions.removeFromLibrary(game)
   const makeShortcut = async (where: ShortcutPlace) => {
     const r = await run(() => api.createShortcut(e.id, where))
-    if (r) notify('success', `Acceso directo de ${e.name} ${r.replaced ? 'actualizado' : 'creado'} en ${where === 'desktop' ? 'el escritorio' : 'el menú Inicio'}.`)
+    if (r) notify('success', `Acceso directo de ${e.name} ${r.replaced ? 'actualizado' : 'creado'} en ${where === 'desktop' ? 'el escritorio' : menuName}.`)
   }
 
   // Solo con paso de preparación: un manifiesto puede pedir ficheros sin él, y entonces no hay nada que preparar.
@@ -606,6 +611,24 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
           </div>
         </div>
       )}
+      {linux && variant === 'proton' && !state.platform.proton && (
+        <div className="needs needs--flat">
+          <Cpu size={18} />
+          <div>
+            Este juego va con su versión de Windows, y para abrirla hace falta Proton.
+            <small>Instálalo desde Steam (en la biblioteca, «Herramientas») o pon GE-Proton, y búscalo en Ajustes.</small>
+          </div>
+        </div>
+      )}
+      {linux && e.linux?.note && (
+        <div className="needs needs--flat">
+          <Cpu size={18} />
+          <div>
+            En Linux
+            <small>{e.linux.note}</small>
+          </div>
+        </div>
+      )}
 
       <section className="section">
         <h3 className="section__title">Versión</h3>
@@ -614,7 +637,8 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
             <div className="row">
               <div className="row__main">
                 <div className="row__label">
-                  Instalada <span className="mono">{inst.version ?? '?'}</span> {inst.adopted && <span className="tag">Incorporada</span>}
+                  Instalada <span className="mono">{inst.version ?? '?'}</span> {inst.adopted && <span className="tag">Incorporada</span>}{' '}
+                  {linux && <span className="tag">{variant === 'proton' ? 'De Windows, con Proton' : 'Para Linux'}</span>}
                 </div>
                 <div className="row__sub">
                   {inst.installedAt ? `Desde ${dateTime(inst.installedAt)}` : 'Fecha desconocida'}
@@ -628,9 +652,17 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
               <div className="row__label">Última en {forgeName(e)} {latest && <span className="mono">{latest.version}</span>}</div>
               <div className="row__sub">
                 {latest
-                  ? `${ago(latest.publishedAt)}${latest.asset ? ` · ${latest.asset.name} · ${bytes(latest.asset.size)}` : ' · sin descarga para Windows'}`
+                  ? `${ago(latest.publishedAt)}${
+                      latest.asset
+                        ? ` · ${latest.asset.name} · ${bytes(latest.asset.size)}${linux && !inst ? (latest.variant === 'proton' ? ' · de Windows, con Proton' : ' · para Linux') : ''}`
+                        : linux
+                          ? ' · sin descarga para Linux ni Windows'
+                          : ' · sin descarga para Windows'
+                    }`
                   : game.releaseChecked
-                    ? 'No hay versiones publicadas para Windows.'
+                    ? linux
+                      ? 'No hay versiones publicadas para Linux ni para Windows.'
+                      : 'No hay versiones publicadas para Windows.'
                     : 'Consultando…'}
               </div>
             </div>
@@ -727,7 +759,7 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
                 </button>
                 <button type="button" className="btn btn--small" onClick={() => void makeShortcut('start')}>
                   <LayoutGrid size={14} />
-                  En el menú Inicio
+                  {linux ? 'En el menú de aplicaciones' : 'En el menú Inicio'}
                 </button>
               </div>
             </div>

@@ -20,6 +20,7 @@ import {
   commandLine,
   encodePowerShell,
   type FailedUpdate,
+  LINUX_APPLY_SCRIPT,
   parseUpdateResult,
   pickLauncherAsset,
   sameFailedUpdate,
@@ -34,7 +35,7 @@ import { compareVersions, errorMessage, readJson, versionFromTag, writeJson } fr
 // La carpeta updates trae un app.asar (en la versión descargada y en la copia de la anterior): con el fs
 // normal de Electron no se puede escribir, se ve como una carpeta y, en cuanto se mira, queda abierto y no
 // deja borrarla. Todo lo de esa carpeta, sin asar.
-const { mkdir, readdir, readFile, rm, stat, statfs, unlink, writeFile } = rawFs.promises
+const { chmod, mkdir, readdir, readFile, rm, stat, statfs, unlink, writeFile } = rawFs.promises
 const present = (p: string): Promise<boolean> => stat(p).then(() => true, () => false)
 
 /**
@@ -107,8 +108,14 @@ function testFeed(): string | undefined {
 
 /** El portable de electron-builder se descomprime en Temp en cada arranque: no se actualiza encima. */
 const isPortable = (): boolean => !!process.env.PORTABLE_EXECUTABLE_FILE
-/** Solo la app empaquetada en su carpeta se puede actualizar sola (en desarrollo sería electron.exe). */
-const canInstallHere = (): boolean => app.isPackaged && !isPortable()
+const isLinux = process.platform === 'linux'
+/** En Linux, el AppImage desde el que corre (fuera de él, la app no sabe qué fichero cambiar). */
+const appImage = (): string | undefined => (isLinux ? process.env.APPIMAGE || undefined : undefined)
+/**
+ * Solo la app empaquetada en su carpeta se puede actualizar sola (en desarrollo sería electron.exe). En Linux, solo
+ * desde su AppImage.
+ */
+const canInstallHere = (): boolean => app.isPackaged && !isPortable() && (!isLinux || !!appImage())
 /** Las comprobaciones automáticas, solo en la app empaquetada (o con el feed de pruebas). */
 const autoChecks = (): boolean => app.isPackaged || !!testFeed()
 
@@ -285,7 +292,9 @@ export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | u
       }
       return undefined
     }
-    if (current?.version === version && current.state !== 'error') return view()
+    // Si aquella vez la release aún no traía el fichero de este sistema (el AppImage de Linux se sube unos minutos
+    // después de publicarla), se vuelve a mirar.
+    if (current?.version === version && current.state !== 'error' && current.asset) return view()
     const asset = pickLauncherAsset(rel.assets ?? [])
     // La que no arrancó la última vez no se ofrece sola: solo si la buscas tú, y avisando.
     const failedBefore = sameFailedUpdate(failed, version, asset)
@@ -349,6 +358,14 @@ export function downloadLauncherUpdate(): Promise<void> {
           }
         }
       })
+      if (isLinux) {
+        // El AppImage es la versión entera: se deja listo para abrirse y lo pone en su sitio el instalador.
+        await chmod(zip, 0o755)
+        staged = zip
+        Object.assign(u, { state: 'ready' })
+        changed()
+        return
+      }
       const stage = join(dir, `v${u.version}`)
       await extractZip(zip, stage)
       const root = await unwrapRoot(stage)
@@ -390,6 +407,7 @@ export async function installLauncherUpdate(): Promise<void> {
   if (runningIds().length) throw new Error('Cierra el juego antes de actualizar: al reiniciarse, el launcher dejaría de seguir la partida.')
   const busy = Object.values(tasks)[0]
   if (busy) throw new Error(`Espera a que termine «${busy.label}» antes de actualizar.`)
+  if (isLinux) return installLinuxUpdate(u.version, staged)
   const installDir = dirname(process.execPath)
   const probe = join(installDir, `.rl-update-${process.pid}`)
   try {
@@ -467,6 +485,59 @@ export async function installLauncherUpdate(): Promise<void> {
       clearTimeout(timer)
       if (code === 0) resolve()
       else reject(fail(stderr.trim().split(/\r?\n/)[0] || `PowerShell salió con ${code}.`))
+    })
+  })
+  setTimeout(() => app.quit(), 300)
+}
+
+/** En Linux: el instalador (LINUX_APPLY_SCRIPT) cambia el AppImage cuando se cierra el launcher, y lo vuelve a abrir. */
+async function installLinuxUpdate(version: string, file: string): Promise<void> {
+  const target = appImage()
+  if (!target) throw new Error('Esta copia del launcher no se actualiza sola: descarga la versión nueva desde GitHub.')
+  const probe = join(dirname(target), `.rl-update-${process.pid}`)
+  try {
+    await writeFile(probe, '')
+    await unlink(probe)
+  } catch {
+    throw new Error(`No puedo escribir en la carpeta del launcher (${dirname(target)}). Descarga la versión nueva desde GitHub y cámbiala a mano.`)
+  }
+  // Antes de cambiarlo se guarda una copia del que tienes: sin sitio, ni se empieza.
+  const need = (await stat(target)).size + (await stat(file)).size + 64 * 1024 * 1024
+  const disk = await statfs(updatesDir()).catch(() => undefined)
+  if (disk && disk.bavail * disk.bsize < need)
+    throw new Error(`Para instalar la ${version} hacen falta unos ${Math.ceil(need / 1048576)} MB libres (antes de cambiarla se guarda una copia de la que tienes).`)
+  const script = join(updatesDir(), 'instalar.sh')
+  await writeFile(script, LINUX_APPLY_SCRIPT, 'utf8')
+  const tried: FailedUpdate = { version, assetId: current?.asset?.id, sha256: current?.asset ? assetSha256(current.asset) : undefined }
+  await writeFile(installingFile(), JSON.stringify(tried), 'utf8')
+  await rm(resultFile(), { force: true })
+  const args = [
+    script,
+    '--from',
+    file,
+    '--to',
+    target,
+    '--pid',
+    String(process.pid),
+    '--version',
+    version,
+    '--result',
+    resultFile(),
+    '--work',
+    updatesDir(),
+    '--log',
+    join(paths.logs(), 'actualizacion.log'),
+    '--',
+    // Los mismos argumentos, menos los de una sola vez (abrir un juego, arrancar escondido…).
+    ...relaunchArgs(process.argv.slice(1))
+  ]
+  await new Promise<void>((resolve, reject) => {
+    // Aparte (su propia sesión): sigue vivo cuando el launcher se cierra.
+    const child = spawn('/bin/sh', args, { detached: true, stdio: 'ignore' })
+    child.once('error', (err) => reject(new Error(`No se pudo empezar a instalar la ${version}: ${err.message}`)))
+    child.once('spawn', () => {
+      child.unref()
+      resolve()
     })
   })
   setTimeout(() => app.quit(), 300)

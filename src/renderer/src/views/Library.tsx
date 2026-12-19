@@ -9,6 +9,7 @@ import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, playTime } from '../lib/format'
 import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
 import { ConsolePill, Cover, ProgressPill, Seg } from '../components/ui'
+import { downloadsFor } from '../lib/os'
 
 export type ShelfFilter = 'all' | 'installed'
 
@@ -173,7 +174,7 @@ function HeroMeta({ game }: { game: GameView }) {
     )
   }
   if (!latest) {
-    return <div className="hero__meta">{game.releaseChecked ? <span>No hay versiones para Windows publicadas en {forgeName(game.entry)}.</span> : <span>Consultando {forgeName(game.entry)}…</span>}</div>
+    return <div className="hero__meta">{game.releaseChecked ? <span>No hay versiones para {downloadsFor()} publicadas en {forgeName(game.entry)}.</span> : <span>Consultando {forgeName(game.entry)}…</span>}</div>
   }
   return (
     <div className="hero__meta">
@@ -185,7 +186,7 @@ function HeroMeta({ game }: { game: GameView }) {
           Descarga de <b>{bytes(latest.asset.size)}</b>
         </span>
       ) : (
-        <span>Sin descarga para Windows</span>
+        <span>Sin descarga para {downloadsFor()}</span>
       )}
     </div>
   )

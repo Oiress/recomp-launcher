@@ -33,8 +33,16 @@ export interface UpdateAsset {
   digest?: string | null
 }
 
-/** El zip de Windows que sube `npm run release` (RecompLauncher-<versión>-win-x64.zip). */
-export function pickLauncherAsset(assets: UpdateAsset[]): UpdateAsset | undefined {
+/**
+ * El fichero de la versión nueva para este sistema: en Windows, el zip que sube `npm run release`
+ * (RecompLauncher-<versión>-win-x64.zip); en Linux, el AppImage que sube la tarea de Linux
+ * (RecompLauncher-<versión>-linux-x86_64.AppImage).
+ */
+export function pickLauncherAsset(assets: UpdateAsset[], os: string = process.platform, arch: string = process.arch): UpdateAsset | undefined {
+  if (os === 'linux') {
+    const tag = arch === 'arm64' ? 'arm64|aarch64' : 'x86_64|x64|amd64'
+    return assets.find((a) => new RegExp(`^RecompLauncher-.+-linux-(${tag})\\.AppImage$`, 'i').test(a.name))
+  }
   return (
     assets.find((a) => /^RecompLauncher-.+-win-x64\.zip$/i.test(a.name)) ??
     assets.find((a) => /\.zip$/i.test(a.name) && /win/i.test(a.name) && !/portable|debug|symbols/i.test(a.name))
@@ -374,4 +382,131 @@ $why = '${NOT_STARTED}'
 if (-not (Restore-Previous)) { $why += ', y no se pudo dejar todo como estaba' }
 Set-Result "error|$Version|$why"
 [void](Start-Launcher)
+`
+
+/**
+ * Lo mismo en Linux, para el AppImage: un sh que va aparte (setsid) y sin nadie delante.
+ *  1. Espera a que se cierre el launcher (su proceso, --pid).
+ *  2. Guarda en ${BACKUP_DIR} (dentro de --work) el AppImage que hay. Sin esa copia no se instala nada.
+ *  3. Pone el nuevo en su sitio (con otro nombre al lado y un mv: o queda el viejo o el nuevo, nunca medio) y lo
+ *     abre con los mismos argumentos y ${UPDATE_SIGNAL_ENV}.
+ *  4. Si no dice a tiempo que ha arrancado, o se cierra sin decirlo, cierra ese proceso (con lo que lanzó), vuelve a
+ *     poner el AppImage de antes y lo abre.
+ * Otro launcher abierto desde el mismo AppImage no estorba: sigue con el fichero de antes hasta que se cierra.
+ */
+export const LINUX_APPLY_SCRIPT = String.raw`#!/bin/sh
+# Instala una versión nueva de Recomp Launcher (AppImage). Lo escribe el propio launcher al actualizarse.
+FROM= TO= PID= VERSION= RESULT= WORK= LOG=
+CLOSE_TIMEOUT=90 START_TIMEOUT=60
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --from) FROM=$2; shift 2 ;;
+    --to) TO=$2; shift 2 ;;
+    --pid) PID=$2; shift 2 ;;
+    --version) VERSION=$2; shift 2 ;;
+    --result) RESULT=$2; shift 2 ;;
+    --work) WORK=$2; shift 2 ;;
+    --log) LOG=$2; shift 2 ;;
+    --close-timeout) CLOSE_TIMEOUT=$2; shift 2 ;;
+    --start-timeout) START_TIMEOUT=$2; shift 2 ;;
+    --) shift; break ;;
+    *) shift ;;
+  esac
+done
+[ -n "$FROM" ] && [ -n "$TO" ] && [ -n "$VERSION" ] && [ -n "$RESULT" ] && [ -n "$WORK" ] || exit 2
+BACKUP="$WORK/${BACKUP_DIR}/$(basename "$TO")"
+SIGNAL="$WORK/${SIGNAL_FILE}"
+
+log() { [ -n "$LOG" ] && printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG"; }
+result() { printf '%s\n' "$1" > "$RESULT.tmp" && mv -f "$RESULT.tmp" "$RESULT"; }
+# Abre el launcher aparte, con los argumentos de antes; deja su pid en STARTED.
+start_launcher() {
+  if command -v setsid >/dev/null 2>&1; then setsid "$TO" "$@" >/dev/null 2>&1 &
+  else nohup "$TO" "$@" >/dev/null 2>&1 &
+  fi
+  STARTED=$!
+}
+alive() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
+
+[ -n "$LOG" ] && mkdir -p "$(dirname "$LOG")" && : > "$LOG"
+log "instalar la $VERSION en $TO"
+
+# 1. Que se cierre el launcher.
+waited=0
+while alive "$PID"; do
+  if [ "$waited" -ge $((CLOSE_TIMEOUT * 4)) ]; then
+    log 'el launcher no se cerró a tiempo'
+    result "error|$VERSION|el launcher no se cerró a tiempo"
+    exit 1
+  fi
+  sleep 0.25; waited=$((waited + 1))
+done
+
+# 2. La copia de lo que hay.
+mkdir -p "$(dirname "$BACKUP")" && cp -p "$TO" "$BACKUP.part" && mv -f "$BACKUP.part" "$BACKUP"
+if [ $? -ne 0 ] || [ ! -s "$BACKUP" ]; then
+  log 'no se pudo guardar la versión que hay'
+  result "error|$VERSION|no se pudo guardar antes la versión que tienes"
+  start_launcher "$@"
+  exit 1
+fi
+log "guardada la versión que hay en $BACKUP"
+
+# 3. La versión nueva, en su sitio.
+NEW="$TO.rl-nueva"
+if ! { cp "$FROM" "$NEW" && chmod 755 "$NEW" && mv -f "$NEW" "$TO"; }; then
+  rm -f "$NEW"
+  log 'no se pudo poner la versión nueva'
+  result "error|$VERSION|no se pudo poner la versión nueva en $(dirname "$TO")"
+  start_launcher "$@"
+  exit 1
+fi
+log 'puesta la versión nueva'
+result "ok|$VERSION|0"
+
+# 4. Abrirla y esperar a que diga que ha arrancado.
+rm -f "$SIGNAL"
+RL_UPDATE_SIGNAL="$SIGNAL"
+export RL_UPDATE_SIGNAL
+start_launcher "$@"
+unset RL_UPDATE_SIGNAL
+NEWPID=$STARTED
+started=0 ticks=0
+while [ "$ticks" -lt $((START_TIMEOUT * 4)) ]; do
+  if [ -f "$SIGNAL" ]; then started=1; break; fi
+  # Se ha cerrado sin decirlo: un poco más, por si se lo pasó a otro launcher abierto, que lo dice por él.
+  if ! alive "$NEWPID"; then
+    sleep 3
+    [ -f "$SIGNAL" ] && started=1
+    break
+  fi
+  sleep 0.25; ticks=$((ticks + 1))
+done
+if [ "$started" = 1 ]; then
+  log "ha arrancado la $(cat "$SIGNAL" 2>/dev/null)"
+  # Ya ha leído el resultado (lo lee antes de avisar): fuera la carpeta de las actualizaciones, con la copia.
+  case "$WORK" in
+    */updates) case "$RESULT" in "$WORK"/*) rm -rf "$WORK" && log 'borrada la carpeta de las actualizaciones' ;; esac ;;
+    *) log "no se borra $WORK: no es la carpeta de las actualizaciones" ;;
+  esac
+  exit 0
+fi
+
+# 5. No ha arrancado: se cierra ese proceso (y lo que lanzó) y se vuelve a la versión anterior.
+if alive "$NEWPID"; then
+  log "no ha arrancado: no lo dijo en $START_TIMEOUT s"
+  kill -KILL -"$NEWPID" 2>/dev/null || kill -KILL "$NEWPID" 2>/dev/null
+  sleep 1
+else
+  log 'no ha arrancado: se cerró sin decirlo'
+fi
+why='${NOT_STARTED}'
+if cp -p "$BACKUP" "$TO.rl-anterior" && mv -f "$TO.rl-anterior" "$TO"; then
+  log 'vuelta a la versión anterior'
+else
+  why="$why, y no se pudo dejar todo como estaba"
+  log 'no se pudo volver a poner la versión anterior'
+fi
+result "error|$VERSION|$why"
+start_launcher "$@"
 `

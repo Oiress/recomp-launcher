@@ -561,6 +561,69 @@ Falta:
 - **El relay del multijugador:** su dirección va en una variable del repositorio que no es pública.
 - **`eidos-setup-windows.exe`:** no se ha descargado ni mirado, porque está marcado.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.2.9; código en la etiqueta `v0.2.9`). Tiene aviso de antivirus: de sus releases solo se han mirado los nombres y los tamaños, sin descargar ni leer ningún fichero. Lo demás sale del código, la documentación y los issues.
+
+### Fichero
+
+- Cada release trae dos AppImage para Linux:
+  - `eidos-standalone-<versión>-linux-x86_64.AppImage` (17 MB): **el juego**, la versión portátil, la que se usa sin su launcher (`README.md`, l. 30; `tools/package_release.py`, l. 13-26 y 302-336). Hasta la v0.2.6 se llamaba `eidos-<versión>-linux-x86_64.AppImage`.
+  - `eidos-linux-x86_64.AppImage` (85 MB): el launcher del propio proyecto, que se actualiza solo (`README.md`, l. 15 y 21-27; `docs/launcher.md`, l. 100-106; `.github/workflows/release.yml`, l. 548-560 y 649-650). Hasta la v0.2.6 se llamaba `eidos-launcher-linux-x86_64.AppImage`.
+- **La elección automática no vale:** coge el launcher del proyecto, no el juego (inspección automática, `report.md`).
+- `linux.asset`: `^eidos-(standalone-)?\d.*-linux-x86_64\.AppImage$`. Probada con los ficheros de las 21 releases: elige el juego en las 15 que traen Linux, y nunca el launcher.
+
+### Qué trae y qué se abre
+
+- El AppImage lleva dentro `AppRun`, que abre `usr/bin/eidos`, y `recomplauncher.json` en su raíz (`tools/package_release.py`, l. 295-300 y 323). Es el mismo manifiesto del repositorio y del zip de Windows (`recomplauncher.json`, l. 58-84):
+  - prepara con `--no-window --rom={input:rom-black} --rom={input:rom-white}`;
+  - juega con `--standalone --window`;
+  - sus programas son `eidos.exe`, `eidos` y `eidos.AppImage`.
+- El launcher no lee ese manifiesto (va dentro del AppImage) y deja el fichero con su nombre de la release, con la versión. Por eso no hay en Linux un programa que pueda nombrar para preparar.
+- Abre el juego sin problema: es el único AppImage de la carpeta. `linux.manifest` le pone los argumentos de Windows, `--standalone --window`.
+  - `--standalone` da el gestor de mods y la ventana de partidas del propio juego (`demo/eidos_boot.c`, l. 3870-3883 y 4626-4629).
+
+### Preparación
+
+- **En Linux, el launcher no prepara.** La preparación del catálogo no dice programa (lo pone el manifiesto del zip), y en Linux se quita. Sin ella, se juega directamente.
+- **La primera vez, eidos pide la ROM en su propia ventana**: se elige con el selector de archivos o se arrastra encima. Luego saca los datos (`README.md`, l. 142; `engine/platform/wizard.c`, l. 1-20; `docs/installer.md`, l. 350-353). Es lo mismo que hace su launcher en Linux, que nunca lee la ROM (`docs/launcher.md`, l. 92-93).
+- El selector de Linux usa el portal de escritorio, luego `zenity` y luego `kdialog`. Su documentación dice que está escrito pero sin probar (`docs/installer.md`, l. 355-359).
+- Los datos (unos 210 MB) y `config.txt` van en `$XDG_DATA_HOME/eidos` o, si no, en `~/.local/share/eidos` (`install/location.c`, l. 212-223; `docs/installer.md`, l. 239-243). `linux.manifest` pone ahí la carpeta de datos, `{local}/eidos`.
+- El modo portátil (`portable.txt` junto al ejecutable) existe en Linux para los datos (`docs/installer.md`, l. 247-252), pero el ejecutable va dentro del AppImage: no se puede usar.
+
+### Partidas
+
+- En `$XDG_DATA_HOME/eidos/profiles` o, si no, en `~/.local/share/eidos/profiles`, con `Black/` y `White/` (`README.md`, l. 144-147; `sdk/plat_save.c`, l. 138-173; `demo/eidos_boot.c`, l. 3898-3927). Para el launcher, `{local}/eidos/profiles`.
+- La misma carpeta y los mismos ficheros que en el PC (`%APPDATA%\eidos\profiles`, la entrada 0). `pokeblack.sav` es la imagen de la memoria del cartucho tal cual (ver «Partidas»).
+- La entrada 1 del PC (`{install}/profiles`, el modo portátil) no existe en Linux: allí las partidas solo tienen modo portátil en Windows (`sdk/plat_save.c`, l. 49-66).
+- `linux.saves`: la entrada 0 en `{local}/eidos/profiles`, con `spec` `{appdata}/eidos/profiles`. Sin `spec`, las copias no casarían con las del PC: ni el catálogo ni la entrada dicen `saves`, y el manifiesto que las dice es el del zip.
+- Los `saves_exclude` del catálogo (mods, descargas del gestor, sesión de RetroAchievements) valen también aquí.
+
+### Ajustes, mods y logros
+
+- `settings.ini` en cada perfil, como en el PC (ver «Ajustes»).
+- Los ajustes del catálogo van por argumentos. El `in: "args"` de «Ventana» y «Pantallas» lo pone el manifiesto del zip, que en Linux no se lee, y `linux.manifest` se lo pone. «Juego al abrir» lo lleva en el `manifest` del catálogo.
+- Renderizador: OpenGL 3.3 por defecto; «Native» usa Vulkan en Linux, con SDL3 (`docs/graphics-backends.md`, l. 11-15 y 65; `CHANGELOG.md`, l. 391).
+- Mods: el gestor del propio juego (MODS en el menú de inicio, con `--standalone`). Los mods de código también van en Linux (`CHANGELOG.md`, l. 624).
+- Logros: los de RetroAchievements, con la cuenta dentro del juego, como en el PC.
+
+### Requisitos y problemas
+
+- x86-64 y glibc 2.35 o más nueva: se compila en Ubuntu 22.04, «the oldest glibc we ship against» (`.github/workflows/release.yml`, l. 243). linuxdeploy mete dentro las bibliotecas (`tools/package_release.py`, l. 340-347).
+- SDL3 compilado con X11 y Wayland, PulseAudio y ALSA (`.github/workflows/release.yml`, l. 282).
+- OpenGL 3.3; sin él, dibuja con el renderizador de SDL, más lento (`docs/graphics-backends.md`, l. 11-15).
+- Steam Deck: su README da cómo jugar con su launcher, como juego que no es de Steam, en modo juego y con el mando «Gamepad». En el modo escritorio, Steam manda el mando también como teclas (`README.md`, l. 28).
+  - Las pulsaciones dobles del modo escritorio se arreglaron en la 0.2.5 (#30, #32; `CHANGELOG.md`, l. 341 y 380). Pero #55, abierto, cuenta que en la Steam Deck los menús aún registran a veces dos pulsaciones.
+- No hay más issues de Linux: ninguno de los 72 (título y texto, sin los comentarios) habla de Linux, de AppImage, de Wayland ni de Proton.
+- Antes de cada release, el AppImage se prueba en WSL, en una distribución limpia (`docs/distribution.md`, l. 235).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Con `linux.asset`, `linux.manifest` y `linux.saves`: instala el AppImage del juego y lo abre con `--standalone --window` y los ajustes por argumentos. Hace las copias de los perfiles, con las mismas exclusiones, y abre la carpeta de datos.
+- Falta, prioridad alta: probarlo en Linux. La primera vez con la ventana de eidos, y una copia de partidas del PC a Linux y al revés.
+- Falta, prioridad media (launcher): leer el `recomplauncher.json` de dentro de un AppImage, o abrir el instalado con el nombre que dice el manifiesto (`eidos.AppImage`). Así se prepararía desde el launcher, con la ROM, como en Windows.
+- Hecho (2026-12-19): «Juego al abrir» lleva `in: "args"` en el `manifest` del catálogo, así que también llega al juego en Windows.
+
 ## Fuentes
 
 - **Releases:**
@@ -585,3 +648,9 @@ Falta:
   - `src/main/`: `manifest.ts`, `manifestmerge.ts`, `launcher.ts`, `config.ts`, `saves.ts`, `installer.ts`, `archive.ts` (`moveOver`), `assetpick.ts`, `releases.ts` y `build.ts`;
   - `src/shared/`: `types.ts`, `savesync.ts` y `consoles.ts`;
   - `src/renderer/src/components/Dialogs.tsx`.
+- **Linux** (2026-12-18), en la etiqueta v0.2.9:
+  - `README.md`, `CHANGELOG.md`, `recomplauncher.json`, `docs/installer.md`, `docs/launcher.md`, `docs/distribution.md` y `docs/graphics-backends.md`;
+  - `tools/package_release.py` (`package_linux`) y `.github/workflows/release.yml` (trabajos `linux` y `launcher-unix`);
+  - `demo/eidos_boot.c` (`boot_user_dir`, `--standalone`, `--window`), `install/location.c`, `install/profiles.h`, `sdk/plat_save.c` y `engine/platform/wizard.c`;
+  - los nombres y tamaños de los ficheros de las 21 releases (`node scripts/inspect-repo.mjs`, sin leer ninguno), y los 72 issues (título y texto);
+  - del launcher: `src/main/manifest.ts` (`gameManifest`, `resolveProgram`, `findExecutables`, `expand`), `src/main/manifestmerge.ts`, `src/main/launcher.ts`, `src/main/config.ts` (`settingArgs`), `src/main/saves.ts` (`saveTargets`), `src/main/installer.ts` y `src/main/platformcore.ts`.

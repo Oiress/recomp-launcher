@@ -13,6 +13,7 @@ import { useBp } from './context'
 import { Hint } from './Glyph'
 import { useBindings } from './keys'
 import { focusEl } from './nav'
+import { downloadsFor } from '../lib/os'
 
 /** Lo que hace A sobre un juego de la tira (o null si ahora no hace nada). */
 export function primaryLabel(g: GameView, task?: TaskState): string | null {
@@ -213,7 +214,7 @@ function Hero({ game, task, onMenu }: { game: GameView; task?: TaskState; onMenu
             Última versión <b className="mono">{game.latest.version}</b> · {ago(game.latest.publishedAt)}
           </span>
         ) : (
-          <span>{game.releaseChecked ? `Sin versiones para Windows en ${forgeName(game.entry)}` : `Consultando ${forgeName(game.entry)}…`}</span>
+          <span>{game.releaseChecked ? `Sin versiones para ${downloadsFor()} en ${forgeName(game.entry)}` : `Consultando ${forgeName(game.entry)}…`}</span>
         )}
       </div>
       {e.description && <p className="bp-hero__desc">{e.description}</p>}

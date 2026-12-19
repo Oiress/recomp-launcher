@@ -336,7 +336,9 @@ export function App() {
 
   const cycleView = (d: number) => {
     setSheet(null)
-    setView((v) => VIEWS[(VIEWS.indexOf(v) + d + VIEWS.length) % VIEWS.length])
+    // Jugar desde Android solo está hecho para Windows.
+    const views = state?.platform?.os === 'linux' ? VIEWS.filter((x) => x !== 'remote') : VIEWS
+    setView((v) => views[(views.indexOf(v) + d + views.length) % views.length])
   }
 
   const moveFocus = (d: number) => {
@@ -552,6 +554,7 @@ export function App() {
         </main>
         <Dock
           view={view}
+          os={state.platform?.os}
           onChange={(v) => {
             setSheet(null)
             setView(v)

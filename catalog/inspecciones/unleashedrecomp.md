@@ -231,6 +231,69 @@ Falta:
 - **Idioma y trucos** (prioridad baja): `System/Language` y `[Codes]`.
 - **Aviso al desinstalar** (prioridad baja): también se borran 6–10 GB de datos.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v1.0.3; código en la etiqueta `v1.0.3`). Tiene aviso de antivirus: de sus releases solo se han mirado los nombres de los ficheros, no su contenido.
+
+### Fichero
+
+- Las cuatro releases (v1.0.0 a v1.0.3) traen solo `UnleashedRecomp-Windows.zip` y `UnleashedRecomp-Flatpak.zip` (inspección automática, `report.md`).
+- El launcher no instala Flatpak: `pickLinuxAsset` lo descarta (`src/main/platformcore.ts`). Así que en Linux va la versión de Windows con Proton: `mode: "proton"`.
+- El Flatpak usa el runtime `org.freedesktop.Platform` 23.08, Wayland con X11 de reserva, todos los dispositivos y toda la carpeta personal (`flatpak/io.github.hedge_dev.unleashedrecomp.json`, l. 3-16).
+- Las compilaciones de Linux sin Flatpak solo salen como artefactos de GitHub Actions, en Ubuntu 24.04, y necesitan un repositorio privado del proyecto (`.github/workflows/validate.yml`, l. 14-35 y 77-79). No son releases: el launcher no las ve.
+  - El README dice que llegarán cuando se pueda crear el acceso que necesita Hedge Mod Manager (l. 223-225; #451, abierto).
+
+### Qué abre y preparación (con Proton)
+
+- Se instala el zip de Windows y se abre `UnleashedRecomp.exe` (`asset` y `exe` del catálogo), con el script `proton` (`waitforexitandrun`) y un prefijo para el juego (`src/main/platformcore.ts`, l. 280-300).
+- No hay preparación del launcher: la primera vez, el propio juego abre su instalador y pide los archivos de tu copia (ver «Preparación»).
+- «Añadir DLC», «Reinstalar los datos del juego» y «Comprobar los archivos» nombran `UnleashedRecomp.exe`, y con Proton valen igual: se usa el manifiesto de Windows (`src/main/manifest.ts`, l. 52-56).
+
+### Partidas
+
+- Con Proton, `{config}` es el `AppData\Roaming` del prefijo. Las seis `saves` del catálogo valen tal cual, y las copias van y vienen entre el PC y Linux. No hace falta `linux.saves`.
+- La versión de Linux (también la del Flatpak, que ve toda la carpeta personal) guarda en `~/.config/UnleashedRecomp`, o en `~/.UnleashedRecomp` si no existe `~/.config` (`UnleashedRecomp/user/paths.cpp`, l. 25-41; README, l. 346). Con `portable.txt`, junto al programa (l. 7-15).
+  - Son los mismos ficheros que en Windows: el proyecto responde así a quien pregunta cómo llevar sus partidas de Windows a la Steam Deck (#575).
+  - Quien venga del Flatpak tiene sus partidas ahí, fuera del prefijo: con Proton el juego no las ve, y hay que copiarlas.
+
+### Ajustes, mods y logros
+
+- `config.toml`, en el prefijo (`{config}/UnleashedRecomp/config.toml`), como en Windows.
+- «API gráfica» no sirve con Proton. Si el juego ve Wine (busca `wine_get_version` en `ntdll.dll`), usa Vulkan aunque el ajuste diga DirectX 12 (`UnleashedRecomp/gpu/video.cpp`, l. 1313-1317 y 1674). Solo tras un cierre al arrancar prueba la otra (l. 1684-1687).
+  - No se puede esconder con `linux.manifest`: con Proton no se aplica (`src/main/manifest.ts`, l. 52-56).
+- Mods: el cargador y la carpeta `{install}/mods` son los de Windows. Hedge Mod Manager 8 encuentra el juego por el registro de Windows (ver «Mods»), que con Proton está dentro del prefijo.
+- Logros: los del propio juego, como en Windows.
+- «Music Attenuation» no existe en la versión de Linux (README, l. 189). Con Proton corre la de Windows: no se sabe si funciona.
+
+### Requisitos y problemas
+
+- CPU con AVX y GPU con Vulkan 1.2 (README, l. 28-34). Con Proton siempre es Vulkan, con el controlador del sistema.
+  - El #1328 (cerrado) era el Mesa del runtime de Flatpak, demasiado viejo para una RX 9070. Con Proton no pasa, porque se usa el Mesa del sistema.
+- Steam Deck: el README aconseja instalar en el modo escritorio, porque en el modo juego puede no salir el selector de archivos (l. 191-200 y 273-277). Lo dice del Flatpak; con Proton no se ha probado.
+- Issues abiertos de Linux, todos de la versión nativa o del Flatpak:
+  - #1314: rendimiento irregular. Un comentario del 2026-04-24 dice que la de Windows con el Proton de CachyOS va «un poco más fluida» que la nativa;
+  - #1677: fotogramas irregulares en Wayland;
+  - #1102: pantalla gris al arrancar;
+  - #1673: no arranca en Linux ni en la Deck (un comentario lo arregla con `flatpak update`);
+  - #343 (y su PR #1729): «Window Size» lo cierra en el modo escritorio de la Deck;
+  - #482: instalar en el modo juego con la Deck en su base;
+  - #1750 (PR): acceso al socket de Gamescope en la Deck OLED;
+  - #1713: bibliotecas al compilarlo.
+
+### Proton
+
+- El juego distingue Wine y entonces fuerza Vulkan (`video.cpp`, l. 1313-1317 y 1674). El PR #531 (cerrado sin fusionar) quería no forzarlo en macOS con CrossOver.
+- No hay documentación del proyecto sobre Proton. El #1654 (cerrado) era Wine en un Mac.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: sin fichero de Linux que valga, va a Proton. Instala el zip de Windows, abre `UnleashedRecomp.exe` y copia las partidas y `config.toml` del prefijo con las rutas del catálogo; las herramientas del catálogo valen.
+- Hecho (2026-12-19): `linux.mode: "proton"` y una `note` en la entrada. Así, si un día publican un zip de Linux, no se instala sin inspeccionarlo: sus partidas van a otra carpeta.
+- Falta, prioridad baja:
+  - traer al prefijo las partidas de `~/.config/UnleashedRecomp`, para quien venga del Flatpak;
+  - poder esconder con Proton un ajuste que no vale («API gráfica»).
+- Sin probar en un Linux de verdad. Dudas: los códigos 0–13 de `--install-check` a través de Proton, y el selector de archivos del instalador con Wine.
+
 ## Fuentes
 
 - Releases: https://github.com/hedge-dev/UnleashedRecomp/releases/tag/v1.0.3 · lista: `gh api repos/hedge-dev/UnleashedRecomp/releases`.
@@ -244,3 +307,8 @@ Falta:
 - HMM 7: https://github.com/thesupersonic16/HedgeModManager (`Game.cs` y wiki «Basic-Mod-File-Structure»). Códigos: https://raw.githubusercontent.com/hedge-dev/HMMCodes/build/UnleashedRecompiled.hmm
 - GameBanana: las URL de la tabla, consultadas el 2026-12-05 (mods 746024 y 579428, entre otros).
 - Launcher (`E:\Github\Recomp-Launcher\src\main\`): `archive.ts`, `saves.ts`, `manifest.ts`, `config.ts`, `launcher.ts`, `installer.ts` (`uninstall`, `moveOver`) y `node_modules/7zip-bin`.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs hedge-dev/UnleashedRecomp --linux` (solo los nombres de los ficheros: aviso de antivirus);
+  - código en la etiqueta `v1.0.3`: `README.md`, `UnleashedRecomp/user/paths.cpp`, `UnleashedRecomp/gpu/video.cpp`, `flatpak/io.github.hedge_dev.unleashedrecomp.json` y `.github/workflows/validate.yml`;
+  - issues #1314 (con sus comentarios), #1677, #1102, #1673, #343, #1729, #482, #1750, #1713, #451, #1328, #531, #1654 y #575;
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`, `protonCommand`), `platform.ts`, `manifest.ts` (`gameManifest`) y `saves.ts`.

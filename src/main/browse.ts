@@ -154,8 +154,38 @@ async function isDir(p: string): Promise<boolean> {
   }
 }
 
+/**
+ * En Linux: la raíz y lo que hay montado donde se montan las tarjetas SD, los discos USB y los otros discos
+ * (/run/media, /media y /mnt), con su espacio libre.
+ */
+async function linuxDrives(): Promise<FsPlace[]> {
+  const user = process.env.USER ?? ''
+  const mounts: string[] = []
+  for (const base of ['/run/media', '/media', '/mnt']) {
+    for (const d of await readdir(base, { withFileTypes: true }).catch(() => [])) {
+      if (!d.isDirectory()) continue
+      const p = join(base, d.name)
+      // /run/media/<usuario>/<disco> y /media/<usuario>/<disco>: los discos van una carpeta más abajo.
+      if (d.name === user && base !== '/mnt') {
+        for (const e of await readdir(p, { withFileTypes: true }).catch(() => [])) if (e.isDirectory()) mounts.push(join(p, e.name))
+      } else mounts.push(p)
+    }
+  }
+  const out: FsPlace[] = []
+  for (const p of ['/', ...mounts]) {
+    const space = await withTimeout(
+      statfs(p).then((s) => ({ free: s.bavail * s.bsize, total: s.blocks * s.bsize })),
+      1500,
+      null
+    )
+    out.push({ kind: 'drive', label: p === '/' ? '/' : (p.split('/').pop() ?? p), path: p, free: space?.free, total: space?.total })
+  }
+  return out
+}
+
 /** Las unidades de Windows (C:, D:…) con su espacio libre. Una unidad de red caída no bloquea: se salta. */
 export async function drives(): Promise<FsPlace[]> {
+  if (process.platform === 'linux') return linuxDrives()
   if (process.platform !== 'win32') return [{ kind: 'drive', label: '/', path: '/' }]
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
   const found = await Promise.all(

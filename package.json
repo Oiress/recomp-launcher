@@ -43,6 +43,21 @@
     },
     "portable": {
       "artifactName": "RecompLauncher-${version}-portable.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "executableName": "recomp-launcher",
+      "artifactName": "RecompLauncher-${version}-linux-x86_64.${ext}",
+      "synopsis": "Instala, prepara y lanza recompilaciones de juegos de consola"
     }
   },
   "dependencies": {

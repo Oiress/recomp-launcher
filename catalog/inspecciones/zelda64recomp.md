@@ -203,6 +203,142 @@ Falta:
 - **Deslizadores** (prioridad baja): `rr_manual_value` de 20 a 360.
   - Motivo: el editor de ajustes aún no tiene deslizadores.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v1.2.2` (2025-08-27) · Modo: **native** (la release trae el juego compilado para Linux x86_64, y el README lo da por bueno en Linux y en la Steam Deck).
+- Fuentes abreviadas: **[Z]** Zelda64Recomp en `v1.2.2` (`54950a1`); **[RT]** N64ModernRuntime en `df7e820`; **[RT64]** rt64/rt64 en `23cab60` (submódulo `lib/rt64`); **[NFD]** btzy/nativefiledialog-extended en `17b6e8c` (submódulo de RT64); **[SDL]** libsdl-org/SDL en `release-2.30.3`; **[S2C]** libsdl-org/sdl2-compat en `70eb2f9` (`main`, 2026-12-17); **[R]** el zip de Linux de la v1.2.2, descargado y leído sin ejecutar nada (la lista del tar y, del programa, sus bibliotecas, su glibc y sus símbolos); **[I]** la inspección automática con `--linux`; **[L]** este launcher. «L…» son líneas.
+
+### Fichero
+
+- La v1.2.2 trae para Linux `Zelda64Recompiled-v1.2.2-Linux-X64.zip` (18 638 525 bytes, sha256 `de8b19cdb4e3ad0c10fd6d8127f7a6cc2a9eba106d89c753439178b718887c42`, el mismo que publica GitHub), otro de ARM64 y un Flatpak (`…-Linux-Flatpak-X64.zip`) [I]; [R].
+- El launcher elige el de x86_64: el Flatpak queda fuera y ARM64 pierde [L] `src/main/platformcore.ts` L100–125 (`scoreLinuxAsset`, `pickLinuxAsset`). En las releases de 2024 gana el `.tar.gz` al AppImage. No hace falta `linux.asset`.
+- Desde la v1.2.0 no se publica el AppImage, «por problemas con el selector de ficheros» (notas de la v1.2.0). La CI lo sigue haciendo [Z] `.github/workflows/validate.yml` L102–109.
+- La CI lo compila en un contenedor de Ubuntu 18.04 (`dcvz/n64recomp:ubuntu-18.04`) con clang 17, y lo empaqueta con `tar -czf Zelda64Recompiled.tar.gz Zelda64Recompiled assets/ recompcontrollerdb.txt` [Z] `validate.yml` L24–27, L90 y L96.
+
+### Qué trae y qué se abre
+
+- El zip lleva un solo fichero, `Zelda64Recompiled.tar.gz`. Dentro, sin carpeta raíz (45 entradas): el programa `Zelda64Recompiled`, con permiso de ejecución, `assets/` y `recompcontrollerdb.txt` [R].
+- Al instalar, el launcher saca ese tar, lo borra y marca los ejecutables [L] `src/main/archive.ts` L147 y L170–177; `src/main/installer.ts` L148–150.
+- No trae `recomplauncher.json`. `Zelda64Recompiled` es el único ELF, y la búsqueda automática lo abre: no hace falta `linux.exe` [L] `src/main/launcher.ts` L254–261; `src/main/manifest.ts` L205 (`findExecutables`).
+- Busca `assets/` y `recompcontrollerdb.txt` en el directorio de trabajo: en Linux, `get_program_path()` es una ruta vacía, salvo en el Flatpak [Z] `src/main/support.cpp` L48–60; `src/main/main.cpp` L646. El launcher lo abre con `cwd` en la carpeta del juego, así que los encuentra [L] `launcher.ts` L288.
+- No tiene argumentos en Linux: `--show-console` solo existe en Windows [Z] `main.cpp` L589–608.
+
+### Preparación
+
+- No tiene, como en Windows. La primera vez el juego pide la ROM («Select ROM») y la guarda ya convertida en su carpeta de datos, como `mm.n64.us.1.0.z64`. En cada arranque solo la comprueba [RT] `librecomp/src/recomp.cpp` L63–64, L185–195 y L396.
+- En Linux el cuadro es el de nativefiledialog-extended con GTK 3, sin el portal de XDG (`NFD_PORTAL` viene apagado) [NFD] `CMakeLists.txt` L15–24; [R] el programa pide `libgtk-3.so.0`. El mismo cuadro sale en «Install Mods» [Z] `src/ui/ui_mod_menu.cpp` L278.
+- En la v1.2.2, `NFD_Init()` solo se llama en Windows [Z] `main.cpp` L589 y L613–614. En Banjo lo corrigieron (issue #61 de BanjoRecomp).
+- En algunos escritorios Wayland, pulsar «Select ROM» cierra el juego (#584, abierto). Lo que cuentan en el issue:
+  - con `SDL_VIDEO_DRIVER=X11` funciona (comentarios del 2025-05-05, del 2026-01-01 en Arch con GNOME 49 y del 2026-02-04 en Bazzite con GNOME 49);
+  - también abriéndolo desde Steam con «Steam Linux Runtime 3.0 (sniper)», o compilándolo con `-DNFD_PORTAL=ON` (2026-06-10, Fedora 44);
+  - a DarioSamo, del proyecto, le funciona en Wayland: no pasa en todos los sistemas (2025-05-05).
+- `SDL_VIDEO_DRIVER` es el nombre de SDL 3 (libsdl-org/SDL en `release-3.2.0`, `include/SDL3/SDL_hints.h` L3304). El de SDL 2 es `SDL_VIDEODRIVER`, y sdl2-compat (el SDL 2 que va sobre SDL 3) lo pasa a SDL 3 [S2C] `src/sdl2_compat.c` L706 y L957–963. Con `SDL_VIDEODRIVER=x11` vale en los dos.
+- SDL 2 ya prueba X11 antes que Wayland [SDL] `src/video/SDL_video.c` L67–77. Forzar X11 deja el juego como lo abre ese SDL 2: por XWayland.
+
+### Partidas
+
+- En Linux, la carpeta de datos es `$HOME/.config/Zelda64Recompiled`, tal cual: no mira `XDG_CONFIG_HOME` [Z] `src/game/config.cpp` L172–184; `README.md` L130–133. Por eso va `{home}/.config/…` y no `{config}`.
+  - `APP_FOLDER_PATH` manda sobre ella (L160–163). El launcher no la pone.
+  - Con `portable.txt` en el directorio de trabajo, es ese directorio (L135–138), como en Windows. El launcher abre el juego desde su carpeta, así que vale `{install}/portable.txt`.
+- Sin `linux.saves`, el launcher buscaría la partida en `{local}/Zelda64Recompiled`, que en Linux es `~/.local/share/Zelda64Recompiled`, donde el juego no escribe [L] `src/main/platformcore.ts` L29 (`xdgDirs`); `src/main/saves.ts` L57–97.
+- Los ficheros son los mismos que en Windows: `saves/mm.n64.us.1.0.bin` (la FlashRAM en bruto, 128 KiB) con su `.bak`, los JSON de ajustes y `mods.json`. Los escribe el mismo runtime, y el formato no depende del sistema (ver «Partidas»). Las copias van y vienen entre Windows y Linux, por posición [L] `saves.ts` L68–81.
+
+  | index | PC | Linux | kind |
+  | --- | --- | --- | --- |
+  | 0 | `{local}/Zelda64Recompiled/saves` | `{home}/.config/Zelda64Recompiled/saves` | dir |
+  | 1 | `{local}/Zelda64Recompiled/*.json` | `{home}/.config/Zelda64Recompiled/*.json` | glob |
+  | 2 | `{install}/saves` | `{install}/saves` | dir |
+
+- Ojo con la posición 1: los ajustes viajan con la partida. Un `graphics.json` de Windows con `"api_option": "D3D12"` no deja arrancar el juego en Linux (ver el apartado siguiente).
+
+### Ajustes, mods y logros
+
+- Los mismos cuatro JSON, en la carpeta de datos (ver «Ajustes»). Las `folders` y los `config` del catálogo apuntan a `{local}/Zelda64Recompiled`. `linux.manifest` los cambia a `{home}/.config/Zelda64Recompiled`, con su variante portátil: la mezcla sustituye `folders` entero y cada `config` por su id [L] `src/main/manifestmerge.ts` L17–23, L35 y L38.
+- `api_option`: en Linux solo hay Vulkan, y «Auto» es Vulkan. Con `D3D12` el juego no arranca: RT64 no lo tiene fuera de Windows, y el runtime avisa de que esa API «is not supported on this platform» y se cierra [RT64] `src/hle/rt64_application.cpp` L133–140; [RT] `ultramodern/src/events.cpp` L578–603.
+  - El valor `D3D12` se lee igual en Linux [RT] `ultramodern/include/ultramodern/config.hpp` L100–104, y el menú del juego no tiene este ajuste: no se arregla desde el juego.
+  - `linux.manifest` deja en el launcher solo «Automática» y «Vulkan», con una ayuda que lo explica [L] `manifestmerge.ts` L39.
+- Steam Deck: el juego la reconoce (placa de Valve o `SteamDeck=1`) y arranca a pantalla completa, con el ratón a 50 para apuntar con el giroscopio [Z] `config.cpp` L37–62, L254 y L481; `README.md` L123–124. En Linux la pantalla completa es la «de escritorio» de SDL [Z] `main.cpp` L148–155.
+- Mods: los mismos `.nrm` y `.rtz`, en `~/.config/Zelda64Recompiled/mods`.
+  - En Linux, el código nativo de un mod es una `.so`, no una `.dll` [RT] `librecomp/src/mods.cpp` L172–181. El instalador del juego acepta `.so` [Z] `src/ui/ui_mod_installer.cpp` L12–17, y «Open Mods Folder» usa `xdg-open` (`ui_mod_menu.cpp` L261–267).
+  - Un paquete de Thunderstore que solo traiga `.dll` no carga su parte nativa en Linux.
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- Bibliotecas del sistema [R]: SDL2 (`libSDL2-2.0.so.0`), GTK 3 (con GDK, Pango, Cairo, ATK, GdkPixbuf y GLib), FreeType y `libatomic.so.1`. El C++ va dentro (`-static-libstdc++`) [Z] `CMakeLists.txt` L310–340. Vulkan no va enlazado: lo carga SDL al abrir la ventana.
+- glibc 2.27 o más nueva, la de Ubuntu 18.04, donde se compila [R]; [Z] `validate.yml` L27.
+- **SDL2 2.26 o más nueva**: usa `SDL_GetWindowSizeInPixels`, que llegó en la 2.26.0 [R]; [SDL] `WhatsNew.txt` L41–46.
+  - Ubuntu 22.04 (y Linux Mint 21) trae la 2.0.20 (packages.ubuntu.com), y el juego se cierra con «undefined symbol: SDL_GetWindowSizeInPixels» (#148, cerrado). Mr-Wiseguy, del proyecto: hay que poner un SDL2 más nuevo, actualizar la distribución o abrirlo con el runtime de Steam (comentario del 2024-12-27).
+  - Debian 12 trae la 2.26.5 (packages.debian.org) y Ubuntu 24.04 la 2.30.0 (#148, comentario del 2025-01-04).
+  - El cargador de glibc sale con 127 cuando falta una biblioteca o un símbolo: `linux.manifest.exit_codes` lo explica. Duda: no se ha visto ese código con este juego.
+- Una gráfica con Vulkan 1.2 [Z] `README.md` L47.
+- Issues de Linux abiertos (consultados el 2026-12-18):
+  - #584: «Select ROM» lo cierra en algunos Wayland (ver «Preparación»);
+  - #280: los cuadros de mensaje, también los de error, no salen en algunas distribuciones;
+  - #742: con escalado en Wayland, la resolución interna queda por debajo de la de la pantalla;
+  - #739: el ratón no queda capturado;
+  - #709: con el método de entrada IBus no funciona casi ninguna tecla;
+  - #727: en CachyOS no llega Steam Input;
+  - #721: en el modo juego de la Deck se abre el teclado virtual de Steam al arrancar;
+  - #689: tirones en la Steam Deck, que salen igual con la versión de Windows por Proton;
+  - #28 (Ubuntu 22.04), #200 (Linux Mint 21.3) y #285 son de 2024, con versiones anteriores. #521 es del AppImage, que ya no se publica.
+- Steam Deck: el README dice que se juega en ella, y explica cómo añadir el programa a Steam desde el modo escritorio [Z] `README.md` L105–108.
+
+### Proton
+
+- No hace falta: va en «native».
+- La versión de Windows arranca con Proton: en #689 los tirones de la Deck salen igual con ella. Con Proton, la partida iría donde en Windows, dentro del prefijo [L] `saves.ts` L66–67.
+- Sería la salida en una distribución con un SDL2 anterior a la 2.26. Pero el jugador no puede elegir Proton para un juego que trae versión de Linux: solo el catálogo, con `linux.mode`.
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "saves": [
+    { "index": 0, "spec": "{local}/Zelda64Recompiled/saves", "path": "{home}/.config/Zelda64Recompiled/saves", "kind": "dir" },
+    { "index": 1, "spec": "{local}/Zelda64Recompiled/*.json", "path": "{home}/.config/Zelda64Recompiled/*.json", "kind": "glob" },
+    { "index": 2, "spec": "{install}/saves", "path": "{install}/saves", "kind": "dir" }
+  ],
+  "manifest": {
+    "start": { "env": { "SDL_VIDEODRIVER": "x11" } },
+    "folders": {
+      "data": [{ "path": "{install}", "if": "{install}/portable.txt" }, { "path": "{home}/.config/Zelda64Recompiled" }],
+      "mods": [{ "path": "{install}/mods", "if": "{install}/portable.txt" }, { "path": "{home}/.config/Zelda64Recompiled/mods" }]
+    },
+    "config": [
+      { "id": "graphics", "format": "json", "file": [{ "path": "{install}/graphics.json", "if": "{install}/portable.txt" }, { "path": "{home}/.config/Zelda64Recompiled/graphics.json" }] },
+      { "id": "general", "format": "json", "file": [{ "path": "{install}/general.json", "if": "{install}/portable.txt" }, { "path": "{home}/.config/Zelda64Recompiled/general.json" }] }
+    ],
+    "settings": [
+      {
+        "id": "api_option",
+        "help": "En Linux solo hay Vulkan, y «Automática» es Vulkan. Si una copia de Windows trae Direct3D 12, el juego no arranca: elige «Automática».",
+        "choices": [
+          { "label": "Automática", "set": { "api_option": "Auto" } },
+          { "label": "Vulkan", "set": { "api_option": "Vulkan" } }
+        ]
+      }
+    ],
+    "exit_codes": {
+      "127": "El juego no ha podido arrancar en este Linux: falta una biblioteca del sistema o es demasiado vieja. Pide SDL2 2.26 o más nueva (Ubuntu 22.04 trae la 2.0.20), GTK 3 y FreeType."
+    }
+  },
+  "note": "En Linux guarda en ~/.config/Zelda64Recompiled y pide SDL2 2.26 o más nueva (Ubuntu 22.04 no llega), GTK 3 y una gráfica con Vulkan 1.2. Se abre con X11 (XWayland), porque en algunos escritorios Wayland el cuadro para elegir la ROM lo cierra."
+}
+```
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho:
+  - baja el zip de x86_64, saca el tar de dentro y abre `Zelda64Recompiled` desde su carpeta, que es donde busca `assets/`;
+  - el modo portátil (`portable.txt` en la carpeta del juego) funciona igual, porque el juego se abre desde ella;
+  - con la entrada `linux` del catálogo (2026-12-19), las partidas, las carpetas y los ajustes en `~/.config/Zelda64Recompiled`, `SDL_VIDEODRIVER=x11`, la API gráfica solo con «Automática» y «Vulkan» y el aviso del código 127.
+- Falta:
+  - **Poner la ROM desde el launcher** (prioridad alta en Linux; media en Windows): escribir `mm.n64.us.1.0.z64` en `~/.config/Zelda64Recompiled` (o en la carpeta del juego, en modo portátil) se salta el cuadro de GTK que lo cierra en algunos Wayland (#584).
+  - **Probar el `SDL_VIDEODRIVER=x11`** (prioridad media): en GNOME con Wayland (Fedora, Arch o Bazzite), en KDE y en la Deck. Si da problemas (un escritorio sin XWayland, imagen borrosa con escalado fraccionario), quitarlo y quedarse con poner la ROM desde el launcher.
+  - **Mods de Thunderstore en Linux** (prioridad media, con la tarea de Windows): copiar las `.so` en vez de las `.dll`, y avisar de los paquetes que solo traen `.dll`.
+  - **Mirar las bibliotecas antes de instalar** (prioridad baja, launcher): SDL2 2.26 o más nueva; si no la hay, explicarlo antes de jugar.
+
 ## Fuentes
 
 - Releases: https://github.com/Zelda64Recomp/Zelda64Recomp/releases/tag/v1.2.2 · https://github.com/Zelda64Recomp/Zelda64Recomp/releases/tag/v1.2.0 · lista: `gh api repos/Zelda64Recomp/Zelda64Recomp/releases`.
@@ -218,3 +354,10 @@ Falta:
 - Thunderstore: las URL de la tabla, consultadas el 2026-12-05. La redirección de descarga se comprobó solo con cabeceras (HEAD a `Zuke/Frog_CT/1.0.2`).
 - Logros: https://github.com/elripalda/RecompAchievements (README).
 - Launcher (`E:\Github\Recomp-Launcher\src\main\`): `launcher.ts` (`cwd`), `saves.ts` (`saveTargets`, `wildcard`), `manifest.ts` (`loadManifest`, `resolvePathEntries`), `config.ts` (`jsonSet`), `mods.ts` (`MAX_PACKAGE`), `releases.ts` (`scoreAsset`) y `archive.ts`.
+- Linux (2026-12-18):
+  - código en https://github.com/Zelda64Recomp/Zelda64Recomp/tree/v1.2.2: `src/game/config.cpp`, `src/main/main.cpp`, `src/main/support.cpp`, `src/ui/ui_mod_menu.cpp`, `src/ui/ui_mod_installer.cpp`, `CMakeLists.txt`, `README.md`, `.gitmodules` y `.github/workflows/validate.yml`;
+  - runtime en `df7e820`: `librecomp/src/recomp.cpp`, `librecomp/src/mods.cpp`, `ultramodern/src/events.cpp` y `ultramodern/include/ultramodern/config.hpp`. RT64 en https://github.com/rt64/rt64/tree/23cab60 (`src/hle/rt64_application.cpp`) y nativefiledialog-extended en https://github.com/btzy/nativefiledialog-extended/tree/17b6e8c (`CMakeLists.txt`);
+  - SDL: https://github.com/libsdl-org/SDL/tree/release-2.30.3 (`WhatsNew.txt`, `src/video/SDL_video.c`), `release-3.2.0` (`include/SDL3/SDL_hints.h`) y https://github.com/libsdl-org/sdl2-compat (`src/sdl2_compat.c`, en `70eb2f9`). Versiones de SDL2: https://packages.ubuntu.com/jammy/libsdl2-2.0-0 y https://packages.debian.org/bookworm/libsdl2-2.0-0;
+  - release https://github.com/Zelda64Recomp/Zelda64Recomp/releases/tag/v1.2.2: el zip de Linux, descargado y leído sin ejecutar nada (la lista del tar y la cabecera ELF del programa), sus notas y las de la v1.2.0, y la inspección automática con `--linux`;
+  - issues https://github.com/Zelda64Recomp/Zelda64Recomp/issues/584, /148, /280, /285, /742, /739, /709, /727, /721, /689, /521, /28 y /200, y https://github.com/BanjoRecomp/BanjoRecomp/issues/61;
+  - launcher: `src/main/platformcore.ts` (`xdgDirs`, `scoreLinuxAsset`, `pickLinuxAsset`), `archive.ts` (`unwrapInnerTar`, `markExecutables`), `installer.ts`, `manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `saves.ts` (`saveTargets`) y `launcher.ts` (`play`).

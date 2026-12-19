@@ -758,6 +758,73 @@ Hecha el 2026-12-10 con el launcher de estos cambios, en una copia aparte: su pr
 - Si el menú del juego sigue llamando «Enhanced» a unos ajustes que se han cambiado desde fuera.
 - En Moonfall: si su Forge descarga algo, sus valores por defecto, los nombres de sus ficheros de partida y si acepta la Rev 1 europea (#198 dice que no).
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (releases `v0.8.0-beta.2` y `moonfall-curse-v0.5.0-alpha.1`, las dos del 2026-11-12; código en [R] y [M]). En este apartado, las líneas de [L] son las del launcher del 2026-12-18. Vale para Echoes of Time y para Moonfall Curse; lo que cambia en Moonfall se dice en cada punto. De los AppImage solo se han mirado el nombre y el tamaño.
+
+### Fichero
+
+- Echoes: `TriAevum-v0.8.0-beta.2-Linux-x86_64.AppImage` (450.992.632 bytes) y un `.flatpak` (287.403.440). Moonfall: `Moonfall_Curse-v0.5.0-alpha.1-Linux-x86_64.AppImage` (491.461.112) y su `.flatpak` (302.174.960) (lista de ficheros de las dos releases).
+- Con el `releaseTag` de cada entrada, el launcher elige solo el AppImage de su juego y descarta el Flatpak ([L] `src/main/platformcore.ts`, l. 82-92 y 125-146; probado con los nombres de las dos releases). No hace falta `linux.asset`.
+- El proyecto cambió el Flatpak por un AppImage el 2026-09-14 ([R] `docs/TRIAEVUM_APPIMAGE.md`, l. 3-5). Lleva un runtime tipo 2 fijado por el autor (l. 87-97) y va firmado, como el zip ([NR] l. 83-84).
+
+### Qué abre y preparación
+
+- El AppImage es el único programa de la carpeta, y el launcher lo abre. Su `AppRun` ejecuta `TriAevumForge --play` con los argumentos que reciba ([R] `tools/triaevum_release/appimage/AppRun`, l. 25-31).
+- `--play` solo acepta `--forge`. Con otra opción sale con «Usage» y el código 2 ([R] `forge-desktop/src/launch.rs`, l. 170-184): las opciones de arranque que el jugador ponga en el launcher lo rompen.
+- Qué hace `--play` (l. 185-207; [R] `docs/TRIAEVUM_APPIMAGE.md`, l. 14-25 y 35-38):
+  - sin juego preparado, o con `--forge`, abre Forge;
+  - con un paquete nuevo (tras actualizar el AppImage), abre Forge, que ofrece «Actualizar» sin pedir la ROM;
+  - si no, abre el juego (`Echoes_of_Time` o `Moonfall_Curse`, [M] `forge-catalog/src/platform.rs`, l. 25-32), espera a que se cierre y devuelve su código. El launcher lo sigue todo como un solo juego.
+- El juego corre desde una copia fija en su carpeta de datos, que se renueva al cambiar el AppImage ([NR] l. 73-76).
+- Preparación:
+  - la del catálogo (`forge/triaevum-forge.exe install --rom`) es de Windows, y en Linux se quita ([L] `src/main/manifest.ts`, l. 61);
+  - la hace Forge, en su ventana, la primera vez que se pulsa «Jugar»: pide el volcado (`.3ds` o `.cci`) y lo prepara ([R] `README.md`, l. 122-126). La barra es la de Forge, no la del launcher;
+  - Forge con ventana descarga el paquete de interfaz HD (451 MB) si no se apaga en «Mejoras» (ver «Preparación»). En Linux lo guarda en `~/.local/share/TriAevum/data/downloads` ([R] `docs/TRIAEVUM_APPIMAGE.md`, l. 40-50);
+  - Forge habla en el idioma que se elija en su página «Acerca de» o, si no, en el del sistema. `TRIAEVUM_FORGE_LANGUAGE` manda sobre el del sistema ([R] `forge-desktop/src/texts/mod.rs`, l. 915-926; `forge-desktop/src/app.rs`, l. 338-341 y 486-493). `start.env` lo pone en `es`, como la preparación de Windows.
+
+### Partidas y carpeta de datos
+
+- Con el AppImage, todo va a la carpeta de activación, `$XDG_DATA_HOME/TriAevum` o `~/.local/share/TriAevum`, y los datos a su `data/` ([R] `docs/TRIAEVUM_USER_DATA.md`, l. 13-31; `forge-core/src/layout.rs`, l. 92-106). No cambia con el nombre ni el sitio del AppImage ([R] `docs/TRIAEVUM_APPIMAGE.md`, l. 59-64).
+- Moonfall Curse usa `TriAevum-MM3D` en vez de `TriAevum` ([M] `forge-catalog/src/title.rs`, l. 61, 79 y 102-105; su `layout.rs` es igual).
+- `linux.saves`: la entrada 0 (`{install}/data/savedata`) va a `{local}/TriAevum/data/savedata`, y la 1 (`{install}/data/config`), a `{local}/TriAevum/data/config`. En Moonfall, con `TriAevum-MM3D`.
+- Son las mismas carpetas y los mismos ficheros en Windows y en Linux ([R] `docs/TRIAEVUM_USER_DATA.md`, l. 38-53): las copias valen en los dos.
+- Los datos del Flatpak viejo (`~/.var/app/io.github.coccofresco.TriAevum/...`) no se mueven solos (l. 27; [R] `docs/TRIAEVUM_APPIMAGE.md`, l. 68-73).
+- Al desinstalar se quedan los datos: las partidas y lo que Forge saca de tu copia (solo `data/sources` son unos 484 MB; ver «Preparación»).
+
+### Ajustes, mods y logros
+
+- `TriAevum.json`, en `data/config` de esa carpeta ([R] `docs/TRIAEVUM_USER_DATA.md`, l. 46). Los ajustes del catálogo valen; `linux.manifest` cambia el fichero de `config` y las carpetas `data` y `mods` (l. 59). En Moonfall, solo `data`: su entrada no tiene carpeta de mods.
+- Acción «Abrir Forge», con `--forge`, como la del menú de su icono ([R] `tools/triaevum_release/appimage/io.github.coccofresco.TriAevum.desktop`, l. 9-18). Hoy el launcher la quitaría en Linux (ver «Qué falta»).
+- Logros: no tiene (ver «Logros»).
+
+### Requisitos y problemas
+
+- Linux x86-64 y una gráfica con Vulkan y controladores al día ([R] `README.md`, l. 84-86). Probado en un PC con AMD (Mesa RADV); las betas anteriores, con NVIDIA (l. 119-120).
+- glibc: la alpha.2c pedía la 2.38, y el candidato de septiembre se quedó en ese techo ([R] `docs/TRIAEVUM_APPIMAGE.md`, l. 99-101 y 169-172). Ubuntu 22.04 (2.35) y Debian 12 (2.36) seguramente no valen. Para la beta.2 no está escrito.
+- `libstdc++`: `AppRun` usa la que trae solo si la del sistema es más vieja ([R] `AppRun`, l. 8-24).
+- Sin FUSE: `--appimage-extract-and-run` ([R] `README.md`, l. 125). El launcher lo abre así si no puede montarlo: sin `/dev/fuse`, sin un `fusermount` o `fusermount3` con setuid o, con el runtime antiguo, sin libfuse2 ([L] `appImageMounts`, `src/main/platform.ts`). Son de 430 a 470 MB que se descomprimen en cada arranque.
+- Steam Deck: se prepara en el modo escritorio, y luego el AppImage se añade a Steam, sin Proton y con la plantilla «Gamepad with Mouse Trackpad» para manejar Forge ([R] `README.md`, l. 131-134; `docs/TRIAEVUM_APPIMAGE.md`, l. 9-38). El autor no lo ha probado en una Deck.
+- Proton: no hace falta, y el proyecto pide no forzarlo con el AppImage ([R] `docs/TRIAEVUM_APPIMAGE.md`, l. 14-17). El zip de Windows se probó con Proton en NVIDIA ([NR] l. 135-136; [NM] l. 92).
+- Issues abiertos de Linux ([I], 2026-12-18):
+  - #79 y #133: el sonido en la Deck. Las notas de Moonfall dicen que lo arreglan ([NM] l. 67-69);
+  - #187, con su PR #188: en la Deck no ve el mando virtual de Steam Input;
+  - #72, #141 y #174: gráficas Intel con Mesa (ANV): sin memoria, texturas rotas o cuelgues;
+  - #136 y #111: la ventana de Forge no cabe en pantallas pequeñas; con la escala al 100 %, sí;
+  - #147: en Wayland con Hyprland, el selector de ficheros falla por variables de Qt;
+  - #36 (ARM64) y #29 (Flatpak), peticiones;
+  - #66, #86 y #61 siguen abiertos, pero el autor dice que están arreglados (#66, en la beta.1b).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: con `releaseTag`, elige el AppImage de cada juego, lo instala y lo abre. Forge prepara la primera vez, y el launcher sigue a Forge y al juego como un solo proceso.
+- Hecho (2026-12-19): la entrada `linux` de las dos (partidas, carpetas, ajustes e idioma de Forge).
+- Hecho (2026-12-19), en el launcher: las acciones con `run` y sin programa ya no se quitan en Linux, que se abren con el de jugar, así que sale «Abrir Forge»; y un AppImage con el runtime nuevo se monta si hay un `fusermount` o `fusermount3` con setuid, sin descomprimirlo en cada arranque.
+- Falta, prioridad baja:
+  - avisar al desinstalar de que quedan los datos de `~/.local/share/TriAevum` (o `TriAevum-MM3D`);
+  - avisar de que las opciones de arranque rompen `--play`.
+- Sin probar en un Linux de verdad.
+
 ## Fuentes
 
 - [R] TriAevum en `v0.8.0-beta.2` (`fffaba0b`):
@@ -774,3 +841,10 @@ Hecha el 2026-12-10 con el launcher de estos cambios, en una copia aparte: su pr
 - [I]: los 170 issues abiertos y la búsqueda de antivirus del 2026-12-10.
 - [L]: `src/main/releases.ts`, `assetpick.ts`, `checksums.ts`, `util.ts`, `config.ts`, `build.ts` y `launcher.ts`, y `src/shared/catalog.ts`.
 - [RLC]: la entrada `triaevum` del catálogo público de recomplauncher.com.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs coccofresco/TriAevum --linux` y la lista de ficheros de las dos releases, sin descargar ningún AppImage;
+  - [R]: `README.md`, `docs/TRIAEVUM_APPIMAGE.md`, `docs/TRIAEVUM_USER_DATA.md`, `docs/TRIAEVUM_LINUX_FORGE.md`, `tools/triaevum_release/appimage/AppRun`, `io.github.coccofresco.TriAevum.desktop` y `package.py`; en `tools/triaevum_forge/crates/`, `forge-desktop/src/launch.rs`, `app.rs` y `texts/mod.rs`, y `forge-core/src/layout.rs`;
+  - [M]: `forge-catalog/src/title.rs` y `platform.rs`, `forge-core/src/layout.rs` y `titles/mm3d/linux/appimage/io.github.coccofresco.TriAevum.MM3D.desktop`;
+  - [NR] y [NM]: las notas de las dos releases;
+  - [I]: #79, #133, #187, #188, #72, #141, #174, #136, #111, #147, #36, #29, #66, #86 y #61;
+  - [L]: `src/main/platformcore.ts` (`pickLinuxAsset`), `installer.ts`, `manifest.ts` (`gameManifest`), `manifestmerge.ts`, `launcher.ts`, `platform.ts` y `saves.ts`.

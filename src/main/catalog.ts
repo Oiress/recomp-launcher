@@ -11,6 +11,7 @@ import { ForgeError, repoFile, repoInfo, type RepoInfo } from './forge'
 import { api, getToken, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
+import { isLinux } from './platform'
 import { latestRelease } from './releases'
 import { launcherRepo, store } from './store'
 import { errorMessage, readJson, writeJson } from './util'
@@ -321,7 +322,8 @@ export async function previewAdd(input: string): Promise<AddPreview> {
   try {
     latest = await latestRelease(entry)
     if (!latest) warning = 'Este repositorio no tiene releases publicadas todavía.'
-    else if (!latest.asset) warning = 'La última release no trae un fichero para Windows (zip/7z/exe).'
+    else if (!latest.asset)
+      warning = isLinux ? 'La última release no trae un fichero para Linux ni para Windows.' : 'La última release no trae un fichero para Windows (zip/7z/exe).'
     else if (isSetupExe(latest.asset.name)) {
       const kind = await releaseExeKind(latest.asset.url, latest.asset.size, { 'User-Agent': USER_AGENT })
       if (isInstaller(kind)) warning = installerMessage(latest.version, latest.asset.name, kind)

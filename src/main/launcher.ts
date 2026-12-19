@@ -1,9 +1,9 @@
-import { spawn, execFile, type ChildProcess, type SpawnOptions } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
 import { mkdir, stat, statfs } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { app } from 'electron'
-import type { BuildInfo, PlayResult, PrepareResult, RecompManifest, RLInput } from '@shared/types'
+import type { BuildInfo, InstalledGame, PlayResult, PrepareResult, RecompManifest, RLInput } from '@shared/types'
 import { inBigPicture } from './bigpicture'
 import { BuildTracker, countFromLogs, decodeLine, makeTranslator, stripAnsi, type TrackerOptions } from './build'
 import { getEntry } from './catalog'
@@ -12,21 +12,25 @@ import { listCloud, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from
 import { applyLaunchConfig, settingArgs } from './config'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
 import {
+  argCtx,
   chosenFormat,
   expand,
   expandPath,
   findExecutables,
-  loadManifest,
-  makeCtx,
+  gameCtx,
+  gameManifest,
   needsPrepare,
   optionDefault,
   programList,
+  programOs,
   rebuildsWithoutCopy,
   requiredInputs,
   resolveProgram,
   visibleOptions
 } from './manifest'
 import { paths } from './paths'
+import { compatDataDir, guestFor, isLinux, killLinuxTree, linuxGameProcesses, spawnGameProgram, variantOf } from './platform'
+import { withoutAppImageEnv } from './platformcore'
 import { ProcessFamily } from './proctree'
 import { createSnapshot } from './saves'
 import { store } from './store'
@@ -38,6 +42,8 @@ interface Session {
   pid: number
   startedAt: number
   installDir: string
+  /** Con Proton: el prefijo del juego (sus procesos se reconocen por él). */
+  compatData?: string
   manifest?: RecompManifest
   /** Qué significa cada código de salida: los del juego, o los de la acción si se abrió una. */
   exitCodes?: Record<string, string>
@@ -52,9 +58,11 @@ export function runningIds(): string[] {
   return [...sessions.keys()]
 }
 
-function launcherEnv(installDir: string, manifest: RecompManifest | undefined): NodeJS.ProcessEnv {
+function launcherEnv(game: Pick<InstalledGame, 'installDir' | 'variant'>, manifest: RecompManifest | undefined): NodeJS.ProcessEnv {
+  const guest = guestFor(game) ?? ((p: string): string => p)
   const env: NodeJS.ProcessEnv = {
-    ...process.env,
+    // En Linux, sin las variables del AppImage del launcher: el juego no es parte de él.
+    ...(isLinux ? withoutAppImageEnv(process.env) : process.env),
     // Contrato abierto de RecompLauncher: el recomp sabe que un launcher gestiona
     // sus actualizaciones y no debe actualizarse solo.
     RECOMPLAUNCHER: '1',
@@ -63,18 +71,8 @@ function launcherEnv(installDir: string, manifest: RecompManifest | undefined): 
     RECOMPLAUNCHER_MODE: inBigPicture() ? 'bigpicture' : 'desktop',
     RECOMPLAUNCHER_PAD: 'xbox'
   }
-  if (manifest) env.RECOMPLAUNCHER_DATA = join(installDir, 'recompdata')
+  if (manifest) env.RECOMPLAUNCHER_DATA = guest(join(game.installDir, 'recompdata'))
   return env
-}
-
-/**
- * Node no lanza .bat ni .cmd directamente: van por cmd.exe con la línea entera
- * entre comillas (/s /c) y cada argumento con espacios o símbolos entre comillas.
- */
-function spawnProgram(program: string, args: string[], opts: SpawnOptions): ChildProcess {
-  if (!/\.(bat|cmd)$/i.test(program)) return spawn(program, args, opts)
-  const q = (a: string): string => (a === '' || /[\s"&|<>^()%!,;=]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a)
-  return spawn('cmd.exe', ['/d', '/s', '/c', `"${[q(program), ...args.map(q)].join(' ')}"`], { ...opts, windowsVerbatimArguments: true })
 }
 
 function splitArgs(text: string): string[] {
@@ -88,8 +86,14 @@ function splitArgs(text: string): string[] {
 /**
  * Programas abiertos desde la carpeta del juego (el juego y sus lanzadores),
  * se abrieran desde aquí o por fuera. Si no se puede consultar, devuelve [].
+ * En Linux, también los que salen de su AppImage y, con Proton, los de su prefijo.
  */
-function programsOpenIn(dir: string): Promise<string[]> {
+async function programsOpenIn(id: string, dir: string): Promise<string[]> {
+  if (isLinux) {
+    const compat = variantOf(store.game(id)) === 'proton' ? compatDataDir(id) : undefined
+    // wineserver acompaña a los programas del prefijo, y se cierra solo poco después que ellos.
+    return [...new Set((await linuxGameProcesses(dir, compat)).map((p) => p.name).filter((n) => n !== 'wineserver'))]
+  }
   const script =
     "$d = $env:RL_DIR.TrimEnd('\\') + '\\'; " +
     'Get-CimInstance Win32_Process -Property Name,ExecutablePath | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.Name }'
@@ -121,7 +125,7 @@ export async function ensureGameClosed(id: string, action: string): Promise<void
   if (sessions.has(id)) throw new Error(`Cierra el juego antes de ${action}.`)
   const dir = store.game(id)?.installDir
   if (!dir) return
-  const open = await programsOpenIn(dir)
+  const open = await programsOpenIn(id, dir)
   if (open.length) throw new Error(`${await openMessage(id, open)} ${closeIt(open)} antes de ${action}.`)
 }
 
@@ -134,6 +138,10 @@ export async function forceClose(id: string): Promise<void> {
   const s = sessions.get(id)
   if (!s) throw new Error('El juego no está abierto desde el launcher.')
   killTree(s.pid)
+  if (isLinux) {
+    for (const p of await linuxGameProcesses(s.installDir, s.compatData)) killLinuxTree(p.pid)
+    return
+  }
   const script =
     "$d = $env:RL_DIR.TrimEnd('\\') + '\\'; " +
     'Get-CimInstance Win32_Process -Property ProcessId,ExecutablePath | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }'
@@ -144,11 +152,11 @@ export async function forceClose(id: string): Promise<void> {
   )
 }
 
-async function waitForGameToClose(dir: string): Promise<void> {
+async function waitForGameToClose(id: string, dir: string): Promise<void> {
   // El primer proceso puede ser un lanzador que abre el juego y se cierra.
   await sleep(2500)
   for (;;) {
-    if (!(await programsOpenIn(dir)).length) return
+    if (!(await programsOpenIn(id, dir)).length) return
     await sleep(4000)
   }
 }
@@ -203,9 +211,9 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     if (sessions.has(id)) return { ok: false, reason: 'error', message: 'El juego ya se está ejecutando.' }
     if (busy(id)) return { ok: false, reason: 'error', message: 'Espera a que termine la tarea en curso.' }
     if (!(await exists(game.installDir))) return { ok: false, reason: 'error', message: `No encuentro la carpeta ${game.installDir}.` }
-    const openCheck = programsOpenIn(game.installDir)
+    const openCheck = programsOpenIn(id, game.installDir)
     const entry = await getEntry(id)
-    const manifest = await loadManifest(game.installDir, entry.manifest)
+    const manifest = await gameManifest(game.installDir, entry, game)
     const action = opts.action ? manifest?.actions?.find((a) => a.id === opts.action && a.run) : undefined
     if (opts.action && !action) return { ok: false, reason: 'error', message: 'Este juego no tiene esa acción.' }
     if (await needsPrepare(manifest, game)) return { ok: false, reason: 'needs-setup' }
@@ -237,18 +245,19 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
       }
     }
 
-    // ¿Qué programa?
-    const ctx = makeCtx(game.installDir, game.inputs)
+    // ¿Qué programa? (Con la versión para Linux, el de Linux; en Windows y con Proton, el de Windows.)
+    const os = programOs(game)
+    const ctx = argCtx(game)
     let program: string | undefined
     if (action?.run?.program) {
-      program = await resolveProgram(game.installDir, programList(action.run.program))
+      program = await resolveProgram(game.installDir, programList(action.run.program), os)
       if (!program) return { ok: false, reason: 'error', message: `No encuentro el programa de «${action.label}» en la carpeta del juego.` }
     }
     if (!program && game.exeOverride) program = isAbsolute(game.exeOverride) ? game.exeOverride : join(game.installDir, game.exeOverride)
-    program ??= await resolveProgram(game.installDir, programList(manifest?.start?.program))
-    program ??= await resolveProgram(game.installDir, entry.exe ?? [])
+    program ??= await resolveProgram(game.installDir, programList(manifest?.start?.program), os)
+    program ??= await resolveProgram(game.installDir, (os === 'linux' ? entry.linux?.exe : entry.exe) ?? [], os)
     if (!program) {
-      const candidates = await findExecutables(game.installDir)
+      const candidates = await findExecutables(game.installDir, os)
       if (candidates.length === 1) program = join(game.installDir, candidates[0])
       else return { ok: false, reason: 'pick-exe', candidates }
     }
@@ -264,7 +273,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
       if (game.launchArgs) args.push(...splitArgs(game.launchArgs))
     }
 
-    const env = launcherEnv(game.installDir, manifest)
+    const env = launcherEnv(game, manifest)
     for (const [k, v] of Object.entries(manifest?.start?.env ?? {})) {
       const val = expand(v, ctx)
       if (val !== null && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && k.toUpperCase() !== 'PATH') env[k] = val
@@ -278,7 +287,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     if (manifest) await mkdir(join(game.installDir, 'recompdata'), { recursive: true })
     await applyLaunchConfig(id)
 
-    const child = spawnProgram(program, args, { cwd: dirname(program), env, detached: true, stdio: 'ignore', windowsHide: false })
+    const { child, compatData } = await spawnGameProgram(id, game, program, args, { cwd: dirname(program), env, detached: true, stdio: 'ignore', windowsHide: false })
     await new Promise<void>((resolve, reject) => {
       child.once('spawn', () => resolve())
       child.once('error', reject)
@@ -288,6 +297,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
       pid: child.pid ?? 0,
       startedAt: Date.now(),
       installDir: game.installDir,
+      compatData,
       manifest,
       exitCodes: action ? action.exit_codes : manifest?.exit_codes
     })
@@ -296,7 +306,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     stateChanged()
 
     child.once('exit', (code) => {
-      void waitForGameToClose(game.installDir).then(() => endSession(id, code))
+      void waitForGameToClose(id, game.installDir).then(() => endSession(id, code))
     })
     return { ok: true }
   } catch (err) {
@@ -309,6 +319,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
 
 function killTree(pid: number | undefined): void {
   if (!pid) return
+  if (isLinux) return killLinuxTree(pid)
   execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => undefined)
 }
 
@@ -329,7 +340,7 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
     return { ok: false, message: errorMessage(err) }
   }
   const entry = await getEntry(id)
-  const manifest = await loadManifest(game.installDir, entry.manifest)
+  const manifest = await gameManifest(game.installDir, entry, game)
   const prep = manifest?.prepare
   if (!prep) return { ok: false, message: 'Este recomp no tiene paso de preparación.' }
   const declared = manifest.inputs ?? []
@@ -400,16 +411,19 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
   }
   if (sharedChanged) await store.saveSettings()
 
-  const ctx = makeCtx(game.installDir, inputs)
-  const program = await resolveProgram(game.installDir, programList(prep.program))
+  // Las rutas que mira el launcher (`ctx`) y las que se le pasan al programa (`pass`: con Proton, como las ve Windows).
+  const ctx = gameCtx(game, inputs)
+  const pass = argCtx(game, inputs)
+  const os = programOs(game)
+  const program = await resolveProgram(game.installDir, programList(prep.program), os)
   if (!program) return { ok: false, message: 'No encuentro el programa de preparación en la carpeta del juego.' }
   const args: string[] = []
   for (const a of prep.args ?? []) {
-    const v = expand(a, ctx)
+    const v = expand(a, pass)
     if (v !== null) args.push(v)
   }
   // Casillas (DLSS, FSR...): sus argumentos van detrás de los del paso.
-  const visible = await visibleOptions(prep.options)
+  const visible = await visibleOptions(prep.options, os)
   const wanted = optionIds ?? game.prepareOptions ?? visible.filter(optionDefault).map((o) => o.id)
   const ticked = visible.filter((o) => wanted.includes(o.id))
   const missingOption = visible.find((o) => o.required && !ticked.includes(o))
@@ -441,13 +455,14 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
   } catch {
     /* sin datos de espacio: seguimos */
   }
-  const env = launcherEnv(game.installDir, manifest)
-  env.RECOMPLAUNCHER_DATA = ctx.data
-  env.TEMP = tmp
-  env.TMP = tmp
+  const env = launcherEnv(game, manifest)
+  const guest = guestFor(game) ?? ((p: string): string => p)
+  env.RECOMPLAUNCHER_DATA = guest(ctx.data)
+  env.TEMP = guest(tmp)
+  env.TMP = guest(tmp)
   env.TMPDIR = tmp
   for (const [k, v] of Object.entries(prep.env ?? {})) {
-    const val = expand(v, ctx)
+    const val = expand(v, pass)
     if (val !== null) env[k] = val
   }
 
@@ -487,11 +502,12 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
   publish(true)
 
   // Todo lo que lance el paso, aunque él termine antes (una compilación que sigue en otro programa).
-  const family = new ProcessFamily(game.installDir)
+  const family = new ProcessFamily(game.installDir, variantOf(game) === 'proton' ? compatDataDir(id) : undefined)
   if (!(await family.ready())) log.write('· No he podido vigilar los procesos: si la preparación pasa el testigo, no lo veré.\n')
   started = Date.now()
   tracker = new BuildTracker(started, game.lastBuildSeconds, trackerOpts)
-  const child = spawnProgram(program, args, { cwd: game.installDir, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  // En Linux va en su propio grupo de procesos: así, al cancelar, se cierra con todo lo que lanzó.
+  const { child } = await spawnGameProgram(id, game, program, args, { cwd: game.installDir, env, windowsHide: true, detached: isLinux, stdio: ['ignore', 'pipe', 'pipe'] })
   family.setRoot(child.pid, started)
   ctrl.signal.addEventListener('abort', () => {
     killTree(child.pid)
@@ -705,7 +721,7 @@ export async function prepareAfterUpdate(id: string): Promise<void> {
   // La primera vez se elige en la ventana de preparar: aquí solo se repite lo que ya funcionó.
   if (!game?.installDir || !game.preparedTag) return
   const entry = await getEntry(id)
-  const manifest = await loadManifest(game.installDir, entry.manifest)
+  const manifest = await gameManifest(game.installDir, entry, game)
   if (!manifest?.prepare || !(await needsPrepare(manifest, game))) return
   const inputs = { ...(game.inputs ?? {}) }
   // Igual que la ventana: si la preparación anterior guardó lo que necesita de tu copia, se reconstruye sin ella.

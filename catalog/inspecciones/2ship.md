@@ -261,6 +261,58 @@ Falta:
 - **No instalar `debug/`** (prioridad baja): son 139 MB.
 - **El nombre de la carátula** (prioridad baja): que su `title` y su `aria-label` lleven también el proyecto, para distinguirla de la de Zelda 64: Recompiled. Motivo de no hacerlo aquí: es código (`src/renderer/src/views/Library.tsx`), no del catálogo.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release 5.0.1; código en la etiqueta `5.0.1`, libultraship `7cb10226`).
+
+### Fichero
+
+- `2Ship-Battler-Bravo-Linux.zip` (15,5 MB). Dentro, solo `2ship.appimage` (con permiso de ejecución) y `readme.txt` (inspección automática, `report.md`).
+- El launcher lo elige solo: es el único fichero con «Linux» en el nombre. No hace falta `linux.asset`.
+- Se compila en Ubuntu 22.04 con gcc 12 y un SDL2 2.30.3 hecho aparte, y se empaqueta con linuxdeploy (`.github/workflows/main.yml`, l. 119-200; `CMakeLists.txt`, l. 191-193; `CMake/Packaging.cmake`, l. 44-60).
+- El #1700 pide publicar el AppImage sin zip, como hace ya Ship of Harkinian desde la 9.3.0. Si lo hacen, el launcher lo elige igual.
+
+### Qué abre y preparación
+
+- El zip se descomprime y queda `{install}/2ship.appimage`: la búsqueda automática lo encuentra. No hace falta `linux.exe`.
+- No hay preparación: la primera vez pregunta «No O2R files found. Generate one now?» y crea `mm.o2r` con la ROM (`mm/2s2h/BenPort.cpp`, l. 488).
+  - Busca ROMs dentro del AppImage y en la carpeta de datos, que con el launcher es `{install}` (l. 296-297 y 497-507). El `readme.txt` del zip y el README (l. 26-28) dicen lo mismo: dejar la ROM junto al AppImage.
+  - Si no hay ninguna, abre el diálogo del sistema (`mm/2s2h/Extractor/Extract.cpp`, l. 286 y 458). Hace falta `zenity` (o `kdialog`). Sin él, ni avisa: se queda sin hacer nada (#1471, abierto). El 2026-01-20, un colaborador del proyecto contestó allí que prefiere seguir con los diálogos del sistema, y que quizá avise cuando falte `zenity`.
+
+### Partidas y carpeta de datos
+
+- La 5.0.1 no tiene lo de Ship of Harkinian 9.3.0 (`~/.local/share/soh`): su `BenPort.cpp` no mira `APPIMAGE` ni `SHIP_HOME`. libultraship usa `SHIP_HOME` si existe y, si no, la carpeta desde la que se abre (`src/ship/Context.cpp`, l. 539-584).
+- Con el launcher se abre desde `{install}` (`src/main/launcher.ts`, l. 288). Así que todo va a `{install}`, como en Windows: `saves/` (`mm/2s2h/SaveManager/SaveManager.cpp`, l. 33), `2ship2harkinian.json`, `mods/` y `logs/`.
+  - Lo confirma el #2069 (2026-12-17): abierto desde otro launcher en Linux, su registro estaba en `logs/` de la carpeta del juego.
+- `saves`, `folders` y `config` del catálogo valen tal cual. No hace falta `linux.saves`: las copias van y vienen entre el PC y Linux (`src/main/saves.ts`, l. 83-96).
+- Aun así conviene `SHIP_HOME={install}` en `linux.manifest.start.env`: si 2Ship copia la novedad de Ship of Harkinian (los dos usan libultraship), una instalación nueva se iría a `~/.local/share`. Con la variable puesta, no cambia nada.
+
+### Ajustes, mods y logros
+
+- Los mismos que en Windows y en la misma carpeta.
+- «API gráfica»: en Linux solo hay OpenGL (`src/fast/Fast3dWindow.cpp`, l. 31-39). Con DirectX 11 en el ajuste, libultraship coge OpenGL (`src/ship/window/Window.cpp`, l. 134-146). Se esconde en Linux con `{ "id": "backend", "choices": [] }`.
+- En el modo juego de Steam Deck se abre siempre a pantalla completa (`Fast3dWindow.cpp`, l. 60-80).
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- glibc 2.35 o más nueva, seguramente: es la de Ubuntu 22.04, donde se compila. No se ha leído el AppImage.
+- OpenGL. Si no puede montar el AppImage, el launcher lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`. Para montarlo hace falta `/dev/fuse`, un `fusermount` o `fusermount3` con setuid y, con el runtime antiguo, libfuse2 (`appImageMounts`, `src/main/platform.ts`).
+- Su `.desktop` pide terminal (`mm/linux/2s2h.desktop`, l. 5). El launcher no la abre, y no hace falta.
+- Issues abiertos de Linux:
+  - #1471: sin `zenity` no arranca la extracción y no dice nada;
+  - #2069: se cierra con el código 139 en el controlador de NVIDIA, tras procesar la ROM y pulsar F11; dice también que en GNOME empieza en una ventana muy pequeña;
+  - #1721: en el modo juego de Steam Deck no se puede configurar el giroscopio;
+  - #1136 (2025, sin respuesta) y #519 (2024, Fedora 40 y Ubuntu 24.04): se cerraban al abrir. Son de versiones viejas.
+- Proton: no hace falta.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip, lo descomprime, abre el AppImage (montado o descomprimido, según lo que pida su runtime) y copia `{install}/saves`.
+- Hecho (2026-12-19), en la entrada `linux`: `SHIP_HOME={install}` en `linux.manifest.start.env`, por si cambia como Ship of Harkinian; «API gráfica» escondida; y una `note` con lo de la ROM junto al juego y `zenity`.
+- Falta, prioridad baja: avisar de `zenity` si no está, porque el juego no lo dice (#1471).
+- Sin probar en un Linux de verdad: no se ha abierto el juego.
+
 ## Fuentes
 
 - **Releases:**
@@ -284,3 +336,9 @@ Falta:
 - **Launcher:**
   - `src/main/launcher.ts`, `installer.ts`, `archive.ts`, `config.ts` y `saves.ts`;
   - `src/shared/savesync.ts`.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs 2ship2harkinian/2ship2harkinian --linux` (lista del zip de Linux y su `readme.txt`, leídos por rangos);
+  - código en la etiqueta `5.0.1`: `README.md`, `mm/2s2h/BenPort.cpp`, `mm/2s2h/Extractor/Extract.cpp`, `mm/2s2h/SaveManager/SaveManager.cpp`, `CMakeLists.txt`, `CMake/Packaging.cmake`, `mm/linux/2s2h.desktop` y `.github/workflows/main.yml`; de `develop` (2026-12-01), `README.md` y `BenPort.cpp`, para ver que tampoco cambian la carpeta de datos;
+  - libultraship `7cb10226`: `src/ship/Context.cpp`, `src/ship/window/Window.cpp` y `src/fast/Fast3dWindow.cpp`;
+  - issues abiertos #1471 (con sus comentarios), #1700, #2069, #1721, #1136 y #519;
+  - launcher: `src/main/installer.ts`, `launcher.ts`, `manifest.ts` (`findExecutables`), `saves.ts`, `config.ts`, `platform.ts` y `platformcore.ts`.
