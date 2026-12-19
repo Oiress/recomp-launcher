@@ -2,8 +2,8 @@
 // con launchers falsos: scripts de sh con nombre de AppImage que hacen lo que toca en cada caso. Solo en Linux:
 //   node --import ./tests/ts-resolve.mjs tests/linux/instalador.mjs
 // Solo cierra los procesos que arranca la propia prueba.
-import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -90,6 +90,28 @@ const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8').trim() : null)
 const sameBytes = (f, buf) => existsSync(f) && Buffer.compare(readFileSync(f), buf) === 0
 
 try {
+  /* ---------------------------------------------------------------- */
+  console.log('\n— Lo que hereda el instalador —')
+  {
+    // Un descriptor abierto y heredable, como los de Chromium: el instalador (y el launcher que abre) no lo tienen.
+    const marker = join(ROOT, 'heredado.txt')
+    const script = join(ROOT, 'descriptores.sh')
+    writeFileSync(script, '#!/bin/sh\nfor f in /proc/$$/fd/*; do readlink "$f"; done > "$1"\nprintf \'%s\\n\' "args=$2" >> "$1"\n')
+    const fd = openSync(marker, 'w')
+    const runWith = (cmd, out) => {
+      spawnSync(cmd.command, cmd.args, { stdio: ['ignore', 'ignore', 'ignore', fd], timeout: 15000 })
+      return read(out) ?? ''
+    }
+    const bash = ['/bin/bash', '/usr/bin/bash'].find((p) => existsSync(p))
+    check(!!bash, 'hay bash', bash)
+    const withBash = runWith(u.linuxInstallerCommand([script, join(ROOT, 'con-bash.txt'), 'dos palabras'], bash), join(ROOT, 'con-bash.txt'))
+    const plain = runWith(u.linuxInstallerCommand([script, join(ROOT, 'sin-bash.txt'), 'dos palabras']), join(ROOT, 'sin-bash.txt'))
+    closeSync(fd)
+    check(plain.includes(marker), 'sin cerrar nada, el script lo hereda (la prueba lo ve)', plain.split('\n').join(' '))
+    check(withBash && !withBash.includes(marker), 'con bash, se cierra antes de empezar', withBash.split('\n').join(' '))
+    check(withBash.includes('args=dos palabras'), 'y le llegan sus argumentos tal cual')
+  }
+
   /* ---------------------------------------------------------------- */
   console.log('\n— La buena —')
   {

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { basename, dirname, join, parse } from 'node:path'
 import { app, shell } from 'electron'
 import { indexedLatest, type IndexRelease } from '@shared/releaseindex'
@@ -9,6 +10,7 @@ import { emit, tasks, toast } from './events'
 import { api, authHeaders, getToken, GithubError, USER_AGENT } from './github'
 import { runningIds } from './launcher'
 import { paths } from './paths'
+import { withoutAppImageEnv } from './platformcore'
 import { rawFs } from './rawfs'
 import { releaseIndex } from './releaseindex'
 import { relaunchArgs } from './shortcutcore'
@@ -21,6 +23,7 @@ import {
   encodePowerShell,
   type FailedUpdate,
   LINUX_APPLY_SCRIPT,
+  linuxInstallerCommand,
   parseUpdateResult,
   pickLauncherAsset,
   sameFailedUpdate,
@@ -531,9 +534,12 @@ async function installLinuxUpdate(version: string, file: string): Promise<void> 
     // Los mismos argumentos, menos los de una sola vez (abrir un juego, arrancar escondido…).
     ...relaunchArgs(process.argv.slice(1))
   ]
+  // Sin lo que heredaría del launcher: sus descriptores (ver linuxInstallerCommand) y las variables de su AppImage,
+  // que apuntan al montaje del viejo.
+  const cmd = linuxInstallerCommand(args, ['/bin/bash', '/usr/bin/bash'].find((p) => existsSync(p)))
   await new Promise<void>((resolve, reject) => {
     // Aparte (su propia sesión): sigue vivo cuando el launcher se cierra.
-    const child = spawn('/bin/sh', args, { detached: true, stdio: 'ignore' })
+    const child = spawn(cmd.command, cmd.args, { detached: true, stdio: 'ignore', env: withoutAppImageEnv(process.env) })
     child.once('error', (err) => reject(new Error(`No se pudo empezar a instalar la ${version}: ${err.message}`)))
     child.once('spawn', () => {
       child.unref()

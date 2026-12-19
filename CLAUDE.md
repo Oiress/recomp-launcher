@@ -362,6 +362,7 @@ Es la misma app, empaquetada como AppImage (`RecompLauncher-<versión>-linux-x86
 - **Accesos directos e inicio de sesión:** ficheros `.desktop`. Los de los juegos, en el escritorio o en `~/.local/share/applications`; el del inicio, en `~/.config/autostart`.
 - **Actualización del propio launcher:** busca en la release su AppImage (`pickLauncherAsset`). El instalador (`LINUX_APPLY_SCRIPT`, en `updatecore.ts`) espera a que se cierre el launcher, guarda el AppImage de antes, pone el nuevo y lo abre. Si no avisa a tiempo de que ha arrancado (`RL_UPDATE_SIGNAL`, como en Windows), vuelve al de antes.
   - Solo se actualiza desde su AppImage: sin `APPIMAGE` no sabe qué fichero cambiar.
+  - El instalador se lanza sin lo que heredaría del launcher (`linuxInstallerCommand`): con bash cierra los descriptores que Chromium deja abiertos al lanzar otro programa, y va sin las variables del AppImage. Si no, el AppImage viejo seguiría montado mientras viva el nuevo, y el nuevo no podría abrir los mismos puertos.
 - **El AppImage del launcher** lleva el runtime de siempre de electron-builder, que necesita libfuse2 (en Ubuntu 24.04, el paquete `libfuse2t64`); sin ella se abre con `--appimage-extract-and-run`. Su AppRun añade `--no-sandbox` si el sistema no deja usar el sandbox de Chromium. electron-builder tiene otro runtime que no necesita libfuse2, aún en pruebas: está pendiente decidir si se usa.
 
 ### El catálogo en Linux

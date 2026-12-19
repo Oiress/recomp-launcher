@@ -510,3 +510,17 @@ fi
 result "error|$VERSION|$why"
 start_launcher "$@"
 `
+
+/** Cierra lo heredado (todo menos 0, 1 y 2) y sigue con el instalador en sh: «$0» es el script, y «$@», sus argumentos. */
+const CLOSE_INHERITED = 'for f in /proc/$$/fd/*; do n=${f##*/}; [ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; exec /bin/sh "$0" "$@"'
+
+/**
+ * Cómo se lanza en Linux el instalador (LINUX_APPLY_SCRIPT): `args` son el script y sus argumentos.
+ * Chromium no marca sus descriptores para que se cierren al lanzar otro programa, y el instalador los heredaría todos
+ * (y el launcher nuevo, que abre él): el que mantiene montado el AppImage viejo, que seguiría montado mientras viva el
+ * nuevo, y los sockets del launcher (el puerto de depuración, por ejemplo, ya no se podría abrir). Con bash se cierran
+ * antes de empezar; el sh de Debian no sabe cerrar los de más de un dígito, así que sin bash (raro) va tal cual.
+ */
+export function linuxInstallerCommand(args: string[], bash?: string): { command: string; args: string[] } {
+  return bash ? { command: bash, args: ['-c', CLOSE_INHERITED, ...args] } : { command: '/bin/sh', args }
+}
