@@ -153,6 +153,64 @@
 
 /* ------------------------------ armazón ------------------------------ */
 
+/*
+ * Detrás de todo, el fondo del juego elegido (Backdrop, en BigPicture.tsx). Encima, el gris de la Switch:
+ * deja ver el juego arriba, alrededor de la fila, y se cierra abajo, donde van los botones y la leyenda.
+ */
+.bp-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.bp-backdrop__img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s var(--out);
+}
+
+.bp-backdrop__img.is-ready {
+  opacity: 1;
+}
+
+.bp-backdrop__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+/* Sin imagen de fondo, su carátula, muy difuminada. */
+.bp-backdrop__img.is-blur img {
+  filter: blur(42px) saturate(1.2);
+  transform: scale(1.2);
+  opacity: 0.7;
+}
+
+.bp-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--bg-rgb), 0.74) 0%,
+    rgba(var(--bg-rgb), 0.42) 15%,
+    rgba(var(--bg-rgb), 0.42) 50%,
+    rgba(var(--bg-rgb), 0.9) 66%,
+    var(--abyss) 80%
+  );
+}
+
+/* En la ficha y en «Completados», más apagado: encima va texto. */
+.bp-backdrop.is-dim::after {
+  background:
+    linear-gradient(90deg, rgba(var(--bg-rgb), 0.95) 0%, rgba(var(--bg-rgb), 0.86) 34%, rgba(var(--bg-rgb), 0.7) 100%),
+    linear-gradient(0deg, var(--abyss) 0%, rgba(var(--bg-rgb), 0) 42%);
+}
+
 .bp-main {
   position: absolute;
   inset: 0;
@@ -289,8 +347,8 @@
 .bp-head__art {
   position: relative;
   flex: none;
-  width: 50px;
-  height: 50px;
+  width: 42px;
+  height: 56px;
   border-radius: 4px;
   overflow: clip;
   background: var(--dusk-2);
@@ -1633,6 +1691,10 @@
   margin: 0;
   overflow: clip;
   white-space: nowrap;
+  /* Va sobre el fondo del juego: una sombra suave para que se lea aunque sea claro. */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 0 14px rgba(0, 0, 0, 0.4);
   transition: opacity 0.12s;
 }
 
@@ -1686,11 +1748,11 @@
   display: none;
 }
 
-/* Cada juego, su icono cuadrado de 256 px, como los de la Switch. */
+/* Cada juego, su carátula: la misma que en el escritorio, en 3:4. */
 .bp-tile {
   position: relative;
   flex: none;
-  width: 256px;
+  width: 192px;
   height: 256px;
   border-radius: 4px;
   background: var(--dusk-2);
@@ -1711,11 +1773,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* Sin icono, la carátula: lo de arriba, que es donde suele ir el título. */
-.bp-art--cover {
-  object-position: 50% 12%;
 }
 
 /* Sin carátula, el nombre, por encima de la nube y del sello de abajo. */
@@ -2522,7 +2579,7 @@
 .bp-dtile {
   position: relative;
   flex: none;
-  width: 152px;
+  width: 114px;
   height: 152px;
   border-radius: 4px;
   background: var(--dusk-2);

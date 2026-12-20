@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import { completedStats } from '@shared/completed'
 import { forgeName, repoLabel } from '@shared/forge'
-import type { CompletedGame, GameView } from '@shared/types'
+import type { CatalogEntry, CompletedGame, GameView } from '@shared/types'
 import { sectionsFor, Toasts } from '../components/Chrome'
 import { completedDate, statsLine } from '../components/Completed'
 import { launcherUpdateLabel } from '../components/LauncherUpdate'
@@ -216,6 +216,8 @@ export function BigPicture(props: {
   const lastShelf = useRef<ShelfFilter>(props.filter === 'completed' ? 'all' : props.filter)
   if (props.filter !== 'completed') lastShelf.current = props.filter
   const gameView = game ? games.find((g) => g.entry.id === game.id) : undefined
+  /** El elegido en «Completados», para el fondo. */
+  const [doneEntry, setDoneEntry] = useState<CatalogEntry | undefined>()
 
   /* ------------------------------ capas ------------------------------ */
 
@@ -856,6 +858,7 @@ export function BigPicture(props: {
             onMenu={(g) => void onMenu(g)}
             onDoneMenu={(c) => void onDoneMenu(c)}
             onLeaveDone={leaveDone}
+            onPick={setDoneEntry}
             links={links}
           />
         )
@@ -1005,6 +1008,8 @@ export function BigPicture(props: {
             }
           }}
         >
+          {/* Detrás de todo, el fondo del juego elegido: el de la fila o el de «Completados»; en su ficha, más apagado. */}
+          <Backdrop entry={game ? gameView?.entry : view === 'library' ? (onDone ? doneEntry : props.selected?.entry) : undefined} dim={!!game || onDone} />
           <div className="bp-main">
             <header className={home ? 'bp-top is-home' : 'bp-top'}>
               {head()}
@@ -1220,6 +1225,46 @@ function Net() {
       <WifiOff size={20} />
       Sin conexión
     </span>
+  )
+}
+
+/**
+ * El fondo del juego elegido: su imagen de fondo o, si no tiene, su carátula difuminada. Al cambiar de
+ * juego, el nuevo aparece encima del anterior (sin pasar por el gris). Espera a que te pares en uno: al
+ * recorrer la fila deprisa no cambia a cada paso.
+ */
+function Backdrop({ entry, dim }: { entry?: CatalogEntry; dim: boolean }) {
+  const hero = artUrl(entry?.art?.hero)
+  const src = hero ?? artUrl(entry?.art?.cover)
+  const blur = !hero
+  const [layers, setLayers] = useState<{ src: string; blur: boolean; ready: boolean }[]>([])
+  const showing = useRef(false)
+  showing.current = layers.length > 0
+  useEffect(() => {
+    if (!src) {
+      setLayers([])
+      return
+    }
+    const put = () => setLayers((ls) => (ls[ls.length - 1]?.src === src ? ls : [...ls.filter((l) => l.ready).slice(-1), { src, blur, ready: false }]))
+    if (!showing.current) return put()
+    const t = window.setTimeout(put, 140)
+    return () => window.clearTimeout(t)
+  }, [src, blur])
+  const loaded = (s: string) => setLayers((ls) => ls.map((l) => (l.src === s ? { ...l, ready: true } : l)))
+  // Cuando el nuevo ya se ve, el de debajo sobra.
+  useEffect(() => {
+    if (layers.length < 2 || !layers[layers.length - 1].ready) return
+    const t = window.setTimeout(() => setLayers((ls) => ls.slice(-1)), 700)
+    return () => window.clearTimeout(t)
+  }, [layers])
+  return (
+    <div className={dim ? 'bp-backdrop is-dim' : 'bp-backdrop'} aria-hidden="true">
+      {layers.map((l) => (
+        <div key={l.src} className={`bp-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
+          <img src={l.src} alt="" draggable={false} onLoad={() => loaded(l.src)} onError={() => loaded(l.src)} />
+        </div>
+      ))}
+    </div>
   )
 }
 

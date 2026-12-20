@@ -322,15 +322,15 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar; `Completed.tsx`, los completados: la vitrina de la biblioteca, el sello de las carátulas, la ventana del día y la celebración (`lib/celebrate.ts`), con su estilo en `styles/completed.css`;
   - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
   - `bigpicture/`: big picture, la interfaz para la tele y el mando.
-    - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón.
+    - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la fila, el de Completados o, más apagado, el de su ficha.
     - `nav.ts`: el foco.
       - Se mueve por la pantalla con las reglas de Android (`fit` y `beats`).
       - Cada capa devuelve el foco a donde estaba al cerrarse.
       - Cada grupo recuerda dónde estabas.
-      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada).
+      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada y las de cada año en Completados).
     - `keys.ts`: lo que hace cada botón donde está el foco (`useBindings`). Sirve a la vez para actuar y para la leyenda.
     - Pantallas:
-      - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de juegos con el nombre del elegido encima y los botones redondos debajo), y la pantalla de Completados;
+      - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de carátulas, las mismas que en el escritorio, con el nombre del elegido encima y los botones redondos debajo), y la pantalla de Completados;
       - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
       - `Discover.tsx`: Descubrir;
       - `Guide.tsx`: la guía;

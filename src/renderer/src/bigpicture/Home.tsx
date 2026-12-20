@@ -5,7 +5,6 @@ import type { CatalogEntry, CompletedGame, GameView, TaskState } from '@shared/t
 import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
 import { completedAgo, completedDate, completedEntry, completedFacts, CompletedSeal, completedWhen } from '../components/Completed'
 import { ConsolePill, Cover } from '../components/ui'
-import { artUrl } from '../lib/art'
 import { useApp } from '../lib/context'
 import { needsSetup, statusKind, statusText } from '../lib/gameActions'
 import type { ShelfFilter } from '../views/Library'
@@ -42,7 +41,7 @@ export interface HomeLink {
 }
 
 /**
- * La portada de big picture, como el menú HOME de la Switch: la fila de iconos de tus juegos,
+ * La portada de big picture, como el menú HOME de la Switch: la fila de carátulas de tus juegos,
  * con el nombre del elegido encima, y debajo los botones redondos (Descubrir, Completados, Nube…).
  * A juega (o prepara), X abre la ficha, Menú sus opciones e Y cambia entre todos e instalados.
  * «Completados» es una pantalla aparte, como el álbum de la Switch.
@@ -59,6 +58,7 @@ export function Home({
   onMenu,
   onDoneMenu,
   onLeaveDone,
+  onPick,
   links
 }: {
   games: GameView[]
@@ -73,9 +73,11 @@ export function Home({
   onMenu: (g: GameView) => void
   onDoneMenu: (c: CompletedGame) => void
   onLeaveDone: () => void
+  /** En «Completados», el juego elegido: big picture pone su fondo, como el de la fila en la portada. */
+  onPick: (entry: CatalogEntry | undefined) => void
   links: HomeLink[]
 }) {
-  if (filter === 'completed') return <DonePage all={all} onDoneMenu={onDoneMenu} onLeave={onLeaveDone} />
+  if (filter === 'completed') return <DonePage all={all} onDoneMenu={onDoneMenu} onLeave={onLeaveDone} onPick={onPick} />
   return (
     <GamesHome
       games={games}
@@ -169,7 +171,7 @@ function GamesHome({
     }
   })
 
-  // El nombre del elegido va encima de su icono, como en la Switch, y lo sigue cuando la fila se desplaza.
+  // El nombre del elegido va encima de su carátula, como en la Switch, y la sigue cuando la fila se desplaza.
   // Sin salirse de la pantalla: si no cabe, se corre hacia la izquierda.
   const place = useRef(() => {})
   place.current = () => {
@@ -312,12 +314,9 @@ function GamesHome({
   )
 }
 
-/** El icono cuadrado del juego; si no lo tiene (o no carga), su carátula recortada. */
+/** La carátula del juego, la misma que en el escritorio (si no tiene, su nombre). */
 export function GameArt({ entry }: { entry: CatalogEntry }) {
-  const icon = artUrl(entry.art?.icon)
-  const [failed, setFailed] = useState<string | null>(null)
-  if (icon && failed !== icon) return <img className="bp-art bp-art--icon" src={icon} alt="" draggable={false} onError={() => setFailed(icon)} />
-  return <Cover entry={entry} className="bp-art bp-art--cover" />
+  return <Cover entry={entry} className="bp-art" />
 }
 
 function Tile({ game, task, selected, onSelect, onOpen }: { game: GameView; task?: TaskState; selected: boolean; onSelect: () => void; onOpen: () => void }) {
@@ -368,13 +367,29 @@ function Tile({ game, task, selected, onSelect, onOpen }: { game: GameView; task
  * terminaste y lo que llevabas) y debajo todos, por años, también los que ya no están en tu
  * biblioteca. A abre su ficha (o, si ya no está, su apunte), Menú sus opciones y B vuelve.
  */
-function DonePage({ all, onDoneMenu, onLeave }: { all: GameView[]; onDoneMenu: (c: CompletedGame) => void; onLeave: () => void }) {
+function DonePage({
+  all,
+  onDoneMenu,
+  onLeave,
+  onPick
+}: {
+  all: GameView[]
+  onDoneMenu: (c: CompletedGame) => void
+  onLeave: () => void
+  onPick: (entry: CatalogEntry | undefined) => void
+}) {
   const { state, openCompleted } = useApp()
   const bp = useBp()
   const list = state.completed
   const byId = new Map(all.map((g) => [g.entry.id, g]))
   const [selId, setSelId] = useState<string | null>(null)
   const sel = list.find((c) => c.id === selId) ?? list[0] ?? null
+  // El fondo es el del elegido. Se avisa solo si cambia: completedEntry hace un objeto nuevo en cada pintada.
+  const selEntry = sel ? completedEntry(sel, byId.get(sel.id)) : undefined
+  const pickKey = selEntry ? [selEntry.id, selEntry.art?.hero, selEntry.art?.cover].join('\n') : ''
+  const picked = useRef(selEntry)
+  picked.current = selEntry
+  useEffect(() => onPick(picked.current), [pickKey, onPick])
   const recordOf = (el: HTMLElement): CompletedGame | undefined => {
     const id = el.closest<HTMLElement>('[data-id]')?.dataset.id
     return id ? list.find((c) => c.id === id) : undefined
@@ -430,7 +445,8 @@ function DonePage({ all, onDoneMenu, onLeave }: { all: GameView[]; onDoneMenu: (
               <b>{y.year}</b>
               <span>{y.games.length === 1 ? '1 juego' : `${y.games.length} juegos`}</span>
             </h3>
-            <div className="bp-done__grid">
+            {/* Izquierda y derecha no salen de los de ese año (si no, desde el último se iba a tu cuenta, arriba). */}
+            <div className="bp-done__grid" data-nav-wall="x">
               {y.games.map((c) => {
                 const game = byId.get(c.id)
                 const entry = completedEntry(c, game)

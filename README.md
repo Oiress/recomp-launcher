@@ -51,9 +51,11 @@ Para la nube y para descargar sin límites hace falta tu cuenta de GitHub, de un
 Es el launcher entero a pantalla grande, para usarlo en la tele con el mando. Se parece al menú HOME de la Switch con su tema negro:
 
 - arriba, tu cuenta de GitHub, la hora y la conexión;
-- en medio, la fila de tus juegos, con el nombre del elegido encima en cian. Los que no tienes instalados salen apagados, con una nube;
+- en medio, la fila de tus juegos, con sus carátulas (las mismas que en el escritorio) y el nombre del elegido encima en cian. Los que no tienes instalados salen apagados, con una nube;
 - debajo, los botones redondos: Descubrir, Completados, Nube, Android, Ajustes y Salir;
 - abajo, tras una raya, el mando y qué hace cada botón.
+
+Detrás, el fondo del juego en el que estás: cambia al moverte por la fila, y también en su ficha y en Completados.
 
 Cada pantalla se abre como una aplicación de la Switch, con su icono y su nombre arriba. B vuelve al inicio, al botón de donde saliste.
 
