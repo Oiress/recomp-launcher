@@ -19,7 +19,7 @@ import { errorText, openUrl, RecompNative } from '../lib/native'
 import { isNewer, SELF, SELF_PACKAGE } from '../lib/self'
 import { deckOn } from '../deck/pad'
 import type { Settings as SettingsData } from '../lib/app'
-import { CloudCard } from './Cloud'
+import { AccessCard, CloudCard } from './Cloud'
 import { JobPanel } from './Game'
 
 export function Settings() {
@@ -86,6 +86,7 @@ export function Settings() {
       <TokenCard hasToken={s.hasToken} />
 
       <CloudCard />
+      <AccessCard />
 
       <Card icon="spark" title="Versiones">
         <Toggle

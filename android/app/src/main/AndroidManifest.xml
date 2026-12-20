@@ -9,10 +9,15 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Partidas compartidas con el PC: leer y escribir las de otros juegos en el almacenamiento compartido.
          Lo concede el usuario en los ajustes de Android («Acceso a todos los archivos»); hasta Android 10,
-         con el diálogo de almacenamiento. Android/data y Android/obb quedan fuera. -->
+         con el diálogo de almacenamiento. Android/data va aparte, con la depuración inalámbrica (AdbAccess); Android/obb, nunca. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- Partidas de Android/data: el aviso donde se escribe el código de la depuración inalámbrica (un servicio
+         en primer plano de pocos minutos), y buscarla en la red con mDNS (desde Android 17 lo concede el usuario). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- También en Android TV y en consolas sin pantalla táctil -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -62,6 +67,12 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Emparejar con la depuración inalámbrica para las partidas de Android/data -->
+        <service
+            android:name=".PairingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
 
         <!-- Resultado de cada instalación (PackageInstaller) -->
         <receiver

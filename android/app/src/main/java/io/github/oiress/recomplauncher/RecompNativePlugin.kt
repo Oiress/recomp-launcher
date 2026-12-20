@@ -52,13 +52,18 @@ import java.util.zip.ZipFile
  * - compartir partidas con el PC: leer, copiar y restaurar las de otros juegos en el almacenamiento
  *   compartido (con «Acceso a todos los archivos», que da el usuario), y subir y bajar sus copias;
  * - decir qué mandos hay conectados.
- * Fuera de las carpetas de la propia app solo toca las partidas, y nunca Android/data ni Android/obb.
+ * Fuera de las carpetas de la propia app solo toca las partidas: las de Android/data, con la depuración
+ * inalámbrica y solo en la carpeta «files» de cada juego (AdbAccess y SaveServer); Android/obb, nunca.
  */
 @CapacitorPlugin(
     name = "RecompNative",
     permissions = [
         // Solo hasta Android 10: después, el acceso a las partidas de otros juegos es «Acceso a todos los archivos».
-        Permission(alias = "storage", strings = [Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE])
+        Permission(alias = "storage", strings = [Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE]),
+        // El aviso donde se escribe el código de la depuración inalámbrica (Android 13 en adelante).
+        Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
+        // Buscar la depuración inalámbrica con mDNS (Android 17 en adelante).
+        Permission(alias = "localNetwork", strings = [Manifest.permission.ACCESS_LOCAL_NETWORK])
     ]
 )
 class RecompNativePlugin : Plugin() {
@@ -551,31 +556,60 @@ class RecompNativePlugin : Plugin() {
     }
 
     /**
-     * Los ficheros de una entrada de partidas («{storage}/SOH/Save»), con su tamaño y su SHA-256. Para
-     * `glob`, `path` es la carpeta y el patrón lo aplica la interfaz.
+     * Quién lee y escribe las partidas:
+     * - las del almacenamiento compartido, la app, con «Acceso a todos los archivos»; si no lo tiene, el
+     *   servicio de partidas, si está en marcha;
+     * - las de Android/data, el servicio de partidas (hasta Android 10, la app, con el permiso de siempre).
+     */
+    private fun <T> withSaves(needsData: Boolean, local: (SaveFiles) -> T, remote: (SaveServer.Client) -> T): T {
+        if (needsData && AdbAccess.legacy) {
+            if (!hasStorage()) throw AdbAccess.AccessException("NO_STORAGE", "Falta el permiso de acceso a los archivos.")
+            return local(SaveFiles(Environment.getExternalStorageDirectory(), appData = true))
+        }
+        if (!needsData && hasStorage()) return local(saves)
+        val client = AdbAccess.client(context)
+            ?: if (needsData) {
+                throw AdbAccess.AccessException("NO_PRIVILEGED", "Para las partidas de Android/data hace falta el acceso con la depuración inalámbrica.")
+            } else {
+                throw AdbAccess.AccessException("NO_STORAGE", "Falta el permiso de acceso a los archivos.")
+            }
+        return client.use(remote)
+    }
+
+    private fun isData(spec: String) = spec.startsWith("{data}/")
+
+    /** Si una ruta absoluta (de saveScan) está en Android/data. */
+    private fun inData(path: String): Boolean {
+        val root = Environment.getExternalStorageDirectory().path.trimEnd('/') + "/android/data/"
+        return path.replace('\\', '/').lowercase().startsWith(root.lowercase())
+    }
+
+    private fun fail(call: PluginCall, t: Throwable, fallback: String) {
+        if (t is AdbAccess.AccessException) call.reject(t.message, t.code) else call.reject(t.message ?: fallback)
+    }
+
+    /**
+     * Los ficheros de una entrada de partidas («{storage}/SOH/Save», o «{data}/…» con `pkg`, el paquete del
+     * juego), con su tamaño y su SHA-256. Para `glob`, `path` es la carpeta y el patrón lo aplica la interfaz;
+     * para `match`, el patrón va en `pattern` (expresión regular del nombre) y entran también las carpetas.
+     * `kind` puede ser `auto`: entonces se devuelve qué hay (`dir`, `file` o `none`).
      */
     @PluginMethod
     fun saveScan(call: PluginCall) {
         val spec = call.getString("path") ?: return call.reject("Falta la ruta.")
         val kind = call.getString("kind") ?: "dir"
-        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
+        val pkg = call.getString("pkg")?.takeIf { it.isNotEmpty() }
+        val pattern = call.getString("pattern")?.takeIf { it.isNotEmpty() }
         io.execute {
             try {
-                val f = saves.resolve(spec)
-                val files = JSArray()
-                for (it in saves.scan(f, kind)) {
-                    files.put(
-                        JSObject()
-                            .put("rel", it.rel)
-                            .put("path", it.file.path)
-                            .put("size", it.size)
-                            .put("mtime", it.file.lastModified())
-                            .put("sha256", SaveFiles.sha256(it.file))
-                    )
-                }
-                call.resolve(JSObject().put("exists", f.exists()).put("files", files))
+                val r = withSaves(
+                    isData(spec),
+                    { s -> SaveFiles.scanJson(s, spec, pkg, kind, pattern) },
+                    { c -> c.scan(spec, pkg, kind, pattern).also { it.remove("ok") } }
+                )
+                call.resolve(JSObject(r.toString()))
             } catch (t: Throwable) {
-                call.reject(t.message ?: "No he podido leer las partidas.")
+                fail(call, t, "No he podido leer las partidas.")
             }
         }
     }
@@ -591,20 +625,23 @@ class RecompNativePlugin : Plugin() {
         val dest = call.getString("dest") ?: "cache"
         val game = call.getString("game") ?: ""
         val list = call.getArray("files") ?: return call.reject("Faltan los ficheros.")
-        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
         if (!SAFE_NAME.matches(name) || (dest == "backup" && !SAFE_NAME.matches(game))) return call.reject("Nombre no válido.")
         io.execute {
             try {
                 val files = (0 until list.length()).map { i ->
                     val o = list.getJSONObject(i)
-                    File(o.getString("path")) to o.getString("zip")
+                    o.getString("path") to o.getString("zip")
                 }
                 val dir = if (dest == "backup") File(context.filesDir, "backups/$game") else File(context.cacheDir, "saves")
                 val out = File(dir, name)
-                saves.zip(out, meta, files)
+                withSaves(
+                    files.any { inData(it.first) },
+                    { s -> s.zip(out, meta, files.map { File(it.first) to it.second }) },
+                    { c -> c.zip(meta, list, out) }
+                )
                 call.resolve(JSObject().put("path", out.path).put("size", out.length()))
             } catch (t: Throwable) {
-                call.reject(t.message ?: "No he podido hacer la copia.")
+                fail(call, t, "No he podido hacer la copia.")
             }
         }
     }
@@ -624,31 +661,185 @@ class RecompNativePlugin : Plugin() {
 
     /**
      * Restaura una copia en las carpetas del juego. `targets`: solo las entradas que trae la copia, con su
-     * ruta «{storage}/…», su tipo y, para `glob`, la expresión regular del patrón.
+     * ruta «{storage}/…» o «{data}/…» (con `pkg`), su tipo y, para `glob`, la expresión regular del patrón.
      */
     @PluginMethod
     fun saveRestore(call: PluginCall) {
         val path = call.getString("zip") ?: return call.reject("Falta la copia.")
         val list = call.getArray("targets") ?: return call.reject("Faltan los destinos.")
-        if (!hasStorage()) return call.reject("Falta el permiso de acceso a los archivos.", "NO_STORAGE")
         io.execute {
             try {
-                val s = saves
-                val targets = (0 until list.length()).map { i ->
-                    val o = list.getJSONObject(i)
-                    val excl = o.optJSONArray("exclude")
-                    SaveFiles.Target(
-                        index = o.getInt("index"),
-                        path = s.resolve(o.getString("path")),
-                        kind = o.getString("kind"),
-                        pattern = o.optString("pattern", "").takeIf { it.isNotEmpty() }?.let { Regex(it, RegexOption.IGNORE_CASE) },
-                        exclude = (0 until (excl?.length() ?: 0)).map { j -> Regex(excl!!.getString(j), RegexOption.IGNORE_CASE) }
-                    )
-                }
-                call.resolve(JSObject().put("files", s.restore(safeFile(path), targets)))
+                val zip = safeFile(path)
+                val needsData = (0 until list.length()).any { isData(list.getJSONObject(it).getString("path")) }
+                val files = withSaves(
+                    needsData,
+                    { s -> s.restore(zip, SaveFiles.targetsFrom(s, list)) },
+                    { c -> c.restore(zip, list) }
+                )
+                call.resolve(JSObject().put("files", files))
             } catch (t: Throwable) {
-                call.reject(t.message ?: "No he podido restaurar la copia.")
+                fail(call, t, "No he podido restaurar la copia.")
             }
+        }
+    }
+
+    /* ------------- partidas de Android/data: la depuración inalámbrica ------------- */
+
+    /**
+     * En qué punto está el acceso a Android/data: si hace falta (Android 11 en adelante), si este Android
+     * deja emparejar, si ya se emparejó, si el servicio de partidas está en marcha, y los interruptores de
+     * Android que intervienen (opciones de desarrollador, depuración inalámbrica y avisos).
+     */
+    @PluginMethod
+    fun privilegedState(call: PluginCall) {
+        io.execute {
+            val c = context
+            val ret = JSObject()
+                .put("needed", !AdbAccess.legacy)
+                .put("supported", AdbAccess.supported)
+                .put("paired", AdbAccess.paired(c))
+                .put("running", AdbAccess.running(c))
+                .put("developer", AdbAccess.developerOn(c))
+                .put("wireless", AdbAccess.wirelessOn(c))
+                .put("notifications", notificationsOn())
+            PairingService.last?.let { (state, message) -> ret.put("pairing", state).put("message", message) }
+            call.resolve(ret)
+        }
+    }
+
+    private fun notificationsOn(): Boolean {
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        val ch = nm.getNotificationChannel(PairingService.CHANNEL)
+        return ch == null || ch.importance != android.app.NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Los permisos que pide emparejar o arrancar: avisos (Android 13+) y red local (Android 17+). */
+    private fun missingAliases(forPairing: Boolean): Array<String> = listOfNotNull(
+        "notifications".takeIf { forPairing && Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != com.getcapacitor.PermissionState.GRANTED },
+        "localNetwork".takeIf { Build.VERSION.SDK_INT >= 37 && getPermissionState("localNetwork") != com.getcapacitor.PermissionState.GRANTED }
+    ).toTypedArray()
+
+    /**
+     * Empieza a emparejar: deja un aviso donde el usuario escribe el código que enseña Android en
+     * «Vincular con código» (PairingService). Lo que va pasando llega en el evento `privileged`.
+     */
+    @PluginMethod
+    fun privilegedPair(call: PluginCall) {
+        if (!AdbAccess.supported) return call.reject("Hace falta Android 11 o más nuevo.", "UNSUPPORTED")
+        val missing = missingAliases(true)
+        if (missing.isNotEmpty()) return requestPermissionForAliases(missing, call, "pairPermissionsDone")
+        startPairing(call)
+    }
+
+    @PermissionCallback
+    private fun pairPermissionsDone(call: PluginCall?) {
+        call ?: return
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != com.getcapacitor.PermissionState.GRANTED) {
+            return call.reject("Sin avisos no se puede escribir el código: actívalos para el launcher en los ajustes de Android.", "NO_NOTIFICATIONS")
+        }
+        if (Build.VERSION.SDK_INT >= 37 && getPermissionState("localNetwork") != com.getcapacitor.PermissionState.GRANTED) {
+            return call.reject("Hace falta el permiso de red local para encontrar la depuración inalámbrica.", "NO_LOCAL_NETWORK")
+        }
+        startPairing(call)
+    }
+
+    private fun startPairing(call: PluginCall) {
+        if (!notificationsOn()) {
+            return call.reject("Sin avisos no se puede escribir el código: actívalos para el launcher en los ajustes de Android.", "NO_NOTIFICATIONS")
+        }
+        try {
+            PairingService.start(context)
+            call.resolve(JSObject().put("started", true))
+        } catch (t: Throwable) {
+            call.reject(t.message ?: "No se ha podido empezar a emparejar.")
+        }
+    }
+
+    /** Deja en marcha el servicio de partidas (ya emparejado y con la depuración inalámbrica encendida). */
+    @PluginMethod
+    fun privilegedStart(call: PluginCall) {
+        val missing = missingAliases(false)
+        if (missing.isNotEmpty()) return requestPermissionForAliases(missing, call, "startPermissionsDone")
+        startService(call)
+    }
+
+    @PermissionCallback
+    private fun startPermissionsDone(call: PluginCall?) {
+        call ?: return
+        if (Build.VERSION.SDK_INT >= 37 && getPermissionState("localNetwork") != com.getcapacitor.PermissionState.GRANTED) {
+            return call.reject("Hace falta el permiso de red local para encontrar la depuración inalámbrica.", "NO_LOCAL_NETWORK")
+        }
+        startService(call)
+    }
+
+    private fun startService(call: PluginCall) {
+        io.execute {
+            try {
+                AdbAccess.start(context)
+                call.resolve(JSObject().put("running", true))
+            } catch (t: Throwable) {
+                fail(call, t, "No se ha podido arrancar el servicio de partidas.")
+            }
+        }
+    }
+
+    @PluginMethod
+    fun privilegedStop(call: PluginCall) {
+        io.execute {
+            try {
+                AdbAccess.stop(context)
+            } catch (_: Throwable) {
+            }
+            call.resolve(JSObject().put("running", AdbAccess.running(context)))
+        }
+    }
+
+    /** Olvida el emparejamiento (y para el servicio): la próxima vez se empareja con otra clave. */
+    @PluginMethod
+    fun privilegedForget(call: PluginCall) {
+        io.execute {
+            try {
+                AdbAccess.stop(context)
+            } catch (_: Throwable) {
+            }
+            AdbAccess.forget(context)
+            call.resolve()
+        }
+    }
+
+    /** Abre las opciones de desarrollador, con «Depuración inalámbrica» señalada si Android lo deja. */
+    @PluginMethod
+    fun openDeveloperSettings(call: PluginCall) {
+        val dev = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+            .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(dev)
+            call.resolve(JSObject().put("opened", "developer"))
+        } catch (e: ActivityNotFoundException) {
+            // Sin opciones de desarrollador: «Información del teléfono», donde se activan.
+            try {
+                context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                call.resolve(JSObject().put("opened", "device-info"))
+            } catch (e2: ActivityNotFoundException) {
+                call.reject("No se han podido abrir los ajustes de Android.")
+            }
+        }
+    }
+
+    /** Abre los ajustes de avisos del launcher. */
+    @PluginMethod
+    fun openNotificationSettings(call: PluginCall) {
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            call.resolve()
+        } catch (e: ActivityNotFoundException) {
+            call.reject("No se han podido abrir los ajustes de Android.")
         }
     }
 
@@ -758,11 +949,15 @@ class RecompNativePlugin : Plugin() {
         }
         im.registerInputDeviceListener(l, main)
         padListener = l
+        PairingService.listener = { state, message ->
+            notifyListeners("privileged", JSObject().put("state", state).put("message", message))
+        }
     }
 
     override fun handleOnDestroy() {
         padListener?.let { (context.getSystemService(Context.INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(it) }
         padListener = null
+        PairingService.listener = null
         super.handleOnDestroy()
     }
 

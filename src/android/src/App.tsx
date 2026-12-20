@@ -12,7 +12,7 @@ import { Deck } from './deck/Deck'
 import { deckOn } from './deck/pad'
 import { entryById, getState, toast, useApp } from './lib/app'
 import { checkUpdates, init, refreshDevice, refreshPackages } from './lib/actions'
-import { afterSession } from './lib/cloud'
+import { afterSession, backupAll } from './lib/cloud'
 import { goBack } from './lib/back'
 import { isNative } from './lib/native'
 import { TABS, type Tab } from './lib/nav'
@@ -42,8 +42,9 @@ export function App() {
       void refreshPackages()
       void refreshDevice()
       void checkUpdates()
-      // Si se abrió un juego que comparte partida con el PC, se sube la partida (Ajustes → Partidas en la nube).
-      void afterSession((id) => entryById(getState(), id))
+      // Si se abrió un juego, se sube su partida; luego, las de los demás que hayan cambiado (como mucho
+      // cada 10 minutos). Ajustes → «Subir las partidas solas».
+      void afterSession((id) => entryById(getState(), id)).finally(() => void backupAll())
     })
     return () => void h.then((x) => x.remove())
   }, [])

@@ -65,7 +65,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 ## Límites que no se cruzan
 
 - **Copia del juego.** Nunca se descargan ficheros del juego base, actualizaciones ni keys: los pone siempre el jugador desde su propia copia.
-  - Un proyecto cuyo zip trae el código del juego ya traducido y compilado solo entra si lo decide el usuario, aunque lo demás salga de su copia. Decidió que entren TriAevum y Moonfall Curse (2026-12-10). Otro proyecto así necesita otra vez su decisión.
+  - Un proyecto cuyo zip trae el código del juego ya traducido y compilado solo entra si lo decide el usuario, aunque lo demás salga de su copia. Decidió que entren TriAevum y Moonfall Curse (2026-12-10), y PokePark Wiicompiled en los dos catálogos (2026-12-20). Otro proyecto así necesita otra vez su decisión.
 - **Partidas.** Van solo a repositorios **privados** del usuario (`recomp-launcher-data`).
 - **Credenciales.** No se extraen, no se imprimen y no se guardan en claro. Los códigos de un solo uso y las aprobaciones son del usuario. La sesión de GitHub solo va a GitHub: a un Gitea o un Forgejo se le pregunta siempre sin sesión.
 - **Juego del usuario.** No se lanza, no se actualiza y no se cambia su configuración sin que el usuario lo decida. Las pruebas de mods se hacen sobre una copia temporal, nunca sobre la carpeta real del juego.
@@ -97,6 +97,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/build.ts`: seguimiento de la compilación;
   - `src/main/proctree.ts`: procesos;
   - `src/main/modtopia.ts` y `src/main/achievements.ts`;
+  - `src/main/inilines.ts`: leer y cambiar una clave de un INI o un TOML. Con un `settings.ini` como el de PokePark (un comentario detrás de cada valor y de algunas secciones): que lee el valor sin el comentario, que al cambiarlo el comentario se queda y que no repite secciones. Y que lo de los demás sigue igual: un `;` o un `#` sin espacio delante es parte del valor, y en TOML no cambia nada;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
   - `src/renderer/src/lib/gamepad.ts`: `padFamily`, el tipo de mando según su nombre (Xbox, PlayStation o Nintendo).
@@ -108,7 +109,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `labelVersion`: la versión del final de la etiqueta, aunque el nombre del equipo empiece por «v»;
     - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
   - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera.
-  - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
+  - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí), `curatedAndroidGames` (lo mismo con `fromApp` del catálogo de Android) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
   - `src/main/shortcutcore.ts`, lo de los accesos directos y del inicio de Windows que no necesita Electron:
     - `parseLaunchArgs`: el último `--rl-play` válido, y nada si es una sesión de Moonlight;
     - `relaunchArgs`, `startupName` y `shortcutCommand`, con comillas en las rutas con espacios;
@@ -251,6 +252,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `launcher.ts`: lanzar y preparar, con barra de progreso y espera del testigo. Tras actualizar, `prepareAfterUpdate` vuelve a preparar solo con la copia que se eligió la otra vez;
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
+  - `config.ts` e `inilines.ts`: los ajustes de cada juego, en su INI, TOML o JSON. `inilines.ts` lee y cambia una clave línea a línea, sin tocar comentarios, orden ni claves desconocidas; en un INI, un «;» con un espacio delante es un comentario, como en inih. No depende de Electron;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `releaseindex.ts`: el índice de releases en el PC (ver `src/shared/releaseindex.ts`).
@@ -301,7 +303,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `types.ts` y `consoles.ts` (consolas, marcas y orden de Descubrir);
   - `forge.ts`: dice dónde vive el repositorio de un juego (`host`, sin él GitHub), lee los enlaces pegados y da sus enlaces y nombres;
   - `antivirus.ts`: qué repositorio tiene aviso de antivirus;
-  - `catalog.ts`: qué entradas del catálogo curado sabe usar cada versión del launcher (`fromLauncher`);
+  - `catalog.ts`: qué entradas del catálogo curado sabe usar cada versión del launcher (`fromLauncher`) y de la app Android (`fromApp`);
   - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
   - `releaseindex.ts`: el formato del índice de releases, el mismo en el PC y en el móvil. Las releases de cada juego de los dos catálogos y las del launcher, en un fichero que no gasta consultas a la API.
 - `src/renderer/src/`:
@@ -419,7 +421,7 @@ Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con 
 
 No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
 
-- **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo.
+- **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo. Las fichas de `fromApp` solo las ve la app de la versión de su grupo o una más nueva.
 - **Descubrir** añade los proyectos con APK del catálogo público de recomplauncher.com que vienen de una consola. Los de PC solo entran por el catálogo curado.
 - **Partidas compartidas con el PC.** Un juego que está en los dos catálogos usa la nube del de PC. Va a la misma release, `saves-<id del PC>`, del repositorio privado `recomp-launcher-data`, con el mismo formato de copia. Su entrada Android lo dice con `crossSave` (ver «Entrada completa»).
   - Se inicia sesión con la app de GitHub del launcher: el usuario escribe un código en github.com/login/device.
@@ -428,10 +430,27 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
     - Lleva marcadas «Enable Device Flow» y «Expire user authorization tokens», sin webhook. Su único permiso es «Contents: Read and write». No lleva client secret ni clave privada.
     - La sesión dura 8 horas, y la app la renueva sola con el token de renovar (dura unos 6 meses). Para renovarla no hace falta el client secret, porque se inició con el código.
     - Cada token de renovar vale una sola vez. Si hay varias llamadas a la vez, todas esperan a la misma renovación.
-  - Para leer y escribir las partidas de otra app, el usuario da a esta «Acceso a todos los archivos» en los ajustes de Android. Solo llega a las del almacenamiento compartido, nunca a `Android/data`.
+  - Para leer y escribir las partidas de otra app, el usuario da a esta «Acceso a todos los archivos» en los ajustes de Android. Con eso llega a las del almacenamiento compartido. Las de `Android/data`, con el servicio de partidas (ver «Partidas de Android/data»).
   - Antes de jugar, si la nube tiene una partida más nueva, pregunta cuál usar. Al volver del juego, sube la del móvil si ha cambiado. Las dos cosas se apagan en Ajustes.
   - Antes de poner otra partida encima, guarda la de ahora en el móvil.
   - Si la copia es de otra versión del juego, avisa antes de restaurar, también en el PC. Compara los tres primeros números (`versionGap`).
+- **Copias de todas las partidas.** No solo las compartidas: el móvil sube a `recomp-launcher-data` todo lo que alcanza de cada juego instalado, para no perder nada.
+  - Cada juego se parte en dos (`groupsOf` en `lib/savegroups.ts`):
+    - lo que comparte con el PC (`crossSave`), en la release del PC, `saves-<id del PC>`;
+    - el resto de sus `saves`, en `saves-android-<id>`, con `meta.gameId` `android-<id>`. El PC no la mira.
+  - Lo de `{storage}` y `{data}`. Lo de `{internal}` no: no llega nadie, y la ficha lo dice. Una ruta a medias del catálogo (`<tu carpeta>`) tampoco.
+  - Se suben solas al abrir la app, al volver a ella (como mucho cada 10 minutos), al volver de un juego y al iniciar sesión. Con «Subir las partidas solas» apagado, no.
+  - Antes de jugar se mira también la parte del móvil: tras reinstalar un juego, ofrece poner la copia de GitHub.
+  - Al borrar copias viejas, nunca la última de cada equipo (`pruneSnapshots`, también en el PC).
+- **«Tu partida» en la ficha**, bien a la vista, en la interfaz táctil (justo después de los botones) y en una pestaña del modo Deck:
+  - «En GitHub»: si la partida del móvil está a salvo (verde), sin subir (ámbar), solo en GitHub (azul) o sin copia (rojo, con el motivo y el botón que lo arregla);
+  - «Cross-save con el PC»: si la comparte y cómo va;
+  - debajo, cada parte con sus carpetas, y subir, comprobar, copias y restaurar.
+- **Partidas de Android/data**: lo que hace Shizuku, dentro del launcher (`AdbAccess.kt`). Ver «Límites propios de Android».
+  - Se empareja una vez con la depuración inalámbrica: el código se escribe en un aviso del launcher (`PairingService.kt`), porque la ventana del código tiene que seguir abierta.
+  - Luego, por adb en 127.0.0.1, arranca con `app_process` un servicio con los permisos de la depuración (`SaveServer.kt`). Copia y restaura solo las carpetas de partidas.
+  - Se para al reiniciar el móvil o al actualizar el launcher. Con la depuración inalámbrica encendida, vuelve a arrancar solo al abrir la app; no hace falta emparejar otra vez.
+  - Hace falta Android 11 o más nuevo (Android 11, solo si deja exportar la clave de TLS). En Android 17 pide además el permiso de red local.
 - **Modo Deck**: la interfaz para el mando, como big picture en el PC (`src/android/src/deck/`).
   - Se enciende sola con un mando conectado (también el de una consola Android) o en una tele con Android TV. En Ajustes se pone «Siempre» o «Nunca».
   - Funciona como big picture: lo que hace cada botón sale de `useBindings`, y la leyenda también.
@@ -462,7 +481,7 @@ Es la misma regla que en el escritorio, con estos cambios:
    - **si el juego también está en el catálogo de PC:**
      - qué ficheros de partida son los mismos en los dos;
      - con qué versiones valen;
-     - si el móvil los guarda en el almacenamiento compartido. Si no, no se pueden compartir.
+     - dónde los guarda el móvil: en el almacenamiento compartido o en `Android/data` se pueden compartir; en sus datos privados, no.
 3. **Informe** en `catalog/inspecciones/android/<id>.md`, con el mismo esquema que los del escritorio.
 4. **Entrada completa:**
    - `asset`, más `apkInZip` si el APK va en un zip y `assetArm32` si hay variante de 32 bits;
@@ -471,12 +490,14 @@ Es la misma regla que en el escritorio, con estos cambios:
    - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`;
    - `crossSave`, si el juego también está en el catálogo de PC:
      - `pc`: su id en el catálogo de PC;
-     - `entries`: cada entrada de las `saves` del PC que tiene sitio en el móvil, por su posición. Siempre en `{storage}`, con `pcName` si el fichero se llama de otra manera y `exclude` como `saves_exclude`. Lo que no sale aquí no se toca en ningún lado;
+     - `entries`: cada entrada de las `saves` del PC que tiene sitio en el móvil, por su posición. En `{storage}` o en `{data}` (con el servicio de partidas), con `pcName` si el fichero se llama de otra manera y `exclude` como `saves_exclude`. Lo que no sale aquí se sube en la parte del móvil, si está en sus `saves`;
      - `note`: lo que lee el jugador;
      - `versions: "own"` si el port numera sus versiones a su manera (Banjo, Unleashed): entonces no se comparan con las del PC.
 
      En el informe del juego, y en el del PC, va un apartado con lo que se comparte;
    - `links`, `console` y `art`.
+
+   Si la ficha necesita algo que la última app publicada no sabe hacer (una partida en `{data}`, por ejemplo), no va en `games` sino en `fromApp`, en el grupo de la primera versión que sí lo sabe hacer, como `fromLauncher` en el PC. Las apps viejas solo leen `games`. Para verla en la app de prueba, compílala con esa `version` en su `package.json`, y devuélvelo luego como estaba.
 
 ### Límites propios de Android
 
@@ -491,11 +512,17 @@ Es la misma regla que en el escritorio, con estos cambios:
   - que su firma es la del catálogo. Si no lo es, se le pregunta;
   - que su firma es la de la versión instalada. Si no lo es, no se instala encima: se explica, se ofrece desinstalar y se avisa de las partidas.
 - **El plugin** solo lee y borra ficheros dentro de las carpetas de la propia app (`safeFile`). Solo descarga por https y solo abre enlaces https.
-  - La única excepción son las partidas compartidas con el PC (`SaveFiles.kt`).
-    - Solo se tocan las rutas de `crossSave`, dentro del almacenamiento compartido (`{storage}`). Nunca `Android/data` ni `Android/obb`.
-    - Hace falta que el usuario haya dado «Acceso a todos los archivos». Ese interruptor de Android nunca se pulsa por él.
+  - La única excepción son las partidas de los juegos (`SaveFiles.kt`).
+    - Solo se tocan las rutas de partidas del catálogo (`saves` y `crossSave`): en el almacenamiento compartido (`{storage}`) y en `Android/data/<paquete>/files` del propio juego (`{data}`). Nunca `Android/obb`, nunca otra parte de `Android/data` y nunca los datos privados de otra app.
+    - Para `{storage}`, hace falta que el usuario haya dado «Acceso a todos los archivos». Ese interruptor de Android nunca se pulsa por él.
   - Al restaurar, una entrada que la copia no trae no se vacía: puede que el otro equipo no la tenga (los perfiles de Recompia, por ejemplo). En el PC (`saves.ts`), igual.
-- **Las sesiones de GitHub** van cifradas con una clave del Android Keystore (`Secrets.kt`) y no entran en la copia de seguridad de Android.
+- **El acceso a Android/data** (depuración inalámbrica):
+  - Las opciones de desarrollador, la depuración inalámbrica y el código de vinculación son del usuario. El launcher nunca los enciende ni escribe el código, tampoco con `adb shell input`. El código no se guarda.
+  - La clave de adb se crea en el móvil, va cifrada con el Android Keystore (`Secrets.kt`) y no entra en la copia de seguridad de Android. Nunca se imprime.
+  - Solo se conecta al adb de 127.0.0.1, el del propio móvil, y solo a los puertos que anuncia este móvil.
+  - El servicio escucha solo en 127.0.0.1. Él y la app se demuestran quiénes son con ficheros en la carpeta de la propia app en `Android/data` (otra app no llega ahí), y no ofrece una consola: solo listar, copiar y restaurar carpetas de partidas.
+  - Se cierra si desaparece su APK (al actualizar o desinstalar el launcher). Deja su registro en `/data/local/tmp/rl-saves/`.
+- **Las sesiones de GitHub** van cifradas con una clave del Android Keystore (`Secrets.kt`) y no entran en la copia de seguridad de Android. Lo demás sí: al reinstalar la app o en un móvil nuevo, Android pone la nube como estaba, pero sin la sesión. Entonces la app no la da por iniciada y Ajustes ofrece iniciarla otra vez.
   - **El token para las releases** es opcional. Solo se manda a `api.github.com`; las descargas de las releases van sin él.
   - **La sesión de la nube de partidas** sale de iniciar sesión con la app de GitHub del launcher.
     - El token de acceso solo se manda a `api.github.com` y `uploads.github.com`. El de renovarlo, solo a `github.com/login/oauth/access_token`.
@@ -512,6 +539,7 @@ Es la misma regla que en el escritorio, con estos cambios:
 ### Probar
 
 - `npm run typecheck` incluye `tsconfig.android.json`.
+- `src/android/src/lib/savegroups.ts` se prueba con Node (con el mismo `--import`, que además lleve `@shared/` a `src/shared/`): `groupsOf` con juegos inventados y con el `catalog/android.json` de verdad. Lo compartido va solo en la parte del PC, lo demás en la del móvil sin repetirlo, nada de `{internal}` ni de `Android/obb`, y cada parte con sus números sin repetir.
 - `npm run android:dev` abre la interfaz en el navegador, en el puerto 5174, con el plugin imitado (`native-web.ts`):
   - la descarga es simulada y la instalación se confirma con `confirm`;
   - lo instalado se guarda en `localStorage`;
@@ -538,19 +566,33 @@ Es la misma regla que en el escritorio, con estos cambios:
       - varias llamadas a la vez, que renuevan una sola vez;
       - un token de renovar rechazado: se cierra la sesión y se pide iniciarla otra vez;
       - lo mismo en el modo Deck.
+  - **Copias de todas las partidas y «Tu partida»,** con el mismo GitHub falso. El acceso a `Android/data` imitado es `rl-mock-privileged` (vacío, `paired` o `running`) con `rl-mock-wireless` a `1`; `{data}` va en `rl-mock-storage` como `Android/data/<paquete>/files/…`. Hay que cubrir:
+    - al iniciar sesión, una release por parte: la del PC y la del móvil (`saves-android-<id>`), con los ficheros de cada una;
+    - un patrón en el último trozo (`save-randomizer-*`): entran las carpetas que casan y no las demás, también al restaurar;
+    - los colores de las dos marcas: a salvo, sin subir, solo en GitHub tras borrar la partida, sin copia sin el acceso y «No se puede» con `{internal}`;
+    - antes de jugar sin partida en el móvil, la pregunta de ponerla;
+    - emparejar desde Ajustes (el código se pide con `prompt`) y que luego se suban;
+    - la pestaña «Tu partida» del modo Deck, apaisado y de pie.
   - **El índice de releases.** `rl-dev-index` en `localStorage` (`http://127.0.0.1:<puerto>`) lo pide a un servidor local que imite `releases-status.json` y `releases-android.json`, con CORS. Solo vale en `npm run android:dev`.
     - Las consultas a `api.github.com` se cortan con Playwright (`context.route`), contestando 403 con `x-ratelimit-remaining: 0`: así no se gasta el cupo de la conexión.
     - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace más de 6 horas no se usa.
-- **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`). Prueban `SaveFiles`:
-  - que solo vale el almacenamiento compartido;
-  - que cuenta los ficheros como el PC;
-  - restaurar una copia del PC y del móvil;
-  - que una entrada vacía no vacía su carpeta;
-  - y que un `../` dentro del zip no sale de su carpeta.
+- **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`).
+  - `SaveFiles`:
+    - que solo valen el almacenamiento compartido y, con el servicio, `Android/data/<paquete>/files` (nunca `Android/obb`);
+    - que cuenta los ficheros como el PC, también `auto` y `match`;
+    - restaurar una copia del PC y del móvil;
+    - que una entrada vacía no vacía su carpeta;
+    - y que un `../` dentro del zip no sale de su carpeta.
+  - `SaveServer`: la prueba mutua (otra app, un servicio falso), listar, copiar y restaurar `{data}`, y que no sale de `files`.
+  - `adb/`:
+    - el SPAKE2 y el protocolo de emparejamiento, contra valores conocidos y entre sí;
+    - la conexión, contra un adbd falso con TLS (CNXN, STLS y `shell:`), y que otra clave no entra;
+    - el emparejamiento de verdad contra el `adb pair` del PC: `AdbPairingTest` lo salta si no está el relevo de prueba (`pair-relay.mjs`, con un certificado de prueba hecho con openssl). Borra luego `%USERPROFILE%\.android\adb_known_hosts.pb` si lo crea.
 - **En el móvil:** `npm run android -- install --abrir`. Hace falta la depuración USB activada y el PC autorizado; `npm run android -- devices` lista los móviles.
   - La WebView de la app de pruebas se depura por CDP: `adb forward tcp:9335 localabstract:webview_devtools_remote_<pid>`. Solo contesta con el móvil desbloqueado y la app delante: Android congela las apps en segundo plano.
   - Capturas: `adb exec-out screencap -p > captura.png`.
   - Una instalación de verdad la confirma el usuario en el diálogo de Android. Se sigue sin tocar el móvil con `adb logcat -T 1`, filtrando las llamadas al plugin (`pluginId: RecompNative, methodName:` download, fileSha256, apkInfo, install) y las líneas de `PackageManager` con el paquete del juego.
+  - **El acceso a Android/data.** El emparejamiento lo hace el usuario (Ajustes → «Partidas de Android/data»). Sin tocar el móvil se ve con `adb shell run-as io.github.oiress.recomplauncher.debug cat shared_prefs/recomp-launcher-adb.xml` (si está emparejado y en qué puerto) y `ps -A | grep rl-saves:` (el servicio). Mientras se empareja, la app está detrás: la WebView no contesta por CDP.
 - **Compilar:** `npm run android`. Hacen falta el JDK 21 y el SDK de Android. El script los busca y pone `JAVA_HOME` y `ANDROID_HOME` solo para Gradle.
 
 ### Publicar
@@ -565,7 +607,7 @@ Es la misma regla que en el escritorio, con estos cambios:
   - `App.tsx`: las secciones, atrás y el mando. Elige entre la interfaz táctil y el modo Deck (`deckOn`, de `deck/pad.ts`);
   - `views/`:
     - `Library`, `Discover`, `Game` (la ficha) y `Settings`;
-    - `Cloud`: la nube de partidas. Su tarjeta de Ajustes, «Partida con el PC» en la ficha y la pregunta antes de jugar (`usePlayer`);
+    - `Cloud`: la nube de partidas. Sus tarjetas de Ajustes (la nube y «Partidas de Android/data»), «Tu partida» en la ficha (`SaveCard`) y la pregunta antes de jugar (`usePlayer`);
   - `deck/`: el modo Deck.
     - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando;
     - `Home.tsx`, `GamePage.tsx` y `Discover.tsx`: las pantallas;
@@ -576,7 +618,8 @@ Es la misma regla que en el escritorio, con estos cambios:
   - `lib/`:
     - `native.ts` y `native-web.ts`: el plugin y su imitación;
     - `app.ts`: el estado;
-    - `cloud.ts`: la nube de partidas. Inicia sesión, compara con la nube, restaura, y sube al volver del juego;
+    - `cloud.ts`: la nube de partidas. Inicia sesión, compara con la nube, restaura, y sube al volver del juego y las de todos (`backupAll`);
+    - `savegroups.ts`: qué se sube de cada juego (`groupsOf`), lo que comparte con el PC y lo del móvil. No depende de Capacitor;
     - `config.ts`: la app de GitHub de la nube y el nombre del repositorio de datos;
     - `nav.ts`: las secciones, las mismas en las dos interfaces;
     - `actions.ts`: arrancar, paquetes instalados, versiones, jugar, desinstalar y añadir un repositorio;
@@ -593,7 +636,11 @@ Es la misma regla que en el escritorio, con estos cambios:
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:
   - `MainActivity.kt`: convierte el mando en teclas;
   - `RecompNativePlugin.kt`;
-  - `SaveFiles.kt`: lee, copia y restaura las partidas de otras apps en el almacenamiento compartido;
+  - `SaveFiles.kt`: lee, copia y restaura las partidas de otras apps, en el almacenamiento compartido y (en el servicio) en `Android/data`;
+  - `AdbAccess.kt`: el acceso a `Android/data`. La clave, emparejar, arrancar y parar el servicio;
+  - `PairingService.kt`: el aviso donde se escribe el código de vinculación;
+  - `SaveServer.kt`: el servicio de partidas, que corre con `app_process` y los permisos de la depuración;
+  - `adb/`: el emparejamiento (`Spake2.kt`, `AdbPairingProtocol.kt` y `AdbPairing.kt`), la conexión (`AdbConnection.kt` y `AdbKey.kt`) y los puertos por mDNS (`AdbMdns.kt`). Siguen el adb de AOSP y Shizuku (Apache 2.0), y el SPAKE2 de BoringSSL;
   - `InstallResultReceiver.kt`;
   - `Secrets.kt`.
 - `android/app/src/test/`: las pruebas de Kotlin.

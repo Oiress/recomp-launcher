@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import type { AndroidEntry } from '@shared/android'
 import { pickRelease, sameVersion, type Pick } from './apkpick'
 import type { GhRelease } from './github'
-import type { DeviceInfo, Gamepad, PackageState } from './native'
+import type { DeviceInfo, Gamepad, PackageState, PrivilegedState } from './native'
 import { saveJson } from './store'
 
 /** Lo que el launcher apunta de cada juego que ha instalado (o que ha encontrado instalado). */
@@ -69,7 +69,8 @@ export interface SyncRecord {
 
 /** Cómo va la partida de un juego frente a la nube. */
 export interface SyncInfo {
-  kind: 'in-sync' | 'local-newer' | 'cloud-newer' | 'conflict' | 'no-cloud' | 'no-storage' | 'error'
+  /** `no-access`: está en Android/data y el acceso con la depuración inalámbrica no está en marcha. */
+  kind: 'in-sync' | 'local-newer' | 'cloud-newer' | 'conflict' | 'no-cloud' | 'no-storage' | 'no-access' | 'error'
   latest?: CloudSnapshot
   local?: { files: number; bytes: number }
   message?: string
@@ -117,11 +118,13 @@ export interface State {
   hasToken: boolean
   toast?: { text: string; id: number }
   cloud: CloudState
-  /** Por juego (id de la ficha de Android). */
+  /** Por parte de cada juego (ver groupsOf en cloud.ts): el id de la ficha, o «<id>#android». */
   sync: Record<string, SyncInfo>
   synced: Record<string, SyncRecord>
   /** Mandos conectados. */
   pads: Gamepad[]
+  /** El acceso a Android/data con la depuración inalámbrica (lo último que se miró). */
+  privileged?: PrivilegedState
 }
 
 let state: State = {

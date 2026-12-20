@@ -67,6 +67,8 @@ const PATHS: Record<string, ReactNode> = {
   ),
   key: <path d="M14.5 9.5a4 4 0 1 1-1.2-2.8M13.3 6.7 20 13.5v3.5h-3v-2h-2v-2h-1.5" />,
   cloud: <path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5 3.75 3.75 0 0 1-.4 7.5Z" />,
+  monitor: <path d="M4.5 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 20h6M12 16v4" />,
+  save: <path d="M5.5 4h10.2L20 8.3v10.2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4ZM8 4v4.5h7V4M8 20v-6h8v6" />,
   box: <path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4ZM4 7.5l8 4 8-4M12 11.5v9" />
 }
 
@@ -206,11 +208,18 @@ export function Dialog({
   )
 }
 
+/** Los avisos que ya se vieron: al cambiar de interfaz (táctil y modo Deck), no vuelven a salir. */
+const toastsDone = new Set<number>()
+
 export function Toast({ text, id }: { text: string; id: number }) {
-  const [shown, setShown] = useState(true)
+  const [shown, setShown] = useState(!toastsDone.has(id))
   useEffect(() => {
+    if (toastsDone.has(id)) return setShown(false)
     setShown(true)
-    const t = window.setTimeout(() => setShown(false), 3600)
+    const t = window.setTimeout(() => {
+      toastsDone.add(id)
+      setShown(false)
+    }, 3600)
     return () => window.clearTimeout(t)
   }, [id])
   return (

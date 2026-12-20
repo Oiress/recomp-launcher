@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-10",
+  "updated": "2026-12-20",
   "games": [
     {
       "id": "soh",
@@ -1671,6 +1671,95 @@
         {
           "label": "Comprar en Epic",
           "url": "https://store.epicgames.com/p/fallout-2"
+        }
+      ]
+    }
+  ],
+  "fromApp": [
+    {
+      "version": "0.6.1",
+      "games": [
+        {
+          "id": "pokepark-wiicompiled",
+          "name": "PokéPark Wii: Pikachu's Adventure",
+          "project": "PokePark Wiicompiled",
+          "repo": "MildRain479/PokePark-Wiicompiled",
+          "console": "wii",
+          "kind": "recomp",
+          "description": "PokéPark Wii recompilado de forma estática a una app nativa con Vulkan, que juega directamente desde tu imagen del disco: panorámico (también 16:10 y 21:9), hasta 6 veces la resolución de la Wii, de 30 a 240 fps, controles táctiles o mando, giroscopio, pantalla doble en el AYN Thor, packs de texturas de Dolphin y los idiomas de tus discos europeo o japonés. Es una beta.",
+          "requires": "Tu imagen del disco de PokéPark Wii: Pikachu's Adventure de EE. UU. (R8AE01, revisión 0), en .rvz, .iso, .wbfs, .wia o .ciso. La europea (R8AP01) y la japonesa (R8AJ01) no valen para jugar, solo para añadir sus idiomas dentro del juego; una NKit o una copia con el código parcheado tampoco.",
+          "setup": [
+            "Deja tu imagen del disco en el móvil, en una carpeta de la que no la vayas a mover (por ejemplo, Download/PokePark).",
+            "Abre PokePark. La primera vez pide tu copia (en inglés): pulsa «Choose disc image» y elígela. Juega directamente desde ella, sin copiarla; si la mueves o la borras, la vuelve a pedir.",
+            "Si dice que la GPU no tiene Vulkan 1.3, este móvil no puede con el juego: pulsa «Close».",
+            "Para seguir con tu partida de Dolphin o de una Wii: en la pantalla de partidas, Options > Gameplay > Import Wii save. La de tu PC la pone el launcher (ver «Tu partida»)."
+          ],
+          "tags": [
+            "Controles táctiles",
+            "Ultrapanorámico",
+            "Giroscopio",
+            "Pantalla doble",
+            "Texturas HD",
+            "Beta"
+          ],
+          "art": {
+            "icon": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-icon-d6598443.png",
+            "cover": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-cover-c75ba8d3.jpg",
+            "hero": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-hero_web-7d7c7248.jpg",
+            "logo": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-logo-eda79dce.png"
+          },
+          "asset": "^PokePark-Wiicompiled-v[0-9][^/]*-android-arm64\\.apk$",
+          "package": "io.github.pokeparkrecomp",
+          "signature": "d8114211e2fdf9b96f703147f746044cf5dde709512507621c3ec8f36d22a45b",
+          "minSdk": 30,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "graphics": "Vulkan 1.3",
+          "saves": [
+            "{data}/R8AE01/nand/title/00010000/52384145/data"
+          ],
+          "crossSave": {
+            "pc": "pokepark-wiicompiled",
+            "entries": [
+              {
+                "index": 0,
+                "path": "{data}/R8AE01/nand/title/00010000/52384145/data",
+                "kind": "dir"
+              }
+            ],
+            "note": "La partida pasa tal cual entre el PC y el móvil (también vale la de Dolphin o la de una Wii). Hace falta el acceso a Android/data (Ajustes → «Partidas de Android/data»). Abre el juego una vez en el móvil antes de la primera copia, y cambia de partida con el juego cerrado del todo (quítalo de Recientes): si sigue en segundo plano, guardaría encima la de antes. Los ajustes no se comparten."
+          },
+          "data": "La propia app pide tu imagen del disco al abrirla (selector de Android) y juega desde ella donde esté, sin copiarla. Las partidas, los paquetes de idioma y los packs de texturas van en Android/data/io.github.pokeparkrecomp/files; los ajustes, en los datos privados de la app.",
+          "mods": "Packs de texturas de Dolphin, en Android/data/io.github.pokeparkrecomp/files/textures (con un gestor de archivos que llegue a Android/data, o desde el PC por USB); Options > Display > Texture pack los enciende y apaga. En GameBanana hay uno HD para R8AE01, de unos 3,2 GB, sin probar con el port. No carga mods de código.",
+          "controls": "Táctil: un stick a la izquierda; 2, 1, A, B, Shake y Shake 2 a la derecha; −, + y View arriba a la izquierda; arrastrar en el resto de la pantalla gira la cámara. Mando Bluetooth o USB, con los botones reasignables y vibración, y el giroscopio del móvil para los minijuegos (apagado de serie). Atrás no sale del juego. En el AYN Thor, la segunda pantalla hace de PokéPark Pad.",
+          "notes": "Beta, probada en un móvil con Adreno 830 y en el AYN Thor. Va firmada con la clave de depuración del autor: si algún día la cambia, habrá que desinstalar, y desinstalar borra la partida (va en Android/data). Antes, haz una copia aquí o con Options > Gameplay > Export Wii save, en la pantalla de partidas. Al abrir, pregunta a GitHub si hay versión nueva; se apaga en Options > Display > Updates.",
+          "links": [
+            {
+              "label": "Repositorio",
+              "url": "https://github.com/MildRain479/PokePark-Wiicompiled"
+            },
+            {
+              "label": "Jugar en Android",
+              "url": "https://github.com/MildRain479/PokePark-Wiicompiled#playing-on-android"
+            },
+            {
+              "label": "Traer una partida de la Wii o de Dolphin",
+              "url": "https://github.com/MildRain479/PokePark-Wiicompiled#bringing-over-a-save-from-a-wii-or-dolphin"
+            },
+            {
+              "label": "Idiomas",
+              "url": "https://github.com/MildRain479/PokePark-Wiicompiled#language-and-audio"
+            },
+            {
+              "label": "Issues",
+              "url": "https://github.com/MildRain479/PokePark-Wiicompiled/issues"
+            },
+            {
+              "label": "Packs de texturas en GameBanana",
+              "url": "https://gamebanana.com/games/10593"
+            }
+          ]
         }
       ]
     }

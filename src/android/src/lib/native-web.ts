@@ -2,7 +2,19 @@
 // No descarga ni instala nada: simula el avance y guarda en localStorage qué «está instalado».
 import { WebPlugin } from '@capacitor/core'
 import type { SaveKind } from '@shared/savesync'
-import type { ApkInfo, DeviceInfo, DownloadOptions, Gamepad, InstallStatus, PackageState, RecompNativePlugin, SaveRestoreTarget, SaveScanFile } from './native'
+import type {
+  ApkInfo,
+  DeviceInfo,
+  DownloadOptions,
+  Gamepad,
+  InstallStatus,
+  PackageState,
+  PairingStep,
+  PrivilegedState,
+  RecompNativePlugin,
+  SaveRestoreTarget,
+  SaveScanFile
+} from './native'
 
 const KEY = 'rl-mock-packages'
 const SECRETS = 'rl-mock-secrets'
@@ -15,12 +27,39 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function storagePath(spec: string): string {
-  if (!spec.startsWith('{storage}/')) throw new Error('Solo se comparten partidas del almacenamiento compartido.')
-  const rel = spec.slice('{storage}/'.length).replace(/\/+$/, '')
+/**
+ * El acceso a Android/data imitado: rl-mock-privileged en localStorage vale «» (nada), «paired» o «running»,
+ * y rl-mock-wireless, «1» si la depuración inalámbrica «está encendida».
+ */
+const PRIV = 'rl-mock-privileged'
+const privRunning = (): boolean => localStorage.getItem(PRIV) === 'running'
+const storageOk = (): boolean => localStorage.getItem('rl-mock-storage-ok') === '1'
+const coded = (message: string, code: string): Error => Object.assign(new Error(message), { code })
+
+/** Ruta dentro del almacenamiento imitado de «{storage}/…» o de «{data}/…» (con el paquete). */
+function storagePath(spec: string, pkg?: string): string {
+  let rel: string
+  if (spec.startsWith('{storage}/')) {
+    rel = spec.slice('{storage}/'.length).replace(/\/+$/, '')
+    if (/^android\/(data|obb)(\/|$)/i.test(rel)) throw new Error('Las carpetas privadas de otras apps no se tocan.')
+  } else if (spec === '{data}' || spec.startsWith('{data}/')) {
+    if (!pkg) throw new Error('Falta el paquete del juego.')
+    const inner = spec.slice('{data}'.length).replace(/^\/+|\/+$/g, '')
+    rel = `Android/data/${pkg}/files${inner ? `/${inner}` : ''}`
+  } else {
+    throw new Error('Solo se copian partidas del almacenamiento compartido.')
+  }
   if (!rel || rel.split('/').some((p) => p === '..' || p === '.' || !p)) throw new Error('Ruta de partidas no válida.')
-  if (/^android\/(data|obb)(\/|$)/i.test(rel)) throw new Error('Las carpetas privadas de otras apps no se tocan.')
   return rel
+}
+
+/** Como withSaves del plugin: {data} solo con el servicio; {storage} con el permiso o, si no, con el servicio. */
+function access(spec: string): void {
+  if (spec.startsWith('{data}')) {
+    if (!privRunning()) throw coded('Para las partidas de Android/data hace falta el acceso con la depuración inalámbrica.', 'NO_PRIVILEGED')
+  } else if (!storageOk() && !privRunning()) {
+    throw coded('Falta el permiso de acceso a los archivos.', 'NO_STORAGE')
+  }
 }
 
 /** Una copia imitada: un JSON con meta.json y los ficheros, en vez de un zip. */
@@ -202,26 +241,31 @@ export class RecompNativeWeb extends WebPlugin implements RecompNativePlugin {
     return { granted: ok }
   }
 
-  async saveScan({ path, kind }: { path: string; kind: SaveKind }): Promise<{ exists: boolean; files: SaveScanFile[] }> {
-    if (localStorage.getItem('rl-mock-storage-ok') !== '1') throw Object.assign(new Error('Falta el permiso de acceso a los archivos.'), { code: 'NO_STORAGE' })
-    const base = storagePath(path)
+  async saveScan(o: { path: string; kind: SaveKind | 'auto' | 'match'; pkg?: string; pattern?: string }): Promise<{ exists: boolean; kind?: 'dir' | 'file' | 'glob' | 'match' | 'none'; files: SaveScanFile[] }> {
+    access(o.path)
+    const base = storagePath(o.path, o.pkg)
     const all = load<string>(STORAGE)
+    let kind = o.kind
+    if (kind === 'auto') kind = base in all ? 'file' : Object.keys(all).some((k) => k.startsWith(base + '/')) ? 'dir' : ('none' as 'dir')
+    const found = kind as string
+    const re = o.pattern ? new RegExp(o.pattern, 'i') : null
     const out: SaveScanFile[] = []
     let exists = false
     for (const [k, text] of Object.entries(all)) {
       let rel: string | null = null
-      if (kind === 'file' && k === base) rel = base.slice(base.lastIndexOf('/') + 1)
-      if (kind !== 'file' && k.startsWith(base + '/')) {
+      if (found === 'file' && k === base) rel = base.slice(base.lastIndexOf('/') + 1)
+      if (found !== 'file' && found !== 'none' && k.startsWith(base + '/')) {
         exists = true
         const r = k.slice(base.length + 1)
-        if ((kind === 'glob' && r.includes('/')) || inCache(r)) continue
+        if ((found === 'glob' && r.includes('/')) || inCache(r)) continue
+        if (found === 'match' && !re?.test(r.split('/')[0])) continue
         rel = r
       }
       if (rel === null) continue
       exists = true
       out.push({ rel, path: `/storage/emulated/0/${k}`, size: new TextEncoder().encode(text).length, mtime: Date.now(), sha256: await sha256(text) })
     }
-    return { exists, files: out }
+    return { exists, kind: found as 'dir', files: out }
   }
 
   async saveZip(o: { name: string; meta: string; files: { path: string; zip: string }[]; dest: 'cache' | 'backup'; game?: string }): Promise<{ path: string; size: number }> {
@@ -250,19 +294,23 @@ export class RecompNativeWeb extends WebPlugin implements RecompNativePlugin {
   }
 
   async saveRestore({ zip, targets }: { zip: string; targets: SaveRestoreTarget[] }): Promise<{ files: number }> {
+    for (const t of targets) access(t.path)
     const z = JSON.parse(this.zipText(zip)) as MockZip
     const all = load<string>(STORAGE)
     // Como en el móvil: una entrada que la copia trae vacía no se vacía.
     const filled = new Set(Object.keys(z.files).map((n) => Number(/^e(\d+)\//.exec(n)?.[1] ?? -1)))
     for (const t of targets) {
       if (!filled.has(t.index)) continue
-      const base = storagePath(t.path)
+      const base = storagePath(t.path, t.pkg)
       const re = t.pattern ? new RegExp(t.pattern, 'i') : null
+      const ex = (t.exclude ?? []).map((x) => new RegExp(x, 'i'))
       for (const k of Object.keys(all)) {
         if (!k.startsWith(base + '/')) continue
         const r = k.slice(base.length + 1)
+        if (ex.some((x) => x.test(r))) continue
         if (t.kind === 'dir' && !inCache(r)) delete all[k]
         if (t.kind === 'glob' && !r.includes('/') && re?.test(r)) delete all[k]
+        if (t.kind === 'match' && re?.test(r.split('/')[0])) delete all[k]
       }
     }
     let n = 0
@@ -270,12 +318,71 @@ export class RecompNativeWeb extends WebPlugin implements RecompNativePlugin {
       const m = /^e(\d+)\/(.+)$/.exec(name)
       const t = m && targets.find((x) => x.index === Number(m[1]))
       if (!m || !t || m[2].split('/').includes('..')) continue
-      const base = storagePath(t.path)
+      if (t.kind === 'match' && !(t.pattern && new RegExp(t.pattern, 'i').test(m[2].split('/')[0]))) continue
+      const base = storagePath(t.path, t.pkg)
       all[t.kind === 'file' ? base : `${base}/${m[2]}`] = text
       n++
     }
     localStorage.setItem(STORAGE, JSON.stringify(all))
     return { files: n }
+  }
+
+  /* -------------- el acceso a Android/data (imitación) -------------- */
+
+  async privilegedState(): Promise<PrivilegedState> {
+    const v = localStorage.getItem(PRIV) ?? ''
+    return {
+      needed: true,
+      supported: true,
+      paired: v === 'paired' || v === 'running',
+      running: v === 'running',
+      developer: true,
+      wireless: localStorage.getItem('rl-mock-wireless') === '1',
+      notifications: true
+    }
+  }
+
+  async privilegedPair(): Promise<{ started: boolean }> {
+    const step = (state: PairingStep, message?: string) => this.notifyListeners('privileged', { state, message })
+    step('searching')
+    setTimeout(() => {
+      step('found')
+      const code = window.prompt('[Imitación] El aviso de Android: escribe el código de vinculación (6 cifras)')
+      if (!code) return step('cancelled')
+      if (!/^\d{6}$/.test(code.trim())) return step('retry', 'El código no es correcto. Vuelve a escribirlo.')
+      localStorage.setItem(PRIV, 'running')
+      localStorage.setItem('rl-mock-wireless', '1')
+      step('paired')
+      step('ready')
+    }, 300)
+    return { started: true }
+  }
+
+  async privilegedStart(): Promise<{ running: boolean }> {
+    const v = localStorage.getItem(PRIV) ?? ''
+    if (!v) throw coded('Primero hay que emparejar el launcher con la depuración inalámbrica.', 'NOT_PAIRED')
+    if (localStorage.getItem('rl-mock-wireless') !== '1') throw coded('Activa la depuración inalámbrica en las opciones de desarrollador.', 'WIRELESS_OFF')
+    localStorage.setItem(PRIV, 'running')
+    return { running: true }
+  }
+
+  async privilegedStop(): Promise<{ running: boolean }> {
+    if (privRunning()) localStorage.setItem(PRIV, 'paired')
+    return { running: false }
+  }
+
+  async privilegedForget(): Promise<void> {
+    localStorage.removeItem(PRIV)
+  }
+
+  async openDeveloperSettings(): Promise<{ opened: 'developer' | 'device-info' }> {
+    const on = window.confirm('[Imitación] Opciones de desarrollador. ¿Encender la depuración inalámbrica?')
+    localStorage.setItem('rl-mock-wireless', on ? '1' : '0')
+    return { opened: 'developer' }
+  }
+
+  async openNotificationSettings(): Promise<void> {
+    window.alert('[Imitación] Los ajustes de avisos del launcher.')
   }
 
   async saveBackups({ game }: { game: string }): Promise<{ files: { path: string; name: string; size: number; mtime: number }[] }> {
