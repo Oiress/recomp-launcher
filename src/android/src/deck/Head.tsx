@@ -1,5 +1,5 @@
 // La cabecera de cada pantalla del modo Deck, como las aplicaciones de la Switch: su icono en un círculo
-// gris (o el del juego) y su nombre, con una raya debajo (deck.css). Y la hora, arriba a la derecha.
+// gris (o la carátula del juego) y su nombre, con una raya debajo (deck.css). Y la hora, arriba a la derecha.
 import { useEffect, useState, type ReactNode } from 'react'
 import type { AndroidEntry } from '@shared/android'
 import { Art, Icon, type IconName } from '../components/ui'
@@ -17,7 +17,7 @@ export function AppHead({
 }: {
   icon?: IconName
   tone?: AppTone
-  /** En la ficha, el icono del juego en vez del de la pantalla. */
+  /** En la ficha, la carátula del juego en pequeño en vez del icono de la pantalla. */
   entry?: AndroidEntry
   title: string
   sub?: ReactNode
@@ -30,7 +30,7 @@ export function AppHead({
         <Icon name="back" size={22} />
       </button>
       {entry ? (
-        <Art entry={entry} kind="icon" className="dk-head__art" eager />
+        <Art entry={entry} kind="cover" named className="dk-head__art" eager />
       ) : (
         icon && (
           <span className={`dk-head__icon dk-app--${tone ?? 'library'}`}>

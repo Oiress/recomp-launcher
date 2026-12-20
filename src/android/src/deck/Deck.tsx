@@ -1,9 +1,9 @@
 // El modo Deck: la app para el mando, en la tele o en una consola Android, como big picture en el PC: se
-// parece al menú HOME de la Switch con el tema negro básico. La portada con la fila de iconos de tus
-// juegos y los botones redondos de cada sección; las demás pantallas, con su cabecera, como las
-// aplicaciones de la Switch. Secciones con LB/RB, la ficha con un menú a la izquierda, una leyenda con
-// los botones de tu mando, sonidos y un teclado en pantalla. También se maneja con el mando de la tele
-// (cruceta, OK y atrás) y con el dedo.
+// parece al menú HOME de la Switch con el tema negro básico. La portada con la fila de carátulas de tus
+// juegos, el fondo del elegido detrás, y los botones redondos de cada sección; las demás pantallas, con
+// su cabecera, como las aplicaciones de la Switch. Secciones con LB/RB, la ficha con un menú a la
+// izquierda, una leyenda con los botones de tu mando, sonidos y un teclado en pantalla. También se
+// maneja con el mando de la tele (cruceta, OK y atrás) y con el dedo.
 //
 // MainActivity convierte los botones del mando en teclas: A = Intro, B = Escape, X = F2, Y = F3,
 // LB/RB = RePág/AvPág, Start = F10 y Select = F9. Cada pieza declara qué hace cada botón donde está el
@@ -11,10 +11,11 @@
 import '../styles/deck.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { App as CapApp } from '@capacitor/app'
+import type { AndroidEntry } from '@shared/android'
 import { bindingLabel, findBinding, type Action } from '@renderer/bigpicture/keys'
 import { setSoundsEnabled, sound, type Sound } from '@renderer/bigpicture/sounds'
 import { Icon, Toast } from '../components/ui'
-import { useApp } from '../lib/app'
+import { entryById, useApp } from '../lib/app'
 import { goBack } from '../lib/back'
 import { isNative } from '../lib/native'
 import { TABS, type Tab } from '../lib/nav'
@@ -91,6 +92,8 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   const search = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState(false)
   const [osk, setOsk] = useState<Field | null>(null)
+  /** El juego elegido en la portada: su fondo va detrás. */
+  const [homeSel, setHomeSel] = useState<string | null>(null)
   const player = usePlayer()
   const family = familyOf(s.pads)
   // Sin mando, en la tele: el mando a distancia solo tiene cruceta, OK y atrás.
@@ -308,9 +311,13 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
     ...TABS.filter((t) => t.id !== 'library').map((t) => ({ id: t.id, label: t.label, icon: t.icon, run: () => switchTab(t.id) })),
     { id: 'touch', label: 'Usar la interfaz táctil', icon: 'phone', run: leaveDeck }
   ]
+  // Detrás de todo, el fondo del juego: en la ficha, el suyo; en la portada, el del elegido. Las demás
+  // pantallas, en gris.
+  const backdrop = game ? entryById(s, game) : home && homeSel ? entryById(s, homeSel) : undefined
   return (
     <DeckCtx.Provider value={true}>
-      <div className={remote ? 'deck is-remote' : 'deck'} ref={root} data-home={home ? '' : undefined}>
+      <div className={remote ? 'deck is-remote' : 'deck'} ref={root} data-home={home ? '' : undefined} data-game={game ? '' : undefined}>
+        <Backdrop entry={backdrop} dim={!!game} />
         {/* Arriba, fuera de la portada, la cabecera de la pantalla (como las aplicaciones de la Switch). */}
         <header className={home ? 'dk-top is-home' : 'dk-top'} inert={game || menu ? true : undefined}>
           {!home && sec && (
@@ -338,7 +345,9 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
         </header>
 
         <main className="dk-main" ref={main} inert={game || menu ? true : undefined}>
-          {tab === 'library' && <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} links={links} player={player} />}
+          {tab === 'library' && (
+            <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} links={links} player={player} onSelected={setHomeSel} />
+          )}
           {tab === 'discover' && <DeckDiscover onOpen={openGame} searchRef={search} />}
           {tab === 'settings' && (
             <div className="dk-settings">
@@ -369,6 +378,60 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
         {s.toast && <Toast text={s.toast.text} id={s.toast.id} />}
       </div>
     </DeckCtx.Provider>
+  )
+}
+
+/** Una imagen del catálogo, si es https (como en Art). */
+function artSrc(url?: string): string | undefined {
+  return url && /^https:\/\//i.test(url) ? url : undefined
+}
+
+/**
+ * El fondo del juego elegido, como en big picture: su imagen de fondo o, si no tiene, su carátula muy
+ * difuminada. Al cambiar de juego, el nuevo aparece encima del anterior (sin pasar por el gris). Espera a
+ * que te pares en uno: al recorrer la fila deprisa no cambia a cada paso. Encima, el gris (deck.css).
+ */
+function Backdrop({ entry, dim }: { entry?: AndroidEntry; dim: boolean }) {
+  const hero = artSrc(entry?.art?.hero)
+  const src = hero ?? artSrc(entry?.art?.cover)
+  const blur = !hero
+  const [layers, setLayers] = useState<{ src: string; blur: boolean; ready: boolean }[]>([])
+  const showing = useRef(false)
+  showing.current = layers.length > 0
+  useEffect(() => {
+    if (!src) {
+      setLayers([])
+      return
+    }
+    // Como mucho dos: el que se ve y el nuevo, que aparece encima.
+    const put = () => setLayers((ls) => (ls[ls.length - 1]?.src === src ? ls : [...ls.filter((l) => l.ready).slice(-1), { src, blur, ready: false }]))
+    if (!showing.current) return put()
+    const t = window.setTimeout(put, 140)
+    return () => window.clearTimeout(t)
+  }, [src, blur])
+  const loaded = (s: string) => setLayers((ls) => ls.map((l) => (l.src === s ? { ...l, ready: true } : l)))
+  // Cuando el nuevo ya se ve, el de debajo sobra.
+  useEffect(() => {
+    if (layers.length < 2 || !layers[layers.length - 1].ready) return
+    const t = window.setTimeout(() => setLayers((ls) => ls.slice(-1)), 700)
+    return () => window.clearTimeout(t)
+  }, [layers])
+  return (
+    <div className={dim ? 'dk-backdrop is-dim' : 'dk-backdrop'} aria-hidden="true">
+      {layers.map((l) => (
+        <div key={l.src} className={`dk-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
+          <img
+            src={l.src}
+            alt=""
+            decoding="async"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onLoad={() => loaded(l.src)}
+            onError={() => loaded(l.src)}
+          />
+        </div>
+      ))}
+    </div>
   )
 }
 

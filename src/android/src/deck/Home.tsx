@@ -1,6 +1,7 @@
-// Portada del modo Deck, como el menú HOME de la Switch: la fila de iconos de tus juegos (el último que
-// jugaste primero), con el nombre del elegido encima en cian, y debajo los botones redondos de cada
-// sección. Los que no están instalados se ven apagados y con una nube, como los programas archivados de
+// Portada del modo Deck, como el menú HOME de la Switch: la fila de tus juegos (el último que jugaste
+// primero), cada uno con su carátula, la misma que en la interfaz táctil, con el nombre del elegido encima
+// en cian, y debajo los botones redondos de cada sección. Detrás, el fondo del elegido (Backdrop, en
+// Deck.tsx). Los que no están instalados se ven apagados y con una nube, como los programas archivados de
 // la Switch. Ⓐ juega (o abre la ficha si no está instalado) y Ⓧ abre la ficha.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AndroidEntry } from '@shared/android'
@@ -29,12 +30,15 @@ export function DeckHome({
   onOpen,
   onDiscover,
   links,
-  player
+  player,
+  onSelected
 }: {
   onOpen: (id: string) => void
   onDiscover: () => void
   links: HomeLink[]
   player: Player
+  /** El juego elegido, para poner su fondo detrás; null en «Descubrir más juegos» y al salir de la portada. */
+  onSelected: (id: string | null) => void
 }) {
   const s = useApp()
   const mine = libraryEntries(s)
@@ -47,6 +51,10 @@ export function DeckHome({
   const stripRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLParagraphElement>(null)
 
+  const selected = onAdd ? null : (sel?.id ?? null)
+  useEffect(() => onSelected(selected), [selected])
+  useEffect(() => () => onSelected(null), [])
+
   // Con el mando, el cursor se ve desde el principio: si la portada llega cuando el modo Deck ya ha
   // buscado dónde poner el foco (el catálogo aún se estaba cargando), se pone en el elegido.
   useEffect(() => {
@@ -56,7 +64,7 @@ export function DeckHome({
     requestAnimationFrame(() => focusEl(stripRef.current?.querySelector<HTMLElement>('[data-nav-active]')))
   }, [s.ready])
 
-  // El nombre del elegido va encima de su icono, como en la Switch, y lo sigue cuando la fila se desplaza.
+  // El nombre del elegido va encima de su carátula, como en la Switch, y lo sigue cuando la fila se desplaza.
   // Sin salirse de la pantalla: si no cabe, se corre hacia la izquierda.
   const place = useRef(() => {})
   place.current = () => {
@@ -64,7 +72,7 @@ export function DeckHome({
     const label = labelRef.current
     const row = label?.parentElement
     if (!strip || !label || !row) return
-    const tile = strip.querySelector<HTMLElement>('.dk-icon.is-selected')
+    const tile = strip.querySelector<HTMLElement>('.dk-cover.is-selected')
     if (!tile) return
     const r = row.getBoundingClientRect()
     const t = tile.getBoundingClientRect()
@@ -111,7 +119,7 @@ export function DeckHome({
         {/* Izquierda y derecha no salen de la fila; al volver a ella desde fuera, al elegido (spatial.ts). */}
         <div className="dk-strip" ref={stripRef} data-nav-wall="x" data-nav-entry="">
           {list.map((e) => (
-            <HomeIcon
+            <HomeCover
               key={e.id}
               entry={e}
               s={s}
@@ -123,7 +131,7 @@ export function DeckHome({
           ))}
           <button
             type="button"
-            className={onAdd ? 'dk-icon dk-icon--add is-selected' : 'dk-icon dk-icon--add'}
+            className={onAdd ? 'dk-cover dk-cover--add is-selected' : 'dk-cover dk-cover--add'}
             aria-label="Descubrir más juegos"
             data-autofocus={onAdd ? true : undefined}
             data-nav-active={onAdd ? '' : undefined}
@@ -182,7 +190,7 @@ function Label({ entry, s }: { entry: AndroidEntry; s: State }) {
   )
 }
 
-function HomeIcon({
+function HomeCover({
   entry,
   s,
   selected,
@@ -213,23 +221,24 @@ function HomeIcon({
     <button
       ref={ref}
       type="button"
-      className={`dk-icon${selected ? ' is-selected' : ''}${installed ? '' : ' is-off'}`}
+      className={`dk-cover${selected ? ' is-selected' : ''}${installed ? '' : ' is-off'}`}
       data-autofocus={selected ? true : undefined}
       data-nav-active={selected ? '' : undefined}
       aria-label={entry.name}
       onClick={() => onOpen(entry.id)}
       onFocus={onSelect}
     >
-      <span className="dk-icon__frame">
-        <Art entry={entry} kind="icon" className="dk-icon__art" />
+      <span className="dk-cover__frame">
+        {/* La carátula de la interfaz táctil; sin ninguna, su nombre. */}
+        <Art entry={entry} kind="cover" named className="dk-cover__art" />
         {job && (
-          <span className="dk-icon__progress">
+          <span className="dk-cover__progress">
             <span className={job.pct === undefined ? 'is-indeterminate' : undefined} style={{ width: `${Math.round((job.pct ?? 0.35) * 100)}%` }} />
           </span>
         )}
       </span>
       {update && !job && (
-        <span className="dk-icon__badge" title="Nueva versión">
+        <span className="dk-cover__badge" title="Nueva versión">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
             <path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -237,7 +246,7 @@ function HomeIcon({
       )}
       {/* Sin instalar, como los programas archivados de la Switch: la nube abajo a la izquierda. */}
       {!installed && !job && (
-        <span className="dk-icon__cloud" title="Sin instalar">
+        <span className="dk-cover__cloud" title="Sin instalar">
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
             <path
               d="M7 17.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5 3.75 3.75 0 0 1 .6 7.4M12 11.5v8M9 16.5l3 3 3-3"

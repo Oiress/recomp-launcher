@@ -36,11 +36,13 @@ html[data-deck] body::before {
   /* La letra de la Switch es una palo seco sobria: Fredoka, la de la interfaz táctil, es demasiado redonda. */
   --font-display: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
 
+  /* El gris de --abyss, para mezclarlo con el fondo del juego. */
+  --dk-bg: 45, 45, 45;
   --dk-x: max(28px, 4.5vw);
   --dk-top: 60px;
   --dk-legend: 50px;
-  /* El icono de cada juego, cuadrado como los de la Switch (256 px en una pantalla de 720). */
-  --dk-icon: clamp(104px, 35vh, 256px);
+  /* El alto de la carátula de cada juego, en 3:4 (192 × 256 px en una pantalla de 720, como en big picture). */
+  --dk-cover: clamp(104px, 35vh, 256px);
   /* Los botones redondos. */
   --dk-hb: clamp(46px, 11vh, 74px);
   --dk-tile-s: clamp(88px, 17vh, 150px);
@@ -54,6 +56,95 @@ html[data-deck] body::before {
   background: var(--abyss);
   color: var(--moon);
   font-family: var(--font-body);
+}
+
+/* ---------------------------------- fondo ---------------------------------- */
+
+/*
+ * Detrás de todo, el fondo del juego elegido (Backdrop, en Deck.tsx). Encima, el gris de la Switch: en la
+ * portada deja ver el juego arriba y alrededor de la fila, y se cierra abajo, donde van los botones
+ * redondos y la leyenda; en la ficha, más apagado, porque encima va texto.
+ */
+.dk-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dk-backdrop__img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s var(--out);
+}
+
+.dk-backdrop__img.is-ready {
+  opacity: 1;
+}
+
+.dk-backdrop__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+/* Sin imagen de fondo, su carátula, muy difuminada. */
+.dk-backdrop__img.is-blur img {
+  filter: blur(42px) saturate(1.2);
+  transform: scale(1.2);
+  opacity: 0.7;
+}
+
+/* Los dos grises, el de la portada (::before) y el de la ficha (::after): al abrirla, uno da paso al otro. */
+.dk-backdrop::before,
+.dk-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity 0.26s var(--out);
+}
+
+.dk-backdrop::before {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--dk-bg), 0.74) 0%,
+    rgba(var(--dk-bg), 0.42) 15%,
+    rgba(var(--dk-bg), 0.42) 50%,
+    rgba(var(--dk-bg), 0.9) 63%,
+    var(--abyss) 74%
+  );
+}
+
+/* En la ficha, más oscuro a la izquierda, donde va el texto, y abajo. */
+.dk-backdrop::after {
+  opacity: 0;
+  background:
+    linear-gradient(90deg, rgba(var(--dk-bg), 0.95) 0%, rgba(var(--dk-bg), 0.86) 34%, rgba(var(--dk-bg), 0.7) 100%),
+    linear-gradient(0deg, var(--abyss) 0%, rgba(var(--dk-bg), 0) 42%);
+}
+
+.dk-backdrop.is-dim::before {
+  opacity: 0;
+}
+
+.dk-backdrop.is-dim::after {
+  opacity: 1;
+}
+
+/* Con la ficha abierta, lo de detrás se va y queda el fondo del juego. */
+.deck > .dk-top,
+.deck > .dk-main {
+  transition: opacity 0.2s var(--out);
+}
+
+.deck[data-game] > .dk-top,
+.deck[data-game] > .dk-main {
+  opacity: 0;
 }
 
 /* ---------------------------------- foco ---------------------------------- */
@@ -207,15 +298,17 @@ html[data-input='keys'] .deck .dk-head__back {
   color: var(--app-tone, var(--moon));
 }
 
+/* En la ficha, la carátula del juego en pequeño. */
 .dk-head .dk-head__art {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 39px;
+  height: 52px;
   border-radius: 4px;
 }
 
-.dk-head__art .art__initials {
-  font-size: 15px;
+.dk-head__art .art__name {
+  padding: 3px;
+  font-size: 7px;
 }
 
 .dk-head__text {
@@ -385,6 +478,10 @@ html[data-input='keys'] .deck .dk-menubtn:focus {
   margin: 0;
   overflow: hidden;
   white-space: nowrap;
+  /* Va sobre el fondo del juego: una sombra suave para que se lea aunque sea claro. */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 0 14px rgba(0, 0, 0, 0.4);
   transition: opacity 0.12s;
 }
 
@@ -454,17 +551,18 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   scrollbar-width: none;
 }
 
-.dk-icon {
+/* Cada juego, su carátula: la misma que en la interfaz táctil, en 3:4. */
+.dk-cover {
   position: relative;
   flex: none;
-  width: var(--dk-icon);
-  height: var(--dk-icon);
+  width: calc(var(--dk-cover) * 0.75);
+  height: var(--dk-cover);
   border-radius: 4px;
   background: var(--dusk-2);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.dk-icon__frame {
+.dk-cover__frame {
   position: absolute;
   inset: 0;
   display: block;
@@ -472,36 +570,46 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   border-radius: inherit;
 }
 
-.dk-icon__frame .dk-icon__art {
+.dk-cover__frame .dk-cover__art {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-/* Sin icono, la carátula: lo de arriba, que es donde suele ir el título. */
-.dk-icon__art img {
-  object-position: 50% 12%;
+/* Sin carátula ni imagen, el nombre, abajo, como en big picture (por encima de la nube). */
+.deck .art__name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 650;
+  line-height: 1.08;
+  color: #fff;
+  overflow-wrap: anywhere;
 }
 
-.dk-icon .art__initials {
-  font-size: calc(var(--dk-icon) * 0.2);
+.dk-cover .art__name {
+  padding: 12px 12px 48px;
+  font-size: calc(var(--dk-cover) * 0.085);
 }
 
 /* Sin instalar, apagado, como los programas archivados de la Switch. */
-.dk-icon.is-off .dk-icon__art {
+.dk-cover.is-off .dk-cover__art {
   filter: saturate(0.4) brightness(0.78);
 }
 
-.dk-icon__cloud,
-.dk-icon__badge {
+.dk-cover__cloud,
+.dk-cover__badge {
   position: absolute;
   display: grid;
   place-items: center;
   border-radius: 50%;
 }
 
-.dk-icon__cloud {
+.dk-cover__cloud {
   left: 8px;
   bottom: 8px;
   width: 30px;
@@ -510,7 +618,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   color: #fff;
 }
 
-.dk-icon__badge {
+.dk-cover__badge {
   top: 8px;
   right: 8px;
   width: 28px;
@@ -520,7 +628,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-.dk-icon__progress {
+.dk-cover__progress {
   position: absolute;
   left: 8px;
   right: 8px;
@@ -531,7 +639,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   background: rgba(0, 0, 0, 0.6);
 }
 
-.dk-icon__progress > span {
+.dk-cover__progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -539,7 +647,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   transition: width 0.3s linear;
 }
 
-.dk-icon__progress > span.is-indeterminate {
+.dk-cover__progress > span.is-indeterminate {
   animation: dk-busy 0.9s ease-in-out infinite alternate;
 }
 
@@ -550,7 +658,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
 }
 
 /* El cursor de la Switch: un marco cian, separado del icono, que va y viene. */
-.dk-icon::after {
+.dk-cover::after {
   content: '';
   position: absolute;
   inset: -9px;
@@ -560,18 +668,18 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   pointer-events: none;
 }
 
-html[data-input='keys'] .deck .dk-icon:focus {
+html[data-input='keys'] .deck .dk-cover:focus {
   outline: none;
 }
 
-html[data-input='keys'] .deck .dk-icon:focus::after {
+html[data-input='keys'] .deck .dk-cover:focus::after {
   opacity: 1;
   animation:
     dk-cursor 0.9s ease-in-out infinite alternate,
     dk-pop 0.16s var(--out);
 }
 
-.dk-icon--add {
+.dk-cover--add {
   display: grid;
   place-items: center;
   background: transparent;
@@ -579,7 +687,7 @@ html[data-input='keys'] .deck .dk-icon:focus::after {
   box-shadow: inset 0 0 0 3px var(--line-2);
 }
 
-.dk-icon--add .icon {
+.dk-cover--add .icon {
   width: 30%;
   height: 30%;
 }
@@ -894,7 +1002,7 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   display: grid;
   grid-template-rows: calc(var(--dk-top) + var(--safe-top)) minmax(0, 1fr);
   padding: 0 var(--safe-right) 0 var(--safe-left);
-  background: var(--abyss);
+  /* Sin fondo propio: detrás va el del juego, apagado (Backdrop). */
   animation: dk-page 0.26s var(--out);
 }
 
@@ -1405,7 +1513,7 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
 
 /* Móviles apaisados: el marco del cursor algo más fino. */
 @media (max-height: 520px) {
-  .dk-icon::after {
+  .dk-cover::after {
     inset: -8px;
     border-width: 4px;
     border-radius: 9px;
@@ -1436,8 +1544,8 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
     height: 38px;
   }
   .dk-head .dk-head__art {
-    width: 40px;
-    height: 40px;
+    width: 33px;
+    height: 44px;
   }
   .dk-head__title {
     font-size: 21px;
@@ -1462,8 +1570,8 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
     height: 48px;
   }
   .dk-head .dk-head__art {
-    width: 52px;
-    height: 52px;
+    width: 42px;
+    height: 56px;
   }
   .dk-head__title {
     font-size: 27px;
@@ -1485,12 +1593,35 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
   }
 }
 
-/* Con el móvil de pie: los iconos según el ancho, y la ficha en una sola columna. */
+/* Con el móvil de pie: las carátulas según el ancho (cada una, un 40 % de la pantalla), y la ficha en una
+   sola columna. */
 @media (orientation: portrait) {
   .deck {
     --dk-x: 16px;
-    --dk-icon: clamp(110px, 40vw, 220px);
+    --dk-cover: clamp(146px, 53vw, 293px);
     --dk-hb: clamp(48px, 14vw, 66px);
+  }
+  /* De pie, el fondo sale muy ampliado y la fila va más abajo: algo más de gris donde va el nombre, y se
+     cierra justo después de la fila. */
+  .dk-backdrop::before {
+    background: linear-gradient(
+      180deg,
+      rgba(var(--dk-bg), 0.74) 0%,
+      rgba(var(--dk-bg), 0.52) 20%,
+      rgba(var(--dk-bg), 0.52) 54%,
+      rgba(var(--dk-bg), 0.92) 62%,
+      var(--abyss) 70%
+    );
+  }
+  /* En la ficha, el texto va de lado a lado: el gris, de arriba abajo, con algo del juego tras la cabecera. */
+  .dk-backdrop::after {
+    background: linear-gradient(
+      180deg,
+      rgba(var(--dk-bg), 0.66) 0%,
+      rgba(var(--dk-bg), 0.88) 20%,
+      rgba(var(--dk-bg), 0.94) 50%,
+      var(--abyss) 85%
+    );
   }
   .dk-top {
     gap: 8px;
@@ -1556,10 +1687,13 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
     --dk-legend: 64px;
   }
   /* La cabecera, algo más pequeña: que quepa el nombre entero del juego. */
-  .dk-head__icon,
-  .dk-head .dk-head__art {
+  .dk-head__icon {
     width: 42px;
     height: 42px;
+  }
+  .dk-head .dk-head__art {
+    width: 36px;
+    height: 48px;
   }
   .dk-head__title {
     font-size: 21px;

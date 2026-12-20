@@ -115,12 +115,15 @@ export function Art({
   entry,
   kind,
   className,
-  eager
+  eager,
+  named
 }: {
   entry: AndroidEntry
   kind: 'cover' | 'hero' | 'icon'
   className?: string
   eager?: boolean
+  /** Sin imagen, el nombre entero en vez de las iniciales: el modo Deck, que no lo pone debajo. */
+  named?: boolean
 }) {
   const art = entry.art ?? {}
   const order = kind === 'cover' ? [art.cover, art.hero] : kind === 'hero' ? [art.hero, art.cover] : [art.icon, art.cover]
@@ -141,6 +144,8 @@ export function Art({
           draggable={false}
           onError={() => setI((n) => n + 1)}
         />
+      ) : named ? (
+        <span className="art__name">{entry.name}</span>
       ) : (
         <span className="art__initials">{initials(entry.name)}</span>
       )}
