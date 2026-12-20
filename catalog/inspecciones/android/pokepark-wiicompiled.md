@@ -88,7 +88,7 @@
 - **Versiones.** El APK dice `0.2.0` y la release del PC `v0.2.0-beta`: los tres primeros números coinciden y el launcher no avisa ([L] `src/shared/savesync.ts` L149–158). No hace falta `versions: "own"`. El formato no depende de la versión del port.
 - **Hace falta el servicio de partidas de `Android/data`**: emparejar una vez con la depuración inalámbrica (Ajustes → «Partidas de Android/data»). Pide Android 11, como el juego.
 - **Con el juego cerrado del todo.** El juego lee las partidas solo al arrancar. En segundo plano se queda en pausa ([S] `recomp/README.md` L524–525), y al guardar escribiría encima su partida de antes. Hay que quitarlo de Recientes antes de cambiar de partida.
-- **En `fromApp`.** La app publicada (0.5.5) solo comparte partidas de `{storage}` ([L] `git show HEAD:…/SaveFiles.kt` L31). La entrada va en el grupo de la primera versión que sabe usar `{data}`.
+- **En `fromApp`, desde la 0.6.1.** Las apps publicadas (hasta la 0.6.0) solo comparten partidas de `{storage}` ([L] `git show f9b8b5a:…/SaveFiles.kt` L31), y ni siquiera leen `fromApp`. La entrada va en el grupo de la primera versión que sabe usar `{data}`.
 - **Lo que lee el jugador** (`note`): «La partida pasa tal cual entre el PC y el móvil (también vale la de Dolphin o la de una Wii). Hace falta el acceso a Android/data (Ajustes → «Partidas de Android/data»). Abre el juego una vez en el móvil antes de la primera copia, y cambia de partida con el juego cerrado del todo (quítalo de Recientes): si sigue en segundo plano, guardaría encima la de antes. Los ajustes no se comparten.»
 
 ## Mods

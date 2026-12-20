@@ -27,7 +27,7 @@
   - **[A]** el informe de Android, `catalog/inspecciones/android/pokepark-wiicompiled.md`;
   - **[GH]** la API de GitHub: releases, issues, el PR #4 y los commits (2026-12-20);
   - **[GB]** la API de GameBanana (2026-12-20);
-  - **[L]** este launcher, en la rama `sergio/android-copias-partidas` (sobre `f9b8b5a`).
+  - **[L]** este launcher, en la rama `sergio/android-copias-partidas` (sobre `f9b8b5a`). Lo de Linux, con la 0.6.0 ya unida (`4a9babe`).
   - «L…» son líneas.
 
 ## Qué pone el jugador
@@ -245,7 +245,7 @@
 
 ## Qué debe hacer el launcher
 
-1. **Entrar en el catálogo de PC** (`catalog/catalog.json`, en `recomps`). No necesita nada que no sepa hacer la 0.5.5. El manifiesto manda: el catálogo solo añade los textos en español, la preparación sin repetir y los códigos de salida.
+1. **Entrar en el catálogo de PC** (`catalog/catalog.json`, en `recomps`). No necesita nada que no sepa hacer la 0.5.5 (ni la 0.6.0). El manifiesto manda: el catálogo solo añade los textos en español, la preparación sin repetir y los códigos de salida.
    ```json
    {
      "id": "pokepark-wiicompiled",
@@ -320,7 +320,7 @@
    - Los `texts` solo traducen la barra. Los errores que dicen que la imagen no vale van en `wrong_input`, que marcan el input.
    - `folders.texturas` se suma a `folders.saves` del manifiesto. El launcher crea la carpeta al abrirla.
    - Fuera, a propósito: los paquetes de idioma (salen de otro disco del jugador) y traducir los 23 ajustes (ver «Qué falta»).
-2. **Partida compartida en la entrada Android** (`catalog/android.json`, `pokepark-wiicompiled`), en `fromApp`: la app publicada (0.5.5) solo comparte partidas de `{storage}` ([L] `git show HEAD:…/SaveFiles.kt` L31).
+2. **Partida compartida en la entrada Android** (`catalog/android.json`, `pokepark-wiicompiled`), en `fromApp`, desde la 0.6.1: las apps publicadas (hasta la 0.6.0) solo comparten partidas de `{storage}` ([L] `git show f9b8b5a:…/SaveFiles.kt` L31).
    ```json
    "crossSave": {
      "pc": "pokepark-wiicompiled",
@@ -372,6 +372,62 @@ Falta:
 - **Packs de texturas de GameBanana** (prioridad baja): bajar el pack de R8AE01 a `{install}\textures\`, por decisión del jugador. Motivo: son 3,2 GB en `.rar` y nadie los ha probado con el port.
 - **Registro del juego** (prioridad baja): darle una salida a un fichero para que un cierre con 3 deje rastro. Es lo mismo que en `snap64recomp.md`, para cualquier juego que escriba en la salida de error.
 - **Logros:** el juego no tiene.
+
+## Linux
+
+- Inspeccionado para Linux: 2026-12-20 · Release mirada: `v0.2.0-beta` · Modo: **proton** (no hay versión para Linux).
+
+### Fichero
+
+- Ninguna de las 10 releases trae nada para Linux: solo el zip de Windows y el APK de Android ([GH]; `node scripts/inspect-repo.mjs MildRain479/PokePark-Wiicompiled --linux`). El launcher instala el zip de Windows y lo abre con Proton.
+- El README lo dice igual: no hay versión para Linux, la de Windows «should run through Proton», y no se ha probado ([S] `README.md` L64–83).
+- `mode: "proton"` lo mantiene en la de Windows aunque un día salga un fichero de Linux, hasta volver a inspeccionarlo.
+
+### Qué se abre y preparación
+
+- **Lo mismo que en Windows:** `PokePark.exe --game <imagen>`, con `proton waitforexitandrun`, en un prefijo propio: `~/.local/share/recomp-launcher/proton/pokepark-wiicompiled` ([L] `src/main/platformcore.ts` L308–320; `src/main/platform.ts` L72 y L207).
+- **Con Proton, el manifiesto del juego va tal cual** ([L] `src/main/manifest.ts` L57), así que se queda la preparación: `PokePark.exe --prepare --game <imagen>`.
+  - La ruta de la imagen le llega como la ve Windows (`Z:\…`), y también `TEMP`, `TMP` y `RECOMPLAUNCHER_DATA` ([L] `manifest.ts` L121; `launcher.ts` L458–462).
+  - `PokePark.exe` es un programa de consola ([Z]). Con Wine, lo que escribe sale por la salida del proceso, así que las líneas `progress` deberían llegar a la barra. Sin probar.
+  - Para leer la imagen y extraer el disco abre `tools\dtk.exe` (decomp-toolkit, de Windows), también dentro de Proton. Sin probar.
+
+### Partidas
+
+- **Donde en Windows,** junto al exe ([S] `boot.c` L681–720; `settings.c` L251–269). Con Proton, `{install}` es la misma carpeta de Linux, vista como `Z:\…`, y en el prefijo no queda nada del juego.
+- Las `saves` del manifiesto valen tal cual, sin `linux.saves`. Las copias van y vienen entre Windows y Linux, y la partida también al móvil:
+
+  | index | Windows y Linux (Proton) | kind |
+  |---|---|---|
+  | 0 | `{install}/R8AE01/nand/title/00010000/52384145/data` | dir |
+  | 1 | `{install}/settings.ini` | file |
+
+- Restaurar en la Steam Deck una copia del PC trae también su `settings.ini`, con la imagen y la resolución del PC. Luego hay que volver a poner 16:10.
+
+### Ajustes, mods y logros
+
+- **Ajustes:** el mismo `settings.ini`, con las mismas claves. Los 18 de la ficha valen igual.
+  - «Renderer»: Vulkan llega al controlador de Linux a través de Wine, y OpenGL también.
+  - En la Steam Deck, el README pide «Aspect ratio» en 16:10 y pantalla completa ([S] `README.md` L64–83). Los dos están en la ficha («Aspect ratio» y «Window»), y la `note` lo dice.
+- **Mods:** los packs de texturas, en `{install}\textures\`, igual.
+- **Logros:** no tiene.
+- **Diálogos de Windows**, que con Proton son los de Wine, con las carpetas de Linux en la unidad `Z:`: «Import Wii save», «Export Wii save» y copiar fotos a la tarjeta SD.
+  - La primera vez, las fotos van a Imágenes, que con Proton seguramente es la del prefijo, no la tuya. Sin probar.
+
+### Requisitos
+
+- Un Proton: el estable más nuevo de Steam, o el que elijas en Ajustes. El launcher no lo instala.
+- Una gráfica con Vulkan 1.3 en Linux, u OpenGL 3.3. No pide AVX.
+- El mismo espacio que en Windows: 1,4 GB del disco extraído, en `{install}`.
+
+### Issues
+
+- Ninguno habla de Linux, Proton ni la Steam Deck (buscados en título y texto, abiertos y cerrados, 2026-12-20; [GH]).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: con `linux.mode: proton` y su `note`, instala el zip de Windows, lo prepara y lo abre con Proton en su prefijo, y copia las partidas de `{install}`.
+- Falta, prioridad media: probarlo en un Linux de verdad. Preparar con Proton (que lleguen las líneas `progress` y que `dtk.exe` extraiga el disco), jugar, guardar y restaurar. No lo ha probado nadie: ni el proyecto ni el launcher.
+- Falta, prioridad baja: si las fotos de la tarjeta SD van al prefijo, decirlo en la `note`.
 
 ## Fuentes
 
