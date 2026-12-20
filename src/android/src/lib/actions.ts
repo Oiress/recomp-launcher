@@ -4,6 +4,7 @@ import type { AndroidEntry } from '@shared/android'
 import { pickRelease } from './apkpick'
 import { allEntries, DEFAULT_SETTINGS, getState, patchLibrary, setState, toast, type CloudState, type LibraryRecord, type Settings, type SyncRecord } from './app'
 import { curatedCatalog, publicCatalog } from './catalog'
+import { backupAll, ensurePrivileged, hasSession } from './cloud'
 import { getToken, GhError, parseRepo, releases, repoInfo } from './github'
 import { errorText, RecompNative } from './native'
 import { loadJson } from './store'
@@ -17,7 +18,10 @@ export async function init(): Promise<void> {
     loadJson<CloudState>('cloud', {}),
     loadJson<Record<string, SyncRecord>>('cloud-synced', {})
   ])
-  setState({ library, settings: { ...DEFAULT_SETTINGS, ...settings }, user, cloud, synced })
+  // Android vuelve a poner lo guardado desde su copia de seguridad (al reinstalar, o en un móvil nuevo),
+  // pero no la sesión de GitHub, que se queda fuera. Sin ella, la nube no se da por iniciada.
+  const signedIn = !cloud.login || (await hasSession())
+  setState({ library, settings: { ...DEFAULT_SETTINGS, ...settings }, user, cloud: signedIn ? cloud : {}, synced })
   // Primero el móvil y los mandos (es rápido): con eso se elige entre la interfaz táctil y el modo Deck.
   const [device, pads] = await Promise.all([
     RecompNative.device().catch(() => null),
@@ -34,6 +38,12 @@ export async function init(): Promise<void> {
   await refreshPackages()
   void refreshDiscover()
   void checkUpdates()
+  // Lo que va pasando al emparejar el acceso a Android/data. Al acabar, se suben esas partidas.
+  void RecompNative.addListener('privileged', ({ state }) => {
+    void ensurePrivileged(false).then(() => (state === 'ready' ? backupAll(true) : undefined))
+  }).catch(() => {})
+  // Al abrir: las partidas de los juegos instalados que hayan cambiado.
+  void backupAll(true)
 }
 
 /** Qué juegos del catálogo hay instalados y en qué versión. */

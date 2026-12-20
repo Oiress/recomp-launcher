@@ -4,4 +4,26 @@
     <string name="title_activity_main">Recomp Launcher</string>
     <string name="package_name">io.github.oiress.recomplauncher</string>
     <string name="custom_url_scheme">io.github.oiress.recomplauncher</string>
+
+    <!-- Emparejar con la depuración inalámbrica (PairingService) -->
+    <string name="adb_pair_channel">Emparejar para las partidas</string>
+    <string name="adb_pair_channel_text">El aviso donde escribes el código de la depuración inalámbrica, para copiar las partidas de Android/data.</string>
+    <string name="adb_pair_searching_title">Esperando el código de vinculación</string>
+    <string name="adb_pair_searching_text">Abre Opciones de desarrollador → Depuración inalámbrica → «Vincular dispositivo con código de vinculación». Luego escribe aquí el código de 6 cifras.</string>
+    <string name="adb_pair_code_title">Escribe el código de vinculación</string>
+    <string name="adb_pair_code_text">El de 6 cifras que enseña Android en «Vincular con código». No cierres esa pantalla hasta acabar.</string>
+    <string name="adb_pair_input_action">Escribir el código</string>
+    <string name="adb_pair_input_label">Código de 6 cifras</string>
+    <string name="adb_pair_cancel">Cancelar</string>
+    <string name="adb_pair_working_title">Emparejando…</string>
+    <string name="adb_pair_working_text">Comprobando el código con la depuración inalámbrica.</string>
+    <string name="adb_pair_no_port">No encuentro «Vincular con código». Ábrelo y vuelve a escribir el código.</string>
+    <string name="adb_pair_wrong_code">El código no es correcto. Vuelve a escribirlo (el que se ve ahora en la pantalla de Android).</string>
+    <string name="adb_pair_failed">No se ha podido emparejar (%1$s). Vuelve a intentarlo.</string>
+    <string name="adb_pair_starting_title">Emparejado</string>
+    <string name="adb_pair_starting_text">Poniendo en marcha el servicio de partidas…</string>
+    <string name="adb_pair_result_title">Partidas de Android/data</string>
+    <string name="adb_pair_ready">Listo: el launcher ya puede copiar las partidas de Android/data. Puedes apagar la depuración inalámbrica; después de reiniciar el móvil, enciéndela un momento.</string>
+    <string name="adb_pair_paired_not_started">Emparejado, pero el servicio de partidas no ha arrancado: %1$s</string>
+    <string name="adb_pair_timeout">Se acabó el tiempo para emparejar. Vuelve a pulsar «Emparejar» en el launcher.</string>
 </resources>

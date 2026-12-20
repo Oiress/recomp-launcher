@@ -6,6 +6,7 @@
 // - los que el jugador añade pegando el enlace de un repositorio.
 import bundled from '@catalog/android.json'
 import type { AndroidCatalogFile, AndroidEntry, AndroidKind } from '@shared/android'
+import { curatedAndroidGames } from '@shared/catalog'
 import { consoleId, consoleInfo } from '@shared/consoles'
 import { getJson } from './http'
 import { cacheGet, cachePut } from './store'
@@ -28,7 +29,7 @@ function clean(games: AndroidEntry[], source: AndroidEntry['source']): AndroidEn
     .map((g) => ({ ...g, source }))
 }
 
-/** El catálogo del launcher: el del repositorio si es igual o más nuevo que el del APK. */
+/** El catálogo del launcher: el del repositorio si es igual o más nuevo que el del APK, con las fichas de `fromApp` que ya sabe usar. */
 export async function curatedCatalog(force = false): Promise<{ games: AndroidEntry[]; updated: string }> {
   const key = 'curated'
   const cached = cacheGet<AndroidCatalogFile>(key)
@@ -46,7 +47,7 @@ export async function curatedCatalog(force = false): Promise<{ games: AndroidEnt
       /* sin conexión: vale el que hay */
     }
   }
-  return { games: clean(file.games, 'builtin'), updated: file.updated }
+  return { games: clean(curatedAndroidGames(file, __APP_VERSION__), 'builtin'), updated: file.updated }
 }
 
 interface PublicApp {

@@ -209,4 +209,57 @@ class SaveFilesTest {
         assertEquals("nueva", File(saves, "slot1.sav").readText())
         assertEquals("log", File(saves, "logs/hoy.log").readText())
     }
+
+    @Test
+    fun matchLlevaFicherosYCarpetasQueCasan() {
+        val root = storage()
+        val s = SaveFiles(root, appData = true)
+        val files = File(root, "Android/data/org.wwhdrecomp.wwhd/files")
+        write(File(files, "save-randomizer-abc/slot0"), "aleatoria 0")
+        write(File(files, "save-randomizer-abc/sub/slot1"), "aleatoria 1")
+        write(File(files, "save-randomizer-def.bak"), "fichero que casa")
+        write(File(files, "save/slot0"), "normal")
+        write(File(files, "config/x.ini"), "ajustes")
+        val re = Regex("^save-randomizer-.*$", RegexOption.IGNORE_CASE)
+        val path = s.resolve("{data}", "org.wwhdrecomp.wwhd")
+        val items = s.scan(path, "match", re).map { it.rel }.sorted()
+        assertEquals(listOf("save-randomizer-abc/slot0", "save-randomizer-abc/sub/slot1", "save-randomizer-def.bak"), items)
+
+        // Al restaurar se cambia solo lo que casa, y lo que no casa del zip no se escribe.
+        val zip = File(tmp.root, "m.zip")
+        val a = write(File(root, "src/slot0"), "copia 0")
+        val b = write(File(root, "src/otra"), "no casa")
+        s.zip(zip, "{}", listOf(a to "e1/save-randomizer-zzz/slot0", b to "e1/save/slot0"))
+        val n = s.restore(zip, listOf(SaveFiles.Target(1, path, "match", re, emptyList())))
+        assertEquals(1, n)
+        assertEquals("copia 0", File(files, "save-randomizer-zzz/slot0").readText())
+        assertFalse(File(files, "save-randomizer-abc").exists())
+        assertFalse(File(files, "save-randomizer-def.bak").exists())
+        assertEquals("normal", File(files, "save/slot0").readText())
+        assertEquals("ajustes", File(files, "config/x.ini").readText())
+    }
+
+    @Test
+    fun androidDataSoloConElServicioYSoloSuCarpetaFiles() {
+        val root = storage()
+        write(File(root, "Android/data/com.example.game/files/s.sav"), "x")
+        try {
+            SaveFiles(root).resolve("{data}/s.sav", "com.example.game")
+            fail("Sin appData no se entra en Android/data")
+        } catch (e: IllegalArgumentException) {
+            // bien
+        }
+        val s = SaveFiles(root, appData = true)
+        assertEquals(1, s.scan(s.resolve("{data}/s.sav", "com.example.game"), "auto").size)
+        for (bad in listOf("{storage}/Android/data/com.example.game/cache", "{storage}/Android/data", "{storage}/Android/obb/com.example.game", "{data}/../cache")) {
+            try {
+                s.resolve(bad, "com.example.game")
+                fail("Debería rechazar $bad")
+            } catch (e: IllegalArgumentException) {
+                // bien
+            }
+        }
+        // La carpeta files de otro juego, por su ruta de verdad, sí (la usa la copia con rutas absolutas).
+        s.inside(File(root, "Android/data/com.example.game/files/s.sav"))
+    }
 }

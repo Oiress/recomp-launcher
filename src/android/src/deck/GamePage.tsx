@@ -10,13 +10,13 @@ import { Art, ConsoleChip, Icon, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
 import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { useBack } from '../lib/back'
-import { checkSync, cloudAvailable } from '../lib/cloud'
+import { checkSync, ensurePrivileged, groupsOf, needsPrivileged } from '../lib/cloud'
 import { openUrl, RecompNative } from '../lib/native'
 import { focusEl, focusFirst, useLayerFocus } from '../lib/spatial'
-import { CloudSaves } from '../views/Cloud'
+import { crossVerdict, githubVerdict, SaveCard, type Tone } from '../views/Cloud'
 import { GameInfo, JobPanel, MainActions, StatusLine, useLatest } from '../views/Game'
 
-type PaneId = 'info' | 'cloud' | 'news' | 'manage'
+type PaneId = 'info' | 'saves' | 'news' | 'manage'
 
 export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useApp()
@@ -25,7 +25,12 @@ export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
   useEffect(() => {
     if (!entry) return
     void loadReleases(entry)
-    if (entry.crossSave && s.cloud.status === 'ok') void checkSync(entry)
+    // Para la pestaña «Tu partida»: si está a salvo en GitHub y si va con el PC.
+    if (s.cloud.status === 'ok' && groupsOf(entry).length)
+      void (async () => {
+        if (needsPrivileged(entry)) await ensurePrivileged()
+        await Promise.all(groupsOf(entry).map((g) => checkSync(entry, g)))
+      })()
     // Solo al abrir la ficha.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.repo])
@@ -33,23 +38,11 @@ export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
   return <Page entry={entry} s={s} onClose={onClose} />
 }
 
-function syncHint(s: State, entry: AndroidEntry): string {
-  if (!cloudAvailable()) return 'Aún no está en esta versión'
-  if (s.cloud.status !== 'ok') return s.cloud.login ? 'Falta el acceso a tu repositorio' : 'Inicia sesión con GitHub en Ajustes'
-  switch (s.sync[entry.id]?.kind) {
-    case 'in-sync':
-      return 'Al día con la nube'
-    case 'cloud-newer':
-      return 'Hay una más reciente en la nube'
-    case 'conflict':
-      return 'Ha cambiado aquí y en la nube'
-    case 'local-newer':
-      return 'La del móvil es más nueva'
-    case 'no-storage':
-      return 'Falta el permiso de archivos'
-    default:
-      return 'Sigue la partida de tu PC'
-  }
+/** La pista de «Tu partida» en el menú: si está en GitHub y si va con el PC. */
+function saveHint(s: State, entry: AndroidEntry): { hint: string; tone: Tone } {
+  const gh = githubVerdict(s, entry)
+  const cross = crossVerdict(s, entry)
+  return { hint: `${gh.label} en GitHub · ${cross.label === 'Sí' ? 'cross-save con el PC' : 'sin cross-save'}`, tone: gh.tone }
 }
 
 function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: () => void }) {
@@ -61,9 +54,10 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
   const update = updateFor(s, entry)
   const accent = entry.art?.accent ?? consoleInfo(entry.console).color
   const notes = latest?.release.body?.trim()
-  const panes: { id: PaneId; label: string; icon: IconName; hint?: string }[] = [
+  const save = saveHint(s, entry)
+  const panes: { id: PaneId; label: string; icon: IconName; hint?: string; tone?: Tone }[] = [
     { id: 'info', label: 'Información', icon: 'info', hint: 'Qué pide y dónde van sus ficheros' },
-    ...(entry.crossSave ? [{ id: 'cloud' as const, label: 'Partida con el PC', icon: 'cloud' as const, hint: syncHint(s, entry) }] : []),
+    { id: 'saves', label: 'Tu partida', icon: 'save', hint: save.hint, tone: save.tone },
     ...(notes && latest ? [{ id: 'news' as const, label: 'Novedades', icon: 'spark' as const, hint: latest.release.tag }] : []),
     { id: 'manage', label: 'Gestionar', icon: 'gear', hint: installed ? 'Desinstalar, permisos y enlaces' : 'Enlaces' }
   ]
@@ -146,13 +140,14 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
                   <b>{p.label}</b>
                   {p.hint && <small>{p.hint}</small>}
                 </span>
+                {p.tone && <i className={`dk-tone dk-tone--${p.tone}`} aria-hidden="true" />}
               </button>
             ))}
           </div>
         </aside>
         <section className="dk-game__pane" role="tabpanel" key={current} ref={paneBind}>
           {current === 'info' && <GameInfo entry={entry} s={s} />}
-          {current === 'cloud' && <CloudSaves entry={entry} />}
+          {current === 'saves' && <SaveCard entry={entry} />}
           {current === 'news' && notes && latest && <News tag={latest.release.tag} date={latest.release.published} body={notes} />}
           {current === 'manage' && <Manage entry={entry} s={s} onClose={onClose} />}
         </section>

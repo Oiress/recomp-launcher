@@ -5,7 +5,7 @@ import { getEntry } from './catalog'
 import { downloadFile } from './download'
 import { api, authHeaders, GithubError, uploadReleaseAsset, viewerLogin } from './github'
 import { paths } from './paths'
-import { compareWithCloud, labelVersion, parseSnapshotAsset, safeName, snapshotAssetName, snapshotLabel } from '@shared/savesync'
+import { compareWithCloud, labelVersion, parseSnapshotAsset, pruneSnapshots, safeName, snapshotAssetName, snapshotLabel } from '@shared/savesync'
 import { createSnapshot, currentFingerprint, listSnapshots, restoreSnapshot } from './saves'
 import { store } from './store'
 import { errorMessage } from './util'
@@ -189,7 +189,8 @@ async function pruneCloud(gameId: string): Promise<void> {
   const repo = repoOrThrow()
   const keep = Math.max(1, store.settings.cloud.keep || 10)
   const list = await listCloud(gameId)
-  for (const old of list.slice(keep)) {
+  // Nunca la última de cada equipo: las del móvil no dejan sin copia al PC.
+  for (const old of pruneSnapshots(list, keep)) {
     try {
       await api(`/repos/${repo}/releases/assets/${old.assetId}`, { method: 'DELETE' })
     } catch {

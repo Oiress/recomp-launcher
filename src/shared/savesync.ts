@@ -87,6 +87,24 @@ export function savesTag(gameId: string): string {
   return `saves-${gameId}`
 }
 
+/**
+ * Las copias de la nube que sobran si se guardan [keep]: las más viejas, pero nunca la última de cada
+ * equipo. Así las copias seguidas del móvil no dejan al PC sin la suya (ni al revés). `device` es el del
+ * nombre de la copia (parseSnapshotAsset), y la fecha, la de GitHub.
+ */
+export function pruneSnapshots<T extends { device: string; createdAt: string }>(list: T[], keep: number): T[] {
+  const sorted = [...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+  const kept = new Set<T>(sorted.slice(0, Math.max(1, keep)))
+  const devices = new Set<string>()
+  for (const s of sorted) {
+    const d = s.device.toLowerCase()
+    if (devices.has(d)) continue
+    devices.add(d)
+    kept.add(s)
+  }
+  return sorted.filter((s) => !kept.has(s))
+}
+
 /** Fecha y hora locales para el nombre de una copia: 20261209-183005. */
 export function stamp(date = new Date()): string {
   const p = (n: number): string => String(n).padStart(2, '0')

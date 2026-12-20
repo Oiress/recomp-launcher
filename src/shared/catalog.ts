@@ -1,3 +1,4 @@
+import type { AndroidCatalogFile, AndroidEntry } from './android'
 import type { CatalogEntry, CatalogFile } from './types'
 
 /** Los números de una versión, sin la «v» ni lo que va detrás de un guion («v0.6.0-beta.1» → [0, 6, 0]). */
@@ -38,4 +39,23 @@ export function curatedRecomps(file: CatalogFile, launcherVersion: string): Cata
     }
   }
   return extra.length ? [...recomps, ...extra] : recomps
+}
+
+/**
+ * Las fichas del catálogo de Android que sabe usar esta versión de la app: las de `games` y las de cada grupo de
+ * `fromApp` cuya versión ya es la suya o una anterior. Si un id está en los dos sitios, manda el de `games`.
+ */
+export function curatedAndroidGames(file: AndroidCatalogFile, appVersion: string): AndroidEntry[] {
+  const games = Array.isArray(file.games) ? file.games : []
+  const ids = new Set(games.map((e) => e?.id))
+  const extra: AndroidEntry[] = []
+  for (const group of Array.isArray(file.fromApp) ? file.fromApp : []) {
+    if (typeof group?.version !== 'string' || !Array.isArray(group.games) || !atLeast(appVersion, group.version)) continue
+    for (const e of group.games) {
+      if (!e?.id || ids.has(e.id)) continue
+      ids.add(e.id)
+      extra.push(e)
+    }
+  }
+  return extra.length ? [...games, ...extra] : games
 }

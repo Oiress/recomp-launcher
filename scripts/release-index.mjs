@@ -65,7 +65,8 @@ function catalogRepos() {
     repos.set(repo.toLowerCase(), { repo: was?.repo ?? repo, tagged: tagged || !!was?.tagged, phone: phone || !!was?.phone })
   }
   for (const e of pcEntries) if (e && typeof e.repo === 'string' && !e.host) add(e.repo, !!e.releaseTag, false)
-  for (const e of android.games ?? []) if (e && typeof e.repo === 'string' && !e.host) add(e.repo, false, true)
+  const androidEntries = [...(android.games ?? []), ...(android.fromApp ?? []).flatMap((g) => g.games ?? [])]
+  for (const e of androidEntries) if (e && typeof e.repo === 'string' && !e.host) add(e.repo, false, true)
   add(self, false, true)
   return [...repos.values()]
 }

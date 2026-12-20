@@ -1102,3 +1102,13 @@ html[data-input='keys'] .deck .dk-key:focus {
     height: 0;
   }
 }
+
+/* El color de «Tu partida» en el menú de la ficha (los colores, en android.css). */
+.dk-tone {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 25%, transparent);
+}

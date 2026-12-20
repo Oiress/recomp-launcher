@@ -98,17 +98,32 @@ export interface RecompNativePlugin {
   secretSet(options: { name: string; value: string }): Promise<void>
   addListener(eventName: 'downloadProgress', listener: (event: DownloadProgress) => void): Promise<PluginListenerHandle>
 
-  /* Partidas compartidas con el PC (rutas «{storage}/…» del catálogo). */
+  /* Partidas de otros juegos (rutas «{storage}/…» y «{data}/…» del catálogo). */
   storageAccess(): Promise<{ granted: boolean; allFiles: boolean }>
   /** Abre «Acceso a todos los archivos» en los ajustes de Android (o su diálogo, hasta Android 10). */
   requestStorageAccess(): Promise<{ granted: boolean }>
-  saveScan(options: { path: string; kind: SaveKind }): Promise<{ exists: boolean; files: SaveScanFile[] }>
+  /**
+   * Los ficheros de una entrada. `pkg`: el paquete del juego, para «{data}». `auto` devuelve en `kind` lo
+   * que hay; `match` lleva el patrón del nombre en `pattern` (ficheros y carpetas que casan).
+   */
+  saveScan(options: { path: string; kind: SaveKind | 'auto' | 'match'; pkg?: string; pattern?: string }): Promise<{ exists: boolean; kind?: 'dir' | 'file' | 'glob' | 'match' | 'none'; files: SaveScanFile[] }>
   saveZip(options: { name: string; meta: string; files: { path: string; zip: string }[]; dest: 'cache' | 'backup'; game?: string }): Promise<{ path: string; size: number }>
   saveReadMeta(options: { zip: string }): Promise<{ meta: string }>
   saveRestore(options: { zip: string; targets: SaveRestoreTarget[] }): Promise<{ files: number }>
   saveBackups(options: { game: string }): Promise<{ files: { path: string; name: string; size: number; mtime: number }[] }>
   githubUpload(options: { url: string; token: string; path: string }): Promise<{ status: number; body: string }>
   githubDownload(options: { url: string; token: string; name: string }): Promise<{ path: string; size: number }>
+
+  /* Partidas de Android/data: la depuración inalámbrica y el servicio de partidas (AdbAccess). */
+  privilegedState(): Promise<PrivilegedState>
+  /** Empieza a emparejar: un aviso donde el usuario escribe el código de «Vincular con código». */
+  privilegedPair(): Promise<{ started: boolean }>
+  privilegedStart(): Promise<{ running: boolean }>
+  privilegedStop(): Promise<{ running: boolean }>
+  privilegedForget(): Promise<void>
+  openDeveloperSettings(): Promise<{ opened: 'developer' | 'device-info' }>
+  openNotificationSettings(): Promise<void>
+  addListener(eventName: 'privileged', listener: (event: { state: PairingStep; message?: string }) => void): Promise<PluginListenerHandle>
 
   /* Mandos. */
   gamepads(): Promise<{ pads: Gamepad[] }>
@@ -127,10 +142,34 @@ export interface SaveScanFile {
 export interface SaveRestoreTarget {
   index: number
   path: string
-  kind: SaveKind
-  /** Para `glob`: la expresión regular del patrón (sin distinguir mayúsculas). */
+  kind: SaveKind | 'match'
+  /** Para «{data}/…»: el paquete del juego. */
+  pkg?: string
+  /** Para `glob` y `match`: la expresión regular del patrón (sin distinguir mayúsculas). */
   pattern?: string
   exclude?: string[]
+}
+
+/** Lo que va pasando al emparejar (el aviso de PairingService). */
+export type PairingStep = 'searching' | 'found' | 'pairing' | 'retry' | 'paired' | 'ready' | 'timeout' | 'cancelled'
+
+/** El acceso a Android/data (ver AdbAccess.kt). */
+export interface PrivilegedState {
+  /** Android 11 en adelante: sin él, otras apps no entran en Android/data. */
+  needed: boolean
+  /** Si este Android deja emparejar con la depuración inalámbrica. */
+  supported: boolean
+  paired: boolean
+  /** El servicio de partidas está en marcha (hasta que el móvil se reinicie o se actualice la app). */
+  running: boolean
+  /** Opciones de desarrollador y depuración inalámbrica, encendidas. */
+  developer: boolean
+  wireless: boolean
+  /** Los avisos del launcher: hacen falta para escribir el código. */
+  notifications: boolean
+  /** Lo último que pasó al emparejar, si se intentó desde que se abrió la app. */
+  pairing?: PairingStep
+  message?: string
 }
 
 /** Un mando conectado (también el que lleva puesto una consola Android). */

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-10",
+  "updated": "2026-12-20",
   "recomps": [
     {
       "id": "recompia",
@@ -4060,6 +4060,69 @@
             "exit_codes": {"0": "ok"}
           }
         ]
+      }
+    },
+    {
+      "id": "pokepark-wiicompiled",
+      "name": "PokéPark Wii: Pikachu's Adventure",
+      "project": "PokePark Wiicompiled",
+      "repo": "MildRain479/PokePark-Wiicompiled",
+      "console": "wii",
+      "description": "PokéPark Wii recompilado de forma estática a un programa nativo de Windows: panorámico (también 16:10 y 21:9), hasta 6 veces la resolución de la Wii, de 30 a 240 fps, teclado y ratón o mando, packs de texturas de Dolphin, opciones de dificultad y los idiomas de tus discos europeo o japonés. Es una beta.",
+      "requires": "Tu imagen del disco de PokéPark Wii: Pikachu's Adventure de EE. UU. (R8AE01, revisión 0; CRC32 26e533d5 si es copia exacta), en .iso, .rvz, .wbfs, .wia o .ciso. La europea (R8AP01) y la japonesa (R8AJ01) no valen para jugar, solo para añadir sus idiomas dentro del juego; una NKit o una copia con el código parcheado tampoco. Windows 10 u 11 de 64 bits y una tarjeta gráfica con Vulkan 1.3 u OpenGL 3.3.",
+      "tags": ["Ultrapanorámico", "Hasta 240 fps", "Teclado y ratón", "Texturas HD"],
+      "asset": "^PokePark-Wiicompiled-v[0-9][^/]*-windows-x64\\.zip$",
+      "links": [
+        {"label": "Traer una partida de la Wii o de Dolphin", "url": "https://github.com/MildRain479/PokePark-Wiicompiled#bringing-over-a-save-from-a-wii-or-dolphin"},
+        {"label": "Idiomas", "url": "https://github.com/MildRain479/PokePark-Wiicompiled#language-and-audio"},
+        {"label": "Lo que aún falta", "url": "https://github.com/MildRain479/PokePark-Wiicompiled#known-gaps"},
+        {"label": "Issues", "url": "https://github.com/MildRain479/PokePark-Wiicompiled/issues"},
+        {"label": "Packs de texturas en GameBanana", "url": "https://gamebanana.com/games/10593"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-cover-c75ba8d3.jpg",
+        "hero": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-hero_web-7d7c7248.jpg",
+        "logo": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-logo-eda79dce.png",
+        "icon": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-icon-d6598443.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu imagen del disco de PokéPark Wii (EE. UU., R8AE01)",
+            "help": "Una ISO, RVZ, WBFS, WIA o CISO de tu disco, revisión 0. Una WBFS o una ISO sin relleno valen. La europea y la japonesa no sirven para jugar (dentro del juego, sí para sus idiomas), y una NKit o una copia con el código parcheado tampoco."
+          }
+        ],
+        "prepare": {
+          "label": "Sacar los ficheros del juego de tu imagen del disco (unos minutos)",
+          "done": ["{install}/R8AE01/sys/main.dol", "{install}/R8AE01/disc/sys/boot.bin"],
+          "keep_on_update": true,
+          "min_free_gb": 2,
+          "texts": {
+            "Reading the disc image": "Leyendo tu imagen del disco…",
+            "Checking the disc image is complete": "Comprobando que la imagen está completa (hasta un minuto)…",
+            "Setting the game up from the disc image": "Sacando los ficheros del juego de la imagen (uno o dos minutos)…",
+            "Checking the game's code": "Comprobando el código del juego…",
+            "The game is set up": "El juego está listo",
+            "/^Couldn't start tools.dtk\\.exe.*$/": "No se pudo abrir tools\\dtk.exe, que lee las imágenes de disco: reinstala el juego.",
+            "/^The disc image was read, but main\\.dol couldn't be copied.*$/": "La imagen se leyó, pero no se pudo copiar main.dol: mira si la carpeta del juego es de solo lectura."
+          },
+          "wrong_input": [
+            {"match": "is another game|isn't PokePark Wii", "input": "game", "reason": "Esa imagen no es de PokéPark Wii: Pikachu's Adventure. Elige la de tu disco de EE. UU. (R8AE01)."},
+            {"match": "This needs the USA release", "input": "game", "reason": "Esa imagen es de otra región. Para jugar hace falta el disco de EE. UU. (R8AE01); el europeo o el japonés sirven después, dentro del juego, para sus idiomas."},
+            {"match": "^That's revision \\d+ of PokePark", "input": "game", "reason": "Esa imagen es de otra revisión del disco: hace falta la primera (revisión 0)."},
+            {"match": "patched or modded", "input": "game", "reason": "El código del juego de esa imagen está modificado: usa una copia sin parches de tu disco."},
+            {"match": "NKit ISO", "input": "game", "reason": "Es una NKit, que no se puede leer: devuélvela a una imagen completa (en NKit, «Recover to ISO») o usa tu .rvz, .iso o .wbfs."},
+            {"match": "is incomplete: it has", "input": "game", "reason": "La imagen está incompleta: se copió o se descargó a medias. Cópiala entera otra vez."},
+            {"match": "couldn't be read as a disc image|game code couldn't be read", "input": "game", "reason": "Ese fichero no se puede leer como imagen de disco: elige una ISO, RVZ, WBFS, WIA o CISO de tu disco."}
+          ],
+          "exit_codes": {"1": "No se pudo preparar el juego con esa imagen: el motivo está en las últimas líneas."}
+        },
+        "folders": {"texturas": [{"path": "{install}/textures"}]},
+        "exit_codes": {
+          "2": "El juego no encontró sus ficheros o no pudo cargar su código (R8AE01\\sys\\main.dol). Vuelve a prepararlo con tu imagen del disco.",
+          "3": "El juego se cerró por un fallo. No deja registro: si se repite, cuéntalo en los issues del proyecto, con lo que estabas haciendo y tu tarjeta gráfica."
+        }
       }
     }
   ],

@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# El servicio de partidas de Android/data se arranca con app_process desde el propio APK (AdbAccess).
+-keep class io.github.oiress.recomplauncher.SaveServer {
+    public static void main(java.lang.String[]);
+}

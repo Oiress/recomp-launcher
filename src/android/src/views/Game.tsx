@@ -12,7 +12,7 @@ import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { cancel, grantPermission, install, trustAndInstall, uninstallThenInstall } from '../lib/installer'
 import { openUrl, RecompNative } from '../lib/native'
 import { DeckCtx } from '../deck/pad'
-import { CloudSaves, usePlay } from './Cloud'
+import { SaveCard, usePlay } from './Cloud'
 
 export function GameSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useApp()
@@ -106,7 +106,9 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
           </div>
         </section>
 
-        <GameInfo entry={entry} s={s} cloud />
+        <SaveCard entry={entry} />
+
+        <GameInfo entry={entry} s={s} />
 
         {latest?.release.body?.trim() && <ReleaseNotes tag={latest.release.tag} date={latest.release.published} body={latest.release.body} />}
 
@@ -137,10 +139,10 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
 }
 
 /**
- * Lo que hay que saber del juego: qué es, qué pide, dónde van sus ficheros, partidas, mods… En el modo
- * Deck, la nube va en su propia pestaña (cloud = false) y cada bloque de texto se puede enfocar.
+ * Lo que hay que saber del juego: qué es, qué pide, dónde van sus ficheros, mods… La partida va aparte,
+ * en «Tu partida» (SaveCard). En el modo Deck cada bloque de texto se puede enfocar.
  */
-export function GameInfo({ entry, s, cloud }: { entry: AndroidEntry; s: State; cloud?: boolean }) {
+export function GameInfo({ entry, s }: { entry: AndroidEntry; s: State }) {
   const deck = useContext(DeckCtx)
   return (
     <>
@@ -185,10 +187,6 @@ export function GameInfo({ entry, s, cloud }: { entry: AndroidEntry; s: State; c
           <p>{entry.data}</p>
         </Section>
       )}
-
-      {entry.saves?.length ? <Saves entry={entry} /> : null}
-
-      {cloud && entry.crossSave && <CloudSaves entry={entry} />}
 
       {entry.mods && (
         <Section icon="puzzle" title="Mods">
@@ -370,22 +368,6 @@ export function placeText(p: string, pkg?: string): string {
     .replace('{internal}', 'Datos privados de la app')
 }
 
-function Saves({ entry }: { entry: AndroidEntry }) {
-  const inside = entry.saves!.some((p) => p.includes('{internal}') || p.includes('{data}'))
-  return (
-    <Section icon="folder" title="Tus partidas">
-      <ul className="paths">
-        {entry.saves!.map((p) => (
-          <li key={p}>
-            <code>{placeText(p, entry.package)}</code>
-          </li>
-        ))}
-      </ul>
-      {inside && <p className="fine">Se borran al desinstalar el juego: si lo vas a quitar, copia antes esa carpeta.</p>}
-    </Section>
-  )
-}
-
 export function ReleaseNotes({ tag, date, body }: { tag: string; date: string; body: string }) {
   const [open, setOpen] = useState(false)
   const long = body.length > 700
@@ -403,7 +385,19 @@ export function ReleaseNotes({ tag, date, body }: { tag: string; date: string; b
   )
 }
 
-export function Section({ icon, title, aside, children }: { icon: IconName; title: string; aside?: string; children: ReactNode }) {
+export function Section({
+  icon,
+  title,
+  aside,
+  className,
+  children
+}: {
+  icon: IconName
+  title: string
+  aside?: string
+  className?: string
+  children: ReactNode
+}) {
   // En el modo Deck, un apartado solo de texto se enfoca con la cruceta (para leerlo entero).
   const deck = useContext(DeckCtx)
   const ref = useRef<HTMLElement>(null)
@@ -414,7 +408,7 @@ export function Section({ icon, title, aside, children }: { icon: IconName; titl
     else el.removeAttribute('tabindex')
   })
   return (
-    <section className="section" ref={ref}>
+    <section className={className ? `section ${className}` : 'section'} ref={ref}>
       <h2 className="section__title">
         <Icon name={icon} size={20} />
         <span>{title}</span>

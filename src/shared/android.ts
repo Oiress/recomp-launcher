@@ -58,7 +58,10 @@ export interface AndroidEntry {
   graphics?: string
   /**
    * Dónde guarda las partidas. {storage} = almacenamiento compartido (/storage/emulated/0), {data} =
-   * Android/data/<paquete>/files (otras apps no lo ven desde Android 11), {internal} = datos privados.
+   * Android/data/<paquete>/files (otras apps no lo ven desde Android 11: el launcher llega con su
+   * servicio de partidas, ver AdbAccess.kt), {internal} = datos privados (no llega nadie). El launcher
+   * sube a tu GitHub todo lo que alcanza (ver groupsOf en src/android/src/lib/cloud.ts). En el último
+   * trozo vale un patrón («controllerPak_*.sav», «save-randomizer-*»).
    */
   saves?: string[]
   /**
@@ -106,8 +109,9 @@ export interface AndroidSaveMap {
   /** Posición de la entrada en las `saves` del juego de PC. */
   index: number
   /**
-   * Dónde está en el móvil, siempre en {storage}: es lo único que otra app (este launcher, con
-   * «Acceso a todos los archivos») puede leer. Para `glob`, el último trozo es el patrón («*.sav»).
+   * Dónde está en el móvil: en {storage} (con «Acceso a todos los archivos») o en {data} (con el
+   * servicio de partidas de Android/data). Nunca en {internal}: ahí no llega nadie. Para `glob`, el
+   * último trozo es el patrón («*.sav»).
    */
   path: string
   /** Igual que en el PC: una carpeta entera, un fichero o los ficheros de una carpeta que casan con un patrón. */
@@ -122,6 +126,12 @@ export interface AndroidCatalogFile {
   version: number
   updated: string
   games: AndroidEntry[]
+  /**
+   * Fichas que la app publicada aún no sabe usar (una partida en {data}, por ejemplo), en grupos con la
+   * primera versión de la app que sí sabe. Esa versión y las más nuevas las añaden a `games`; las
+   * anteriores solo leen `games` y no las ven. Como `fromLauncher` en catalog/catalog.json.
+   */
+  fromApp?: { version: string; games: AndroidEntry[] }[]
 }
 
 /** Nombre de la versión de Android de cada API (para «necesita Android 9»). */
