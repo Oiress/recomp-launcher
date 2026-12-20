@@ -8,6 +8,12 @@ import { useBack } from '../lib/back'
 import { TABS, type Tab } from '../lib/nav'
 import { useLayerFocus } from '../lib/spatial'
 
+/** Volver a la interfaz táctil (desde este menú y desde el botón redondo de la portada). */
+export function leaveDeck(): void {
+  setSettings({ deck: 'off' })
+  toast('Modo Deck apagado. Lo vuelves a encender en Ajustes → Modo Deck.')
+}
+
 export function DeckMenu({ tab, onClose, onTab, onSearch }: { tab: Tab; onClose: () => void; onTab: (t: Tab) => void; onSearch: () => void }) {
   const s = useApp()
   const panel = useLayerFocus<HTMLDivElement>()
@@ -41,8 +47,7 @@ export function DeckMenu({ tab, onClose, onTab, onSearch }: { tab: Tab; onClose:
       hint: 'El modo Deck se vuelve a encender en Ajustes',
       run: () => {
         onClose()
-        setSettings({ deck: 'off' })
-        toast('Modo Deck apagado. Lo vuelves a encender en Ajustes → Modo Deck.')
+        leaveDeck()
       }
     }
   ]

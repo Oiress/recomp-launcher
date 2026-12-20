@@ -1,7 +1,9 @@
-// El modo Deck: la app para el mando, en la tele o en una consola Android, como big picture en el PC.
-// Secciones con LB/RB, la portada con las carátulas en grande, la ficha con un menú a la izquierda, una
-// leyenda con los botones de tu mando, sonidos y un teclado en pantalla. También se maneja con el mando
-// de la tele (cruceta, OK y atrás) y con el dedo.
+// El modo Deck: la app para el mando, en la tele o en una consola Android, como big picture en el PC: se
+// parece al menú HOME de la Switch con el tema negro básico. La portada con la fila de carátulas de tus
+// juegos, el fondo del elegido detrás, y los botones redondos de cada sección; las demás pantallas, con
+// su cabecera, como las aplicaciones de la Switch. Secciones con LB/RB, la ficha con un menú a la
+// izquierda, una leyenda con los botones de tu mando, sonidos y un teclado en pantalla. También se
+// maneja con el mando de la tele (cruceta, OK y atrás) y con el dedo.
 //
 // MainActivity convierte los botones del mando en teclas: A = Intro, B = Escape, X = F2, Y = F3,
 // LB/RB = RePág/AvPág, Start = F10 y Select = F9. Cada pieza declara qué hace cada botón donde está el
@@ -12,8 +14,8 @@ import { App as CapApp } from '@capacitor/app'
 import type { AndroidEntry } from '@shared/android'
 import { bindingLabel, findBinding, type Action } from '@renderer/bigpicture/keys'
 import { setSoundsEnabled, sound, type Sound } from '@renderer/bigpicture/sounds'
-import { Art, Icon, Toast } from '../components/ui'
-import { useApp } from '../lib/app'
+import { Icon, Toast } from '../components/ui'
+import { entryById, useApp } from '../lib/app'
 import { goBack } from '../lib/back'
 import { isNative } from '../lib/native'
 import { TABS, type Tab } from '../lib/nav'
@@ -23,9 +25,10 @@ import { Settings } from '../views/Settings'
 import { DeckDiscover } from './Discover'
 import { DeckGame } from './GamePage'
 import { Glyph, Hint, type GlyphName } from './Glyph'
-import { DeckHome } from './Home'
+import { AppHead, Clock } from './Head'
+import { DeckHome, type HomeLink } from './Home'
 import { DeckKeyboard } from './Keyboard'
-import { DeckMenu } from './Menu'
+import { DeckMenu, leaveDeck } from './Menu'
 import { DeckCtx, familyOf } from './pad'
 
 const ARROWS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
@@ -73,6 +76,15 @@ function readOn(el: HTMLElement, dir: Dir): boolean {
   return false
 }
 
+/** Al chocar con el borde, lo enfocado da un golpecito hacia ese lado (deck.css). */
+function bump(el: HTMLElement, dir: Dir): void {
+  const cls = `dk-bump-${dir}`
+  el.classList.remove(cls)
+  void el.offsetWidth
+  el.classList.add(cls)
+  window.setTimeout(() => el.classList.remove(cls), 300)
+}
+
 export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) => void; game: string | null; onGame: (id: string | null) => void }) {
   const s = useApp()
   const root = useRef<HTMLDivElement>(null)
@@ -80,7 +92,8 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   const search = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState(false)
   const [osk, setOsk] = useState<Field | null>(null)
-  const [hero, setHero] = useState<AndroidEntry | null>(null)
+  /** El juego elegido en la portada: su fondo va detrás. */
+  const [homeSel, setHomeSel] = useState<string | null>(null)
   const player = usePlayer()
   const family = familyOf(s.pads)
   // Sin mando, en la tele: el mando a distancia solo tiene cruceta, OK y atrás.
@@ -236,7 +249,11 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
           return
         }
         if (readOn(focused, dir)) return
-        sound(move(dir) ? 'move' : 'bump')
+        if (move(dir)) sound('move')
+        else {
+          sound('bump')
+          bump(focused, dir)
+        }
         return
       }
       if (e.key === 'F9') {
@@ -287,32 +304,32 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   }
 
   const jobs = Object.keys(s.jobs).length
+  const home = tab === 'library'
+  const sec = TABS.find((t) => t.id === tab)
+  /** Los botones redondos de la portada, como los de la Switch: cada sección y, al final, salir. */
+  const links: HomeLink[] = [
+    ...TABS.filter((t) => t.id !== 'library').map((t) => ({ id: t.id, label: t.label, icon: t.icon, run: () => switchTab(t.id) })),
+    { id: 'touch', label: 'Usar la interfaz táctil', icon: 'phone', run: leaveDeck }
+  ]
+  // Detrás de todo, el fondo del juego: en la ficha, el suyo; en la portada, el del elegido. Las demás
+  // pantallas, en gris.
+  const backdrop = game ? entryById(s, game) : home && homeSel ? entryById(s, homeSel) : undefined
   return (
     <DeckCtx.Provider value={true}>
-      <div className={remote ? 'deck is-remote' : 'deck'} ref={root}>
-        {tab === 'library' && hero && (
-          <div className="dk-backdrop" aria-hidden="true">
-            <Art key={hero.id} entry={hero} kind="hero" className="dk-backdrop__art" eager />
-          </div>
-        )}
-
-        <header className="dk-top" inert={game || menu ? true : undefined}>
-          <nav className="dk-tabs" role="tablist" aria-label="Secciones">
-            {!remote && <Glyph b="lb" family={family} />}
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                className={tab === t.id ? 'dk-tab is-on' : 'dk-tab'}
-                onClick={() => switchTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-            {!remote && <Glyph b="rb" family={family} />}
-          </nav>
+      <div className={remote ? 'deck is-remote' : 'deck'} ref={root} data-home={home ? '' : undefined} data-game={game ? '' : undefined}>
+        <Backdrop entry={backdrop} dim={!!game} />
+        {/* Arriba, fuera de la portada, la cabecera de la pantalla (como las aplicaciones de la Switch). */}
+        <header className={home ? 'dk-top is-home' : 'dk-top'} inert={game || menu ? true : undefined}>
+          {!home && sec && (
+            <AppHead
+              icon={sec.icon}
+              tone={sec.id}
+              title={sec.label}
+              onBack={() => {
+                if (back()) sound('back')
+              }}
+            />
+          )}
           <div className="dk-top__right">
             {jobs > 0 && (
               <span className="dk-jobs" title="Instalaciones en marcha">
@@ -328,7 +345,9 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
         </header>
 
         <main className="dk-main" ref={main} inert={game || menu ? true : undefined}>
-          {tab === 'library' && <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} onHero={setHero} player={player} />}
+          {tab === 'library' && (
+            <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} links={links} player={player} onSelected={setHomeSel} />
+          )}
           {tab === 'discover' && <DeckDiscover onOpen={openGame} searchRef={search} />}
           {tab === 'settings' && (
             <div className="dk-settings">
@@ -355,24 +374,72 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
         {player.dialog}
         {osk && <DeckKeyboard target={osk} onClose={() => closeOsk(osk)} />}
 
-        <Legend family={family} remote={remote} tab={tab} />
+        <Legend family={family} remote={remote} tab={tab} pads={s.pads.length} />
         {s.toast && <Toast text={s.toast.text} id={s.toast.id} />}
       </div>
     </DeckCtx.Provider>
   )
 }
 
-function Clock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 15_000)
-    return () => window.clearInterval(t)
-  }, [])
-  return <span className="dk-clock">{now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
+/** Una imagen del catálogo, si es https (como en Art). */
+function artSrc(url?: string): string | undefined {
+  return url && /^https:\/\//i.test(url) ? url : undefined
 }
 
-/** Lo que hace cada botón donde está el foco. */
-function Legend({ family, remote, tab }: { family: ReturnType<typeof familyOf>; remote: boolean; tab: Tab }) {
+/**
+ * El fondo del juego elegido, como en big picture: su imagen de fondo o, si no tiene, su carátula muy
+ * difuminada. Al cambiar de juego, el nuevo aparece encima del anterior (sin pasar por el gris). Espera a
+ * que te pares en uno: al recorrer la fila deprisa no cambia a cada paso. Encima, el gris (deck.css).
+ */
+function Backdrop({ entry, dim }: { entry?: AndroidEntry; dim: boolean }) {
+  const hero = artSrc(entry?.art?.hero)
+  const src = hero ?? artSrc(entry?.art?.cover)
+  const blur = !hero
+  const [layers, setLayers] = useState<{ src: string; blur: boolean; ready: boolean }[]>([])
+  const showing = useRef(false)
+  showing.current = layers.length > 0
+  useEffect(() => {
+    if (!src) {
+      setLayers([])
+      return
+    }
+    // Como mucho dos: el que se ve y el nuevo, que aparece encima.
+    const put = () => setLayers((ls) => (ls[ls.length - 1]?.src === src ? ls : [...ls.filter((l) => l.ready).slice(-1), { src, blur, ready: false }]))
+    if (!showing.current) return put()
+    const t = window.setTimeout(put, 140)
+    return () => window.clearTimeout(t)
+  }, [src, blur])
+  const loaded = (s: string) => setLayers((ls) => ls.map((l) => (l.src === s ? { ...l, ready: true } : l)))
+  // Cuando el nuevo ya se ve, el de debajo sobra.
+  useEffect(() => {
+    if (layers.length < 2 || !layers[layers.length - 1].ready) return
+    const t = window.setTimeout(() => setLayers((ls) => ls.slice(-1)), 700)
+    return () => window.clearTimeout(t)
+  }, [layers])
+  return (
+    <div className={dim ? 'dk-backdrop is-dim' : 'dk-backdrop'} aria-hidden="true">
+      {layers.map((l) => (
+        <div key={l.src} className={`dk-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
+          <img
+            src={l.src}
+            alt=""
+            decoding="async"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onLoad={() => loaded(l.src)}
+            onError={() => loaded(l.src)}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Abajo, tras la raya, como en la Switch: a la izquierda el mando y a la derecha lo que hace cada
+ * botón donde está el foco.
+ */
+function Legend({ family, remote, tab, pads }: { family: ReturnType<typeof familyOf>; remote: boolean; tab: Tab; pads: number }) {
   const [, setTick] = useState(0)
   // La leyenda sigue al foco (y se repasa tras cada botón: lo que hace puede cambiar sin moverlo).
   useEffect(() => {
@@ -420,20 +487,22 @@ function Legend({ family, remote, tab }: { family: ReturnType<typeof familyOf>; 
   if (remote) {
     return (
       <footer className="dk-legend" aria-hidden="true">
-        {a && (
-          <span className="dk-hint">
-            <span className="dk-glyph dk-glyph--key">OK</span>
-            <span>{a}</span>
-          </span>
-        )}
-        {b && (
-          <span className="dk-hint">
-            <span className="dk-glyph dk-glyph--key">
-              <Icon name="back" size={14} />
+        <span className="dk-legend__items">
+          {a && (
+            <span className="dk-hint">
+              <span className="dk-glyph dk-glyph--key">OK</span>
+              <span>{a}</span>
             </span>
-            <span>{b}</span>
-          </span>
-        )}
+          )}
+          {b && (
+            <span className="dk-hint">
+              <span className="dk-glyph dk-glyph--key">
+                <Icon name="back" size={14} />
+              </span>
+              <span>{b}</span>
+            </span>
+          )}
+        </span>
       </footer>
     )
   }
@@ -472,7 +541,11 @@ function Legend({ family, remote, tab }: { family: ReturnType<typeof familyOf>; 
   if (split > 0 && split < hints.length) hints.splice(split, 0, <span className="dk-legend__break" key="break" />)
   return (
     <footer className="dk-legend" aria-hidden="true">
-      {hints}
+      <span className={pads ? 'dk-legend__pad' : 'dk-legend__pad is-off'}>
+        <Icon name="gamepad" size={26} />
+        {pads > 1 && <small>×{pads}</small>}
+      </span>
+      <span className="dk-legend__items">{hints}</span>
     </footer>
   )
 }

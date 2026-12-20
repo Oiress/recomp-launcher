@@ -1,6 +1,10 @@
 // Mover el foco con la cruceta (o las flechas): al elemento más cercano en esa dirección, prefiriendo
 // los que están en la misma fila o columna. Cada capa (hoja de un juego, diálogo) tiene su foco y lo
 // devuelve al cerrarse.
+// - `data-nav-wall="x"` (o "y", o "both"): en ese eje no se sale de ahí. Las filas de la portada del
+//   modo Deck, como en la Switch: a la derecha del último icono no hay nada.
+// - `data-nav-entry`: al entrar desde fuera, el foco va al que lleva `data-nav-active` (el juego
+//   elegido de la portada), no al que quede más cerca.
 import { useEffect, useRef } from 'react'
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -46,10 +50,14 @@ export function move(dir: Dir): boolean {
   const from = current.getBoundingClientRect()
   const fx = from.left + from.width / 2
   const fy = from.top + from.height / 2
+  const wall = current.closest<HTMLElement>(
+    dir === 'left' || dir === 'right' ? '[data-nav-wall="x"], [data-nav-wall="both"]' : '[data-nav-wall="y"], [data-nav-wall="both"]'
+  )
   let best: HTMLElement | null = null
   let bestScore = Infinity
   for (const el of focusables(root)) {
     if (el === current || el.contains(current) || current.contains(el)) continue
+    if (wall && !wall.contains(el)) continue
     const r = el.getBoundingClientRect()
     const cx = r.left + r.width / 2
     const cy = r.top + r.height / 2
@@ -74,6 +82,12 @@ export function move(dir: Dir): boolean {
       bestScore = score
       best = el
     }
+  }
+  // Al volver a una fila desde fuera, al que estaba elegido.
+  const group = best?.closest<HTMLElement>('[data-nav-entry]')
+  if (group && !group.contains(current)) {
+    const active = group.querySelector<HTMLElement>('[data-nav-active]')
+    if (active && visible(active)) best = active
   }
   return focusEl(best)
 }

@@ -1,12 +1,13 @@
-// Ficha del modo Deck: el juego a pantalla completa, con un menú a la izquierda (como en las consolas) y
-// lo que elijas a la derecha. LB/RB cambian de pestaña y Ⓑ, desde la derecha, vuelve al menú.
+// Ficha del modo Deck, como los ajustes de la Switch: arriba el juego (su icono y su nombre, con una raya
+// debajo), a la izquierda cómo está, su botón principal y el menú, y a la derecha lo que elijas. LB/RB
+// cambian de pestaña y Ⓑ, desde la derecha, vuelve al menú.
 import { useEffect, useRef, useState } from 'react'
 import { KIND_LABEL, type AndroidEntry } from '@shared/android'
 import { consoleInfo } from '@shared/consoles'
 import { useBindings } from '@renderer/bigpicture/keys'
 import { dateTime } from '@renderer/lib/format'
 import { Markdown } from '@renderer/lib/markdown'
-import { Art, ConsoleChip, Icon, type IconName } from '../components/ui'
+import { ConsoleChip, Icon, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
 import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { useBack } from '../lib/back'
@@ -15,6 +16,7 @@ import { openUrl, RecompNative } from '../lib/native'
 import { focusEl, focusFirst, useLayerFocus } from '../lib/spatial'
 import { crossVerdict, githubVerdict, SaveCard, type Tone } from '../views/Cloud'
 import { GameInfo, JobPanel, MainActions, StatusLine, useLatest } from '../views/Game'
+import { AppHead, Clock } from './Head'
 
 type PaneId = 'info' | 'saves' | 'news' | 'manage'
 
@@ -90,26 +92,25 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
 
   return (
     <div className="dk-game" data-layer ref={layer} style={{ '--accent': accent } as React.CSSProperties}>
-      <div className="dk-backdrop dk-backdrop--game" aria-hidden="true">
-        <Art entry={entry} kind="hero" className="dk-backdrop__art" eager />
-      </div>
+      <header className="dk-top">
+        <AppHead
+          entry={entry}
+          title={entry.name}
+          sub={
+            <>
+              <ConsoleChip id={entry.console} />
+              <span>{KIND_LABEL[entry.kind]}</span>
+              {entry.project && <span className="dk-head__project">{entry.project}</span>}
+            </>
+          }
+          onBack={onClose}
+        />
+        <div className="dk-top__right">
+          <Clock />
+        </div>
+      </header>
       <div className="dk-game__inner" ref={bind}>
         <aside className="dk-game__side">
-          <button type="button" className="dk-back" onClick={onClose}>
-            <Icon name="back" size={18} /> Volver
-          </button>
-          <div className="dk-game__title">
-            {entry.art?.logo ? (
-              <img className="dk-game__logo" src={entry.art.logo} alt={entry.name} referrerPolicy="no-referrer" />
-            ) : (
-              <h1>{entry.name}</h1>
-            )}
-            <div className="dk-headline__meta">
-              <ConsoleChip id={entry.console} />
-              <span className="chip">{KIND_LABEL[entry.kind]}</span>
-              {entry.project && <span className="dk-game__project">{entry.project}</span>}
-            </div>
-          </div>
           <StatusLine installed={installed} versionName={pkg?.versionName} update={update?.release.tag} />
           {job ? (
             <JobPanel entry={entry} job={job} />
