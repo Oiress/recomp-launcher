@@ -4,6 +4,7 @@ import type { GameView, SyncVerdict } from '@shared/types'
 import { BigPicture, type BigPictureInput, type BigPictureNav } from './bigpicture/BigPicture'
 import { antivirusConfirm, antivirusSeen, markAntivirusSeen } from './components/Antivirus'
 import { Ambient, Dock, Toasts, TopBar } from './components/Chrome'
+import { Celebration, CompletedDialog } from './components/Completed'
 import { AddDialog, AdoptDialog, CloudChoiceDialog, ConfirmDialog, PickExeDialog, SetupDialog } from './components/Dialogs'
 import { LauncherUpdateDialog } from './components/LauncherUpdate'
 import { GameSheet } from './components/GameSheet'
@@ -37,6 +38,7 @@ type Dialog =
   | { kind: 'pick-exe'; id: string; candidates: string[] }
   | { kind: 'add'; initial?: string }
   | { kind: 'launcher-update' }
+  | { kind: 'completed'; id: string }
   | { kind: 'confirm'; opts: ConfirmOptions; resolve: (r: ConfirmResult) => void }
 
 const VIEWS: ViewId[] = ['library', 'discover', 'cloud', 'remote', 'settings']
@@ -66,7 +68,10 @@ export function App() {
   const run = useAction(notify)
   const [view, setView] = useState<ViewId>('library')
   const [selectedId, setSelectedId] = useState<string | null>(() => localStorage.getItem('rl:selected'))
-  const [filter, setFilter] = useState<ShelfFilter>(() => (localStorage.getItem('rl:filter') === 'installed' ? 'installed' : 'all'))
+  const [filter, setFilter] = useState<ShelfFilter>(() => {
+    const f = localStorage.getItem('rl:filter')
+    return f === 'installed' || f === 'completed' ? f : 'all'
+  })
   const [sheet, setSheet] = useState<{ id: string; tab: SheetTab } | null>(null)
   const [dialog, setDialogState] = useState<Dialog | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -82,13 +87,23 @@ export function App() {
   dialogRef.current = dialog
 
   const games = useMemo(() => sortGames(state?.games ?? []), [state])
-  const visible = useMemo(() => (filter === 'installed' ? games.filter((g) => g.installed) : games), [games, filter])
+  const visible = useMemo(() => {
+    if (filter === 'installed') return games.filter((g) => g.installed)
+    // Del último que terminaste al primero, como en la sección.
+    if (filter === 'completed') {
+      const order = new Map((state?.completed ?? []).map((c, i) => [c.id, i]))
+      return games.filter((g) => g.completed).sort((a, b) => (order.get(a.entry.id) ?? 0) - (order.get(b.entry.id) ?? 0))
+    }
+    return games
+  }, [games, filter, state])
   const installedCount = useMemo(() => games.filter((g) => g.installed).length, [games])
   const selected = visible.find((g) => g.entry.id === selectedId) ?? visible[0] ?? null
 
   /* ------------------------------ acento ------------------------------ */
 
-  const accent = useAccent(selected?.entry)
+  const gameAccent = useAccent(selected?.entry)
+  // En «Completados» del escritorio no hay un juego elegido: la luz es dorada, la de los trofeos.
+  const accent = mode === 'desktop' && view === 'library' && filter === 'completed' ? '#ffc857' : gameAccent
 
   /* ---------------------------- big picture ---------------------------- */
 
@@ -226,7 +241,7 @@ export function App() {
       // Desde Descubrir se llega por el repositorio, con su servidor delante si no está en GitHub: el mismo nombre en otro servidor es otro juego.
       const g = (state?.games ?? []).find((x) => x.entry.id === sel || repoLabel(x.entry).toLowerCase() === needle)
       select(g?.entry.id ?? sel)
-      if (filter === 'installed' && !g?.installed) changeFilter('all')
+      if ((filter === 'installed' && !g?.installed) || (filter === 'completed' && !g?.completed)) changeFilter('all')
     },
     [state, select, filter, changeFilter]
   )
@@ -251,6 +266,7 @@ export function App() {
             },
             openAdd: (initial) => setDialog({ kind: 'add', initial }),
             openLauncherUpdate: () => setDialog({ kind: 'launcher-update' }),
+            openCompleted: (id) => setDialog({ kind: 'completed', id }),
             confirm,
             goTo,
             mode,
@@ -360,7 +376,8 @@ export function App() {
       if (back()) ev.preventDefault()
       return
     }
-    if (typing || dialog || sheet || view !== 'library') return
+    // En «Completados», las flechas mueven el foco por la pared, como en el resto de la app.
+    if (typing || dialog || sheet || view !== 'library' || filter === 'completed') return
     if (ev.key === 'ArrowRight') {
       ev.preventDefault()
       move(1)
@@ -375,7 +392,7 @@ export function App() {
 
   const onPad = (b: PadButton) => {
     const overlay = !!dialog || !!sheet
-    const inLibrary = !overlay && view === 'library'
+    const inLibrary = !overlay && view === 'library' && filter !== 'completed'
     switch (b) {
       case 'b':
         back()
@@ -474,6 +491,8 @@ export function App() {
     if (dialog.kind === 'launcher-update') {
       return state?.launcherUpdate ? <LauncherUpdateDialog update={state.launcherUpdate} onClose={closeDialog} /> : null
     }
+    // Un completado puede ser de un juego que ya no está en tu biblioteca.
+    if (dialog.kind === 'completed') return <CompletedDialog id={dialog.id} onClose={closeDialog} />
     const g = games.find((x) => x.entry.id === dialog.id)
     if (!g) return null
     switch (dialog.kind) {
@@ -517,6 +536,7 @@ export function App() {
             inputRef={bpInput}
             navRef={bpNav}
           />
+          <Celebration />
         </div>
       </AppContext.Provider>
     )
@@ -538,6 +558,7 @@ export function App() {
           {view === 'library' && (
             <LibraryView
               games={visible}
+              all={games}
               total={games.length}
               installedCount={installedCount}
               selected={selected}
@@ -565,6 +586,7 @@ export function App() {
         )}
         {dialogNode}
         <Toasts toasts={toasts} onDismiss={dismissToast} />
+        <Celebration />
       </div>
     </AppContext.Provider>
   )

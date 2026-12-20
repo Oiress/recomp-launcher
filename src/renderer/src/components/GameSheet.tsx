@@ -20,6 +20,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Trophy,
   Wrench,
   X
 } from 'lucide-react'
@@ -32,12 +33,15 @@ import { errMsg, useApp, type SheetTab } from '../lib/context'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, consoleInfo, dateTime, reasonLabel } from '../lib/format'
 import { AntivirusNotice } from './Antivirus'
+import { CompletedRow } from './Completed'
 import { AchievementsTab } from './sheet/AchievementsTab'
 import { ModsTab } from './sheet/ModsTab'
 import { VersionsTab } from './sheet/VersionsTab'
 import { Seg, Stepper, Toggle, VerdictLine } from './ui'
 
 export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: SheetTab; onTab: (t: SheetTab) => void; onClose: () => void }) {
+  const { openCompleted } = useApp()
+  const actions = useGameActions()
   const e = game.entry
   const installed = !!game.installed
   const icon = artUrl(e.art?.icon ?? e.art?.cover)
@@ -73,10 +77,20 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
               {consoleInfo(e.console).name} · <span className="mono">{repoLabel(e)}</span>
             </p>
           </div>
+          <button
+            type="button"
+            className={game.completed ? 'icon-btn is-done' : 'icon-btn'}
+            aria-label={game.completed ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
+            title={game.completed ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
+            onClick={() => (game.completed ? openCompleted(e.id) : void actions.markCompleted(game))}
+          >
+            <Trophy size={18} />
+          </button>
           <button type="button" className="icon-btn" aria-label="Cerrar" title="Cerrar" onClick={onClose}>
             <X size={18} />
           </button>
         </header>
+        <CompletedRow game={game} />
         {/* Encima de las pestañas: se ve en todas. */}
         {e.antivirus && (
           <div className="sheet__alert">

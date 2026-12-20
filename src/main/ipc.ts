@@ -3,7 +3,8 @@ import { mkdir, readdir, realpath } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import type { AppState, CatalogEntry, CloudSnapshot, GameStatus, GameView, ReleaseInfo, RLInput, Settings, ShortcutPlace } from '@shared/types'
+import { completedList, todayKey, validCompletionDay } from '@shared/completed'
+import type { AppState, CatalogEntry, CloudSnapshot, CompletedGame, GameStatus, GameView, ReleaseInfo, RLInput, Settings, ShortcutPlace } from '@shared/types'
 import { setOpenAtLogin, startupStatus, syncTray } from './background'
 import { setBigPicture, setFullScreen } from './bigpicture'
 import { listDir, places } from './browse'
@@ -85,6 +86,7 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   }
   if (busy(entry.id)) status = 'busy'
   if (running) status = 'running'
+  const done = store.library.completed?.[entry.id]
   return {
     entry,
     installed,
@@ -94,7 +96,8 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
     manifest: manifestSummary,
     running,
     previewInputs: previews.get(entry.id),
-    extras
+    extras,
+    completed: done && !done.removed ? done : undefined
   }
 }
 
@@ -107,6 +110,7 @@ async function buildState(): Promise<AppState> {
     platform: await platformInfo(),
     startup: startupStatus(),
     games,
+    completed: completedList(store.library.completed),
     tasks: { ...tasks },
     github: await githubStatus(),
     cloud: await cloudInfo(),
@@ -498,6 +502,43 @@ export function registerIpc(): void {
       releases.set(entry.id, await latestRelease(entry, false, installedVariant(entry.id)))
     } catch {
       /* se reintenta en el siguiente refresco */
+    }
+    if (store.settings.cloud.enabled) void pushLibrary().catch(() => undefined)
+    stateChanged()
+  })
+  /*
+   * «Completados»: `at` es el día que lo terminaste («2026-12-03»); null lo quita. Al marcarlo se apunta lo
+   * que hace falta para enseñarlo aunque luego lo desinstales o lo quites, y lo que llevabas (horas, logros).
+   */
+  handle('rl:setCompleted', async (id: string, at: string | null) => {
+    const prev = store.library.completed?.[id]
+    const changed = new Date().toISOString()
+    if (at === null) {
+      if (!prev || prev.removed) return
+      await store.setCompleted({ ...prev, removed: true, changed })
+    } else {
+      if (typeof at !== 'string' || !validCompletionDay(at, todayKey())) throw new Error('Esa fecha no vale: tiene que ser un día de hoy o de antes.')
+      if (prev && !prev.removed) await store.setCompleted({ ...prev, at, changed })
+      else {
+        const entry = (await allEntries()).find((e) => e.id === id)
+        if (!entry) throw new Error('Ese juego ya no está en tu biblioteca.')
+        const inst = store.game(id)
+        const ach = inst?.installDir ? (await gameExtras(inst.installDir).catch(() => undefined))?.achievements : undefined
+        const rec: CompletedGame = {
+          id,
+          at,
+          name: entry.name,
+          console: entry.console,
+          art: entry.art,
+          repo: entry.repo,
+          host: entry.host,
+          version: inst?.version,
+          playSeconds: inst?.playSeconds || undefined,
+          achievements: ach?.ready && ach.total > 0 ? { unlocked: ach.unlocked, total: ach.total } : undefined,
+          changed
+        }
+        await store.setCompleted(rec)
+      }
     }
     if (store.settings.cloud.enabled) void pushLibrary().catch(() => undefined)
     stateChanged()

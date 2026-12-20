@@ -1,12 +1,14 @@
 import { useCallback } from 'react'
+import { todayKey } from '@shared/completed'
 import { forgeName } from '@shared/forge'
 import type { GameView, TaskState } from '@shared/types'
 import { api } from './api'
+import { celebrate } from './celebrate'
 import { useApp } from './context'
 import { downloadsFor } from './os'
 
 /**
- * Acciones de un juego que piden confirmación (forzar cierre, desinstalar, quitar).
+ * Acciones de un juego que piden confirmación (forzar cierre, desinstalar, quitar) y las de «Completados».
  * Las usan la ficha de escritorio y big picture: los mismos textos y el mismo cuidado.
  */
 export function useGameActions() {
@@ -59,7 +61,33 @@ export function useGameActions() {
 
   const cancelTask = useCallback((g: GameView) => run(() => api.cancel(g.entry.id)), [run])
 
-  return { forceClose, uninstall, removeFromLibrary, cancelTask }
+  /** Lo marca como completado, con el día de hoy (se cambia luego en su apunte), y lo celebra. */
+  const markCompleted = useCallback(
+    async (g: GameView) => {
+      const ok = await run(async () => {
+        await api.setCompleted(g.entry.id, todayKey())
+        return true
+      })
+      if (ok) celebrate(g.entry.name)
+    },
+    [run]
+  )
+
+  /** Lo quita de completados: se pierden el día y lo que llevabas jugado entonces. */
+  const unmarkCompleted = useCallback(
+    async (c: { id: string; name: string }) => {
+      const r = await confirm({
+        title: `¿Quitar ${c.name} de completados?`,
+        body: 'Se borran el día en que lo terminaste y lo que llevabas jugado entonces. Puedes volver a marcarlo cuando quieras.',
+        confirmLabel: 'Quitar de completados',
+        danger: true
+      })
+      if (r.ok) await run(() => api.setCompleted(c.id, null), 'Quitado de completados.')
+    },
+    [run, confirm]
+  )
+
+  return { forceClose, uninstall, removeFromLibrary, cancelTask, markCompleted, unmarkCompleted }
 }
 
 /**

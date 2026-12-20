@@ -317,6 +317,32 @@ export interface RecompManifest {
 /* Estado de la biblioteca                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Un juego que has terminado: la sección «Completados» de la biblioteca (ver src/shared/completed.ts).
+ * Se guarda aparte de lo instalado, así que sigue ahí aunque desinstales el juego o lo quites.
+ */
+export interface CompletedGame {
+  id: string
+  /** El día que lo terminaste («2026-12-03»). */
+  at: string
+  /** Para enseñarlo aunque ya no esté en tu biblioteca. */
+  name: string
+  console: string
+  art?: CatalogArt
+  repo?: string
+  host?: string
+  /** La versión que tenías instalada al marcarlo. */
+  version?: string
+  /** Lo que llevabas jugado al marcarlo, en segundos (lo que ha contado este PC). */
+  playSeconds?: number
+  /** Los logros que llevabas al marcarlo. */
+  achievements?: { unlocked: number; total: number }
+  /** Cuándo cambió este apunte (ISO): de dos PCs, gana el más reciente. */
+  changed: string
+  /** Lo quitaste de completados. Se guarda la marca para que la nube no lo devuelva. */
+  removed?: boolean
+}
+
 export interface CloudSyncState {
   /** Huella de las partidas la última vez que local y nube coincidieron. */
   fingerprint?: string
@@ -477,6 +503,8 @@ export interface GameView {
   previewInputs?: RLInput[]
   /** Logros y mods, si la recomp los tiene. */
   extras?: GameExtras
+  /** Lo has terminado (la sección «Completados»). */
+  completed?: CompletedGame
 }
 
 export interface GameExtras {
@@ -735,6 +763,8 @@ export interface AppState {
   /** Abrir el launcher al iniciar Windows (no es un ajuste guardado: lo dice Windows). */
   startup: StartupStatus
   games: GameView[]
+  /** Los juegos que has terminado, del más reciente al más antiguo (también los que ya no tienes). */
+  completed: CompletedGame[]
   tasks: Record<string, TaskState>
   github: GithubStatus
   cloud: CloudInfo

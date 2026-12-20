@@ -195,7 +195,7 @@ export function BpDiscover() {
       <div className="bp-disc__main" ref={mainRef}>
         <header className="bp-disc__head">
           <div>
-            <h1>{selected ? titleOf(selected.console) : 'Descubrir'}</h1>
+            <h1>{selected ? titleOf(selected.console) : 'Todas las consolas'}</h1>
             <p>
               {result
                 ? q

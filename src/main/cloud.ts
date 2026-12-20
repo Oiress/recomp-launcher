@@ -5,6 +5,7 @@ import { getEntry } from './catalog'
 import { downloadFile } from './download'
 import { api, authHeaders, GithubError, uploadReleaseAsset, viewerLogin } from './github'
 import { paths } from './paths'
+import { mergeCompleted } from '@shared/completed'
 import { compareWithCloud, labelVersion, parseSnapshotAsset, pruneSnapshots, safeName, snapshotAssetName, snapshotLabel } from '@shared/savesync'
 import { createSnapshot, currentFingerprint, listSnapshots, restoreSnapshot } from './saves'
 import { store } from './store'
@@ -16,7 +17,7 @@ import { errorMessage } from './util'
  * - Cada juego tiene una release "saves-<id>" en ese repo; cada copia es un
  *   asset zip de esa release (no engorda el historial de git).
  * - Se guardan las N copias más recientes por juego (Ajustes).
- * - data/library.json guarda los recomps que añades y tu tiempo de juego.
+ * - data/library.json guarda los recomps que añades, tu tiempo de juego y tus juegos completados.
  */
 
 export const DEFAULT_DATA_REPO = 'recomp-launcher-data'
@@ -260,6 +261,17 @@ interface CloudLibrary {
   updated: string
   userCatalog: { recomps: CatalogEntry[]; hidden: string[] }
   playtime: Record<string, Record<string, { seconds: number; sessions: number; lastPlayed?: string }>>
+  /** Los juegos completados de todos tus PCs, con la marca de los que quitaste (src/shared/completed.ts). */
+  completed?: Record<string, unknown>
+}
+
+/** Junta los completados de la nube con los de este PC (gana el apunte más reciente) y los guarda si cambian. */
+async function takeCompleted(data: CloudLibrary | null): Promise<boolean> {
+  const { merged, changed } = mergeCompleted(store.library.completed ?? {}, data?.completed)
+  if (!changed) return false
+  store.library.completed = merged
+  await store.saveLibrary()
+  return true
 }
 
 async function readCloudLibrary(): Promise<{ data: CloudLibrary | null; sha?: string }> {
@@ -293,6 +305,7 @@ export async function pullLibrary(): Promise<boolean> {
     store.userCatalog = { recomps: [...mine.values()], hidden: [...hidden] }
     await store.saveUserCatalog()
   }
+  if (await takeCompleted(data)) changed = true
   return changed
 }
 
@@ -305,11 +318,16 @@ export async function pushLibrary(): Promise<void> {
   playtime[device] = Object.fromEntries(
     Object.values(store.library.games).map((g) => [g.id, { seconds: g.playSeconds ?? 0, sessions: g.sessions ?? 0, lastPlayed: g.lastPlayed }])
   )
+  // Lo que otro PC marcó desde la última vez no se pisa: primero se junta aquí.
+  await takeCompleted(data)
   const next: CloudLibrary = {
+    // Lo que escriba una versión más nueva del launcher se deja tal cual.
+    ...data,
     version: 1,
     updated: new Date().toISOString(),
     userCatalog: { recomps: store.userCatalog.recomps, hidden: store.userCatalog.hidden },
-    playtime
+    playtime,
+    completed: store.library.completed ?? {}
   }
   await api(`/repos/${repo}/contents/data/library.json`, {
     method: 'PUT',

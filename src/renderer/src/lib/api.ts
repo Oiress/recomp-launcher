@@ -157,6 +157,8 @@ export const api = {
   previewAdd: (url: string) => call<AddPreview>('rl:previewAdd', url),
   addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),
   removeEntry: (id: string) => call<void>('rl:removeEntry', id),
+  /** «Completados»: el día que lo terminaste («2026-12-03»), o null para quitarlo. */
+  setCompleted: (id: string, at: string | null) => call<void>('rl:setCompleted', id, at),
 
   saveSettings: (patch: SettingsPatch) => call<void>('rl:saveSettings', patch),
   setOpenAtLogin: (on: boolean) => call<void>('rl:setOpenAtLogin', on),

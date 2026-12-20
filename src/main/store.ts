@@ -1,6 +1,6 @@
 import { hostname } from 'node:os'
 import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
-import type { CatalogEntry, InstalledGame, Settings } from '@shared/types'
+import type { CatalogEntry, CompletedGame, InstalledGame, Settings } from '@shared/types'
 import { defaultLibraryDir, paths } from './paths'
 import { readJson, writeJson } from './util'
 
@@ -9,6 +9,11 @@ interface LibraryFile {
   games: Record<string, InstalledGame>
   /** Último juego abierto, para "Volver a jugar". */
   lastGameId?: string
+  /**
+   * Los juegos que has terminado, también los que ya no tienes (ver src/shared/completed.ts). Va aparte de
+   * `games`: desinstalar un juego no lo quita de aquí.
+   */
+  completed?: Record<string, CompletedGame>
 }
 
 interface UserCatalogFile {
@@ -49,6 +54,7 @@ class Store {
     }
     this.library = await readJson<LibraryFile>(paths.library(), { games: {} })
     this.library.games ??= {}
+    this.library.completed ??= {}
     this.userCatalog = await readJson<UserCatalogFile>(paths.userCatalog(), { recomps: [], hidden: [] })
     this.userCatalog.recomps ??= []
     this.userCatalog.hidden ??= []
@@ -76,6 +82,12 @@ class Store {
     this.library.games[id] = next
     await this.saveLibrary()
     return next
+  }
+
+  /** Apunta (o cambia) un juego en «Completados»; quitarlo es guardarlo con `removed`. */
+  async setCompleted(rec: CompletedGame): Promise<void> {
+    this.library.completed = { ...(this.library.completed ?? {}), [rec.id]: rec }
+    await this.saveLibrary()
   }
 
   async removeGame(id: string): Promise<void> {

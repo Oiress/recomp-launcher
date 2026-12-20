@@ -4,7 +4,7 @@
  * como en las consolas: dicen lo que ha pasado cuando no estás mirando el foco.
  */
 
-export type Sound = 'move' | 'select' | 'back' | 'bump' | 'open' | 'key' | 'error'
+export type Sound = 'move' | 'select' | 'back' | 'bump' | 'open' | 'key' | 'error' | 'complete'
 
 let ctx: AudioContext | null = null
 let enabled = true
@@ -55,6 +55,13 @@ export function sound(kind: Sound): void {
         break
       case 'error':
         blip(ctx, 320, 210, 0.15, 0.035, 'square')
+        break
+      // Al completar un juego: un arpegio que sube, como al conseguir un trofeo.
+      case 'complete':
+        blip(ctx, 523, 523, 0.12, 0.04, 'triangle')
+        blip(ctx, 659, 659, 0.12, 0.04, 'triangle', 0.09)
+        blip(ctx, 784, 784, 0.12, 0.04, 'triangle', 0.18)
+        blip(ctx, 1047, 1047, 0.34, 0.045, 'triangle', 0.27)
         break
     }
   } catch {

@@ -33,6 +33,8 @@ export interface AppCtx {
   openAdd: (initial?: string) => void
   /** La versión nueva del launcher: notas, descarga y reinicio. */
   openLauncherUpdate: () => void
+  /** El apunte de un juego completado: el día que lo terminaste, y quitarlo. */
+  openCompleted: (id: string) => void
   confirm: (opts: ConfirmOptions) => Promise<ConfirmResult>
   /** Cambia de sección; en la biblioteca puede seleccionar un juego (por id o repo). */
   goTo: (view: ViewId, select?: string) => void

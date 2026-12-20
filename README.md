@@ -7,7 +7,8 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 ## Qué hace
 
 - **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección o, con la ficha de un juego abierta, de pestaña).
-- **Big Picture**, para jugar en la tele con el mando, con ideas de iiSU, del menú de la Switch y de Xbox. Todo el launcher se usa sin ratón, y abajo una leyenda dice qué hace cada botón, con los de tu mando o con las teclas. Ver [Big Picture](#big-picture).
+- **Big Picture**, para jugar en la tele con el mando, con el aspecto del menú HOME de la Switch y su tema negro. Todo el launcher se usa sin ratón, y abajo una leyenda dice qué hace cada botón, con los de tu mando o con las teclas. Ver [Big Picture](#big-picture).
+- **Juegos completados**: marca los que terminas, con el día (luego lo puedes cambiar). La biblioteca tiene una sección «Completados», una vitrina por años con lo que te llevó cada uno, su consola y si sacaste todos los logros. Viajan con tu biblioteca a la nube, y se quedan aunque quites el juego.
 - **Instala y actualiza desde GitHub, Gitea o Forgejo**: elige el fichero de Windows de la última release, comprueba su SHA-256 y copia tus partidas antes de actualizar. El SHA-256 es el que publica GitHub o el de la lista de sumas de la release; si el proyecto firma esa lista, como Longshot, también comprueba la firma, y sin ella no instala nada.
 - **Avisos de antivirus**: si algún antivirus ha marcado una recomp, el launcher lo dice en su portada, en su ficha, en Descubrir y antes de instalarla, con el motivo y el enlace a la prueba. Es un aviso, no un bloqueo: decides tú. La lista y sus pruebas están en [catalog/antivirus.md](catalog/antivirus.md).
 - **Tu copia del juego se elige una vez**: al actualizar, la recomp se vuelve a preparar sola con la copia que elegiste la otra vez. Solo te la pide de nuevo si ya no está donde estaba.
@@ -47,10 +48,17 @@ Para la nube y para descargar sin límites hace falta tu cuenta de GitHub, de un
 
 ## Big Picture
 
-Es el launcher entero a pantalla grande, para usarlo en la tele con el mando, como el menú de una consola.
+Es el launcher entero a pantalla grande, para usarlo en la tele con el mando. Se parece al menú HOME de la Switch con su tema negro:
+
+- arriba, tu cuenta de GitHub, la hora y la conexión;
+- en medio, la fila de tus juegos, con el nombre del elegido encima en cian. Los que no tienes instalados salen apagados, con una nube;
+- debajo, los botones redondos: Descubrir, Completados, Nube, Android, Ajustes y Salir;
+- abajo, tras una raya, el mando y qué hace cada botón.
+
+Cada pantalla se abre como una aplicación de la Switch, con su icono y su nombre arriba. B vuelve al inicio, al botón de donde saliste.
 
 - **Entrar.** Pulsa el botón Vista o Guía del mando, o ve a **Ajustes → Big picture**. Si el PC está conectado a la tele, activa «Abrir el launcher en big picture».
-- **Salir.** Desde la guía, con «Volver al escritorio».
+- **Salir.** Con el botón redondo «Salir de big picture» o, desde la guía, con «Volver al escritorio».
 
 Tiene todo lo del escritorio: instalar, preparar, versiones, partidas, mods, logros, Descubrir, Nube, Android y Ajustes. Abajo, una leyenda dice qué hace cada botón donde estás. Usa los dibujos de tu mando (Xbox, PlayStation o Nintendo) o, si usas el teclado, sus teclas.
 
@@ -77,6 +85,8 @@ La guía tiene:
 Para escribir sale un teclado en pantalla. Con el teclado del PC se escribe directamente: Intro acepta y Esc cancela. Para elegir una carpeta o un archivo, como tu copia del juego, sale un explorador que se maneja igual. Ese explorador solo lee nombres: no mueve ni sube nada.
 
 Pulsar A sobre un juego que no tienes abre su ficha: nada se descarga por accidente.
+
+**Completados.** El botón redondo del trofeo abre tus juegos terminados, por años, con el día en cada uno. Arriba sale el elegido: cuándo lo terminaste, cuánto le echaste y sus logros. A abre su ficha y Menú deja cambiar el día o quitarlo. Para marcar uno, en su menú de opciones: «Marcar como completado».
 
 ## Jugar en Android
 
@@ -227,6 +237,7 @@ Campos principales de cada entrada:
 | Portadas para Moonlight (las lee Sunshine) | `%APPDATA%\Recomp Launcher\remote\covers` |
 | Usuario de Sunshine | en los ajustes, cifrado con el almacén seguro de Windows |
 | Recomps instaladas | la carpeta de recomps (por defecto `D:\Games\Recomps`) |
+| Juegos completados | con la biblioteca (`library.json`) y, en la nube, en `data/library.json` |
 | Nube | `github.com/<tú>/recomp-launcher-data` (privado) |
 | App Android: biblioteca, ajustes y token (cifrado) | dentro de la propia app; se borran al desinstalarla |
 | App Android: APK mientras se instala | caché de la app (se borra al instalarse) |

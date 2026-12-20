@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleArrowUp, CircleStop, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
+import { completedAchievements, isPerfect } from '@shared/completed'
 import { forgeName, repoLabel } from '@shared/forge'
 import type { CatalogEntry, GameView, TaskState } from '@shared/types'
 import { api } from '../lib/api'
@@ -8,13 +9,22 @@ import { useApp } from '../lib/context'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { ago, bytes, playTime } from '../lib/format'
 import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
+import { CompletedSeal, CompletedWall, completedWhen } from '../components/Completed'
 import { ConsolePill, Cover, ProgressPill, Seg } from '../components/ui'
 import { downloadsFor } from '../lib/os'
 
-export type ShelfFilter = 'all' | 'installed'
+export type ShelfFilter = 'all' | 'installed' | 'completed'
+
+/** Las vistas de la biblioteca: todos, los instalados y los que has terminado. */
+export const SHELF_FILTERS: { id: ShelfFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'installed', label: 'Instalados' },
+  { id: 'completed', label: 'Completados' }
+]
 
 export function LibraryView({
   games,
+  all,
   total,
   installedCount,
   selected,
@@ -24,6 +34,8 @@ export function LibraryView({
   setFilter
 }: {
   games: GameView[]
+  /** Toda la biblioteca (`games` es lo que deja ver el filtro). */
+  all: GameView[]
   total: number
   installedCount: number
   selected: GameView | null
@@ -33,6 +45,13 @@ export function LibraryView({
   setFilter: (f: ShelfFilter) => void
 }) {
   const { tasks } = useApp()
+  if (filter === 'completed') {
+    return (
+      <div className="library library--done">
+        <CompletedWall games={all} head={<ShelfHead total={total} installedCount={installedCount} filter={filter} setFilter={setFilter} />} />
+      </div>
+    )
+  }
   return (
     <div className="library">
       {selected && <Backdrop key={selected.entry.id} entry={selected.entry} />}
@@ -75,8 +94,10 @@ function Backdrop({ entry }: { entry: CatalogEntry }) {
 }
 
 function Hero({ game, task }: { game: GameView; task?: TaskState }) {
-  const { openSheet, run } = useApp()
+  const { openSheet, openCompleted, run } = useApp()
+  const actions = useGameActions()
   const e = game.entry
+  const done = game.completed
   const inst = game.installed
   const logo = artUrl(e.art?.logo)
   const [logoFailed, setLogoFailed] = useState(false)
@@ -88,6 +109,12 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
         <ConsolePill id={e.console} />
         {e.project && e.project !== e.name && <span>{e.project}</span>}
         <span className="mono">{repoLabel(e)}</span>
+        {done && (
+          <button type="button" className="done-pill" onClick={() => openCompleted(e.id)} title="El día que lo terminaste">
+            <Trophy size={13} strokeWidth={2.4} />
+            Completado {completedWhen(done.at)}
+          </button>
+        )}
       </div>
       {logo && !logoFailed ? (
         <img className="hero__logo" src={logo} alt={e.name} draggable={false} onError={() => setLogoFailed(true)} />
@@ -121,6 +148,15 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
             <FolderOpen size={20} />
           </button>
         )}
+        <button
+          type="button"
+          className={done ? 'icon-btn is-done' : 'icon-btn'}
+          title={done ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
+          aria-label={done ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
+          onClick={() => (done ? openCompleted(e.id) : void actions.markCompleted(game))}
+        >
+          <Trophy size={20} />
+        </button>
       </div>
       <HeroMeta game={game} />
     </div>
@@ -309,22 +345,7 @@ function Shelf({
 
   return (
     <section className="shelf" aria-label="Juegos">
-      <div className="shelf__head">
-        <span className="shelf__title">Biblioteca</span>
-        <span className="shelf__count">
-          {installedCount} instalados · {total} en total
-        </span>
-        <div className="shelf__filters">
-          <Seg
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { id: 'all', label: 'Todos' },
-              { id: 'installed', label: 'Instalados' }
-            ]}
-          />
-        </div>
-      </div>
+      <ShelfHead total={total} installedCount={installedCount} filter={filter} setFilter={setFilter} />
       <div className="shelf__track" ref={track}>
         {games.map((g) => (
           <Tile
@@ -346,6 +367,30 @@ function Shelf({
         </button>
       </div>
     </section>
+  )
+}
+
+function ShelfHead({
+  total,
+  installedCount,
+  filter,
+  setFilter
+}: {
+  total: number
+  installedCount: number
+  filter: ShelfFilter
+  setFilter: (f: ShelfFilter) => void
+}) {
+  return (
+    <div className="shelf__head">
+      <span className="shelf__title">Biblioteca</span>
+      <span className="shelf__count">
+        {installedCount} instalados · {total} en total
+      </span>
+      <div className="shelf__filters">
+        <Seg value={filter} onChange={setFilter} options={SHELF_FILTERS} />
+      </div>
+    </div>
   )
 }
 
@@ -391,6 +436,7 @@ function Tile({
       </span>
       {e.antivirus && <AntivirusBadge />}
       {badge}
+      {game.completed && <CompletedSeal className="tile__seal" perfect={isPerfect(completedAchievements(game.completed, game.extras?.achievements))} />}
     </button>
   )
 }

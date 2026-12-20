@@ -1,0 +1,757 @@
+/* =========================================================================
+   «Completados»: los juegos que has terminado. El oro es de los trofeos; con
+   todos los logros, la corona y un brillo que da la vuelta.
+   ========================================================================= */
+
+:root {
+  --gold: #ffc857;
+  --gold-hi: #ffe7a3;
+  --gold-lo: #f29a1f;
+  --gold-ink: #3d2300;
+  --gold-glow: rgba(255, 200, 87, 0.42);
+}
+
+/* ------------------------------ el sello ------------------------------ */
+
+.seal {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--gold-ink);
+  background: radial-gradient(circle at 32% 28%, var(--gold-hi), var(--gold) 46%, var(--gold-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -2px 0 rgba(120, 60, 0, 0.25),
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(11, 12, 26, 0.55);
+}
+
+/* Con todos los logros: el aro gira, como el brillo de una medalla de verdad. */
+.seal--perfect {
+  position: relative;
+  isolation: isolate;
+}
+
+.seal--perfect::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #fff6c9, var(--gold), #ff9fd0, #8be9ff, #fff6c9);
+  animation: seal-spin 3.2s linear infinite;
+}
+
+@keyframes seal-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* En las carátulas de la estantería: abajo a la izquierda (arriba van el estado y el antivirus). */
+.tile__seal {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+}
+
+/* Sin carátula, el nombre va abajo: por encima del sello. */
+.tile:has(.tile__seal) .tile__fallback {
+  padding-bottom: 42px;
+}
+
+/* «Completado hace 3 días», en la portada: abre su apunte. */
+.done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--gold-ink);
+  background: linear-gradient(120deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
+  box-shadow: 0 6px 18px rgba(255, 200, 87, 0.25);
+  transition: transform 0.25s var(--spring);
+}
+
+.done-pill:hover {
+  transform: translateY(-1px);
+}
+
+.icon-btn.is-done {
+  color: var(--gold-ink);
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold) 60%, var(--gold-lo));
+  border-color: transparent;
+}
+
+.icon-btn.is-done:hover {
+  background: linear-gradient(135deg, #fff1c4, var(--gold-hi) 50%, var(--gold));
+}
+
+/* ------------------------------ en la ficha ------------------------------ */
+
+.done-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 22px 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--r-m);
+  background: linear-gradient(100deg, rgba(255, 200, 87, 0.16), rgba(255, 200, 87, 0.04) 70%);
+  border: 1px solid rgba(255, 200, 87, 0.28);
+}
+
+.done-row__seal {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.done-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.done-row__text b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+
+.done-row__text small {
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+/* ------------------------------ la pared ------------------------------ */
+
+.library--done {
+  padding-bottom: 0;
+}
+
+.done {
+  position: absolute;
+  inset: 0;
+}
+
+.done__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 18px 56px 150px;
+  scroll-behavior: smooth;
+}
+
+.done .shelf__head {
+  padding: 0;
+  margin-bottom: 26px;
+}
+
+.done__hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+  animation: hero-in 520ms var(--out);
+}
+
+.done__medal {
+  flex: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--gold-ink);
+  background: radial-gradient(circle at 32% 26%, #fff3cc, var(--gold) 44%, var(--gold-lo) 88%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -4px 0 rgba(120, 60, 0, 0.25),
+    0 14px 40px var(--gold-glow),
+    0 0 0 6px rgba(255, 200, 87, 0.12);
+  animation: medal-in 900ms var(--spring);
+}
+
+@keyframes medal-in {
+  from {
+    transform: scale(0.6) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+.done__intro {
+  flex: 1;
+  min-width: 260px;
+}
+
+.done__intro h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.done__intro p {
+  margin: 8px 0 0;
+  color: var(--haze);
+}
+
+.done__stats {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.done__stats div {
+  min-width: 96px;
+  padding: 12px 16px 10px;
+  border-radius: var(--r-m);
+  background: rgba(11, 12, 26, 0.5);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+
+.done__stats dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--haze-2);
+}
+
+.done__stats dd {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 30px;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff3cc, var(--gold) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.done__empty {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 640px;
+  padding: 22px 24px;
+  border-radius: var(--r-l);
+  background: var(--glass);
+  border: 1px dashed rgba(255, 200, 87, 0.35);
+  color: var(--haze);
+}
+
+.done__empty svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.done__empty p {
+  margin: 0;
+}
+
+.done__year {
+  margin-bottom: 38px;
+}
+
+.done__year h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+.done__year h2 span {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #fff3cc, var(--gold) 75%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.done__year h2 small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--haze-2);
+}
+
+/* La raya que sigue al año. */
+.done__year h2::after {
+  content: '';
+  flex: 1;
+  align-self: center;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 200, 87, 0.35), transparent);
+}
+
+.done__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 30px 24px;
+}
+
+/* ------------------------------ cada juego ------------------------------ */
+
+.done-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: left;
+  border-radius: 20px;
+  outline: none;
+  animation: card-in 560ms var(--out) both;
+}
+
+.done__grid .done-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+.done__grid .done-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+.done__grid .done-card:nth-child(4) {
+  animation-delay: 120ms;
+}
+.done__grid .done-card:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.done-card__cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--dusk-2);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 87, 0.35),
+    0 14px 30px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 0.38s var(--spring),
+    box-shadow 0.3s;
+}
+
+.done-card__cover img,
+.done-card__cover .tile__fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.done-card__cover .seal {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+/* El brillo que cruza la carátula al pasar por encima. */
+.done-card__shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.32) 46%, rgba(255, 244, 200, 0.12) 54%, transparent 68%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.done-card:hover .done-card__cover,
+.done-card:focus-visible .done-card__cover {
+  transform: translateY(-6px);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 18px 44px rgba(255, 200, 87, 0.28);
+}
+
+.done-card:hover .done-card__shine,
+.done-card:focus-visible .done-card__shine {
+  transform: translateX(120%);
+  transition: transform 0.9s var(--out);
+}
+
+.done-card:focus-visible .done-card__cover {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 18px 44px rgba(255, 200, 87, 0.32);
+}
+
+/* Con todos los logros, el marco lleva un brillo de colores que da la vuelta. */
+.done-card.is-perfect .done-card__cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--holo, 0deg), #fff6c9, var(--gold), #ff9fd0, #8be9ff, #fff6c9);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: holo 4s linear infinite;
+  pointer-events: none;
+}
+
+@property --holo {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes holo {
+  to {
+    --holo: 360deg;
+  }
+}
+
+.done-card__name {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15.5px;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.done-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+.done-card__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.done-card__meta svg {
+  color: var(--haze-2);
+}
+
+.done-card__ach {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  background: rgba(255, 200, 87, 0.1);
+  border: 1px solid rgba(255, 200, 87, 0.28);
+}
+
+.done-card__ach.is-perfect {
+  color: var(--gold-ink);
+  background: linear-gradient(120deg, var(--gold-hi), var(--gold));
+  border-color: transparent;
+}
+
+.done-card__gone {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--haze-2);
+}
+
+/* ------------------------------ el apunte ------------------------------ */
+
+.done-dialog__head {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.done-dialog__cover {
+  position: relative;
+  flex: none;
+  width: 86px;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--dusk-2);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 87, 0.4),
+    0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.done-dialog__cover img,
+.done-dialog__cover .tile__fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  font-size: 12px;
+  padding: 8px;
+}
+
+.done-dialog__cover .seal {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+}
+
+.done-dialog__title {
+  min-width: 0;
+}
+
+.done-dialog__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.done-dialog__facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--haze);
+}
+
+.done-dialog__q {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.done-dialog__date {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.done-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--haze-2);
+}
+
+.done-dialog__field .stepper {
+  min-width: 118px;
+}
+
+.done-dialog__field--month .stepper {
+  min-width: 168px;
+}
+
+.done-dialog__when {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--gold-hi);
+}
+
+.done-dialog__foot .btn--danger-text {
+  margin-right: auto;
+  color: #ffb3bc;
+}
+
+.done-dialog__foot .btn--danger-text:hover:not(:disabled) {
+  color: var(--coral);
+}
+
+/* ------------------------------ la celebración ------------------------------ */
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.celebrate__bit {
+  position: absolute;
+  top: -4vh;
+  left: var(--x);
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: confetti 2.6s cubic-bezier(0.25, 0.6, 0.4, 1) var(--d) forwards;
+}
+
+.celebrate__bit.is-round {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 108vh, 0) rotate(var(--spin));
+  }
+}
+
+.celebrate__card {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 30px 18px 18px;
+  border-radius: 99px;
+  background: rgba(20, 22, 43, 0.9);
+  border: 1px solid rgba(255, 200, 87, 0.45);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.55),
+    0 0 60px rgba(255, 200, 87, 0.25);
+  backdrop-filter: blur(20px);
+  transform: translate(-50%, -50%);
+  animation: celebrate-card 3.2s var(--out) forwards;
+}
+
+@keyframes celebrate-card {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  20% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -56%) scale(0.98);
+  }
+}
+
+.celebrate__medal {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--gold-ink);
+  background: radial-gradient(circle at 32% 26%, #fff3cc, var(--gold) 44%, var(--gold-lo) 88%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.75),
+    0 0 0 6px rgba(255, 200, 87, 0.16),
+    0 10px 30px var(--gold-glow);
+  animation: medal-in 900ms var(--spring);
+}
+
+.celebrate__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.celebrate__text b {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #fff3cc, var(--gold) 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.celebrate__text span {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 17px;
+  color: var(--moon);
+  max-width: 46vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal--perfect::before,
+  .done-card.is-perfect .done-card__cover::after,
+  .done-card,
+  .done__medal,
+  .done__hero,
+  .celebrate__medal {
+    animation: none;
+  }
+  .celebrate__confetti {
+    display: none;
+  }
+  .celebrate__card {
+    animation: celebrate-fade 3.2s linear forwards;
+  }
+  .done-card__shine {
+    display: none;
+  }
+}
+
+@keyframes celebrate-fade {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

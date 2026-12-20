@@ -1,21 +1,18 @@
-import { useState } from 'react'
-import { CircleArrowUp, Compass, Disc3, LayoutList, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
-import { forgeName } from '@shared/forge'
-import type { GameView, TaskState } from '@shared/types'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, CircleArrowUp, CloudDownload, Play, Plus, ShieldAlert, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
+import { completedAchievements, completedByYear, isPerfect } from '@shared/completed'
+import type { CatalogEntry, CompletedGame, GameView, TaskState } from '@shared/types'
 import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
-import { ConsolePill, Cover, Seg } from '../components/ui'
+import { completedAgo, completedDate, completedEntry, completedFacts, CompletedSeal, completedWhen } from '../components/Completed'
+import { ConsolePill, Cover } from '../components/ui'
 import { artUrl } from '../lib/art'
 import { useApp } from '../lib/context'
 import { needsSetup, statusKind, statusText } from '../lib/gameActions'
-import { ago, playTime } from '../lib/format'
-import { PrimaryAction, type ShelfFilter } from '../views/Library'
+import type { ShelfFilter } from '../views/Library'
 import { useBp } from './context'
-import { Hint } from './Glyph'
 import { useBindings } from './keys'
-import { focusEl } from './nav'
-import { downloadsFor } from '../lib/os'
 
-/** Lo que hace A sobre un juego de la tira (o null si ahora no hace nada). */
+/** Lo que hace A sobre un juego de la fila (o null si ahora no hace nada). */
 export function primaryLabel(g: GameView, task?: TaskState): string | null {
   if (task) return task.kind === 'prepare' ? 'Ver el progreso' : null
   if (g.running) return null
@@ -34,42 +31,103 @@ export function primaryLabel(g: GameView, task?: TaskState): string | null {
   }
 }
 
+/** Un botón redondo de la portada (como los de la Switch: noticias, eShop, álbum, ajustes…). */
+export interface HomeLink {
+  id: string
+  label: string
+  Icon: LucideIcon
+  /** Su color: el del icono dentro del círculo. */
+  tone: string
+  run: () => void
+}
+
 /**
- * La portada de big picture: el juego elegido a lo grande (su arte de fondo, su logo, cómo
- * está y su botón principal) y abajo la tira de juegos, como el menú de la Switch. A juega
- * (o prepara), X abre la ficha, Menú sus opciones e Y cambia entre todos e instalados.
+ * La portada de big picture, como el menú HOME de la Switch: la fila de iconos de tus juegos,
+ * con el nombre del elegido encima, y debajo los botones redondos (Descubrir, Completados, Nube…).
+ * A juega (o prepara), X abre la ficha, Menú sus opciones e Y cambia entre todos e instalados.
+ * «Completados» es una pantalla aparte, como el álbum de la Switch.
  */
 export function Home({
   games,
+  all,
   total,
-  installedCount,
   selected,
   onSelect,
   filter,
   setFilter,
   onPrimary,
-  onMenu
+  onMenu,
+  onDoneMenu,
+  onLeaveDone,
+  links
 }: {
   games: GameView[]
+  /** Toda la biblioteca (`games` es lo que deja ver el filtro). */
+  all: GameView[]
   total: number
-  installedCount: number
   selected: GameView | null
   onSelect: (id: string) => void
   filter: ShelfFilter
   setFilter: (f: ShelfFilter) => void
   onPrimary: (g: GameView) => void
   onMenu: (g: GameView) => void
+  onDoneMenu: (c: CompletedGame) => void
+  onLeaveDone: () => void
+  links: HomeLink[]
+}) {
+  if (filter === 'completed') return <DonePage all={all} onDoneMenu={onDoneMenu} onLeave={onLeaveDone} />
+  return (
+    <GamesHome
+      games={games}
+      total={total}
+      selected={selected}
+      onSelect={onSelect}
+      filter={filter}
+      setFilter={setFilter}
+      onPrimary={onPrimary}
+      onMenu={onMenu}
+      links={links}
+    />
+  )
+}
+
+function GamesHome({
+  games,
+  total,
+  selected,
+  onSelect,
+  filter,
+  setFilter,
+  onPrimary,
+  onMenu,
+  links
+}: {
+  games: GameView[]
+  total: number
+  selected: GameView | null
+  onSelect: (id: string) => void
+  filter: ShelfFilter
+  setFilter: (f: ShelfFilter) => void
+  onPrimary: (g: GameView) => void
+  onMenu: (g: GameView) => void
+  links: HomeLink[]
 }) {
   const { tasks, goTo } = useApp()
   const bp = useBp()
+  const labelRef = useRef<HTMLParagraphElement>(null)
+  const [onAdd, setOnAdd] = useState(false)
   const gameOf = (el: HTMLElement): GameView | undefined => {
     const id = el.closest<HTMLElement>('[data-id]')?.dataset.id
     return id ? games.find((g) => g.entry.id === id) : undefined
   }
 
   const rootRef = useBindings<HTMLDivElement>({
-    y: { label: filter === 'all' ? 'Solo instalados' : 'Ver todos', run: () => setFilter(filter === 'all' ? 'installed' : 'all') }
+    y: {
+      label: filter === 'installed' ? 'Ver todos' : 'Solo instalados',
+      run: () => setFilter(filter === 'installed' ? 'all' : 'installed')
+    }
   })
+
   const stripRef = useBindings<HTMLDivElement>({
     a: {
       label: (el) => {
@@ -100,174 +158,174 @@ export function Home({
     }
   })
 
-  // B en los botones de arriba vuelve a la tira, al juego elegido; Menú abre sus opciones.
-  const heroRef = useBindings<HTMLElement>({
-    start: {
-      label: selected ? 'Opciones' : undefined,
-      run: () => {
-        if (!selected) return false
-        onMenu(selected)
-      }
-    },
-    b: {
-      label: 'Juegos',
+  const linksRef = useBindings<HTMLElement>({
+    a: {
+      label: 'Abrir',
       run: (el) => {
-        const tile = el.closest('.bp-home')?.querySelector<HTMLElement>('.bp-tile.is-selected')
-        if (!tile) return false
-        focusEl(tile)
+        const b = el.closest<HTMLElement>('.bp-hb')
+        if (!b) return false
+        b.click()
       }
     }
   })
 
+  // El nombre del elegido va encima de su icono, como en la Switch, y lo sigue cuando la fila se desplaza.
+  // Sin salirse de la pantalla: si no cabe, se corre hacia la izquierda.
+  const place = useRef(() => {})
+  place.current = () => {
+    const strip = stripRef.current
+    const label = labelRef.current
+    const row = label?.parentElement
+    if (!strip || !label || !row) return
+    const tile = strip.querySelector<HTMLElement>(onAdd ? '.bp-tile--add' : '.bp-tile.is-selected')
+    if (!tile) return
+    const r = row.getBoundingClientRect()
+    const t = tile.getBoundingClientRect()
+    const safe = parseFloat(getComputedStyle(row).getPropertyValue('--bp-safe')) || 48
+    const max = Math.max(safe, r.width - safe - label.offsetWidth)
+    const x = Math.min(Math.max(t.left - r.left, safe), max)
+    label.style.translate = `${Math.round(x)}px 0`
+    // Si el elegido se ha ido de la vista (con la rueda o el stick derecho), el nombre se va con él.
+    label.style.visibility = t.right < r.left || t.left > r.right ? 'hidden' : ''
+  }
+  useLayoutEffect(() => place.current())
+
+  // Al llegar, la fila ya enseña el juego elegido, sin ir hasta él (como al encender la Switch).
+  // Con el foco en la fila la mueve el mando, salvo si el elegido cambia de sitio (al instalarlo
+  // sube con los instalados): entonces la fila va con él.
+  const selIndex = selected ? games.findIndex((g) => g.entry.id === selected.entry.id) : -1
+  const lastSel = useRef<{ id?: string; index: number }>({ index: -1 })
+  useLayoutEffect(() => {
+    const id = selected?.entry.id
+    const moved = id !== undefined && id === lastSel.current.id && selIndex !== lastSel.current.index
+    lastSel.current = { id, index: selIndex }
+    const strip = stripRef.current
+    const tile = strip?.querySelector<HTMLElement>('.bp-tile.is-selected')
+    if (!strip || !tile) return
+    const active = document.activeElement
+    const inside = strip.contains(active)
+    if (inside && !(moved && active === tile)) return
+    tile.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: inside ? 'smooth' : 'instant' })
+  }, [selected?.entry.id, selIndex, games.length])
+
+  useEffect(() => {
+    const strip = stripRef.current
+    const label = labelRef.current
+    if (!strip || !label) return
+    let raf = 0
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(() => {
+        raf = 0
+        place.current()
+      })
+    }
+    const ro = new ResizeObserver(queue)
+    ro.observe(label)
+    ro.observe(strip)
+    strip.addEventListener('scroll', queue, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      strip.removeEventListener('scroll', queue)
+    }
+    // Una vez: la fila y la etiqueta viven lo que vive la portada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const task = selected ? tasks[selected.entry.id] : undefined
+  const note = !games.length
+    ? total
+      ? 'Ningún juego instalado. Pulsa Y para ver todos los de tu biblioteca.'
+      : 'Tu biblioteca está vacía: añade recompilaciones desde Descubrir. El juego base siempre lo pones tú, desde tu propia copia.'
+    : null
+
   return (
     <div className="bp-home" ref={rootRef}>
-      <section className="bp-hero" aria-live="polite" ref={heroRef}>
-        {selected ? (
-          <Hero key={selected.entry.id} game={selected} task={tasks[selected.entry.id]} onMenu={() => onMenu(selected)} />
-        ) : (
-          <div className="bp-hero__body">
-            <h1 className="bp-hero__title">{total ? 'Ningún juego instalado' : 'Tu biblioteca está vacía'}</h1>
-            <p className="bp-hero__desc">
-              {total ? 'Pulsa Y para ver todos los juegos de tu biblioteca.' : 'Añade recompilaciones desde Descubrir. El juego base siempre lo pones tú, desde tu propia copia.'}
-            </p>
-            <div className="bp-hero__actions">
-              <button type="button" className="btn btn--primary" data-nav-default="" onClick={() => (total ? setFilter('all') : goTo('discover'))}>
-                {total ? <LayoutList size={20} /> : <Compass size={20} />}
-                {total ? 'Ver todos' : 'Ir a Descubrir'}
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section className="bp-shelf" aria-label="Juegos">
-        <div className="bp-shelf__head">
-          <span className="bp-shelf__title">Biblioteca</span>
-          <span className="bp-shelf__count">
-            {installedCount} instalados · {total} en total
-          </span>
-          <span className="bp-shelf__filter">
-            <Hint b="y" />
-            <Seg
-              value={filter}
-              onChange={setFilter}
-              options={[
-                { id: 'all', label: 'Todos' },
-                { id: 'installed', label: 'Instalados' }
-              ]}
-            />
-          </span>
-        </div>
-        <div className="bp-strip" ref={stripRef} data-nav-center="" data-nav-group="" data-nav-entry="active">
+      <section className="bp-row" aria-label="Juegos">
+        <p className="bp-row__label" ref={labelRef} aria-live="polite">
+          {onAdd || !selected ? (
+            <span className="bp-row__name">Añadir recomp</span>
+          ) : (
+            <>
+              <span className="bp-row__name">{selected.entry.name}</span>
+              <span className={`bp-status bp-status--${statusKind(selected)}`}>{statusText(selected, task)}</span>
+              {selected.completed && (
+                <span className="bp-row__done">
+                  <Trophy size={14} strokeWidth={2.4} />
+                  Completado {completedWhen(selected.completed.at)}
+                </span>
+              )}
+              {selected.entry.antivirus && (
+                <span className="bp-row__av">
+                  <ShieldAlert size={14} />
+                  Aviso de antivirus
+                </span>
+              )}
+            </>
+          )}
+        </p>
+        <div className="bp-strip" ref={stripRef} data-nav-group="" data-nav-entry="active" data-nav-wall="x">
           {games.map((g) => (
-            <Tile key={g.entry.id} game={g} task={tasks[g.entry.id]} selected={g.entry.id === selected?.entry.id} onSelect={() => onSelect(g.entry.id)} />
+            <Tile
+              key={g.entry.id}
+              game={g}
+              task={tasks[g.entry.id]}
+              selected={g.entry.id === selected?.entry.id}
+              onSelect={() => onSelect(g.entry.id)}
+              onOpen={() => onPrimary(g)}
+            />
           ))}
-          <button type="button" className="bp-tile bp-tile--add" onClick={() => goTo('discover')} aria-label="Añadir recomp (Descubrir)" data-nav-default={games.length ? undefined : ''}>
-            <span className="bp-tile__frame">
-              <Plus size={34} />
-              <span>Añadir</span>
-            </span>
+          <button
+            type="button"
+            className="bp-tile bp-tile--add"
+            aria-label="Añadir recomp (Descubrir)"
+            data-nav-default={games.length ? undefined : ''}
+            onFocus={() => setOnAdd(true)}
+            onBlur={() => setOnAdd(false)}
+            onClick={() => goTo('discover')}
+          >
+            <Plus size={64} strokeWidth={1.5} />
           </button>
         </div>
       </section>
-    </div>
-  )
-}
 
-function Hero({ game, task, onMenu }: { game: GameView; task?: TaskState; onMenu: () => void }) {
-  const bp = useBp()
-  const e = game.entry
-  const inst = game.installed
-  const logo = artUrl(e.art?.logo)
-  const [logoFailed, setLogoFailed] = useState(false)
-  const needsGame = (!inst || needsSetup(game)) && !!e.requires
-  const ach = game.extras?.achievements
-  const mods = game.extras?.mods
-
-  return (
-    <div className="bp-hero__body">
-      <div className="bp-hero__eyebrow">
-        <ConsolePill id={e.console} />
-        {e.project && e.project !== e.name && <span>{e.project}</span>}
-        <span className={`bp-status bp-status--${statusKind(game)}`}>{statusText(game, task)}</span>
-      </div>
-      {logo && !logoFailed ? (
-        <img className="bp-hero__logo" src={logo} alt={e.name} draggable={false} onError={() => setLogoFailed(true)} />
-      ) : (
-        <h1 className="bp-hero__title">{e.name}</h1>
-      )}
-      <div className="bp-hero__meta">
-        {inst ? (
-          <>
-            <span>
-              Versión <b className="mono">{inst.version ?? '?'}</b>
+      <nav className="bp-hbs" aria-label="Accesos" ref={linksRef} data-nav-group="" data-nav-wall="x">
+        {links.map((l) => (
+          <button key={l.id} type="button" className={`bp-hb bp-hb--${l.tone}`} data-go={l.id} aria-label={l.label} onClick={l.run}>
+            <span className="bp-hb__disc">
+              <l.Icon size={30} strokeWidth={2.1} />
             </span>
-            <span>{inst.playSeconds ? <>Has jugado <b>{playTime(inst.playSeconds)}</b></> : 'Sin jugar todavía'}</span>
-            {inst.lastPlayed && (
-              <span>
-                Última partida <b>{ago(inst.lastPlayed)}</b>
-              </span>
-            )}
-          </>
-        ) : game.latest ? (
-          <span>
-            Última versión <b className="mono">{game.latest.version}</b> · {ago(game.latest.publishedAt)}
-          </span>
-        ) : (
-          <span>{game.releaseChecked ? `Sin versiones para ${downloadsFor()} en ${forgeName(game.entry)}` : `Consultando ${forgeName(game.entry)}…`}</span>
-        )}
+            <span className="bp-hb__label">{l.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* Abajo, donde la Switch no pone nada: lo que hay que saber del elegido (el aviso de antivirus) o por qué la fila está vacía. */}
+      <div className="bp-home__note">
+        {note ? (
+          <p className="bp-home__hint">{note}</p>
+        ) : selected?.entry.antivirus ? (
+          <AntivirusNotice key={selected.entry.id} flag={selected.entry.antivirus} installed={!!selected.installed} variant="bp" />
+        ) : null}
       </div>
-      {e.description && <p className="bp-hero__desc">{e.description}</p>}
-      {e.antivirus && <AntivirusNotice flag={e.antivirus} installed={!!inst} variant="bp" />}
-      {needsGame && (
-        <div className="bp-needs">
-          <Disc3 size={18} />
-          <span>
-            <span className="bp-needs__text">{e.requires}</span>
-            <small>Usa tu propia copia del juego. El launcher nunca la descarga.</small>
-          </span>
-        </div>
-      )}
-      <div className="bp-hero__actions">
-        <PrimaryAction game={game} task={task} />
-        <button type="button" className="btn" onClick={() => bp.openGame(e.id)}>
-          <LayoutList size={18} />
-          Ficha
-        </button>
-        <button type="button" className="btn btn--ghost" onClick={onMenu}>
-          <Hint b="start" />
-          Opciones
-        </button>
-      </div>
-      {(ach?.ready || mods) && (
-        <div className="bp-hero__chips">
-          {ach?.ready && (
-            <button type="button" className="meta-chip" onClick={() => bp.openGame(e.id, 'achievements')}>
-              <Trophy size={15} />
-              <b>{ach.unlocked}</b>
-              <span>de {ach.total} logros</span>
-            </button>
-          )}
-          {mods && (
-            <button type="button" className="meta-chip" onClick={() => bp.openGame(e.id, 'mods')}>
-              <Puzzle size={15} />
-              <b>{mods.enabled}</b>
-              <span>{mods.installed === 1 ? 'mod' : 'mods'}</span>
-              {(mods.updates > 0 || mods.pending > 0) && <span className={mods.updates ? 'meta-chip__dot meta-chip__dot--update' : 'meta-chip__dot'} />}
-            </button>
-          )}
-        </div>
-      )}
     </div>
   )
 }
 
-function Tile({ game, task, selected, onSelect }: { game: GameView; task?: TaskState; selected: boolean; onSelect: () => void }) {
+/** El icono cuadrado del juego; si no lo tiene (o no carga), su carátula recortada. */
+export function GameArt({ entry }: { entry: CatalogEntry }) {
+  const icon = artUrl(entry.art?.icon)
+  const [failed, setFailed] = useState<string | null>(null)
+  if (icon && failed !== icon) return <img className="bp-art bp-art--icon" src={icon} alt="" draggable={false} onError={() => setFailed(icon)} />
+  return <Cover entry={entry} className="bp-art bp-art--cover" />
+}
+
+function Tile({ game, task, selected, onSelect, onOpen }: { game: GameView; task?: TaskState; selected: boolean; onSelect: () => void; onOpen: () => void }) {
   const e = game.entry
   let badge = null
-  if (game.running) badge = <span className="tile__badge tile__badge--play" title="Jugando"><Play size={12} fill="currentColor" /></span>
-  else if (needsSetup(game)) badge = <span className="tile__badge tile__badge--setup" title="Falta prepararlo"><Sparkles size={13} /></span>
-  else if (game.status === 'update-available') badge = <span className="tile__badge tile__badge--update" title="Actualización disponible"><CircleArrowUp size={14} /></span>
+  if (game.running) badge = <span className="tile__badge tile__badge--play" title="Jugando"><Play size={13} fill="currentColor" /></span>
+  else if (needsSetup(game)) badge = <span className="tile__badge tile__badge--setup" title="Falta prepararlo"><Sparkles size={14} /></span>
+  else if (game.status === 'update-available') badge = <span className="tile__badge tile__badge--update" title="Actualización disponible"><CircleArrowUp size={15} /></span>
   const pct = task?.progress != null ? Math.round(task.progress * 100) : null
   return (
     <button
@@ -279,18 +337,153 @@ function Tile({ game, task, selected, onSelect }: { game: GameView; task?: TaskS
       data-nav-default={selected ? '' : undefined}
       onFocus={onSelect}
       onClick={onSelect}
+      // Con el ratón, como tocar dos veces en la Switch: lo mismo que A.
+      onDoubleClick={onOpen}
     >
       <span className="bp-tile__frame">
-        <Cover entry={e} className="bp-tile__img" />
+        <GameArt entry={e} />
         {task && (
           <span className="bp-tile__progress">
             <span className={pct == null ? 'is-indeterminate' : undefined} style={{ width: `${pct ?? 35}%` }} />
           </span>
         )}
       </span>
-      {e.antivirus && <AntivirusBadge size={13} />}
+      {e.antivirus && <AntivirusBadge size={14} />}
       {badge}
-      <span className="bp-tile__name">{e.name}</span>
+      {/* Sin instalar, como los programas archivados de la Switch: la nube abajo a la izquierda. */}
+      {!game.installed && !task && (
+        <span className="bp-tile__cloud" title="Sin instalar">
+          <CloudDownload size={16} />
+        </span>
+      )}
+      {game.completed && <CompletedSeal className="bp-tile__seal" perfect={isPerfect(completedAchievements(game.completed, game.extras?.achievements))} />}
     </button>
+  )
+}
+
+/* ------------------------------ completados ------------------------------ */
+
+/**
+ * «Completados», una pantalla aparte como el álbum de la Switch: arriba el elegido (cuándo lo
+ * terminaste y lo que llevabas) y debajo todos, por años, también los que ya no están en tu
+ * biblioteca. A abre su ficha (o, si ya no está, su apunte), Menú sus opciones y B vuelve.
+ */
+function DonePage({ all, onDoneMenu, onLeave }: { all: GameView[]; onDoneMenu: (c: CompletedGame) => void; onLeave: () => void }) {
+  const { state, openCompleted } = useApp()
+  const bp = useBp()
+  const list = state.completed
+  const byId = new Map(all.map((g) => [g.entry.id, g]))
+  const [selId, setSelId] = useState<string | null>(null)
+  const sel = list.find((c) => c.id === selId) ?? list[0] ?? null
+  const recordOf = (el: HTMLElement): CompletedGame | undefined => {
+    const id = el.closest<HTMLElement>('[data-id]')?.dataset.id
+    return id ? list.find((c) => c.id === id) : undefined
+  }
+  /** A: la ficha si sigue en tu biblioteca; si no, su apunte. */
+  const open = (c: CompletedGame) => (byId.has(c.id) ? bp.openGame(c.id) : openCompleted(c.id))
+
+  const gridRef = useBindings<HTMLDivElement>({
+    a: {
+      label: (el) => {
+        const c = recordOf(el)
+        return c ? (byId.has(c.id) ? 'Ficha' : 'Cambiar el día') : null
+      },
+      run: (el) => {
+        const c = recordOf(el)
+        if (!c) return false
+        open(c)
+      }
+    },
+    start: {
+      label: (el) => (recordOf(el) ? 'Opciones' : null),
+      run: (el) => {
+        const c = recordOf(el)
+        if (!c) return false
+        onDoneMenu(c)
+      }
+    }
+  })
+
+  if (!sel) {
+    return (
+      <div className="bp-done bp-done--empty">
+        <span className="bp-done__medal">
+          <Trophy size={44} strokeWidth={1.8} />
+        </span>
+        <h2>Aún no has terminado ningún juego</h2>
+        <p>Cuando termines uno, márcalo en sus opciones (el botón Menú) o en su ficha. Se queda aquí aunque luego lo desinstales.</p>
+        <button type="button" className="btn" data-nav-default="" onClick={onLeave}>
+          <ArrowLeft size={18} />
+          Volver a tus juegos
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bp-done">
+      <DoneInfo key={sel.id} c={sel} game={byId.get(sel.id)} />
+      <div className="bp-done__scroll" ref={gridRef} data-nav-group="" data-nav-entry="active">
+        {completedByYear(list).map((y) => (
+          <section key={y.year} className="bp-done__year" aria-label={`Terminados en ${y.year}`}>
+            <h3 className="bp-done__yhead">
+              <b>{y.year}</b>
+              <span>{y.games.length === 1 ? '1 juego' : `${y.games.length} juegos`}</span>
+            </h3>
+            <div className="bp-done__grid">
+              {y.games.map((c) => {
+                const game = byId.get(c.id)
+                const entry = completedEntry(c, game)
+                const perfect = isPerfect(completedAchievements(c, game?.extras?.achievements))
+                const on = c.id === sel.id
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`bp-dtile${on ? ' is-selected' : ''}${perfect ? ' is-perfect' : ''}${game ? '' : ' is-gone'}`}
+                    data-id={c.id}
+                    aria-label={`${entry.name}, completado el ${completedDate(c.at)}`}
+                    aria-pressed={on}
+                    data-nav-default={on ? '' : undefined}
+                    onFocus={() => setSelId(c.id)}
+                    onClick={() => setSelId(c.id)}
+                    onDoubleClick={() => open(c)}
+                  >
+                    <span className="bp-dtile__art">
+                      <GameArt entry={entry} />
+                    </span>
+                    <span className="bp-dtile__date">{completedDate(c.at, true)}</span>
+                    <CompletedSeal className="bp-dtile__seal" perfect={perfect} />
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** El completado elegido: su nombre, el día y lo que llevabas, como el título de la Switch encima de la fila. */
+function DoneInfo({ c, game }: { c: CompletedGame; game?: GameView }) {
+  const entry = completedEntry(c, game)
+  const facts = completedFacts(c, game)
+  const perfect = isPerfect(completedAchievements(c, game?.extras?.achievements))
+  return (
+    <section className="bp-done__info" aria-live="polite">
+      <h2 className="bp-done__name">{entry.name}</h2>
+      <p className="bp-done__when">
+        <Trophy size={16} strokeWidth={2.4} />
+        {perfect ? 'Con todos los logros. ' : ''}Lo terminaste el {completedDate(c.at)} <span>· {completedAgo(c.at)}</span>
+      </p>
+      <p className="bp-done__facts">
+        <ConsolePill id={entry.console} />
+        {facts.map((f) => (
+          <span key={f}>{f}</span>
+        ))}
+        {!game && <span className="bp-done__gone">Ya no está en tu biblioteca</span>}
+      </p>
+    </section>
   )
 }

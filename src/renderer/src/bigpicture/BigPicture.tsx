@@ -1,27 +1,43 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import {
+  ArrowLeft,
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
+  CalendarDays,
   CircleArrowUp,
   CircleStop,
   Download,
   FolderInput,
   FolderOpen,
   Gamepad2,
+  Keyboard as KeyboardIcon,
   LayoutList,
   ListTree,
   LoaderCircle,
   Play,
+  Power,
   Sparkles,
   Trash2,
+  Trophy,
+  UserRound,
+  Wifi,
+  WifiOff,
   X
 } from 'lucide-react'
-import { forgeName } from '@shared/forge'
-import type { CatalogEntry, GameView } from '@shared/types'
+import { completedStats } from '@shared/completed'
+import { forgeName, repoLabel } from '@shared/forge'
+import type { CompletedGame, GameView } from '@shared/types'
 import { sectionsFor, Toasts } from '../components/Chrome'
+import { completedDate, statsLine } from '../components/Completed'
 import { launcherUpdateLabel } from '../components/LauncherUpdate'
 import { api, setPicker } from '../lib/api'
 import { artUrl } from '../lib/art'
+import { onCelebrate } from '../lib/celebrate'
 import { useApp, type SheetTab, type ViewId } from '../lib/context'
 import { bytes } from '../lib/format'
+import { ConsolePill } from '../components/ui'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { usePadCount, type PadButton, type PadFamily, type PadPress } from '../lib/gamepad'
 import type { Toast } from '../lib/useLauncher'
@@ -35,11 +51,11 @@ import { FileBrowser } from './FileBrowser'
 import { GamePage, gameTabs } from './GamePage'
 import { Glyph, type GlyphName, type InputKind } from './Glyph'
 import { Guide, type ToastEntry } from './Guide'
-import { Home } from './Home'
+import { GameArt, Home, type HomeLink } from './Home'
 import { Keyboard, type KeyboardHandle } from './Keyboard'
 import { bindingLabel, findBinding, type Action } from './keys'
 import { Menu } from './Menu'
-import { FocusManager, focusEl, isNavigable, isTextField, userMoved, type Dir } from './nav'
+import { FocusManager, focusEl, isNavigable, isTextField, type Dir } from './nav'
 import { setSoundsEnabled, sound, type Sound } from './sounds'
 import { fileManager } from '../lib/os'
 import '../styles/bigpicture.css'
@@ -171,7 +187,7 @@ export function BigPicture(props: {
   navRef: MutableRefObject<BigPictureNav | null>
 }) {
   const { view, setView, games, onSelect } = props
-  const { state, tasks, play, install, openSetup, openAdopt, openLauncherUpdate, confirm, run } = useApp()
+  const { state, tasks, play, install, openSetup, openAdopt, openLauncherUpdate, openCompleted, confirm, run } = useApp()
   const sections = sectionsFor(state.platform?.os)
   const actions = useGameActions()
   const padCount = usePadCount()
@@ -192,7 +208,13 @@ export function BigPicture(props: {
   /** A dónde vuelve el foco al cerrar la ficha. */
   const returnEl = useRef<HTMLElement | null>(null)
   const seq = useRef(1)
-  const tabTimer = useRef(0)
+  /** Al volver a la portada, a qué botón redondo vuelve el foco (el de la pantalla de la que vienes). */
+  const returnSel = useRef<string | null>(null)
+  const filterRef = useRef(props.filter)
+  filterRef.current = props.filter
+  /** La vista de la fila antes de entrar en Completados: al salir, se vuelve a ella. */
+  const lastShelf = useRef<ShelfFilter>(props.filter === 'completed' ? 'all' : props.filter)
+  if (props.filter !== 'completed') lastShelf.current = props.filter
   const gameView = game ? games.find((g) => g.entry.id === game.id) : undefined
 
   /* ------------------------------ capas ------------------------------ */
@@ -262,9 +284,11 @@ export function BigPicture(props: {
     setSoundsEnabled(state.settings.bigPicture.sounds)
   }, [state.settings.bigPicture.sounds])
 
-  useEffect(() => () => window.clearTimeout(tabTimer.current), [])
+  // Al marcar un juego como completado, además del confeti, su sonido.
+  useEffect(() => onCelebrate(() => sound('complete')), [])
 
-  const pageKey = game ? `game:${game.id}` : `view:${view}`
+  const onDone = view === 'library' && props.filter === 'completed'
+  const pageKey = game ? `game:${game.id}` : onDone ? 'view:completed' : `view:${view}`
   useLayoutEffect(() => {
     const fm = fmRef.current
     if (!navFocus.current) {
@@ -276,6 +300,12 @@ export function BigPicture(props: {
     if (!game && back) {
       returnEl.current = null
       if (back.isConnected && isNavigable(back)) return focusEl(back)
+    }
+    const sel = returnSel.current
+    if (!game && sel) {
+      returnSel.current = null
+      const el = rootRef.current?.querySelector<HTMLElement>(sel)
+      if (el && isNavigable(el)) return focusEl(el)
     }
     fm.focusDefault()
     // Solo al cambiar de página.
@@ -311,6 +341,18 @@ export function BigPicture(props: {
     navFocus.current = true
     setGame(null)
   }, [])
+
+  // Completados es una pantalla de la biblioteca: al irte a otra sección, la biblioteca vuelve a la fila.
+  const { setFilter } = props
+  useEffect(() => {
+    if (view !== 'library' && filterRef.current === 'completed') setFilter(lastShelf.current)
+  }, [view, setFilter])
+
+  /** De Completados a la portada, con el foco en su botón redondo. */
+  const leaveDone = useCallback(() => {
+    returnSel.current = '.bp-hb[data-go="completed"]'
+    setFilter(lastShelf.current)
+  }, [setFilter])
 
   // El juego ya no está (lo has quitado): de vuelta a la sección.
   useEffect(() => {
@@ -361,9 +403,12 @@ export function BigPicture(props: {
         if (!inst && g.latest?.asset) items.push({ id: 'install', label: 'Instalar', hint: `Descarga de ${bytes(g.latest.asset.size)} desde ${forgeName(g.entry)}`, icon: <Download size={20} /> })
         if (!inst) items.push({ id: 'adopt', label: 'Ya lo tengo en otra carpeta', icon: <FolderInput size={20} /> })
       }
+      if (g.completed) items.push({ id: 'done-date', label: 'Completado: cambiar el día', hint: `Lo terminaste el ${completedDate(g.completed.at)}`, icon: <CalendarDays size={20} /> })
+      else items.push({ id: 'mark', label: 'Marcar como completado', hint: 'Con el día de hoy; luego lo puedes cambiar', icon: <Trophy size={20} /> })
       items.push({ id: 'page', label: 'Ficha del juego', icon: <LayoutList size={20} /> })
       for (const tab of gameTabs(g)) items.push({ id: `tab:${tab.id}`, label: tab.label, hint: tab.hint, icon: <tab.Icon size={20} /> })
       if (inst) items.push({ id: 'folder', label: 'Abrir la carpeta del juego', hint: `Se abre en ${fileManager()}`, icon: <FolderOpen size={20} /> })
+      if (g.completed) items.push({ id: 'unmark', label: 'Quitar de completados', icon: <Trophy size={20} />, danger: true })
       if (inst) items.push({ id: 'uninstall', label: 'Desinstalar', icon: <Trash2 size={20} />, danger: true, disabled: !!t || g.running })
       else items.push({ id: 'remove', label: 'Quitar de la biblioteca', icon: <Trash2 size={20} />, danger: true })
 
@@ -393,9 +438,31 @@ export function BigPicture(props: {
           return void actions.uninstall(g)
         case 'remove':
           return void actions.removeFromLibrary(g)
+        case 'mark':
+          return void actions.markCompleted(g)
+        case 'done-date':
+          return openCompleted(id)
+        case 'unmark':
+          return void actions.unmarkCompleted({ id, name: g.entry.name })
       }
     },
-    [tasks, menu, openGame, openSetup, openAdopt, actions, play, install, run]
+    [tasks, menu, openGame, openSetup, openAdopt, openCompleted, actions, play, install, run]
+  )
+
+  /** Las opciones de un completado (también de uno que ya no está en tu biblioteca). */
+  const onDoneMenu = useCallback(
+    async (c: CompletedGame) => {
+      const g = games.find((x) => x.entry.id === c.id)
+      const items: MenuItem[] = []
+      if (g) items.push({ id: 'page', label: 'Ficha del juego', icon: <LayoutList size={20} /> })
+      items.push({ id: 'date', label: 'Cambiar el día', hint: `Lo terminaste el ${completedDate(c.at)}`, icon: <CalendarDays size={20} /> })
+      items.push({ id: 'unmark', label: 'Quitar de completados', icon: <Trophy size={20} />, danger: true })
+      const pick = await menu({ title: g?.entry.name ?? c.name, subtitle: g ? 'Completado' : 'Completado · ya no está en tu biblioteca', items })
+      if (pick === 'page') openGame(c.id)
+      else if (pick === 'date') openCompleted(c.id)
+      else if (pick === 'unmark') void actions.unmarkCompleted({ id: c.id, name: g?.entry.name ?? c.name })
+    },
+    [games, menu, openGame, openCompleted, actions]
   )
 
   const quit = useCallback(async () => {
@@ -528,11 +595,25 @@ export function BigPicture(props: {
       closeGame()
       return sound('back')
     }
+    if (view === 'library' && filterRef.current === 'completed') {
+      leaveDone()
+      return sound('back')
+    }
     if (view !== 'library') {
+      // Como al cerrar una aplicación de la Switch: de vuelta a la portada, en su botón redondo.
+      returnSel.current = `.bp-hb[data-go="${view}"]`
       goSection('library')
       return sound('back')
     }
     sound('bump')
+  }
+
+  /** Los botones de la leyenda también se pulsan con el ratón (como en la pantalla táctil de la Switch). */
+  const pressGlyph = (g: GlyphName) => {
+    if (g === 'select') return toggleGuide()
+    if (g === 'dpad' || g === 'dpad-h' || g === 'rstick') return
+    act(g)
+    refreshLegendSoon()
   }
 
   const cycleSection = (d: number) => {
@@ -540,15 +621,8 @@ export function BigPicture(props: {
     if (!fm || !fm.layer().classList.contains('bp-main') || gameRef.current) return sound('bump')
     const ids = sections.map((s) => s.id)
     const next = ids[(ids.indexOf(view) + d + ids.length) % ids.length]
-    const onTabs = !!fm.focused()?.closest('.bp-tabs')
     sound('move')
-    goSection(next, !onTabs)
-    if (onTabs) {
-      requestAnimationFrame(() => {
-        const t = rootRef.current?.querySelector<HTMLElement>(`.bp-tab[data-view="${next}"]`)
-        if (t) focusEl(t)
-      })
-    }
+    goSection(next)
   }
 
   const act = (action: Action) => {
@@ -706,9 +780,11 @@ export function BigPicture(props: {
           if (layer.dataset.overlay) return 'Cerrar'
           if (layer.classList.contains('modal')) return 'Cancelar'
           if (gameRef.current) return 'Atrás'
-          return view !== 'library' ? 'Inicio' : null
+          return view !== 'library' || filterRef.current === 'completed' ? 'Inicio' : null
         case 'lb':
         case 'rb':
+          // En la portada no se enseña (como en la Switch, la portada solo dice lo de A): funciona igual.
+          if (view === 'library' && filterRef.current !== 'completed') return null
           return layer.classList.contains('bp-main') && !gameRef.current ? 'Sección' : null
         default:
           return null
@@ -755,7 +831,14 @@ export function BigPicture(props: {
 
   /* ------------------------------ render ------------------------------ */
 
-  const sectionLabel = sections.find((s) => s.id === view)?.label ?? 'Volver'
+  /** Los botones redondos de la portada, en el orden de la Switch: tienda, álbum… y apagar al final. */
+  const links: HomeLink[] = []
+  for (const s of sections) {
+    if (s.id === 'library') continue
+    links.push({ id: s.id, label: s.label, Icon: s.Icon, tone: s.id, run: () => goSection(s.id) })
+    if (s.id === 'discover') links.push({ id: 'completed', label: 'Completados', Icon: Trophy, tone: 'done', run: () => props.setFilter('completed') })
+  }
+  links.push({ id: 'exit', label: 'Salir de big picture', Icon: Power, tone: 'exit', run: props.onExit })
 
   const renderSection = () => {
     switch (view) {
@@ -763,14 +846,17 @@ export function BigPicture(props: {
         return (
           <Home
             games={props.visible}
+            all={games}
             total={games.length}
-            installedCount={props.installedCount}
             selected={props.selected}
             onSelect={onSelect}
             filter={props.filter}
             setFilter={props.setFilter}
             onPrimary={onPrimary}
             onMenu={(g) => void onMenu(g)}
+            onDoneMenu={(c) => void onDoneMenu(c)}
+            onLeaveDone={leaveDone}
+            links={links}
           />
         )
       case 'discover':
@@ -826,6 +912,79 @@ export function BigPicture(props: {
   const taskCount = Object.keys(tasks).length
   const lu = state.launcherUpdate
   const gh = state.github
+  const home = !game && view === 'library' && !onDone
+  const sec = sections.find((s) => s.id === view)
+  const glyphInput = input.input === 'mouse' ? 'pad' : input.input
+
+  /** Arriba a la izquierda: en la portada, tu cuenta (como los usuarios de la Switch); en lo demás, dónde estás. */
+  const head = () => {
+    if (home) {
+      return (
+        <span className="bp-top__me">
+          <button type="button" className="bp-account" onClick={() => goSection('cloud')} aria-label={gh.connected ? `Cuenta de GitHub: ${gh.login}` : 'Conectar GitHub'}>
+            {gh.connected && gh.avatarUrl ? <img src={artUrl(gh.avatarUrl)} alt="" draggable={false} /> : <UserRound size={28} />}
+            {!gh.connected && <span className="bp-account__warn" />}
+          </button>
+          {props.filter === 'installed' && (
+            <span className="bp-top__filter">
+              <Glyph b="y" family={input.family} input={glyphInput} />
+              Solo instalados · {props.installedCount}
+            </span>
+          )}
+        </span>
+      )
+    }
+    let body: ReactNode = null
+    if (gameView) {
+      const e = gameView.entry
+      body = (
+        <>
+          <span className="bp-head__art">
+            <GameArt entry={e} />
+          </span>
+          <span className="bp-head__text">
+            <h1 className="bp-head__title">{e.name}</h1>
+            <span className="bp-head__sub">
+              <ConsolePill id={e.console} />
+              <span className="mono">{repoLabel(e)}</span>
+            </span>
+          </span>
+        </>
+      )
+    } else if (onDone) {
+      const stats = completedStats(state.completed, (id) => games.find((g) => g.entry.id === id)?.extras?.achievements)
+      body = (
+        <>
+          <span className="bp-head__icon bp-head__icon--done">
+            <Trophy size={22} strokeWidth={2.3} />
+          </span>
+          <span className="bp-head__text">
+            <h1 className="bp-head__title">Completados</h1>
+            {state.completed.length > 0 && <span className="bp-head__sub">{statsLine(stats).join(' · ')}</span>}
+          </span>
+        </>
+      )
+    } else if (sec) {
+      body = (
+        <>
+          <span className={`bp-head__icon bp-head__icon--${sec.id}`}>
+            <sec.Icon size={22} strokeWidth={2.3} />
+          </span>
+          <span className="bp-head__text">
+            <h1 className="bp-head__title">{sec.label}</h1>
+          </span>
+        </>
+      )
+    }
+    return (
+      <span className="bp-head">
+        <button type="button" className="bp-head__back" data-nav-skip="" aria-label="Atrás" onClick={back}>
+          <ArrowLeft size={22} />
+        </button>
+        {body}
+      </span>
+    )
+  }
 
   return (
     <BpContext.Provider value={bpApi}>
@@ -834,6 +993,7 @@ export function BigPicture(props: {
           className="bp"
           ref={rootRef}
           data-input={input.input}
+          data-home={home ? '' : undefined}
           onClick={(e) => {
             const t = e.target as HTMLElement
             if (isTextField(t)) void openKeyboardFor(t)
@@ -845,44 +1005,9 @@ export function BigPicture(props: {
             }
           }}
         >
-          <Backdrop entry={game ? gameView?.entry : view === 'library' ? props.selected?.entry : undefined} dim={!!game} />
           <div className="bp-main">
-            <header className="bp-top">
-              <nav className={game ? 'bp-tabs is-muted' : 'bp-tabs'} role="tablist" aria-label="Secciones" data-nav-group="" data-nav-entry="active" data-nav-skip={game ? '' : undefined}>
-                <Glyph b="lb" family={input.family} input={input.input === 'mouse' ? 'pad' : input.input} />
-                {sections.map((s) => {
-                  const on = s.id === view
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      aria-label={s.label}
-                      data-view={s.id}
-                      // Si el contenido aún no tiene nada que enfocar, el foco espera en la sección abierta.
-                      data-nav-default={on ? '' : undefined}
-                      className={on ? 'bp-tab is-on' : 'bp-tab'}
-                      onFocus={(e) => {
-                        const btn = e.currentTarget
-                        window.clearTimeout(tabTimer.current)
-                        // Pararse en una sección la abre (como en Xbox): solo si has llegado tú y el foco sigue ahí.
-                        if (s.id !== view && userMoved()) tabTimer.current = window.setTimeout(() => document.activeElement === btn && goSection(s.id, false), 180)
-                      }}
-                      onClick={() => {
-                        window.clearTimeout(tabTimer.current)
-                        goSection(s.id)
-                      }}
-                    >
-                      <span className={`gem ${s.gem}`}>
-                        <s.Icon size={18} strokeWidth={2.3} />
-                      </span>
-                      <span className="bp-tab__label">{s.label}</span>
-                    </button>
-                  )
-                })}
-                <Glyph b="rb" family={input.family} input={input.input === 'mouse' ? 'pad' : input.input} />
-              </nav>
+            <header className={home ? 'bp-top is-home' : 'bp-top'}>
+              {head()}
               <div className="bp-top__status">
                 {running && (
                   <button type="button" className="bp-chip bp-chip--live" onClick={toggleGuide}>
@@ -902,14 +1027,15 @@ export function BigPicture(props: {
                     {launcherUpdateLabel(lu)}
                   </button>
                 )}
-                <button type="button" className="bp-chip" onClick={() => goSection('cloud')} aria-label={gh.connected ? `Cuenta de GitHub: ${gh.login}` : 'Conectar GitHub'}>
-                  {gh.connected && gh.avatarUrl ? <img className="chip__avatar" src={artUrl(gh.avatarUrl)} alt="" /> : <span className={gh.connected ? 'chip__dot chip__dot--ok' : 'chip__dot chip__dot--warn'} />}
-                  {gh.connected ? gh.login : 'GitHub'}
-                </button>
-                <span className={padCount ? 'bp-pad is-on' : 'bp-pad'} title={padCount ? `${padCount} ${padCount === 1 ? 'mando' : 'mandos'}` : 'Sin mando: pulsa un botón del mando'}>
-                  <Gamepad2 size={18} />
-                  {padCount > 1 && <small>{padCount}</small>}
-                </span>
+                {/* En la portada, tu cuenta ya va arriba a la izquierda, como los usuarios de la Switch. */}
+                {!home && (
+                  <button type="button" className="bp-chip" onClick={() => goSection('cloud')} aria-label={gh.connected ? `Cuenta de GitHub: ${gh.login}` : 'Conectar GitHub'}>
+                    {gh.connected && gh.avatarUrl ? <img className="chip__avatar" src={artUrl(gh.avatarUrl)} alt="" /> : <span className={gh.connected ? 'chip__dot chip__dot--ok' : 'chip__dot chip__dot--warn'} />}
+                    {gh.connected ? gh.login : 'GitHub'}
+                  </button>
+                )}
+                <Net />
+                <Battery />
                 <Clock />
               </div>
             </header>
@@ -925,7 +1051,6 @@ export function BigPicture(props: {
                   game={gameView}
                   tab={game.tab}
                   focusTab={game.focusTab}
-                  from={sectionLabel}
                   onTab={(tab) => setGame((g) => (g ? { ...g, tab } : g))}
                   onBack={closeGame}
                   onMenu={() => void onMenu(gameView)}
@@ -949,7 +1074,7 @@ export function BigPicture(props: {
             </div>
           ))}
 
-          <Legend handle={legendRef} compute={legendRefFn} input={input} />
+          <Legend handle={legendRef} compute={legendRefFn} input={input} pads={padCount} onPress={pressGlyph} />
           <div className="bp-toasts">
             <Toasts toasts={props.toasts} onDismiss={props.onDismissToast} />
           </div>
@@ -959,7 +1084,23 @@ export function BigPicture(props: {
   )
 }
 
-function Legend({ handle, compute, input }: { handle: MutableRefObject<LegendHandle | null>; compute: MutableRefObject<() => LegendItem[]>; input: BpInput }) {
+/**
+ * Abajo, tras la raya, como en la Switch: a la izquierda el mando, a la derecha lo que hace cada
+ * botón donde está el foco. Con el ratón, los botones de la leyenda también se pulsan.
+ */
+function Legend({
+  handle,
+  compute,
+  input,
+  pads,
+  onPress
+}: {
+  handle: MutableRefObject<LegendHandle | null>
+  compute: MutableRefObject<() => LegendItem[]>
+  input: BpInput
+  pads: number
+  onPress: (g: GlyphName) => void
+}) {
   const [items, setItems] = useState<LegendItem[]>([])
   const last = useRef('')
   useEffect(() => {
@@ -978,15 +1119,25 @@ function Legend({ handle, compute, input }: { handle: MutableRefObject<LegendHan
   }, [handle, compute])
   const kind = input.input === 'mouse' ? 'pad' : input.input
   return (
-    <footer className="bp-legend" aria-hidden="true">
-      <span className="bp-legend__brand">
-        <span className="wordmark__re">Recomp</span> Launcher
+    // Pulsar la leyenda no se lleva el foco de donde está.
+    <footer className="bp-legend" aria-hidden="true" onMouseDown={(e) => e.preventDefault()}>
+      <span className="bp-legend__pad" title={pads ? `${pads} ${pads === 1 ? 'mando' : 'mandos'}` : 'Sin mando: pulsa un botón del mando'}>
+        {pads > 0 ? (
+          <>
+            <Gamepad2 size={24} />
+            {pads > 1 && <small>×{pads}</small>}
+          </>
+        ) : kind === 'keyboard' ? (
+          <KeyboardIcon size={24} />
+        ) : (
+          <Gamepad2 size={24} className="is-off" />
+        )}
       </span>
       <span className="bp-legend__items">
         {items
           .filter((it) => kind !== 'keyboard' || !it.keys?.includes(null))
           .map((it) => (
-            <span key={`${it.glyphs.join('+')}-${it.label}`} className="bp-legend__item">
+            <span key={`${it.glyphs.join('+')}-${it.label}`} className="bp-legend__item" onClick={() => onPress(it.glyphs[0])}>
               {it.glyphs.map((g, i) => {
                 const k = kind === 'keyboard' ? it.keys?.[i] : undefined
                 return k ? (
@@ -1005,33 +1156,70 @@ function Legend({ handle, compute, input }: { handle: MutableRefObject<LegendHan
   )
 }
 
+interface BatteryInfo {
+  level: number
+  charging: boolean
+  addEventListener: (type: string, fn: () => void) => void
+  removeEventListener: (type: string, fn: () => void) => void
+}
+
 /**
- * El arte del juego de fondo, a toda la pantalla: el del elegido en la portada y el de la
- * ficha abierta. Al cambiar de juego, el nuevo aparece encima del anterior (sin pasar por negro).
+ * La batería, como en la Switch, en portátiles y consolas portátiles (la Steam Deck, por ejemplo).
+ * En un PC de sobremesa Chromium dice «cargando, al 100 %» y no se enseña.
  */
-function Backdrop({ entry, dim }: { entry?: CatalogEntry; dim: boolean }) {
-  const hero = artUrl(entry?.art?.hero)
-  const src = hero ?? artUrl(entry?.art?.cover)
-  const [layers, setLayers] = useState<{ src: string; blur: boolean; ready: boolean }[]>([])
+function Battery() {
+  const [b, setB] = useState<{ level: number; charging: boolean } | null>(null)
   useEffect(() => {
-    if (!src) return setLayers([])
-    setLayers((ls) => (ls[ls.length - 1]?.src === src ? ls : [...ls.filter((l) => l.ready).slice(-1), { src, blur: !hero, ready: false }]))
-  }, [src, hero])
-  const loaded = (s: string) => setLayers((ls) => ls.map((l) => (l.src === s ? { ...l, ready: true } : l)))
-  // Cuando el nuevo ya se ve, el de debajo sobra.
-  useEffect(() => {
-    if (layers.length < 2 || !layers[layers.length - 1].ready) return
-    const t = window.setTimeout(() => setLayers((ls) => ls.slice(-1)), 700)
-    return () => window.clearTimeout(t)
-  }, [layers])
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryInfo> }
+    if (!nav.getBattery) return
+    let alive = true
+    let bat: BatteryInfo | null = null
+    const read = () => bat && alive && setB({ level: bat.level, charging: bat.charging })
+    void nav.getBattery().then((x) => {
+      bat = x
+      read()
+      for (const ev of ['levelchange', 'chargingchange']) x.addEventListener(ev, read)
+    })
+    return () => {
+      alive = false
+      for (const ev of ['levelchange', 'chargingchange']) bat?.removeEventListener(ev, read)
+    }
+  }, [])
+  if (!b || (b.charging && b.level >= 0.995)) return null
+  const pct = Math.round(b.level * 100)
+  const Icon = b.charging ? BatteryCharging : pct <= 20 ? BatteryLow : pct <= 60 ? BatteryMedium : BatteryFull
   return (
-    <div className={dim ? 'bp-backdrop is-dim' : 'bp-backdrop'} aria-hidden="true">
-      {layers.map((l) => (
-        <div key={l.src} className={`bp-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
-          <img src={l.src} alt="" draggable={false} onLoad={() => loaded(l.src)} onError={() => loaded(l.src)} />
-        </div>
-      ))}
-    </div>
+    <span className={pct <= 20 && !b.charging ? 'bp-battery is-low' : 'bp-battery'} title={b.charging ? `Cargando: ${pct} %` : `Batería: ${pct} %`}>
+      <Icon size={20} />
+      {pct} %
+    </span>
+  )
+}
+
+/** La conexión, como la de la Switch junto a la hora; sin ella, además, se dice. */
+function Net() {
+  const [on, setOn] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const up = () => setOn(true)
+    const down = () => setOn(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  if (on)
+    return (
+      <span className="bp-net" title="Con conexión a internet">
+        <Wifi size={21} strokeWidth={2.2} />
+      </span>
+    )
+  return (
+    <span className="bp-net is-off" title="Sin conexión a internet">
+      <WifiOff size={20} />
+      Sin conexión
+    </span>
   )
 }
 

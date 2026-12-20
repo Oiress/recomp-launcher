@@ -100,6 +100,11 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/inilines.ts`: leer y cambiar una clave de un INI o un TOML. Con un `settings.ini` como el de PokePark (un comentario detrás de cada valor y de algunas secciones): que lee el valor sin el comentario, que al cambiarlo el comentario se queda y que no repite secciones. Y que lo de los demás sigue igual: un `;` o un `#` sin espacio delante es parte del valor, y en TOML no cambia nada;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
+  - `src/shared/completed.ts`, los juegos completados:
+    - los días: `parseDay` (solo los que existen, sin hora), `daysInMonth` y `validCompletionDay` (de 1970 a hoy);
+    - `mergeCompleted`: gana el que cambió más tarde, también una marca de quitado; lo que llega roto se ignora y el original no se toca;
+    - `completedList` (sin los quitados, del más reciente al más antiguo), `completedByYear` y `completedStats`;
+    - los logros: los de ahora si llevas más, si no los de entonces.
   - `src/renderer/src/lib/gamepad.ts`: `padFamily`, el tipo de mando según su nombre (Xbox, PlayStation o Nintendo).
   - `src/shared/forge.ts`: `parseRepoInput` con lo que se pega en Descubrir (enlaces de GitHub, Gitea y Forgejo, aunque apunten a una página de dentro, SSH y «usuario/proyecto»), y `repoUrl`, `forgeName` y `repoLabel`.
   - `src/main/checksums.ts`: `parseSums`, `signatureOk` (con el `SHA256SUMS` y la firma reales de una release de Longshot, y con uno cambiado en un bit) y `expectedSha256` (con clave, sin clave, con el SHA-256 de GitHub).
@@ -152,6 +157,8 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
       - se activa `Emulation.setFocusEmulationEnabled`. Si la ventana no tiene el foco, big picture no hace caso del mando.
     - El mando se lee en cada fotograma. Si la ventana de prueba queda tapada por otras, Chromium le frena los fotogramas y el mando simulado pierde pulsaciones (el teclado no). Arráncala con `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling`.
     - Con `bigPicture.startIn: true` en el `settings.json` de prueba, la app arranca ya en big picture.
+    - Si la página se cargó sin mando, big picture no lo lee hasta el aviso `gamepadconnected`. Tras sustituir `navigator.getGamepads`, lánzalo: `window.dispatchEvent(new Event('gamepadconnected'))`.
+    - En la ficha de un juego sin instalar, el foco empieza en «Instalar»: A lo descarga de verdad (a la biblioteca de prueba). Mira dónde está el foco antes de pulsar A.
 - **Juego falso para la preparación.** Una carpeta con su `recomplauncher.json` y un `recomplauncher.cmd` que imprime `progress <0..1> <texto>`. Hay que cubrir cuatro casos: el normal, una compilación larga, uno que pasa el testigo a otro programa y uno que falla.
   - Y al actualizar: se vuelve a preparar solo con la copia de la otra vez; si ya no está donde estaba, avisa y la ventana de preparar sale rellenada.
 - **Repositorios fuera de GitHub, con un Gitea falso** en 127.0.0.1 (el launcher solo usa http en este PC). Imita `/api/v1/repos/<o>/<r>`, `/releases?limit=N` (con `pre-release=false`), `/releases/tags/<tag>`, `/raw/<fichero>` y la descarga de los ficheros de la release.
@@ -306,9 +313,13 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `catalog.ts`: qué entradas del catálogo curado sabe usar cada versión del launcher (`fromLauncher`) y de la app Android (`fromApp`);
   - `savesync.ts`: el formato de las copias de partidas, el mismo en el PC y en el móvil. Da sus nombres y etiquetas, la huella, cuál es más nueva y el aviso de versión.
   - `releaseindex.ts`: el formato del índice de releases, el mismo en el PC y en el móvil. Las releases de cada juego de los dos catálogos y las del launcher, en un fichero que no gasta consultas a la API.
+  - `completed.ts`: los juegos completados, con el día y lo de entonces (versión, horas y logros).
+    - Van en `library.json` y, con la biblioteca, a la nube (`data/library.json`).
+    - Al juntar gana el cambio más nuevo. Quitar uno deja una marca (`removed`), para que no vuelva con una copia vieja.
+    - Siguen ahí aunque se quite el juego de la biblioteca.
 - `src/renderer/src/`:
   - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
-  - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar;
+  - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar; `Completed.tsx`, los completados: la vitrina de la biblioteca, el sello de las carátulas, la ventana del día y la celebración (`lib/celebrate.ts`), con su estilo en `styles/completed.css`;
   - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
   - `bigpicture/`: big picture, la interfaz para la tele y el mando.
     - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón.
@@ -316,9 +327,10 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
       - Se mueve por la pantalla con las reglas de Android (`fit` y `beats`).
       - Cada capa devuelve el foco a donde estaba al cerrarse.
       - Cada grupo recuerda dónde estabas.
+      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada).
     - `keys.ts`: lo que hace cada botón donde está el foco (`useBindings`). Sirve a la vez para actuar y para la leyenda.
     - Pantallas:
-      - `Home.tsx`: la portada;
+      - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de juegos con el nombre del elegido encima y los botones redondos debajo), y la pantalla de Completados;
       - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
       - `Discover.tsx`: Descubrir;
       - `Guide.tsx`: la guía;
@@ -330,7 +342,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
     - Las vistas, las pestañas de la ficha y los diálogos de escritorio se usan dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando: un botón, no solo un `title` o un clic derecho.
   - `lib/gameActions.ts`: las acciones de un juego que piden confirmación (forzar cierre, desinstalar y quitar). Son las mismas en la ficha de escritorio y en big picture.
   - `lib/gamepad.ts`: lee el mando (repetición al mantener, sticks y tipo de mando).
-  - `styles/bigpicture.css`: el estilo de big picture, sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en blanco.
+  - `styles/bigpicture.css`: el estilo de big picture, como el menú HOME de la Switch con el tema negro. Va sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en el marco cian de la Switch.
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
 - `scripts/release.mjs`, `scripts/packdeps.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
 - `scripts/release-index.mjs` y `.github/workflows/indice-releases.yml`: el índice de releases.

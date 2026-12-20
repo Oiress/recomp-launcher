@@ -12,6 +12,8 @@
  *   `data-nav-entry="first"` por el primero (el contenido de una ficha).
  * - Selectores (`data-nav-value`): izquierda y derecha cambian el valor en vez de moverse.
  * - `data-nav-default`: dónde empieza el foco en una capa. `data-nav-skip`: fuera del mando.
+ * - `data-nav-wall="x"` (o `"y"`, o `"both"`): en ese eje no se sale de ahí. Las filas de la
+ *   portada, como en la Switch: a la izquierda del primer botón redondo no hay nada.
  * - El foco nunca se pierde: si desaparece lo que lo tenía, pasa a lo más cercano.
  */
 
@@ -408,10 +410,12 @@ export class FocusManager {
     }
     const from = cur.getBoundingClientRect()
     const horizontal = dir === 'left' || dir === 'right'
+    const wall = cur.closest<HTMLElement>(horizontal ? '[data-nav-wall="x"], [data-nav-wall="both"]' : '[data-nav-wall="y"], [data-nav-wall="both"]')
     let best: Cand | null = null
     let bestFit: Fit | null = null
     for (const c of all) {
       if (c.el === cur) continue
+      if (wall && !wall.contains(c.el)) continue
       const f = fit(from, c.r, dir)
       if (f && (!bestFit || beats(f, bestFit, horizontal))) {
         best = c

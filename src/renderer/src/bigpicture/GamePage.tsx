@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { ArrowLeft, History, Info, Puzzle, Save, SlidersHorizontal, Trophy, Wrench, type LucideIcon } from 'lucide-react'
-import { repoLabel } from '@shared/forge'
+import { History, Info, Puzzle, Save, SlidersHorizontal, Trophy, Wrench, type LucideIcon } from 'lucide-react'
 import type { GameView } from '@shared/types'
 import { AntivirusNotice } from '../components/Antivirus'
+import { completedDate } from '../components/Completed'
 import { ManageTab, SavesTab, SettingsTab } from '../components/GameSheet'
 import { AchievementsTab } from '../components/sheet/AchievementsTab'
 import { ModsTab } from '../components/sheet/ModsTab'
 import { VersionsTab } from '../components/sheet/VersionsTab'
-import { ConsolePill, Cover, cssVars } from '../components/ui'
+import { cssVars } from '../components/ui'
 import { useAccent } from '../lib/art'
 import { useApp, type SheetTab } from '../lib/context'
 import { statusKind, statusText } from '../lib/gameActions'
@@ -46,16 +46,15 @@ export function gameTabs(game: GameView): TabInfo[] {
 }
 
 /**
- * La ficha de un juego en big picture, como «Administrar juego» de Xbox: a la izquierda el
- * juego, su botón principal y el menú de pestañas (moverse por él ya cambia la pestaña);
- * a la derecha la pestaña, que es la misma del escritorio. LB/RB pasan de pestaña, B vuelve
- * del contenido al menú y del menú a la portada.
+ * La ficha de un juego en big picture, como los ajustes de la Switch: arriba el juego (lo pone
+ * la cabecera), a la izquierda cómo está, su botón principal y el menú de pestañas (moverse por
+ * él ya cambia la pestaña); a la derecha la pestaña, que es la misma del escritorio. LB/RB pasan
+ * de pestaña, B vuelve del contenido al menú y del menú a la portada.
  */
 export function GamePage({
   game,
   tab,
   focusTab,
-  from,
   onTab,
   onBack,
   onMenu
@@ -64,13 +63,11 @@ export function GamePage({
   tab: SheetTab
   /** Abierta en una pestaña concreta (desde el menú de opciones): el foco empieza en ella. */
   focusTab: boolean
-  /** Nombre de la sección de la que se viene (para el botón de volver). */
-  from: string
   onTab: (t: SheetTab) => void
   onBack: () => void
   onMenu: () => void
 }) {
-  const { tasks } = useApp()
+  const { tasks, openCompleted } = useApp()
   const task = tasks[game.entry.id]
   const tabs = gameTabs(game)
   const current = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
@@ -130,23 +127,13 @@ export function GamePage({
   return (
     <div className="bp-game" ref={rootRef} style={accent ? cssVars({ '--accent': accent }) : undefined} data-nav-main="">
       <aside className="bp-game__side" ref={sideRef}>
-        <button type="button" className="bp-back" data-nav-skip="" onClick={onBack}>
-          <ArrowLeft size={16} />
-          {from}
-        </button>
-        <div className="bp-game__id">
-          <span className="bp-game__cover">
-            <Cover entry={e} />
-          </span>
-          <div className="bp-game__name">
-            <h1>{e.name}</h1>
-            <p>
-              <ConsolePill id={e.console} />
-              <span className="mono">{repoLabel(e)}</span>
-            </p>
-          </div>
-        </div>
         <div className={`bp-status bp-status--${statusKind(game)}`}>{statusText(game, task)}</div>
+        {game.completed && (
+          <button type="button" className="done-pill bp-game__done" data-nav-skip="" onClick={() => openCompleted(e.id)}>
+            <Trophy size={13} strokeWidth={2.4} />
+            Completado el {completedDate(game.completed.at, true)}
+          </button>
+        )}
         <div className="bp-game__actions">
           <PrimaryAction game={game} task={task} />
         </div>
