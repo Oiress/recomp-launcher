@@ -3,6 +3,24 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.7.0
+
+### En el PC
+
+- **Big picture, como el menú HOME de la Switch**, con su tema negro. Tus juegos van en una fila de iconos
+  grandes, con el nombre del elegido encima, y debajo están los botones redondos de Descubrir, Completados, Nube,
+  Android, Ajustes y Salir. El cursor es el marco cian de la Switch, y cada pantalla se abre como una de sus
+  aplicaciones, con su icono y su nombre arriba. B te devuelve al botón del que saliste.
+- **Tus juegos completados.** Marca los que terminas, con el día (luego lo puedes cambiar), y míralos en la nueva
+  sección «Completados» de la biblioteca: una vitrina por años, con lo que te llevó cada uno, su consola y si
+  sacaste todos los logros. En big picture, en el botón redondo del trofeo.
+- **Los completados viajan con tu biblioteca a la nube** y se quedan aunque quites el juego. Las versiones
+  anteriores del launcher no los conocen: si lo tienes en otro equipo, actualízalo también.
+
+### App para Android
+
+- Sin cambios.
+
 ## 0.6.1
 
 ### En el PC
