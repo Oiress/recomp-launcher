@@ -123,8 +123,11 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 
     Importa sin extensión: con el mismo `--import`.
   - `src/shared/releaseindex.ts` y `scripts/release-index.mjs`, el índice de releases:
-    - el formato: qué se descarta al leerlo, cuándo es viejo (6 horas) y que `indexedReleases` manda a la API si el índice trae menos de las pedidas y el repositorio tiene más;
-    - el script, contra un GitHub falso en 127.0.0.1 (`GITHUB_API_URL`), desde una copia con un catálogo de prueba: qué repositorios entran en cada índice, sin borradores, notas solo de las más nuevas, la misma revisión si nada cambia, y que no escribe nada si falla más de un tercio.
+    - el formato: qué se descarta al leerlo, cuándo es viejo (24 horas, también con los huecos reales entre una vez y otra de la tarea, de `gh run list --workflow indice-releases.yml`) y que `indexedReleases` manda a la API si el índice trae menos de las pedidas y el repositorio tiene más;
+    - el script, contra un GitHub falso en 127.0.0.1 (`GITHUB_API_URL`), desde una copia con solo los ficheros del `sparse-checkout` de la tarea y un catálogo de prueba: qué repositorios entran en cada índice, sin borradores, notas solo de las más nuevas, la misma revisión si nada cambia, y que no escribe nada si falla más de un tercio.
+      - El GitHub falso no puede vivir en el proceso que lanza el script con `spawnSync`: no contestaría. Usa `spawn`.
+      - En Windows, si falla más de un tercio, sale con 0xC0000409 en vez de 1: libuv falla al salir con conexiones de `fetch` abiertas. Tampoco es 0, que es lo que mira la tarea; en ella (Linux) sale con 1;
+    - la tarea: que su YAML se lee, cuándo se lanza (tras `linux.yml`, con su nombre exacto, y solo si la lanzó una release y acabó bien), que baja `main` y que su último paso, ejecutado tal cual con bash contra un repositorio local (con `url.<local>.insteadOf` y un `http.proxy` cerrado, para que nada llegue a GitHub), deja un solo commit en `releases-index`.
 - **App de verdad, aislada.** Haz `npm run build` y arranca:
   ```
   node_modules\electron\dist\electron.exe . --user-data-dir=<carpeta de prueba> --remote-debugging-port=9333
@@ -176,7 +179,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - con el índice al día, ninguna consulta a la API al abrir ni con «Buscar novedades», y en la biblioteca la versión inventada del índice;
     - Versiones y «Buscar ahora» preguntan a GitHub y, si no contesta, enseñan lo del índice;
     - al volver a abrir, solo se pide el estado; con otra revisión, el índice con su ETag (un 304 vale);
-    - con un estado de hace más de 6 horas, el índice no se usa;
+    - con un estado de hace 10 horas o de 23, el índice se usa; con uno de hace más de 24, no, y cada juego pregunta a la API;
     - la app empaquetada, donde `NODE_OPTIONS` no vale: la búsqueda automática del launcher ve la versión del índice, y la descarga va por el enlace público y sin credenciales.
   - En la app del móvil, ver «El índice de releases» en el «Probar» de Android.
 - **Avisos de antivirus, con un repositorio falso.** Nunca se pulsa «Instalar» en una recomp marcada de verdad, ni se abre su vista previa al añadirla: esa vista lee la cabecera de su `setup.exe`.
@@ -237,7 +240,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 
 ## Publicar una versión
 
-1. Sube `version` en `package.json` y escribe su apartado `## <versión>` en `CHANGELOG.md`, en llano: es lo que el launcher enseña al avisar.
+1. Sube `version` en `package.json` y escribe su apartado `## <versión>` en `CHANGELOG.md`, en llano: es lo que el launcher enseña al avisar. Si ya hay un apartado `## Próxima versión` (lo que se ha ido apuntando sin subir la versión), ese pasa a ser el de la versión: `npm run release` solo busca `## <versión>`.
 2. Haz commit y push. `npm run release` se niega si hay cambios sin guardar o si el commit no está subido.
 3. Ejecuta `npm run release`:
    - compila en `release/publish`, nunca en `release\win-unpacked`;
@@ -247,7 +250,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 
 Si publicas desde una copia aparte (un worktree), copia en ella `node_modules` de verdad. Con un enlace (junction), electron-builder deja fuera `pend` y `buffer-crc32`.
 
-Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento.
+Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar ahora» la busca al momento. Al publicarla se lanza también la tarea del índice de releases, así que los launchers sin sesión la ven igual: en unos minutos ya está en el índice (en Linux, cuando su tarea le ha añadido el AppImage).
 
 Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.2 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
 
@@ -264,7 +267,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `releaseindex.ts`: el índice de releases en el PC (ver `src/shared/releaseindex.ts`).
     - Sin sesión de GitHub, las versiones de los juegos del catálogo y las del launcher salen de él, sin gastar las 60 consultas por hora. Con sesión se pregunta a la API como siempre, y al índice si no contesta.
-    - Al instalar, en Versiones (por las notas) y con «Buscar ahora» se pregunta a GitHub: el índice puede ir un cuarto de hora por detrás.
+    - Al instalar, en Versiones (por las notas) y con «Buscar ahora» se pregunta a GitHub: el índice puede ir horas por detrás (ver la tarea, en `scripts/release-index.mjs`).
     - Sin sesión, el catálogo se baja de raw.githubusercontent.com, y la versión nueva del launcher, por su enlace público;
   - `saves.ts`: las copias de partidas. Al restaurar, una entrada que la copia no trae no se vacía: puede venir del móvil, que no la tiene;
   - `forge.ts`: repositorios en un Gitea o un Forgejo (Codeberg, git.magicbean.dev…). Su API, `/api/v1`, contesta las releases con los mismos campos que GitHub. Se le pregunta siempre sin sesión;
@@ -346,9 +349,14 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
 - `scripts/inspect-repo.mjs`: inspección de un repositorio (paso 1 de la regla).
 - `scripts/release.mjs`, `scripts/packdeps.mjs` y `CHANGELOG.md`: publicar una versión (ver «Publicar una versión»).
 - `scripts/release-index.mjs` y `.github/workflows/indice-releases.yml`: el índice de releases.
-  - La tarea lo genera cada cuarto de hora, y cuando cambia el catálogo en `main`: un juego nuevo del catálogo entra solo.
+  - La tarea está programada cada cuarto de hora, pero GitHub la lanza cuando puede: en diciembre de 2026, cada 2 a 11 horas (14 la primera vez). Por eso los launchers aceptan un índice de hasta 24 horas (`RELEASE_INDEX_MAX_AGE`). Además se lanza:
+    - cuando cambia el catálogo en `main`: un juego nuevo del catálogo entra solo;
+    - cuando se publica, se retira, se cambia o se borra una release del launcher: los launchers sin sesión ven la versión nueva enseguida;
+    - cuando la versión para Linux (`linux.yml`) acaba bien en una release: le ha añadido el AppImage unos minutos después, y esa subida, hecha con el `GITHUB_TOKEN`, no lanza ninguna tarea. Las de cada push a `main` salen como saltadas.
+  - Lee siempre el catálogo de `main`, también cuando la lanza una release (si no, cogería el de su etiqueta).
+  - No se vuelve a lanzar sola con `workflow_dispatch`: para esperar entre una vez y otra habría que tener un runner ocupado todo el día, y sin esperar sería un bucle.
   - Lo deja en la rama `releases-index`, en tres ficheros: `releases-status.json` (cuándo y qué revisión), `releases.json` (todos) y `releases-android.json` (los del catálogo de Android y el launcher).
-  - GitHub apaga las tareas programadas de un repositorio público tras 60 días sin actividad. Entonces el índice se queda viejo y los launchers vuelven a preguntar a la API; se vuelve a encender en la pestaña Actions del repositorio.
+  - GitHub apaga las tareas programadas de un repositorio público tras 60 días sin actividad. Entonces el índice se queda viejo y, al día, los launchers vuelven a preguntar a la API; se vuelve a encender en la pestaña Actions del repositorio.
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
 - Lo de Linux: ver «Dónde está cada cosa» en «Versión para Linux».
 
@@ -588,7 +596,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - la pestaña «Tu partida» del modo Deck, apaisado y de pie.
   - **El índice de releases.** `rl-dev-index` en `localStorage` (`http://127.0.0.1:<puerto>`) lo pide a un servidor local que imite `releases-status.json` y `releases-android.json`, con CORS. Solo vale en `npm run android:dev`.
     - Las consultas a `api.github.com` se cortan con Playwright (`context.route`), contestando 403 con `x-ratelimit-remaining: 0`: así no se gasta el cupo de la conexión.
-    - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace más de 6 horas no se usa.
+    - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace 10 horas o de 23 se usa, pero uno de hace más de 24, no.
 - **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`).
   - `SaveFiles`:
     - que solo valen el almacenamiento compartido y, con el servicio, `Android/data/<paquete>/files` (nunca `Android/obb`);

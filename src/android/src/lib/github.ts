@@ -169,8 +169,7 @@ function shape(r: RawRelease | IndexRelease): GhRelease {
 /**
  * Las últimas releases publicadas (sin borradores), la más nueva primero. Sin token salen del índice, si el
  * repositorio está en él. Al pedirlas a mano (`force`: buscar versiones nuevas, instalar) se pregunta a GitHub, que
- * el índice puede ser de hace un cuarto de hora. Si GitHub no contesta (el límite, sin conexión), lo que tenga el
- * índice.
+ * el índice puede ser de hace horas. Si GitHub no contesta (el límite, sin conexión), lo que tenga el índice.
  */
 export async function releases(repo: string, force = false): Promise<GhRelease[]> {
   if (!force && !(await getToken())) {

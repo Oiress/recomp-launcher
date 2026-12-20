@@ -56,7 +56,7 @@ async function refresh(): Promise<void> {
   load()
   const st = await getJson<unknown>(url(RELEASE_STATUS_FILE), {}, 15000)
   const status = st.status === 200 ? parseReleaseStatus(st.data) : null
-  // Sin estado, o de hace horas (la tarea se ha parado): no se confirma, y el índice deja de usarse solo.
+  // Sin estado, o de hace más de un día (la tarea se ha parado): no se confirma, y el índice deja de usarse solo.
   if (!status || !generatedFresh(status.generatedAt)) return
   const revision = status.revisions[RELEASE_INDEX_ANDROID_FILE]
   if (!revision) return
@@ -74,7 +74,7 @@ async function refresh(): Promise<void> {
 }
 
 /**
- * El índice, si se ha podido comprobar que es de las últimas horas. Sin él, nada: se pregunta a GitHub.
+ * El índice, si se ha podido comprobar que es de hace menos de un día. Sin él, nada: se pregunta a GitHub.
  * Varias llamadas a la vez esperan a la misma comprobación.
  */
 export async function releaseIndex(): Promise<ReleaseIndex | null> {

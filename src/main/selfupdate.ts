@@ -262,7 +262,7 @@ export function checkLauncherUpdate(manual: boolean): Promise<LauncherUpdate | u
     const feed = testFeed()
     const repo = launcherRepo()
     // Sin sesión, la búsqueda automática mira el índice de releases (no gasta las 60 consultas por hora). «Buscar
-    // ahora» pregunta a GitHub, que el índice puede ser de hace un cuarto de hora; si no contesta, al índice.
+    // ahora» pregunta a GitHub, que el índice puede ir por detrás; si no contesta, al índice.
     let rel: GhReleaseLite | undefined = !feed && !manual && !(await getToken()) ? liteFromIndex(indexedLatest(await releaseIndex(), repo), repo) : undefined
     try {
       rel ??= await api<GhReleaseLite>(feed ? `${feed}/repos/${repo}/releases/latest` : `/repos/${repo}/releases/latest`, {

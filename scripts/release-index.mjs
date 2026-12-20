@@ -3,8 +3,9 @@
 // y catalog/android.json que vive en GitHub, y las del propio launcher. Escribe en <carpeta> los tres ficheros:
 // releases.json (todos), releases-android.json (los del catálogo de Android y el launcher) y releases-status.json.
 //
-// Lo ejecuta cada cuarto de hora la tarea de GitHub .github/workflows/indice-releases.yml, que los deja en la rama
-// releases-index. A mano, para probarlo:
+// Lo ejecuta la tarea de GitHub .github/workflows/indice-releases.yml, que los deja en la rama releases-index:
+// cuando GitHub lanza la programada (cada pocas horas), al cambiar el catálogo y al publicar una versión del
+// launcher. A mano, para probarlo:
 //
 //   node scripts/release-index.mjs --out <carpeta> --gh            con tu sesión de GitHub CLI
 //   node scripts/release-index.mjs --out <carpeta> --solo a/b,c/d  solo esos repositorios

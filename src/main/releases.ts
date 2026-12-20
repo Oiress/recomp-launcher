@@ -142,7 +142,7 @@ export async function listReleases(ref: RepoRef, perPage = 15, stable = false, f
 /**
  * La release más reciente que tiene un fichero para este equipo (en Linux, ver `platformPicker`; `want`, la versión
  * que ya está instalada). Con `fresh`, preguntando a GitHub aunque no haya sesión: al instalar, el índice puede ser
- * de hace un cuarto de hora (y una nocturna, haber cambiado de fichero).
+ * de hace horas (y una nocturna, haber cambiado de fichero).
  */
 export async function latestRelease(entry: CatalogEntry, fresh = false, want?: Variant): Promise<ReleaseInfo | undefined> {
   const allowPre = !!(entry.prerelease || store.settings.includePrereleases)

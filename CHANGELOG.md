@@ -3,6 +3,23 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### En el PC
+
+- **Sin cuenta de GitHub, el fichero de versiones ya no caduca a las 6 horas.** GitHub no lo pone al día cada
+  cuarto de hora, como decían las notas de la 0.5.5, sino cada pocas horas. Pasadas 6, el launcher lo daba por viejo
+  y volvía a gastar las consultas de GitHub. Ahora lo usa mientras tenga menos de un día.
+- **Las versiones nuevas del launcher llegan a ese fichero en cuanto se publican**, sin esperar a la siguiente
+  puesta al día. En Linux, en cuanto se añade su AppImage, unos minutos después.
+- Al instalar, en Versiones y con «Buscar ahora», el launcher sigue preguntando a GitHub, para tener lo último al
+  momento.
+
+### App para Android
+
+- **Lo mismo en el móvil.** Sin token, el fichero de versiones vale mientras tenga menos de un día. «Buscar
+  versiones nuevas» sigue preguntando a GitHub.
+
 ## 0.7.1
 
 ### En el PC

@@ -3,11 +3,16 @@
  * solo fichero.
  *
  * GitHub deja 60 consultas por hora sin sesión a cada conexión, y los launchers hacían una por juego cada vez que
- * miraban las versiones. El índice lo genera cada cuarto de hora una tarea de GitHub del repositorio del launcher
+ * miraban las versiones. El índice lo genera una tarea de GitHub del repositorio del launcher
  * (`scripts/release-index.mjs`) y lo deja en su rama `releases-index`:
  * - `releases-status.json`, pequeño: cuándo se generó y la revisión de cada índice;
  * - `releases.json`, el de todos los juegos (el PC);
  * - `releases-android.json`, solo los del catálogo de Android y el launcher (el móvil).
+ *
+ * La tarea está programada cada cuarto de hora, pero GitHub la lanza cuando puede: en diciembre de 2026, cada 2 a
+ * 11 horas (14 la primera vez). También se lanza al cambiar el catálogo y al publicar una versión del launcher (y al
+ * añadirle el AppImage de Linux). Así que las releases de los juegos pueden ir horas por detrás: al instalar y al
+ * pedirlas a mano se pregunta a GitHub.
  *
  * Un índice solo cambia cuando cambian sus releases, así que casi nunca hay que bajarlo otra vez. Los launchers lo
  * leen sin sesión de raw.githubusercontent.com, que no cuenta para ese límite. Si falta, no se puede leer o es
@@ -31,8 +36,12 @@ export const RELEASE_INDEX_PER_REPO_TAGGED = 50
 export const RELEASE_INDEX_BODIES = 3
 /** Las notas, como mucho así de largas (como en la app del móvil). */
 export const RELEASE_INDEX_MAX_BODY = 12_000
-/** Más viejo que esto no se usa: la tarea se ha parado (GitHub apaga las programadas tras 60 días sin actividad). */
-export const RELEASE_INDEX_MAX_AGE = 6 * 3600_000
+/**
+ * Más viejo que esto no se usa: la tarea se ha parado (GitHub apaga las programadas tras 60 días sin actividad).
+ * Tiene que cubrir de sobra lo que tarda GitHub en volver a lanzarla (en diciembre de 2026, hasta 11 horas, y 14 la
+ * primera vez): con 6 horas, el índice se descartaba a menudo y los launchers volvían a gastar las consultas de la API.
+ */
+export const RELEASE_INDEX_MAX_AGE = 24 * 3600_000
 
 export interface IndexAsset {
   id: number
@@ -146,7 +155,7 @@ export function parseReleaseStatus(data: unknown): ReleaseStatus | null {
   return { format: RELEASE_INDEX_FORMAT, generatedAt: j.generatedAt, revisions }
 }
 
-/** ¿Se generó en las últimas horas? Uno del futuro (un reloj mal puesto) tampoco vale. */
+/** ¿Se generó hace menos de un día (`RELEASE_INDEX_MAX_AGE`)? Uno del futuro (un reloj mal puesto) tampoco vale. */
 export function generatedFresh(generatedAt: string, now = Date.now()): boolean {
   const at = Date.parse(generatedAt)
   return at <= now + 10 * 60_000 && now - at <= RELEASE_INDEX_MAX_AGE
