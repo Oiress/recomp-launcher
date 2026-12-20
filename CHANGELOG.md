@@ -3,6 +3,34 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.6.1
+
+### En el PC
+
+- **Los ajustes de más juegos se ven bien en la ficha.** Algunos juegos, como PokePark Wiicompiled, escriben un
+  comentario detrás de cada valor en su fichero de ajustes. El launcher lo tomaba como parte del valor: la ficha no
+  enseñaba la opción elegida y, al cambiar algunos ajustes, repetía secciones del fichero. Ahora lee el valor sin el
+  comentario y, al cambiarlo, deja el comentario donde estaba.
+- **Al borrar copias viejas de tus partidas, se guarda siempre la última de cada equipo.** Antes se quedaban solo
+  las más nuevas, y varias seguidas del móvil podían dejar al PC sin la suya (o al revés).
+- **Nuevo en el catálogo: PokéPark Wii** (PokePark Wiicompiled), con tu disco y con la partida compartida con el
+  móvil. También lo ve la versión anterior. En Linux va con Proton.
+
+### App para Android
+
+- **Todas tus partidas, a salvo en tu GitHub privado.** Antes solo se subían las que compartes con el PC. Ahora la
+  app sube todo lo que alcanza de cada juego instalado: al abrirla, al volver a ella y al volver de un juego. Se
+  apaga en Ajustes, con «Subir las partidas solas».
+- **También las partidas de Android/data**, que desde Android 11 ninguna otra app puede leer. Se empareja una vez
+  con la depuración inalámbrica, en Ajustes → «Partidas de Android/data», sin instalar nada más. Después de
+  reiniciar el móvil, basta con tener encendida la depuración inalámbrica y abrir la app: no hay que emparejar otra
+  vez.
+- **«Tu partida», en la ficha de cada juego**, también en el modo Deck: si tu partida está a salvo en GitHub, sin
+  subir o sin copia (con el motivo y el botón que lo arregla), y si la compartes con el PC.
+- **Nuevo en el catálogo: PokéPark Wii** (PokePark Wiicompiled), con la partida compartida con el PC.
+- Tras reinstalar la app, o en un móvil nuevo, ya no dice que tienes la sesión de GitHub iniciada sin tenerla:
+  Ajustes te ofrece iniciarla.
+
 ## 0.6.0
 
 ### En Linux
