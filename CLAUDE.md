@@ -466,6 +466,7 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
 - **Modo Deck**: la interfaz para el mando, como big picture en el PC (`src/android/src/deck/`).
   - Se enciende sola con un mando conectado (también el de una consola Android) o en una tele con Android TV. En Ajustes se pone «Siempre» o «Nunca».
   - Funciona como big picture: lo que hace cada botón sale de `useBindings`, y la leyenda también.
+  - Y se ve como él: el menú HOME de la Switch con el tema negro, con la fila de carátulas, los botones redondos debajo y, detrás, el fondo del juego elegido.
   - El foco se mueve con `lib/spatial.ts`, y lo que se escribe va con su teclado en pantalla (`deck/Keyboard.tsx`).
   - Ajustes, la nube y los diálogos son los de la interfaz táctil, dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando.
 
@@ -621,7 +622,8 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `Library`, `Discover`, `Game` (la ficha) y `Settings`;
     - `Cloud`: la nube de partidas. Sus tarjetas de Ajustes (la nube y «Partidas de Android/data»), «Tu partida» en la ficha (`SaveCard`) y la pregunta antes de jugar (`usePlayer`);
   - `deck/`: el modo Deck.
-    - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando;
+    - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la portada o, más apagado, el de su ficha;
+    - `Head.tsx`: la cabecera de cada pantalla, como las aplicaciones de la Switch (su icono o la carátula del juego, su nombre y la hora);
     - `Home.tsx`, `GamePage.tsx` y `Discover.tsx`: las pantallas;
     - `Menu.tsx`, `Keyboard.tsx` (el teclado en pantalla) y `Glyph.tsx` (los botones de cada mando);
     - `pad.ts`: cuándo va el modo Deck y qué mando hay;
@@ -642,7 +644,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `catalog.ts`;
     - `apkpick.ts`: qué APK de la release se descarga;
     - `self.ts`: la propia app;
-    - `spatial.ts`: el foco con la cruceta;
+    - `spatial.ts`: el foco con la cruceta. Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada); con `data-nav-entry`, al volver a una fila desde fuera, el foco va al elegido (`data-nav-active`);
     - `back.ts`: atrás;
     - `store.ts`: Preferences y cachés.
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:

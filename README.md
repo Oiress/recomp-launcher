@@ -146,7 +146,8 @@ Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN
   - Los ajustes no se comparten: cada equipo tiene los suyos. Cada juego te dice en su ficha qué pasa y qué no.
   - Hace falta iniciar sesión con GitHub (escribes un código en github.com) y dar a la app «Acceso a todos los archivos», para que llegue a las partidas de los juegos.
 - **Modo Deck, para jugar con mando.** Con un mando conectado, en una consola Android o en la tele, la app cambia a una interfaz como la de Big Picture en el PC:
-  - una portada con las carátulas grandes y una ficha con su menú a un lado;
+  - con el aspecto del menú HOME de la Switch y su tema negro: tus juegos en una fila de carátulas, con el fondo del que estás, y debajo unos botones redondos;
+  - una ficha con su menú a un lado;
   - una leyenda que dice qué hace cada botón, con los dibujos de tu mando;
   - teclado en pantalla y sonidos.
 
