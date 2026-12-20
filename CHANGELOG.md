@@ -3,6 +3,24 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.7.1
+
+### En el PC
+
+- **Big picture, con las carátulas de siempre.** La fila de tus juegos vuelve a usar las mismas carátulas que el
+  escritorio, en lugar de los iconos cuadrados. También en Completados y junto al título de la ficha.
+- **Detrás, el fondo del juego en el que estás.** Cambia al moverte por la fila, con un fundido. En su ficha y en
+  Completados sale más apagado, para que el texto se lea. Descubrir, Ajustes y las demás pantallas siguen en gris.
+- En Completados, izquierda y derecha ya no se salen de los juegos de ese año.
+
+### App para Android
+
+- **El modo Deck, como big picture:** con el aspecto del menú HOME de la Switch y su tema negro. Tus juegos van en
+  una fila de carátulas, con el nombre del elegido encima, y debajo hay botones redondos para Descubrir, Ajustes y
+  volver a la interfaz táctil.
+- **Detrás, el fondo del juego en el que estás**, como en el PC. En su ficha sale más apagado.
+- Cada pantalla se abre con su icono y su nombre arriba, y el cursor es el marco cian de la Switch.
+
 ## 0.7.0
 
 ### En el PC
