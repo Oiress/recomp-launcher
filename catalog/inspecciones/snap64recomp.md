@@ -288,6 +288,105 @@ Falta:
   - Motivo: no son partida, y restaurar borraría las del otro equipo.
 - **Logros:** el juego no tiene.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v1.1.9` (2026-11-30) · Modo: **native** (la release trae un tar de Linux x86_64 con el juego entero, y el proyecto lo ha jugado en una Steam Deck).
+- Fuentes abreviadas: **[S]** JackandBeans/Snap64Recomp en `v1.1.9` (`0da4f8a`); **[I]** la inspección automática para Linux (`inspect-repo.mjs --linux`, su `report.md`); **[L]** este launcher. «L…» son líneas.
+
+### Fichero
+
+- La v1.1.9 trae para Linux un tar de x86_64 (`Snap64Recomp-1.1.9-linux-x86_64.tar.gz`, 9,4 MB), otro de ARM64, un Flatpak y un `.sha256` de cada uno [I].
+- El launcher elige el tar de x86_64, y es el bueno: las sumas y el Flatpak quedan fuera, y ARM64 pierde frente a x86_64 [I]; [L] `src/main/platformcore.ts` L100–125 (`scoreLinuxAsset`, `pickLinuxAsset`). No hace falta `linux.asset`.
+- Lo traen las 19 releases de la v1.0.1 a la v1.1.9, con el mismo nombre salvo la versión. La v1.0.0 no trae nada para Linux (`gh api repos/JackandBeans/Snap64Recomp/releases`).
+- Lo hace la CI de la release: Ubuntu 24.04, Clang y `cpack -G TGZ`, con atestación de GitHub [S] `.github/workflows/build.yml` L137–151, L165, L207–210 y L226–239; `.github/workflows/release.yml`.
+
+### Qué trae y qué se abre
+
+- 49 ficheros (23,1 MB) dentro de una carpeta `Snap64Recomp-1.1.9-linux-x86_64/`, que el launcher quita al instalar [I]; [S] `CMakeLists.txt` L806–819.
+- Es la misma carpeta que el zip de Windows, sin las DLL [S] `BUILDING.md` L457–460: el programa `Snap64Recomp` y, al lado, `cache/`, `menu_text/`, `mods/`, `texture_packs/`, `steam_art/`, `licenses/`, `gamecontrollerdb.txt`, los dos iconos `.png`, `START HERE.txt` y los textos de licencia y cambios [I].
+- No trae `recomplauncher.json` [I]. Vale el `manifest` del catálogo con `linux.manifest`.
+- `Snap64Recomp` es el único ejecutable [I], y la búsqueda automática lo abre: no hace falta `linux.exe` [L] `src/main/launcher.ts` L255–260; `src/main/manifest.ts` L205 (`findExecutables`).
+- Al primer arranque escribe `Snap64Recomp.desktop` en su carpeta [S] `docs/STEAM-DECK.md` L158–164. No es un ELF: la búsqueda no lo coge.
+- La 1.2.0 traerá su `recomplauncher.json`: pedirá la ROM, abrirá el juego y dirá dónde está la partida; los ajustes se quedan en el menú del juego (issue #45, respuesta del autor del 2026-12-16). Falta ver si va también en el tar de Linux.
+
+### Preparación
+
+- No tiene, tampoco en Windows: el catálogo no trae `prepare` ni `inputs` (ver «Preparación», más arriba).
+- Como en Windows, la primera vez el juego pide la ROM, la comprueba y la copia a su carpeta como `pokemonsnap.z64` [S] `START HERE.txt` L5–16 (el del tar); `src/rom_picker.cpp` L189–252.
+- En Linux, el cuadro para elegirla es el de nativefiledialog-extended que trae RT64, con GTK 3 [S] `CMakeLists.txt` L528–538; `BUILDING.md` L457–458.
+- Duda: si ese cuadro se ve bien en el modo juego de la Steam Deck. El proyecto no lo dice.
+
+### Partidas
+
+- La carpeta de datos es la del programa si se puede escribir en ella. Si no, `$XDG_CONFIG_HOME/Snap64Recomp` (`~/.config/Snap64Recomp`). `SNAP_DATA_DIR` manda sobre las dos [S] `src/paths.cpp` L24–116 (Linux, L73–99); `BUILDING.md` L500–506; `docs/STEAM-DECK.md` L62–68.
+- El launcher instala en su biblioteca, donde se puede escribir: la partida queda en `{install}/saves`, como en Windows [S] `README.md` L359–364.
+- Los ficheros son los mismos: `saves/pokemonsnap.bin` (y `-2` a `-4`), escritos por el mismo código, que solo cambia las llamadas de Windows (ver «Partida compartida con Android»). Las copias valen en los dos sentidos, y también con el móvil.
+
+  | index | PC | Linux | kind |
+  | --- | --- | --- | --- |
+  | 0 | `{install}/saves` | `{install}/saves` | dir |
+
+- No hace falta `linux.saves`. Sin él, el launcher usa `{install}/saves` también en Linux, y una copia de otro equipo se restaura porque la ruta es la misma [L] `src/main/saves.ts` L57–97 y L336. `saves_exclude` (`*.temp`) vale igual.
+- Duda: si la carpeta no se pudiera escribir (no pasa en la biblioteca del launcher), la partida iría a `~/.config/Snap64Recomp/saves` y la copia no la vería.
+
+### Ajustes, mods y logros
+
+- `snapsettings.json`, `saves/`, `mods/` y las cachés van en la misma carpeta de datos [S] `src/paths.h` L6–10; `README.md` L361–364. El `config` y las `folders` del catálogo (`{install}/…`) valen tal cual.
+- `graphics_api` (Direct3D 12 o Vulkan) no hace nada en Linux, donde solo hay Vulkan [S] `BUILDING.md` L475–476; `docs/STEAM-DECK.md` L94–95.
+  - `linux.manifest` lo esconde con `"choices": []`: la mezcla deja el ajuste sin opciones, y el launcher se salta los que no tienen [L] `src/main/manifestmerge.ts` L22 y L39; `src/main/config.ts` L218.
+- El aviso del código de salida 1 del catálogo dice «prueba la otra API gráfica en Ajustes». En Linux no hay otra, y el juego tampoco la propone [S] `src/main.cpp` L1918–1935 (L1927–1933). `linux.manifest.exit_codes` lo cambia.
+- Registro: `snap64.log` en la carpeta de datos, en cada arranque. Una sola copia abierta a la vez (`flock` sobre `snap64.lock`) [S] `BUILDING.md` L488–493.
+- Snap Station: en Linux reabre el juego con `execv` en el mismo proceso, así que el launcher sigue viéndolo abierto. La carpeta de la hoja se abre con `xdg-open` [S] `BUILDING.md` L493–499.
+- Arte de Steam: en cada arranque busca accesos de Steam que nombren «snap64» y les pone sus imágenes, sin pisar las que hay. Sin accesos así, no escribe nada; `SNAP_NO_STEAM_ART=1` lo apaga [S] `src/main.cpp` L1784–1785; `src/steam_art.cpp` L7–13, L102–111 y L431–462.
+- Mods: los mismos que en Windows. Solo llevan código de N64, y el port rechaza las bibliotecas nativas en todas las plataformas (ver «Mods»). Logros: no tiene.
+
+### Requisitos y problemas
+
+- Pide glibc 2.39 o más nueva (la de la máquina que lo compila; SteamOS 3.8 trae la 2.41), SDL2 2.26 o más nueva del sistema, GTK 3 y un controlador con Vulkan 1.2. El C++ va dentro [S] `BUILDING.md` L461–467; `docs/STEAM-DECK.md` L92–95; `README.md` L138–140; `CMakeLists.txt` L560–567.
+  - Así no arranca en distribuciones con una glibc más vieja, como Ubuntu 22.04 (2.35) o Debian 12 (2.36).
+  - Duda: qué ve el jugador entonces. El cargador de glibc sale con 127 cuando falta una biblioteca o su versión; no lo he probado con este juego.
+- Es «experimental»: se ha jugado en WSL y en una Steam Deck (modo escritorio y modo juego), y en ningún Linux de escritorio todavía [S] `README.md` L138–140, L281–292 y L430–431; `docs/STEAM-DECK.md` L49–59.
+- Steam Deck:
+  - arranca a pantalla completa (por `SteamDeck=1` o la placa de Valve) y, dentro de gamescope, pide el tamaño de la pantalla [S] `BUILDING.md` L507–520;
+  - pone `RADV_DEBUG=nonggc`, para un triángulo del cielo que Mesa recortaba [S] `docs/STEAM-DECK.md` L53–59;
+  - los ports con RT64 dan tirones de vez en cuando en SteamOS, a la mitad de la frecuencia de la pantalla [S] `docs/STEAM-DECK.md` L41–45.
+- En un Linux de escritorio, Steam Input puede no ver el mando: problema conocido de toda la familia de ports fuera de la Deck [S] `docs/STEAM-DECK.md` L95–98.
+- Issues: ninguno abierto de Linux (consultado el 2026-12-18). Los de la Deck están cerrados: #30 (gráficos del Flatpak, arreglado en la 1.1.7) y #11 (se quedaba parado en una Deck LCD con la 1.0.3; cerrado sin registro). El único abierto es #45, el de RecompLauncher.
+
+### Proton
+
+- No hace falta: va en «native».
+- Aun así, el proyecto lo da por bueno: la versión de Windows con Proton «funciona muy bien» en la Deck (un jugador), y la partida, los ajustes y el registro se quedan en la carpeta del programa, no en el prefijo [S] `docs/STEAM-DECK.md` L16–34; `README.md` L283–286.
+- Con Wine pone `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD` para ver el mando virtual de Steam, y el registro dice `host: Wine (Proton)` [S] `BUILDING.md` L521–522; `docs/STEAM-DECK.md` L36–40.
+- Con Proton la partida también estaría en `{install}/saves`. Sería la salida si la glibc no llega, pero el launcher no deja elegir Proton para un juego (ver «Falta»).
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "manifest": {
+    "settings": [{ "id": "graphics_api", "choices": [] }],
+    "exit_codes": {
+      "1": "El juego no pudo arrancar. En Linux solo usa Vulkan: actualiza el controlador de tu gráfica (Mesa o NVIDIA). El motivo lo dijo el propio juego en un cuadro antes de cerrarse, y queda en snap64.log, en la carpeta del juego.",
+      "127": "El juego no ha podido arrancar en este Linux: pide glibc 2.39 o más nueva (Ubuntu 24.04, SteamOS 3.8 o posteriores), SDL2 2.26 o más nueva y GTK 3."
+    }
+  },
+  "note": "La versión para Linux es experimental y solo usa Vulkan; pide glibc 2.39 o más nueva (SteamOS 3.8 vale), SDL2 2.26 o más nueva y GTK 3. La partida va en la carpeta del juego, como en Windows, así que las copias valen en los dos."
+}
+```
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho:
+  - baja el tar de x86_64, quita su carpeta y abre `Snap64Recomp`;
+  - la partida queda en `{install}/saves`, y las copias valen igual que en Windows, sin `linux.saves`;
+  - `{install}/snapsettings.json` y las carpetas del catálogo valen tal cual;
+  - con la entrada `linux` del catálogo (2026-12-19), «API gráfica» escondida, los avisos de los códigos 1 y 127 y la `note` con lo que pide.
+- Falta:
+  - **Volver a inspeccionarlo con la 1.2.0** (prioridad media): traerá su `recomplauncher.json` (#45).
+  - **Mirar la glibc antes de instalar** (prioridad media, launcher): el tar pide la 2.39. En una distribución más vieja no arranca, y el launcher no deja pasar ese juego a Proton.
+  - **Esconder ajustes por sistema** (prioridad baja, launcher): `"choices": []` funciona por cómo se mezclan los manifiestos. Un campo `os` en los ajustes, como el de las opciones de preparación, sería más claro.
+
 ## Fuentes
 
 - Releases: https://github.com/JackandBeans/Snap64Recomp/releases/tag/v1.1.9 · lista: `gh api repos/JackandBeans/Snap64Recomp/releases` (20 releases). Índice del zip: lectura por rangos de `Snap64Recomp-1.1.9-win64.zip`.
@@ -300,3 +399,8 @@ Falta:
 - Thunderstore: `https://thunderstore.io/c/pokemon-snap-recompiled/api/v1/package/`, consultado el 2026-12-10.
 - Catálogo público: https://recomplauncher.com/pc-catalog-web.json (ficha `snap64recomp`).
 - Launcher (`E:\Github\Recomp-Launcher\src\main\`): `saves.ts` (copias por posición), `manifest.ts` (`saveSpecs`, `expand`), `manifestmerge.ts`, `config.ts` (`jsonSet`), `archive.ts` (`unwrapRoot`, `moveOver`), `installer.ts` (`uninstall` hace una copia antes de borrar) y `launcher.ts` (`waitForGameToClose`).
+- Linux (2026-12-18):
+  - código en https://github.com/JackandBeans/Snap64Recomp/tree/v1.1.9: `README.md`, `BUILDING.md` (paso 14), `docs/STEAM-DECK.md`, `src/paths.cpp`, `src/paths.h`, `src/main.cpp`, `src/rom_picker.cpp`, `src/steam_art.cpp`, `CMakeLists.txt`, `.github/workflows/build.yml` y `release.yml`;
+  - release https://github.com/JackandBeans/Snap64Recomp/releases/tag/v1.1.9 y lista `gh api repos/JackandBeans/Snap64Recomp/releases`; inspección automática con `--linux`, que lee el tar por rangos (de ahí `START HERE.txt`);
+  - issues https://github.com/JackandBeans/Snap64Recomp/issues/45, /30 y /11, de las búsquedas «linux», «steam deck», «proton», «wine», «glibc» y «flatpak»;
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`), `manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `config.ts` (`readGameSettings`), `saves.ts` (`saveTargets`) y `launcher.ts` (`play`); `src/renderer/src/components/GameSheet.tsx` (la variante solo se enseña).

@@ -1,8 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { GameSettingRow, RecompManifest, RLConfig } from '@shared/types'
-import { loadManifest, makeCtx, resolvePathEntries } from './manifest'
+import type { GameSettingRow, InstalledGame, RecompManifest, RLConfig } from '@shared/types'
+import { gameCtx, gameManifest, resolvePathEntries } from './manifest'
 import { getEntry } from './catalog'
+import { guestFor } from './platform'
 import { store } from './store'
 import { lineGet, lineSet } from './inilines'
 
@@ -47,8 +48,9 @@ interface OpenConfig {
   existed: boolean
 }
 
-async function openConfig(installDir: string, inputs: Record<string, string> | undefined, def: RLConfig): Promise<OpenConfig | null> {
-  const path = await resolvePathEntries(def.file, makeCtx(installDir, inputs))
+async function openConfig(game: InstalledGame, def: RLConfig): Promise<OpenConfig | null> {
+  // Donde lo lee el juego: en Linux, ~/.config o ~/.local/share; con Proton, dentro de su prefijo.
+  const path = await resolvePathEntries(def.file, gameCtx(game))
   if (!path) return null
   try {
     return { def, path, text: await readFile(path, 'utf8'), existed: true }
@@ -92,11 +94,11 @@ async function configsFor(gameId: string): Promise<{ manifest: RecompManifest; c
   const game = store.game(gameId)
   if (!game) return null
   const entry = await getEntry(gameId).catch(() => undefined)
-  const manifest = await loadManifest(game.installDir, entry?.manifest)
+  const manifest = await gameManifest(game.installDir, entry, game)
   if (!manifest) return null
   const configs = new Map<string, OpenConfig>()
   for (const def of manifest.config ?? []) {
-    const c = await openConfig(game.installDir, game.inputs, def)
+    const c = await openConfig(game, def)
     if (c) configs.set(def.id ?? 'main', c)
   }
   return { manifest, configs }
@@ -209,7 +211,9 @@ export async function applyLaunchConfig(gameId: string): Promise<void> {
     if (!c.existed && c.def.new) Object.assign(values, c.def.new)
     for (const [k, v] of Object.entries(c.def.ensure ?? {})) if (!getValue(c, k)) values[k] = v
     Object.assign(values, c.def.always ?? {})
-    const gamePath = game?.inputs?.game
+    // Con Proton, el juego lee la ruta como la ve Windows (Z:\…).
+    const chosen = game?.inputs?.game
+    const gamePath = chosen ? (guestFor(game)?.(chosen) ?? chosen) : undefined
     if (c.def.game_path && gamePath) values[c.def.game_path] = c.def.format === 'toml' ? JSON.stringify(gamePath) : gamePath
     if (Object.keys(values).length) setValues(c, values)
     if (c.text !== before) await saveConfig(c)

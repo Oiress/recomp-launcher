@@ -569,6 +569,123 @@ Falta:
 - A qué fichero del zip se refiere Bkav Pro: solo se miró el resultado del zip entero en VirusTotal.
 - La búsqueda de antivirus con la API de búsqueda de GitHub se cortó por el límite de peticiones tras cuatro términos. Se hizo entera sobre los 108 issues y PR y los 175 comentarios descargados. No se leyeron los comentarios de revisión de código de los 3 PR.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v1.8.1` (2026-12-18) · Modo: **native** (la release trae un `.tar.gz` de Linux con el juego entero, y el launcher ya lo elige solo).
+- Fuentes abreviadas: **[E]** power-pudu/egg-of-time en `v1.8.1` (`de29de9`); **[R]** la inspección automática para Linux (`inspect-repo.mjs --linux`, su `report.md`); **[I]** los issues, leídos el 2026-12-18; **[L]** este launcher. «L…» son líneas. (Más arriba, [E] es la v1.7.6.)
+- **Aviso de antivirus:** de la release no se ha descargado ni leído ningún fichero, tampoco los de Linux (la inspección también los salta [R]). Lo que llevan sale del script que los hace, [E] `scripts/package.py`, y del workflow de la release, [E] `.github/workflows/release.yml`.
+
+### Fichero
+
+- La v1.8.1 trae para Linux `EggOfTime-v1.8.1-linux-x64.tar.gz` (130 573 772 bytes, sha256 `3240ea0e2efdd82b6d01f24a5cb25af9d23817ba7420c544cf284e1245494b6f` según GitHub) y `EggOfTime-v1.8.1-x86_64.AppImage` (119 949 816 bytes), con su `.zsync` [R]. 28 releases traen fichero de Linux: el `.tar.gz` desde la v0.3.0 y el AppImage desde la v0.4.0.
+- Los hace la CI de la release en `ubuntu-22.04`, con `package.py --tar … --appimage …` [E] `release.yml` L82–131 (L120–122).
+- **El launcher elige el `.tar.gz`, y es el bueno:**
+  - un archivo con «linux» en el nombre vale 11 y «x64» suma 2 (13); el AppImage, 10 + 2 (12); el `.zsync` se descarta [L] `src/main/platformcore.ts` L82–92 y L100–121;
+  - con él, el juego guarda todo en su carpeta, como en Windows (ver «Partidas», abajo), y valen las rutas `{install}` del catálogo;
+  - lleva en su raíz el `recomplauncher.json` del juego [E] `scripts/package.py` L345–346, y el launcher lo lee de `{install}` [L] `src/main/manifest.ts` L19–29.
+- **El AppImage no conviene:**
+  - guarda en `~/.local/share/EggOfTime/`, no a su lado [E] `README.md` L73–75: las rutas `{install}` del catálogo no valdrían;
+  - el launcher no ve su manifiesto, que va dentro;
+  - se llama `EggOfTime-v1.8.1-x86_64.AppImage`, y el manifiesto espera `EggOfTime-x86_64.AppImage` [E] `recomplauncher.json` L16.
+- No hace falta `linux.asset`.
+
+### Qué trae y qué se abre
+
+- Una sola carpeta, `Egg of Time/` [E] `package.py` L430–433, que el launcher quita al instalar [L] `src/main/installer.ts` L148–150. Dentro [E] `package.py` L20–28 y L323–408:
+  - `Egg of Time`, el programa, con SDL3 dentro y las bibliotecas de FFmpeg al lado (RPATH `$ORIGIN`) [E] `release.yml` L82–84; `CMakeLists.txt` L331–336;
+  - `librashader.so` (shaders, solo OpenGL) [E] `release.yml` L109–113;
+  - `mods/*/readme.txt`, `README.txt` (el de Linux), `LICENSE.md` y `recomplauncher.json`;
+  - `kit/`: `dsd`, `xdelta3`, Zig 0.17.1 (`kit/zig/zig`, el compilador de C, con sus cabeceras), `include`, `recomp`, `config` y `kit.id` [E] `release.yml` L96–104. Python no: usa el del sistema.
+- Los permisos de ejecución van en el `.tar.gz` [E] `package.py` L159–161, y el launcher los vuelve a poner a los ELF [L] `src/main/archive.ts` L142–162.
+- **Qué se abre:** el manifiesto dice `["Egg of Time.exe", "EggOfTime-x86_64.AppImage", "Egg of Time.app", "Egg of Time"]`, con `["{input:game}"]` [E] `recomplauncher.json` L15–18. En Linux se saltan el `.exe` y el `.app`, el AppImage no está, y se abre `Egg of Time` [L] `src/main/manifest.ts` L41–44 y L174–182; `src/main/launcher.ts` L255.
+  - `{input:game}` se queda sin valor y no se pasa, como en Windows: el launcher no pide la ROM porque el manifiesto no tiene `prepare` (ver «Qué debe hacer el launcher», más arriba) [L] `src/main/manifest.ts` L254–255; `src/main/launcher.ts` L265–267.
+- No hace falta `linux.exe`: el manifiesto ya nombra el programa, y no hay otro que se pueda confundir con él.
+
+### Preparación
+
+- **La hace el propio juego al abrirlo, como en Windows.** La primera vez pide la ROM (o la recibe como argumento), la copia a `rom/CT.nds` y compila el juego en `game/`, con su barra [E] `runtime/game_build.c` L379–429 y L866–945; `res/release/README-linux.txt` L19–22.
+- Con qué compila [E] `game_build.c` L13–17 y L476–515:
+  - `kit/zig/zig` como compilador de C, porque SteamOS no trae compilador ni `/usr/include`;
+  - el `python3` del `PATH`. Sin él, enseña «Python 3 is needed» con cómo instalarlo y se cierra (L510–514);
+  - las cachés de Zig van a `game/build/zig-cache` (L480–485).
+- No descarga nada [E] `README-linux.txt` L24–25. Tarda unos dos minutos [E] `README.md` L79; en WSL con Ubuntu 24.04, 120 s [E] `DESIGN.md` L1360.
+- **La ROM.** Como el launcher no se la pasa, el juego busca `rom/CT.nds` en su carpeta y, si no está, abre el cuadro de SDL para elegirla [E] `game_build.c` L55, L354–376 y L379–429. En Linux ese cuadro necesita xdg-desktop-portal o zenity [E] `README.md` L83; `README-linux.txt` L27. Sin ninguno de los dos, vale dejarla como `rom/CT.nds` en la carpeta del juego, o poner su ruta en «Argumentos extra» de la ficha [L] `src/renderer/src/components/GameSheet.tsx` L472; `src/main/launcher.ts` L271.
+- Una versión nueva vuelve a compilar si cambia `kit/kit.id` [E] `package.py` L407–408; `game_build.c` L866–945. No hace falta `prepare`, igual que en Windows.
+
+### Partidas
+
+- **Carpeta de datos:** la del programa (`SDL_GetBasePath`). Solo dentro de un AppImage (el programa bajo `$APPDIR`) usa `SDL_GetPrefPath("", "EggOfTime")`, es decir, `~/.local/share/EggOfTime/` [E] `runtime/main.c` L106–127; `runtime/rt.h` L16–19.
+  - Con el `.tar.gz`, todo queda en `{install}`, como en Windows [E] `README.md` L76–77; `README-linux.txt` L29–30.
+  - El launcher también es un AppImage y pasa su entorno a los juegos [L] `src/main/launcher.ts` L60–74. A este no le afecta: un `APPDIR` heredado no cuenta si el programa no está dentro [E] `main.c` L114–117.
+- Las `saves` del PC son las cuatro del manifiesto del juego y las dos que añade el catálogo (`saves_add`). En Linux el manifiesto es el mismo fichero [E] `package.py` L346, así que las posiciones no cambian:
+
+| index | PC | Linux (`.tar.gz`) | kind |
+| --- | --- | --- | --- |
+| 0 | `{install}/rom/*.sav` | `{install}/rom/*.sav` | glob |
+| 1 | `{install}/eggoftime.ini` | `{install}/eggoftime.ini` | file |
+| 2 | `{local}/EggOfTime/rom/*.sav` | `~/.local/share/EggOfTime/rom/*.sav`: la del AppImage, vacía con el `.tar.gz` | glob |
+| 3 | `{local}/EggOfTime/eggoftime.ini` | `~/.local/share/EggOfTime/eggoftime.ini`: ídem | file |
+| 4 | `{install}/local_achievements.ini` | `{install}/local_achievements.ini` | file |
+| 5 | `{install}/controls.ini` | `{install}/controls.ini` | file |
+
+- **No hace falta `linux.saves`.** Sin él, el launcher usa estas mismas rutas con las carpetas de Linux, y una copia de otro equipo se restaura en las entradas de igual ruta, que son las `{install}/…` [L] `src/main/saves.ts` L68–96.
+- **Los ficheros son los mismos:**
+  - `rom/CT.sav` es la EEPROM de la tarjeta, igual en todos los sistemas (ver «Partidas», arriba);
+  - los estados de guardado también valen entre Windows y Linux [E] `DESIGN.md` L1502–1506;
+  - `eggoftime.ini`, `controls.ini` y `local_achievements.ini` los escribe el mismo código en la carpeta de datos [E] `display.c` L1498–1504; `controls.c` L119; `local_achievements.c` L231.
+- `eggoftime.ini` guarda la carpeta de la versión de Steam que elegiste (`steampath`), una ruta de ese PC [E] `display.c` L482 y L507. Con una copia de Windows no vale en Linux, y el juego busca Steam en `~/.steam/steam`, `~/.local/share/Steam` y el de Flatpak [E] `steam_edges.c` L339–370 (L357–364).
+
+### Ajustes, mods y logros
+
+- **En las mismas rutas que en Windows,** en `{install}`: `eggoftime.ini` (los 14 ajustes del catálogo), `controls.ini`, `mods/`, `game/` (la compilación, con `build.log`) y `eggoftime.log` [E] `README-linux.txt` L24–33; `runtime/main.c` L53–79 y L140–175.
+  - El `config`, las `folders` (`mods` y `build`) y los `settings` del catálogo valen tal cual: no hace falta `linux.manifest`.
+  - Ninguno de los 14 ajustes es solo de Windows.
+- **Logros:**
+  - los del propio juego, en `{install}/local_achievements.ini`, como en Windows;
+  - RetroAchievements: `retroachievements.ini` y `cache/badges` en la misma carpeta [E] `cheevos.c` L532–533, con la libcurl del sistema [E] `CMakeLists.txt` L64–73 y L322–326;
+  - los de Steam, solo en Windows: fuera de Windows no sale «Trigger Steam achievements» [E] `display.c` L1780–1782; `steam_presence.c` L1–12.
+- **Shaders:** `librashader.so` junto al programa; con un shader, el juego usa OpenGL 3.3 [E] `display.c` L1522–1535.
+
+### Requisitos y problemas
+
+- x86-64 con glibc 2.35 o más nueva (Ubuntu 22.04, Debian 12, Fedora 36 y posteriores): se compila en `ubuntu-22.04` [E] `README.md` L81–82; `release.yml` L82–86.
+- `python3` del sistema [E] `README.md` L66–71. SteamOS y casi todas las distribuciones lo traen.
+- `libcurl.so.4` del sistema, para RetroAchievements [E] `CMakeLists.txt` L64–73; `package.py` L20–21.
+- Para el cuadro de la ROM, xdg-desktop-portal o zenity [E] `README.md` L83.
+- Con el `.tar.gz` no hace falta FUSE. (El AppImage lleva el runtime estático de tipo 2 y tampoco pide FUSE 2 [E] `DESIGN.md` L1355–1357; `release.yml` L100–101.)
+- **Steam Deck:** Zig va en la release porque SteamOS no tiene compilador [E] `DESIGN.md` L1342–1360; `game_build.c` L13–15. El autor lo jugó en Bazzite [I] #2.
+- **Issues de Linux:** todos cerrados [I] (#2, #3, #4, #5 y #28).
+  - #4 (con escalado de pantalla, el compositor de Wayland estiraba la ventana) se cerró sin comentario 24 minutos después del commit «Add HiDPI support» (`a91be63`), que parece su arreglo. Quien lo abrió usaba `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY=1` como apaño.
+  - Ninguno de los 7 abiertos es de Linux (#48, #63, #124, #125, #130, #131 y #132).
+
+### Proton
+
+- No hace falta: va en «native», con versión oficial para Linux.
+- Ni los issues ni la documentación hablan de Wine o Proton [I] (búsquedas `proton`, `wine`, `steam deck`, `steamos`, `appimage` y `flatpak`).
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "note": "La primera vez se compila con el python3 de tu sistema (SteamOS y casi todas las distribuciones lo traen) y tarda unos 2 minutos. Para elegir la ROM hace falta xdg-desktop-portal o zenity; si no, ponla como rom/CT.nds en la carpeta del juego."
+}
+```
+
+- Sin `mode`: hay versión para Linux. Sin `asset` ni `exe`: lo automático y el manifiesto del juego bastan. Sin `saves` ni `manifest`: las rutas son las de Windows.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho (sin probar en Linux):
+  - elige el `.tar.gz`, lo descomprime, quita su carpeta y marca los ejecutables;
+  - lee el manifiesto del juego y abre `Egg of Time` (la ROM la pide el propio juego);
+  - las copias de partidas van y vienen entre Windows y Linux: las rutas `{install}` son las mismas;
+  - los 14 ajustes, las carpetas `mods` y `build` y los logros del propio juego valen tal cual;
+  - la `note` de Linux en la entrada (2026-12-19).
+- Falta:
+  - **Probarlo en un Linux de verdad** (prioridad alta), con una copia aislada. Tiene aviso de antivirus: instalarlo para probar lo decide el usuario.
+  - **El aviso del código 1** (prioridad baja): nombra `game\build.log`, con la barra de Windows.
+  - **Si un día solo trajera AppImage** (prioridad baja): todo iría a `~/.local/share/EggOfTime/`, y harían falta `linux.manifest` y `linux.saves` con esas rutas.
+
 ## Fuentes
 
 - **Releases:**
@@ -590,3 +707,8 @@ Falta:
   - `src/main/`: `manifest.ts`, `manifestmerge.ts`, `launcher.ts`, `installer.ts`, `archive.ts`, `saves.ts`, `config.ts`, `achievements.ts`, `releases.ts`, `assetpick.ts`, `copycheck.ts` e `ipc.ts`;
   - `src/shared/`: `types.ts`, `savesync.ts` y `consoles.ts`;
   - `src/renderer/src/components/GameSheet.tsx` (carpetas y grupos de ajustes).
+- **Linux (2026-12-18):**
+  - código en https://github.com/power-pudu/egg-of-time/tree/v1.8.1: `README.md` («Playing on Linux»), `res/release/README-linux.txt`, `recomplauncher.json`, `DESIGN.md`, `CMakeLists.txt`, `scripts/package.py`, `.github/workflows/release.yml`, `runtime/main.c`, `rt.h`, `game_build.c`, `display.c`, `controls.c`, `local_achievements.c`, `cheevos.c`, `steam_edges.c` y `steam_presence.c`;
+  - release https://github.com/power-pudu/egg-of-time/releases/tag/v1.8.1: solo la lista de ficheros (`gh api repos/power-pudu/egg-of-time/releases`). Por el aviso de antivirus no se descargó ni se leyó ninguno; la inspección automática con `--linux` tampoco los lee;
+  - issues https://github.com/power-pudu/egg-of-time/issues/2, /3, /4, /5 y /28, y los 7 abiertos, de las búsquedas «linux», «steam deck», «steamos», «proton», «wine», «appimage» y «flatpak»; el commit `a91be63` («Add HiDPI support»);
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`), `installer.ts`, `archive.ts` (`markExecutables`), `manifest.ts` (`loadManifest`, `resolveProgram`, `needsPrepare`), `launcher.ts` (`launcherEnv`, `play`) y `saves.ts` (`saveTargets`); `src/renderer/src/components/GameSheet.tsx` («Argumentos extra»).

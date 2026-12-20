@@ -3,6 +3,7 @@ import { forgeName } from '@shared/forge'
 import type { GameView, TaskState } from '@shared/types'
 import { api } from './api'
 import { useApp } from './context'
+import { downloadsFor } from './os'
 
 /**
  * Acciones de un juego que piden confirmación (forzar cierre, desinstalar, quitar).
@@ -90,6 +91,6 @@ export function statusText(g: GameView, task?: TaskState): string {
     case 'running':
       return 'Un momento…'
     default:
-      return g.latest?.asset ? 'Sin instalar' : g.releaseChecked ? 'Sin descarga para Windows' : `Consultando ${forgeName(g.entry)}…`
+      return g.latest?.asset ? 'Sin instalar' : g.releaseChecked ? `Sin descarga para ${downloadsFor()}` : `Consultando ${forgeName(g.entry)}…`
   }
 }

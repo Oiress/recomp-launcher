@@ -1,0 +1,140 @@
+# La versión para Linux (AppImage): se compila y se prueba en Ubuntu, con pantalla virtual (xvfb).
+#
+# - Al subir cambios del launcher a main (o a una rama linux/…) y a mano: compila el AppImage, pasa las pruebas de
+#   tests/linux y deja el AppImage y las capturas como artefactos de la ejecución.
+# - Al publicar una release: lo mismo con el código de su etiqueta, y si todo pasa, añade a esa release
+#   RecompLauncher-<versión>-linux-x86_64.AppImage. Los launchers de Linux se actualizan con ese fichero.
+#
+# Solo lee el código público y solo escribe el AppImage en la release que se acaba de publicar.
+name: Versión para Linux
+
+on:
+  push:
+    branches: [main, 'linux/**']
+    paths:
+      - src/**
+      - tests/**
+      - build/**
+      - package.json
+      - package-lock.json
+      - electron.vite.config.ts
+      - scripts/packdeps.mjs
+      - .github/workflows/linux.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Programas para las pruebas (pantalla virtual, xdotool, capturas y FUSE 2 para los AppImage)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xdotool imagemagick dbus libfuse2t64
+
+      - name: La versión
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ "$EVENT" = release ] && [ "$TAG" != "v$VERSION" ]; then
+            echo "La etiqueta $TAG no es la versión de package.json ($VERSION)." >&2
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Pruebas sin Electron
+        run: |
+          node --import ./tests/ts-resolve.mjs tests/linux/unidad.mjs
+          node --import ./tests/ts-resolve.mjs tests/linux/instalador.mjs
+
+      - name: Compilar el AppImage
+        run: |
+          npx electron-vite build
+          npx electron-builder --linux AppImage --publish never
+          ls -la release
+
+      - name: Que el paquete lleve todas sus dependencias
+        run: |
+          node --input-type=module -e "
+            const { missingDependencies } = await import('./scripts/packdeps.mjs')
+            const miss = missingDependencies(process.cwd(), 'release/linux-unpacked/resources/app.asar')
+            if (miss.length) { console.error('Faltan en el paquete: ' + miss.join(', ')); process.exit(1) }
+            console.log('Lleva todas sus dependencias.')"
+
+      - name: Uno viejo (0.1.0), para probar la actualización
+        run: npx electron-builder --linux AppImage --publish never -c.extraMetadata.version=0.1.0 "-c.directories.output=$RUNNER_TEMP/vieja"
+
+      - name: Prueba de la app
+        env:
+          RL_APPIMAGE: release/RecompLauncher-${{ env.VERSION }}-linux-x86_64.AppImage
+          RL_PRUEBA_DIR: ${{ runner.temp }}/prueba-app
+          RL_CAPTURAS: ${{ runner.temp }}/capturas
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node --import ./tests/ts-resolve.mjs tests/linux/app.mjs
+
+      - name: Prueba de la actualización del launcher
+        env:
+          RL_APPIMAGE: release/RecompLauncher-${{ env.VERSION }}-linux-x86_64.AppImage
+          RL_APPIMAGE_VIEJA: ${{ runner.temp }}/vieja/RecompLauncher-0.1.0-linux-x86_64.AppImage
+          RL_PRUEBA_DIR: ${{ runner.temp }}/prueba-actualizar
+          RL_CAPTURAS: ${{ runner.temp }}/capturas
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node --import ./tests/ts-resolve.mjs tests/linux/actualizar.mjs
+
+      - name: Capturas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas
+          path: ${{ runner.temp }}/capturas
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: El AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: release/RecompLauncher-${{ env.VERSION }}-linux-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  subir:
+    needs: compilar
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage
+
+      - name: Añadirlo a la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" RecompLauncher-*-linux-x86_64.AppImage --repo "$GITHUB_REPOSITORY" --clobber

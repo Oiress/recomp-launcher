@@ -9,9 +9,12 @@ import type { RecompManifest } from '@shared/types'
  * deja fuera: si el juego cambia el nombre de un input, el launcher no debe pedir un fichero que no va
  * a ningún sitio.
  *
+ * Con `add: false` solo corrige lo que ya está, sin añadir nada: para volver a aplicar un parche sin repetir lo que
+ * añadió la primera vez.
+ *
  * Sin Electron, para poder probarlo con Node.
  */
-export function mergeManifest(file: RecompManifest | undefined, patch: RecompManifest | undefined): RecompManifest | undefined {
+export function mergeManifest(file: RecompManifest | undefined, patch: RecompManifest | undefined, { add = true }: { add?: boolean } = {}): RecompManifest | undefined {
   if (!patch) return file
   const base: RecompManifest = file ?? {}
   const byId = <T extends { id?: string }>(a: T[] | undefined, b: T[] | undefined, standsAlone: (x: T) => boolean): T[] | undefined => {
@@ -20,7 +23,7 @@ export function mergeManifest(file: RecompManifest | undefined, patch: RecompMan
     for (const x of b) {
       const i = x.id ? out.findIndex((y) => y.id === x.id) : -1
       if (i >= 0) out[i] = { ...out[i], ...x }
-      else if (standsAlone(x)) out.push(x)
+      else if (add && standsAlone(x)) out.push(x)
     }
     return out
   }

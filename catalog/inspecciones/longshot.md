@@ -427,6 +427,81 @@ Falta:
 - **Importar las partidas del Longshot Launcher** (prioridad baja): de `%LOCALAPPDATA%\Longshot\data\profiles\<perfil>\saves\save\` a `%APPDATA%\Longshot\saves\save\`. Al restaurar, coger su `.longshot-save-transfer.lock`.
 - **Por comprobar en una compilación real:** los registros pueden estar en `builds\default\diagnostics\logs\` y no en `logs\` (`profiles.md`). El manifiesto y el código 121 dicen `logs`.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (estable v4.1.0, del 2026-12-08; su manifiesto, leído del zip de Linux; la documentación, de `main`). Este informe se escribió con la v4.0.0. Para Linux se ha mirado la v4.1.0.
+
+### Fichero
+
+- `longshot-builder-v4.1.0-linux-x64-recomplauncher.zip` (177,3 MB). Dentro van `Longshot`, con permiso de ejecución, y `recomplauncher.json` (inspección automática, `report.md`). Las nocturnas traen el suyo (unos 198 MB).
+- El launcher lo elige solo: los demás ficheros de Linux de la release se descartan (`src/main/platformcore.ts`, l. 82-119):
+  - el builder suelto, sin extensión;
+  - `-symbols.tar.xz`, el `.json` y los `.zst-patch`.
+
+  No hace falta `linux.asset`.
+- El `SHA256SUMS` firmado nombra también los ficheros de Linux (ver «Releases, firmas y parches delta»). Con `sumsKey`, la descarga se comprueba igual que en Windows.
+
+### Qué abre y preparación
+
+- El manifiesto del zip es el de Windows. Nombra `["Longshot.exe", "Longshot"]` para jugar y para preparar, y en Linux vale `Longshot` (`src/main/manifest.ts`, l. 38-44 y 174-181). La preparación se queda, porque nombra un programa de Linux (l. 58-62). No hace falta `linux.exe`.
+- El perfil es `--profile {config}/Longshot`, en Linux `~/.config/Longshot`. Es el que el propio Longshot dice que le daban a RecompLauncher hasta ahora en Linux (`docs/dev/reference/releases.md`, l. 555-556).
+- Casillas de la preparación (`visibleOptions`, `manifest.ts`, l. 393-397):
+  - DLSS sale en Linux con NVIDIA: el manifiesto le pone `os: ["windows", "linux"]`;
+  - XeSS y la de FSR 4 del catálogo, no: son solo de Windows.
+- El builder trae su compilador y sus herramientas (`docs/user/requirements.md`, l. 48-49). En Linux son clang, un sysroot con glibc 2.35 y el runtime de GCC 13, ffmpeg, SDL y OpenXR (`releases.md`, l. 97 y 357). No hay que instalar nada más.
+- La caché, en una instalación nueva de Linux, está en `~/.cache/longshot/longshot-builder` (`docs/dev/reference/build.md`, l. 1035 y 1242-1243). El texto del catálogo para el código 1 dice `%LOCALAPPDATA%\Longshot\cache\…`.
+- Sus avisos en ventana usan `zenity` o `kdialog` en Linux, si están, y nunca en Big Picture (`releases.md`, l. 584-585). Al preparar (`--output recomplauncher`) no abre ventanas.
+
+### Partidas
+
+- Las `saves` del manifiesto ya cuentan con Linux:
+  - `{config}/Longshot/saves/save`: las del perfil, en `~/.config/Longshot/saves/save`;
+  - `{local}/longshot/save` y `{local}/longshot/mouse_sens.txt`: la carpeta de usuario de Linux (`~/.local/share/longshot`), la de un arranque sin perfil (`docs/dev/reference/saves.md`, l. 43-47);
+  - y el `saves_add` del catálogo, `{config}/Longshot/saves/modstore`.
+- En Linux, el launcher da a `{config}` y `{local}` las carpetas XDG (`src/main/platformcore.ts`, l. 21-34). No hace falta `linux.saves`: con las mismas entradas, las copias van y vienen entre Windows y Linux (`src/main/saves.ts`, l. 83-96).
+- Los ficheros son los mismos: las partidas del juego de Switch (`account.sav`, `option.sav` y `slot_NN/progress.sav`), con el mismo ID de usuario en todas las compilaciones. El proyecto dice que se pasan byte a byte (`saves.md`, l. 14-22 y 41-43).
+- **A vigilar, también en Windows.** En `main` (PR #4129, 2026-12-16), el perfil pasa a `{install}/profile`:
+  - las `saves` añaden `{install}/profile/saves/save` delante, y las demás bajan un puesto;
+  - una copia hecha con la v4.1.0 no casaría por posición con la siguiente estable;
+  - el `saves_add` y la carpeta de mods del catálogo (`{config}/Longshot/…`) se quedarían viejos.
+
+  Hay que revisarlo cuando salga esa estable.
+
+### Ajustes, mods y logros
+
+- Ajustes: `{config}/Longshot/settings/launcher.ini`, o sea `~/.config/Longshot/settings/launcher.ini`. Valen igual.
+- Mods: `{config}/Longshot/mods`, o sea `~/.config/Longshot/mods`. La carpeta vale, pero la ayuda de la acción del catálogo dice `%APPDATA%\Longshot\mods`.
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- Linux de 64 bits con glibc 2.35 o más nueva, procesador con AVX2 y gráfica con Vulkan 1.3 (`requirements.md`, l. 8-10).
+  - Mesa o el controlador de NVIDIA. Ubuntu 22.04, Debian 12, Fedora, Arch y SteamOS van (l. 45-46).
+- Steam Deck (`docs/user/steam-deck-playbook.md`):
+  - hay que compilarlo en la propia Deck: se compila para el procesador del PC que lo compila (l. 29-31);
+  - mejor jugar desde el modo juego, a través de Steam. En el modo escritorio, la plantilla de escritorio de Steam puede mandar teclas además del mando (l. 90-93).
+- Issues abiertos de Linux en su Forgejo:
+  - #3808: no arranca en niri, con «Wayland display connection closed by server (fatal)»;
+  - #3650 (crítico): «device lost» con RADV en Bazzite;
+  - #3409: se cierra con el código 137;
+  - #3581: no importa las partidas de Longshot 3.2.0 (Bazzite);
+  - #3545, #3717, #3406, #3661 y #3951: rendimiento y gráficos;
+  - Steam Deck: #716, #1522, #3579 y #3854 (el mando DualSense en el modo juego).
+- Se cerraron el 2026-12-12 #2953 (un parche de ExeFS paraba la compilación en Linux) y #1906 (la caché de objetos no se aprovechaba entre nocturnas).
+- Proton: no hace falta.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya:
+  - elige el zip de Linux y lo comprueba con el `SHA256SUMS` firmado;
+  - prepara y abre `Longshot`, con su barra;
+  - copia las partidas de `{config}` y `{local}`;
+  - los ajustes de `launcher.ini` y la casilla de DLSS con NVIDIA.
+- Hecho (2026-12-19), en la entrada `linux`: textos que no hablan de rutas de Windows (la ayuda de la acción `mods`, el código 121 y los de la preparación, con sus tres códigos) y una `note` con los requisitos.
+- Falta, prioridad media (también en Windows): repasar `saves_add`, `folders.mods` y las posiciones de las partidas cuando salga la estable con `{install}/profile`.
+- Falta, prioridad baja: explicar lo del modo juego en una Steam Deck.
+- Sin probar en un Linux de verdad: ni compilar ni jugar.
+
 ## Fuentes
 
 - https://git.magicbean.dev/MagicBeanDev/Longshot: `README.md`, `recomplauncher.json`, `tests/test_recomplauncher_json.py`, `scripts/release_keys.json` y `assets/branding/PROVENANCE.txt`.
@@ -451,3 +526,9 @@ Falta:
   - `src/main/`: `releases.ts`, `forge.ts`, `checksums.ts`, `installer.ts`, `launcher.ts`, `manifest.ts`, `manifestmerge.ts`, `build.ts`, `copycheck.ts`, `config.ts`, `ipc.ts`, `util.ts`, `download.ts` y `assetpick.ts`;
   - `src/shared/`: `forge.ts` y `types.ts`;
   - `src/renderer/src/components/Dialogs.tsx`.
+- **Linux** (consultado el 2026-12-18, sin sesión):
+  - inspección: `node scripts/inspect-repo.mjs https://git.magicbean.dev/MagicBeanDev/Longshot --linux`, que lee por rangos el zip de Linux de la v4.1.0 y su `recomplauncher.json`;
+  - el `recomplauncher.json` de `main` y el commit `52c9fdf8` (PR #4129);
+  - `docs/user/requirements.md`, `updates-and-saves.md` y `steam-deck-playbook.md`; `docs/dev/reference/releases.md`, `build.md`, `saves.md` y `profiles.md`, de `main`;
+  - issues #3808, #3650, #3409, #3581, #3545, #3717, #3406, #3661, #3951, #716, #1522, #3579, #3854, #2953 y #1906;
+  - launcher: `src/main/platformcore.ts`, `manifest.ts` (`resolveProgram`, `gameManifest`, `visibleOptions`), `manifestmerge.ts`, `saves.ts` (`saveTargets`) y `checksums.ts`.

@@ -206,6 +206,71 @@ Falta:
 - **La TU3 como input** (prioridad baja): pasarla con `SKATE3_INSTALL_TU`.
 - **Cerrar la sesión cuando no quede ninguna ventana** (prioridad baja): hoy hace falta «Forzar cierre».
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v2.1.1; código en la etiqueta `v2.1.1`, `21e11d3a`, con rexglue-skate3 `8cc12cdc`). Tiene aviso de antivirus: del zip de Linux solo se han mirado el nombre y el tamaño.
+
+### Fichero
+
+- Las once releases traen `Skate3Recomp-Linux.zip`; el de la v2.1.1 pesa 32.888.978 bytes (inspección automática; `gh api repos/mchughalex/skate3recomp/releases/tags/v2.1.1`).
+- El launcher lo elige solo: es el único con «Linux» en el nombre. No hace falta `linux.asset`.
+- El repositorio no tiene CI: los zip los hace el autor. Lo que lleva dentro solo se sabe por el README: `skate3` y `librexruntime.so` (l. 223-236; `steamdeck/README.md`, l. 12).
+  - No se sabe si el de Linux trae `recomplauncher.json`, como el de Windows, ni los ficheros de `steamdeck/`.
+
+### Qué abre y preparación
+
+- El juego es `skate3` (README, l. 40-47). La búsqueda automática lo encuentra; si el zip trajera también `steam-skate3.sh`, habría dos candidatos. Por eso, `linux.exe: ["skate3"]`.
+- Se prepara igual que en Windows, con el mismo programa: `skate3 --skate3_prepare_iso=<iso>` extrae los archivos sin abrir ventana, imprime el progreso y sale (`src/skate3_app_common.cpp`, l. 98-100 y 547-553).
+  - El `recomplauncher.json` del juego ya lo dice para los dos sistemas: `"program": ["skate3.exe", "skate3"]` (l. 17-36).
+  - Si el zip de Linux no lo trae, la preparación del catálogo se queda sin programa, y el launcher la quita en Linux (`src/main/manifest.ts`, l. 61). Por eso va en `linux.manifest.prepare`.
+- La Title Update 3 la pide el juego en el primer Jugar, como en Windows. Para elegir ficheros usa el GTK del sistema (`steamdeck/steam-skate3.sh`, l. 16-18).
+
+### Partidas y carpeta de usuario
+
+- Fuera de Windows, la carpeta de usuario es `$XDG_DATA_HOME/skate3`, o `~/.local/share/skate3` (`DefaultRoamingUserRoot` y `ResolveSkate3UserRoot`, `src/skate3_app_common.cpp`, l. 330-372; `GetUserFolder`, rexglue-skate3 `src/core/filesystem_posix.cpp`, l. 113-134). Lo confirma el #57: `/home/deck/.local/share/skate3/settings.toml`.
+- `portable.txt` y la carpeta `saves` junto al programa funcionan igual que en Windows (README, l. 85-97).
+- `linux.saves`:
+  - entrada 0, `{config}/skate3` → `{local}/skate3` (carpeta);
+  - entrada 1, `{install}/saves` → la misma.
+- El código que guarda es el mismo en los dos sistemas, así que las partidas deberían valer en los dos. No se ha comprobado con una partida.
+
+### Ajustes, mods y logros
+
+- `settings.toml` va en `{local}/skate3`, o en `{install}` con `portable.txt`. Los registros, en `{install}/logs` si se puede escribir ahí y, si no, en `{local}/skate3/logs`. Van en `linux.manifest` (`config` y `folders`).
+- «API gráfica» y «Mandos» no valen en Linux: siempre usa Vulkan y siempre SDL (README, l. 68 y 103). Se esconden con `"choices": []`.
+- Mods y logros: como en Windows (no tiene cargador de mods, y no guarda logros).
+
+### Requisitos y problemas
+
+- glibc 2.35 y GLIBCXX 3.4.30 como mínimo (notas de la v2.1.0, l. 29) y Vulkan (README, l. 68).
+- Para la Steam Deck, la v2.1.0 añadió un lanzador y unos ajustes recomendados, en `steamdeck/` (notas, l. 28; `steamdeck/README.md`, l. 1-20).
+- El README avisa: en algunos equipos va mejor la versión de Windows con Proton (l. 27-28).
+- El lanzador de la Deck (`steamdeck/steam-skate3.sh`) hace tres cosas que el launcher no hace:
+  - quita el `LD_LIBRARY_PATH` de Steam, porque el juego usa el GTK, el Vulkan y el udev del sistema (l. 16-19);
+  - mata con `SIGKILL` una copia que se quedó abierta, por ejemplo tras suspender (l. 21-34). El juego no hace caso de `SIGTERM`;
+  - impide la suspensión por inactividad mientras se juega, porque al volver se congela y se cierra (l. 36-43).
+- Issues abiertos de Linux:
+  - #151: los mandos no van en la versión de Linux;
+  - #104: limitado a 60 fps (la v2.1.0 añadió el refresco del monitor en Linux, l. 31);
+  - #98: se congela y se cierra al poco de cargar (iGPU de AMD);
+  - #109: dejó de funcionar;
+  - #155: la imagen se congela con Intel Iris Xe;
+  - #90: cierres y mandos que se desconectan en Wayland;
+  - #93: el menú de ajustes sale cortado;
+  - #72: el ultrapanorámico no va;
+  - #78: algunas escenas salen en negro;
+  - #195: aarch64;
+  - #236 (PR): ventana nativa de Wayland.
+- La v2.1.1 arregló un cuelgue al arrancar en Linux (notas, l. 25-27).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip y lo descomprime.
+- Hecho (2026-12-19): la entrada `linux`, con `exe`, `saves` y `manifest`.
+- Falta, prioridad media: quitar el `LD_LIBRARY_PATH` de Steam al abrir un juego nativo desde el modo juego de la Deck. Hoy el juego lo hereda del launcher (`src/main/launcher.ts`, l. 60-74).
+- Falta, prioridad baja: impedir la suspensión mientras se juega, como hace `steam-skate3.sh`.
+- Sin probar en un Linux de verdad, y sin ver el zip.
+
 ## Fuentes
 
 - Release y notas: https://github.com/mchughalex/skate3recomp/releases/tag/v2.1.0 · manifiesto: https://github.com/mchughalex/skate3recomp/blob/v2.1.0/recomplauncher.json · PR: https://github.com/mchughalex/skate3recomp/pull/211
@@ -217,3 +282,8 @@ Falta:
 - GameBanana: https://api.gamebanana.com/Core/List/Like?itemtype=Game&field=name&match=Skate
 - Especificación: https://recomplauncher.com/schema/recomplauncher.json y el `DEVELOPERS.md` de RecompLauncher (la copia del encargo).
 - Launcher (`E:\Github\Recomp-Launcher\src\main\`): `manifest.ts` (`normalizeManifest`, `expand`, `needsPrepare`, `saveSpecs`), `launcher.ts` (`runPrepare`, `waitForGameToClose`), `saves.ts`, `installer.ts` (`moveOver` no borra `game\` al actualizar).
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs mchughalex/skate3recomp --linux` (solo el nombre y el tamaño de los ficheros: aviso de antivirus); notas de las releases v2.1.0 y v2.1.1;
+  - código en la etiqueta `v2.1.1`: `README.md`, `recomplauncher.json`, `src/skate3_app_common.cpp`, `steamdeck/README.md` y `steamdeck/steam-skate3.sh`; rexglue-skate3 `8cc12cdc`: `src/core/filesystem_posix.cpp`;
+  - issues #151, #104, #98, #109, #155, #90, #93, #72, #78, #195, #236 y #57;
+  - launcher: `src/main/manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `launcher.ts`, `saves.ts` y `config.ts`.

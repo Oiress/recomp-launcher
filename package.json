@@ -1,7 +1,7 @@
 {
   "name": "recomp-launcher",
   "productName": "Recomp Launcher",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "description": "Launcher personal de recompilaciones (PC recomps): instala y actualiza desde GitHub y guarda tus partidas en un repositorio privado.",
   "main": "out/main/index.js",
   "author": "Sergio J. Pérez",
@@ -43,6 +43,21 @@
     },
     "portable": {
       "artifactName": "RecompLauncher-${version}-portable.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "executableName": "recomp-launcher",
+      "artifactName": "RecompLauncher-${version}-linux-x86_64.${ext}",
+      "synopsis": "Instala, prepara y lanza recompilaciones de juegos de consola"
     }
   },
   "dependencies": {

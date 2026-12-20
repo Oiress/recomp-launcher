@@ -2,6 +2,8 @@
 
 Launcher personal (Electron + React, interfaz en español) para recompilaciones de juegos de consola a PC: las instala y actualiza desde las releases de GitHub, las prepara (compila con la copia del jugador), lanza los juegos, guarda las partidas en un repositorio privado del usuario y trae mods y logros cuando el juego los tiene. También deja jugar desde Android por la red local, con Sunshine en el PC y Moonlight en el móvil.
 
+Hay versión para Linux (ver «Versión para Linux»): un AppImage, que vale también para la Steam Deck. De cada juego instala la versión para Linux, si su release la trae, y si no, la de Windows, que abre con Proton.
+
 Aparte, hay una app para Android (ver «App Android»): instala y actualiza en el propio móvil las decompilaciones, recompilaciones y ports que publican un APK, sin pasar por el PC.
 
 ## Regla fija: cada juego del catálogo se inspecciona a fondo
@@ -15,6 +17,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    Sirve para ver las releases y sus ficheros. Lee el zip de Windows por rangos sin descargarlo entero, saca el `recomplauncher.json`, el README y la lista de ficheros, y propone el `asset`. Lee el `report.md` que genera.
    Si el repositorio está en un Gitea o un Forgejo, pásale el enlace (`https://git.magicbean.dev/MagicBeanDev/Longshot`). Lo consulta sin sesión y junta las estables que las preliminares dejan fuera.
    Mira también su apartado «Antivirus»: el enlace de VirusTotal del fichero y los issues que hablan de virus o antivirus. Lee esos issues y abre el enlace (ver «Antivirus» en «Límites que no se cruzan»).
+   Para Linux, añade `--linux`: mira también el fichero de Linux que elegiría el launcher y, si es un zip, lo lee por rangos igual.
 2. **Lectura a mano del código y la documentación.** Revisa el README, la wiki y los docs, el `recomplauncher.json` del repo y el del zip, y el script de preparación (qué imprime, qué escribe y si pasa el testigo a otro programa). Mira también:
    - dónde guarda las partidas y la configuración;
    - si tiene mods: formato, carpeta, cargador y comunidad (Thunderstore, GameBanana, catálogo propio);
@@ -23,6 +26,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - las opciones de gráficos (AVX2 o no, DLSS, FSR);
    - qué copia del juego pide (versión, actualización, DLC, keys), con sus CRC o SHA si los da;
    - los requisitos de PC;
+   - la versión para Linux: qué fichero publica, qué abre, dónde guarda, cómo se prepara, qué pide y si hace falta Proton;
    - los issues abiertos que afectan a jugar.
 3. **Informe del juego** en `catalog/inspecciones/<id>.md`. Sigue el mismo esquema que los que ya hay:
    - repositorio, licencia y fecha;
@@ -35,6 +39,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - ajustes;
    - requisitos;
    - enlaces;
+   - Linux, con su propio «qué hace ya el launcher y qué falta»;
    - qué hace ya el launcher y qué falta (con prioridad).
 4. **Entrada del catálogo completa:**
    - `asset`: la variante normal, no la `noavx` ni la de depuración;
@@ -44,6 +49,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
    - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
    - `console`, con un id de `src/shared/consoles.ts`;
+   - `linux`, si la versión para Linux necesita algo distinto (ver «El catálogo en Linux»);
    - si algún antivirus lo ha marcado, su aviso en la lista `antivirus` del catálogo (ver «Límites que no se cruzan»).
 
    Si la entrada necesita algo que la última versión publicada del launcher no sabe hacer (`releaseTag`, por ejemplo), no va en `recomps` sino en `fromLauncher`, en el grupo de la primera versión que sí lo sabe hacer. El catálogo llega desde `main` a todos los launchers, también a los viejos, y esos solo leen `recomps`: así no la ven ni la instalan mal (le pasaría a Savage Wind con su nocturna, y a Moonfall Curse, que instalaría Echoes of Time).
@@ -238,6 +244,8 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
 
 Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.2 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
 
+El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la tarea de Linux (`.github/workflows/linux.yml`) lo compila desde esa etiqueta, lo prueba y lo sube, unos 15 minutos después; si sus pruebas fallan, no lo sube. Mientras no está, los launchers de Linux ven la versión nueva pero no la pueden instalar, y la vuelven a mirar en la siguiente búsqueda.
+
 ## Dónde está cada cosa
 
 - `src/main/`
@@ -330,6 +338,78 @@ Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que
   - Lo deja en la rama `releases-index`, en tres ficheros: `releases-status.json` (cuándo y qué revisión), `releases.json` (todos) y `releases-android.json` (los del catálogo de Android y el launcher).
   - GitHub apaga las tareas programadas de un repositorio público tras 60 días sin actividad. Entonces el índice se queda viejo y los launchers vuelven a preguntar a la API; se vuelve a encender en la pestaña Actions del repositorio.
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
+- Lo de Linux: ver «Dónde está cada cosa» en «Versión para Linux».
+
+## Versión para Linux
+
+Es la misma app, empaquetada como AppImage (`RecompLauncher-<versión>-linux-x86_64.AppImage`), y vale también para la Steam Deck. De cada juego instala la versión para Linux, si su release la trae, y si no, la de Windows, que abre con Proton. Jugar en Android con Sunshine solo está en Windows: en Linux no sale.
+
+- **Qué fichero se instala** (`pickLinuxAsset`, en `src/main/platformcore.ts`): un AppImage, un `.tar.*` o un `.zip` de Linux x86_64, o su variante sin AVX2 si la CPU no lo tiene. Los Flatpak, los `.deb` y los de ARM no se eligen.
+  - Un zip con un solo `.tar.*` dentro, como el de Zelda 64, se abre hasta el final.
+  - Los enlaces simbólicos de un zip se rehacen si apuntan dentro de la carpeta del juego (`safeLinkTarget`, en `archive.ts`); los demás no se crean. En Windows siguen siendo ficheros de texto.
+  - Un AppImage se deja tal cual, con el nombre de la release. El `recomplauncher.json` que lleve dentro no se lee: lo que haga falta va en `linux.manifest`.
+- **Carpetas:** `{config}` es `~/.config` y `{local}`, `~/.local/share` (o lo que digan `XDG_CONFIG_HOME` y `XDG_DATA_HOME`). Con Proton, las del prefijo del juego.
+- **Proton** (`platform.ts` y `platformcore.ts`):
+  - el de Steam (en todas sus bibliotecas), los de `compatibilitytools.d` (GE-Proton) y los de las carpetas que se añadan en Ajustes. En Ajustes se elige cuál usar; si no, el estable más nuevo de Steam;
+  - cada juego tiene su prefijo, en `~/.local/share/recomp-launcher/proton/<id>`, y ahí quedan sus partidas;
+  - se abre con `proton waitforexitandrun`, `STEAM_COMPAT_DATA_PATH`, `STEAM_COMPAT_CLIENT_INSTALL_PATH` y `SteamAppId=0`. Un `.cmd` va por `cmd /c`.
+- **Los AppImage de los juegos** (`appImageMounts`) se montan si hay `/dev/fuse`, un `fusermount` o `fusermount3` con setuid y, con el runtime antiguo, libfuse2. Si no, se abren con `APPIMAGE_EXTRACT_AND_RUN=1`, que los descomprime en cada arranque.
+- **El entorno de los juegos** va sin lo que puso el AppImage del launcher: `APPIMAGE`, `APPDIR`, `ARGV0`, `OWD` y sus carpetas en `PATH` y `LD_LIBRARY_PATH` (`withoutAppImageEnv`). Con ellas, un juego que no es un AppImage cree que lo es. Lo demás, también lo de Steam, llega tal cual.
+- **El manifiesto** (`gameManifest`, en `manifest.ts`):
+  - el del juego se junta con el del catálogo y con `linux.manifest`, y luego otra vez con `linux.manifest`, sin añadir nada: así corrige también lo que solo trae el del juego;
+  - la preparación se quita si su programa es de Windows;
+  - una acción con `run` se queda si no lleva programa (se abre con el de jugar) o si el suyo es de Linux;
+  - un ajuste que no vale en Linux se esconde con `"choices": []`.
+- **Partidas:** con `linux.saves`, cada entrada de las `saves` del PC va, por su posición, a su sitio en Linux, y las copias valen en los dos sistemas. Sin él, una copia de otro sistema solo se restaura en las entradas con la misma ruta.
+- **Accesos directos e inicio de sesión:** ficheros `.desktop`. Los de los juegos, en el escritorio o en `~/.local/share/applications`; el del inicio, en `~/.config/autostart`.
+- **Actualización del propio launcher:** busca en la release su AppImage (`pickLauncherAsset`). El instalador (`LINUX_APPLY_SCRIPT`, en `updatecore.ts`) espera a que se cierre el launcher, guarda el AppImage de antes, pone el nuevo y lo abre. Si no avisa a tiempo de que ha arrancado (`RL_UPDATE_SIGNAL`, como en Windows), vuelve al de antes.
+  - Solo se actualiza desde su AppImage: sin `APPIMAGE` no sabe qué fichero cambiar.
+  - El instalador se lanza sin lo que heredaría del launcher (`linuxInstallerCommand`): con bash cierra los descriptores que Chromium deja abiertos al lanzar otro programa, y va sin las variables del AppImage. Si no, el AppImage viejo seguiría montado mientras viva el nuevo, y el nuevo no podría abrir los mismos puertos.
+- **El AppImage del launcher** lleva el runtime de siempre de electron-builder, que necesita libfuse2 (en Ubuntu 24.04, el paquete `libfuse2t64`); sin ella se abre con `--appimage-extract-and-run`. Su AppRun añade `--no-sandbox` si el sistema no deja usar el sandbox de Chromium. electron-builder tiene otro runtime que no necesita libfuse2, aún en pruebas: está pendiente decidir si se usa.
+
+### El catálogo en Linux
+
+Si la versión para Linux de un juego necesita algo distinto, su entrada lleva `linux` (`LinuxSpec`, en `src/shared/types.ts`):
+- `mode`: `native` (solo la versión para Linux) o `proton` (siempre la de Windows, con Proton). Sin él, la de Linux si la release la trae, y si no, Proton. `proton` es para cuando la de Linux no vale o el launcher no la sabe instalar (un Flatpak, un instalador);
+- `asset`: la expresión del fichero de Linux, si la elección automática no acierta;
+- `exe`: los programas de la versión para Linux, como `exe`;
+- `saves`: dónde guarda la versión para Linux cada entrada de las `saves` del PC, por su posición (`index`, `spec`, `path` y `kind`; si hace falta, `pcName` y `exclude`);
+- `manifest`: lo que cambia en Linux (preparación, carpetas, ajustes, acciones, textos, `start`). Un `start`, un `prepare` o unas `folders` sustituyen enteros a los de arriba;
+- `note`: lo que conviene saber al jugarlo en Linux. Se enseña en la ficha.
+
+La inspección del juego (paso 1 de la regla) mira también Linux con `--linux`. El informe lleva un apartado `## Linux`: fichero, qué abre, preparación, partidas, ajustes y mods, requisitos, Proton, y qué hace ya el launcher y qué falta.
+
+### Límites propios de Linux
+
+- Proton no se descarga ni se instala: se usa el que tenga el usuario. Si no hay ninguno, se le explica cómo instalarlo.
+- Las pruebas van en carpetas con su propio `HOME`: nunca contra la Steam, los Proton ni los juegos de verdad del usuario.
+
+### Probar
+
+- **En este PC, sin Linux:** `node --import ./tests/ts-resolve.mjs tests/linux/unidad.mjs`. Prueba lo que no necesita Linux:
+  - las carpetas XDG y del prefijo, qué fichero de la release se baja (con los nombres reales de las releases del catálogo), los Proton de un Steam falso y su orden, la orden de Proton, `/proc` y el entorno de los juegos;
+  - los `.desktop`, el fichero del launcher para cada sistema y su instalador;
+  - el runtime de los AppImage, los enlaces simbólicos de los zip (descomprimir uno de verdad, solo en Linux) y el manifiesto en Linux.
+- **En Linux, con GitHub Actions** (`.github/workflows/linux.yml`, en Ubuntu 24.04). Compila el AppImage y pasa:
+  - `unidad.mjs`;
+  - `instalador.mjs`: el instalador de las versiones nuevas, con launchers falsos;
+  - `app.mjs`: el AppImage de verdad con xvfb, contra un Gitea falso con cuatro juegos (uno nativo, un zip con un tar dentro, un AppImage y uno solo de Windows, con dos Proton falsos);
+  - `actualizar.mjs`: la actualización de punta a punta, también una que no arranca.
+
+  Se lanza al subir a `main` o a una rama `linux/**` cambios del código o de las pruebas, al publicar una release y a mano. Deja las capturas y el AppImage como artefactos. Subir una rama para que se lance es publicar en el repositorio público: se le pregunta antes al usuario.
+- En un Linux con pantalla, las de punta a punta se lanzan también a mano (`xvfb-run`): cómo, en la cabecera de cada fichero.
+
+### Dónde está cada cosa
+
+- `src/main/platformcore.ts`: lo de Linux que no depende de Electron. Carpetas XDG, el prefijo de Proton, qué fichero de la release se instala, los Proton instalados y su orden, `/proc`, el runtime de un AppImage y el entorno de los juegos.
+- `src/main/platform.ts`: abrir un juego (nativo, AppImage o con Proton), sus procesos y el Proton elegido.
+- `src/main/appicon.ts`: el icono del launcher para los `.desktop`.
+- `src/main/archive.ts`: también los enlaces simbólicos de los zip.
+- `src/main/shortcutcore.ts`, `shortcuts.ts` y `background.ts`: los `.desktop` de los accesos directos y del inicio de sesión.
+- `src/main/updatecore.ts` y `selfupdate.ts`: también la actualización del AppImage.
+- `src/renderer/src/lib/os.ts`: los textos que cambian de un sistema a otro.
+- `build/icon.png`: el icono del AppImage.
+- `tests/linux/` y `.github/workflows/linux.yml`: las pruebas.
 
 ## App Android
 

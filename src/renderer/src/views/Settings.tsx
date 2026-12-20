@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Archive, Compass, HardDrive, Info, MonitorPlay, Power } from 'lucide-react'
+import { Archive, Compass, Cpu, HardDrive, Info, MonitorPlay, Power } from 'lucide-react'
 import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
 import type { BigPictureSettings } from '@shared/types'
 import { api, type SettingsPatch } from '../lib/api'
@@ -43,6 +43,19 @@ export function SettingsView() {
   const pickLibrary = async () => {
     const p = await run(() => api.pickFolder('Carpeta para instalar recomps', s.libraryDir))
     if (p) await save({ libraryDir: p })
+  }
+  const linux = state.platform.os === 'linux'
+  const protons = state.platform.protons ?? []
+  const protonIndex = Math.max(0, protons.findIndex((p) => p.dir === state.platform.proton?.dir))
+  const [rescanning, setRescanning] = useState(false)
+  const rescan = async () => {
+    setRescanning(true)
+    try {
+      const info = await run(() => api.rescanProton())
+      if (info) notify('success', info.protons?.length ? `Proton: ${info.protons.length} encontrados.` : 'No encuentro ningún Proton.')
+    } finally {
+      setRescanning(false)
+    }
   }
 
   return (
@@ -198,6 +211,45 @@ export function SettingsView() {
           </div>
         </section>
 
+        {linux && (
+          <section className="card">
+            <h3 className="section__title">
+              <Cpu size={18} />
+              Proton
+            </h3>
+            <p className="card__text">
+              En Linux se instala la versión para Linux de cada juego. Si un juego solo la tiene para Windows, se abre con Proton, el de Steam o GE-Proton.
+            </p>
+            {protons.length ? (
+              <div className="row">
+                <div className="row__main">
+                  <div className="row__label">Proton para los juegos de Windows</div>
+                  <div className="row__sub mono">{state.platform.proton?.dir}</div>
+                </div>
+                <Stepper
+                  label="Proton para los juegos de Windows"
+                  choices={protons.map((p) => p.name)}
+                  index={protonIndex}
+                  onChange={(i) => void save({ proton: { ...(s.proton ?? {}), dir: protons[i].dir } })}
+                />
+              </div>
+            ) : (
+              <p className="card__text">
+                No encuentro ninguno. Instálalo desde Steam (en la biblioteca, «Herramientas»: Proton) o pon GE-Proton en compatibilitytools.d, y
+                pulsa «Volver a buscar».
+              </p>
+            )}
+            <div className="row">
+              <div className="row__main">
+                <div className="row__sub">Lo busca en Steam (también en el de Flatpak y en tus otras bibliotecas) y en compatibilitytools.d.</div>
+              </div>
+              <button type="button" className="btn btn--small" disabled={rescanning} onClick={() => void rescan()}>
+                {rescanning ? 'Buscando…' : 'Volver a buscar'}
+              </button>
+            </div>
+          </section>
+        )}
+
         <section className="card">
           <h3 className="section__title">
             <Power size={18} />
@@ -208,7 +260,7 @@ export function SettingsView() {
               <div className="row__label">Seguir en segundo plano al cerrar</div>
               <div className="row__sub">
                 Al cerrar la ventana, el launcher se queda junto al reloj y guarda tus partidas cuando cierras el juego. Para salir del todo: clic derecho en su
-                icono y «Salir».
+                icono y «Salir».{linux ? ' En Linux hace falta que el escritorio enseñe los iconos de la bandeja (KDE y el modo escritorio de la Steam Deck lo hacen).' : ''}
               </div>
             </div>
             <Toggle on={s.closeToTray} onChange={(v) => void save({ closeToTray: v })} label="Seguir en segundo plano al cerrar" />
@@ -216,10 +268,12 @@ export function SettingsView() {
           {state.startup.available && (
             <div className="row">
               <div className="row__main">
-                <div className="row__label">Abrir al iniciar Windows</div>
+                <div className="row__label">{linux ? 'Abrir al iniciar sesión' : 'Abrir al iniciar Windows'}</div>
                 <div className="row__sub">
                   {state.startup.disabledInWindows
-                    ? 'Windows lo tiene desactivado en el Administrador de tareas («Aplicaciones de arranque»). Actívalo aquí para permitirlo otra vez.'
+                    ? linux
+                      ? 'Tu escritorio lo tiene desactivado en sus aplicaciones de inicio. Actívalo aquí para permitirlo otra vez.'
+                      : 'Windows lo tiene desactivado en el Administrador de tareas («Aplicaciones de arranque»). Actívalo aquí para permitirlo otra vez.'
                     : s.closeToTray
                       ? 'Se abre sin ventana, junto al reloj, listo para guardar tus partidas.'
                       : 'Se abre con su ventana al iniciar sesión.'}
@@ -228,7 +282,7 @@ export function SettingsView() {
               <Toggle
                 on={state.startup.on && !state.startup.disabledInWindows}
                 onChange={(v) => void run(() => api.setOpenAtLogin(v))}
-                label="Abrir al iniciar Windows"
+                label={linux ? 'Abrir al iniciar sesión' : 'Abrir al iniciar Windows'}
               />
             </div>
           )}

@@ -582,6 +582,65 @@ Falta:
   - Si algún día publicara una candidata como estable (como `v1.0.0-rc.1`), el launcher la instalaría. Con `"releaseTag": "^v\\d+\\.\\d+\\.\\d+$"` no lo haría, pero el juego, que mira `/releases/latest`, avisaría igual de ella.
   - Instalar desde «Versiones» una anterior a v1.1.1 (`dusk.exe`) dejaría también el `dusklight.exe` de la nueva, y «Jugar» abriría ese. Esas versiones, además, guardaban en `TwilitRealm\Dusk`.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v2.0.4, publicada ese día; código en la etiqueta `v2.0.4`, con borealis `4ac5e705`). Tiene aviso de antivirus: del AppImage solo se han mirado el nombre y el tamaño.
+
+### Fichero
+
+- `Dusklight-v2.0.4-linux-x86_64.AppImage` (41,0 MB), y otro para `linux-arm64` (inspección automática, `report.md`).
+- El launcher elige solo el de x86_64. No hace falta `linux.asset`.
+- Se hace en Ubuntu 24.04 con linuxdeploy («continuous»), que mete dentro `libusb` (`.github/workflows/build.yml`, l. 25-81; `ci/build-appimage.sh`, l. 1-27).
+
+### Qué abre y preparación
+
+- El launcher deja el AppImage con su nombre, lo marca como ejecutable y lo abre: es el único programa de la carpeta (`src/main/manifest.ts`, `findExecutables`). Al actualizar, borra el anterior (`src/main/installer.ts`, l. 133-136 y 155-156).
+  - Sin ese permiso, el escritorio lo abre como una imagen de disco (#1188, cerrado). La página de instalación pide `chmod +x` (twilitrealm.dev/install).
+- No hay preparación, como en Windows: el juego pide el disco al abrirse (ver «Preparación»).
+- Cuando el juego se reinicia solo (al cambiar algunas opciones), en Linux lo hace con `execv` sobre `/proc/self/exe`, en el mismo proceso (`src/dusk/main.cpp`, l. 35-112). El launcher no lo pierde de vista.
+
+### Partidas y carpeta de datos
+
+- La carpeta de datos es la de SDL: `$XDG_DATA_HOME/TwilitRealm/Dusklight`, o `~/.local/share/TwilitRealm/Dusklight` (`src/dusk/app_info.hpp`, l. 7-13; borealis `src/data.cpp`, l. 418-433).
+  - Lo dicen también la FAQ del proyecto (twilitrealm.dev/faq) y un miembro del equipo en el #2850.
+- En Linux no hay modo portátil: el botón «Portable Mode» solo sale en Windows (`src/dusk/ui/settings.cpp`, l. 558-564), y dentro del AppImage no se puede escribir (#968, cerrado). Las entradas 6-11 del PC (`{install}/data/...`) no tienen sitio.
+- `linux.saves`, entradas 0-5: las del PC con `{local}` en vez de `{config}` (`USA/Card A`, `EUR/Card A`, `JAP/Card A`, `achievements.json`, `mod_data` y `MemoryCard*.raw`).
+- Son los mismos ficheros y el mismo código en los dos sistemas, así que las copias valen en los dos.
+- «Change Data Folder» también está en Linux (`src/dusk/ui/settings.cpp`, l. 527-557). Con otra carpeta elegida, el launcher no encuentra las partidas, como en Windows (ver «Qué hace ya el launcher y qué falta»).
+
+### Ajustes, mods y logros
+
+- `config.json`, `mods/`, `texture_replacements/` y `logs/` van en esa carpeta (#2599, #2850). `linux.manifest` cambia `folders` y `config`.
+- «Jugar sin tus mods» (`--mods {data}/sin-mods`) vale en Linux: `--mods` se lee en todos los sistemas (`src/m_Do/m_Do_main.cpp`, l. 563-575 y 929-934). Con la carpeta `data` de Linux, va a `~/.local/share/TwilitRealm/Dusklight/sin-mods`.
+- «Ventana de registro» (`--console`) no hace nada en Linux: solo se mira en Windows (`src/dusk/main.cpp`, l. 115-129). Se esconde con `"choices": []`.
+- «API gráfica»: en Linux no hay Direct3D. Quedan «Automática» y «Vulkan».
+  - El juego solo enseña las que trae cada compilación (`src/dusk/ui/settings.cpp`, l. 210-222). Un jugador de Linux tenía OpenGL ES (`opengles`) en la 2.0.2, y el equipo le dijo que la cambiara por Vulkan en `config.json` (#2619, cerrado). Puede que la de Linux la traiga, pero no se ha podido comprobar: no va en las opciones.
+- Logros: `achievements.json`, en la carpeta de datos (entrada 3).
+- Los mods que usan WebSocket no van en Linux: el CI no compila ese soporte (#2629, abierto).
+
+### Requisitos y problemas
+
+- Vulkan 1.1 o más nuevo; OpenGL ES solo se da como apaño para equipos viejos (README, l. 26).
+- Se compila para Ubuntu 24.04. En Deepin 25 (glibc 2.38) no arranca, y el equipo no piensa bajar ese mínimo (#2414, abierto).
+- Si no puede montarlo, el launcher lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`. Para montarlo hace falta `/dev/fuse`, un `fusermount` o `fusermount3` con setuid y, con el runtime antiguo, libfuse2 (`appImageMounts`, `src/main/platform.ts`).
+- La página de instalación da el AppImage de x86_64 para casi todos los PC con Linux, también la Steam Deck (twilitrealm.dev/install).
+- El adaptador de mandos de GameCube necesita reglas de udev (#2267, cerrado). En la Deck vuelve a preparar los *pipelines* en cada arranque, y es lo previsto (#2473, cerrado).
+- Issues abiertos de Linux:
+  - #1677: se cierra al cambiar el tamaño de la ventana o la pantalla completa;
+  - #1058: falta de memoria de Vulkan al abrir el mapa;
+  - #928: con Debian 13 y un Intel N150 se cuelga todo el sistema;
+  - #2850: se cierra al preparar sombreadores con mods; el equipo manda borrar `mods` y `pipeline_cache.db`;
+  - #1961: el Steam Controller no va dentro del juego;
+  - #2629 (WebSocket) y #2414 (glibc).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el AppImage, lo instala, lo abre (montado o descomprimido, según lo que pida su runtime) y borra el viejo al actualizar.
+- Hecho (2026-12-19): la entrada `linux` del catálogo (partidas, carpetas, `config.json` y ajustes).
+- Hecho (2026-12-19), en el launcher: las acciones con `run` y sin programa ya no se quitan en Linux, que se abren con el de jugar. Así sale «Jugar sin tus mods».
+- Falta, prioridad baja: leer `data_location.json` para seguir otra carpeta de datos elegida en el juego. También falta en Windows.
+- Sin probar en un Linux de verdad. Duda: si la de Linux trae OpenGL ES (#2619). El runtime del AppImage ya da igual: el launcher mira cuál es.
+
 ## Fuentes
 
 - **Releases:**
@@ -607,3 +666,9 @@ Falta:
   - `installer.ts` y `archive.ts` (actualizar y desinstalar), `releases.ts` y `assetpick.ts` (`latestRelease`, `releasesOfEntry` y la heurística);
   - `src/shared/types.ts`, `src/shared/android.ts` (`AndroidCrossSave`) y `src/shared/savesync.ts` (`excludeRe`);
   - `src/renderer/src/components/GameSheet.tsx` (nombres de las carpetas).
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs TwilitRealm/dusklight --linux` (solo el nombre y el tamaño de los ficheros: aviso de antivirus);
+  - código en la etiqueta `v2.0.4`: `README.md`, `src/dusk/main.cpp`, `src/dusk/app_info.hpp`, `src/dusk/data.cpp`, `src/dusk/settings.cpp`, `src/dusk/ui/settings.cpp`, `src/m_Do/m_Do_main.cpp`, `ci/build-appimage.sh`, `CMakePresets.json` y `.github/workflows/build.yml`; borealis `4ac5e705`: `src/data.cpp`;
+  - https://twilitrealm.dev/install/ y https://twilitrealm.dev/faq/;
+  - issues #2414, #2629, #1677, #1058, #2850, #1961, #928 y #2599 (abiertos), y #968, #1188, #2473, #2267 y #2619 (cerrados);
+  - launcher: `src/main/manifest.ts` (`gameManifest`, `findExecutables`), `installer.ts`, `launcher.ts`, `platform.ts`, `saves.ts` y `config.ts`.

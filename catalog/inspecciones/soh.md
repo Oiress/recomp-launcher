@@ -336,6 +336,65 @@ Falta:
 - **No instalar `debug/`** (prioridad baja): son 164 MB que no hacen falta para jugar.
 - **Instalarlo en una copia aislada del launcher** (prioridad alta, paso 6 de la regla). Probado ya, en la app Android del navegador y con un GitHub falso: poner en `SOH/Save` una copia del PC y subir la del móvil.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release 9.3.2; código en la etiqueta `9.3.2` y libultraship `da6daf1a`). Tiene aviso de antivirus: de sus releases no se ha leído ni descargado nada. Lo que lleva el AppImage sale del código y de la CI.
+
+### Fichero
+
+- Desde la 9.3.0, la release trae el AppImage suelto: `SoH-Dewey-Charlie.appimage` (26,7 MB) en la 9.3.2. Hasta la 9.2.3 venía dentro de un `SoH-<nombre>-Linux.zip` (inspección automática, `report.md`; PR #7252).
+- El launcher lo elige solo y lo deja tal cual, con permiso de ejecución (`src/main/installer.ts`, l. 133-136). Al actualizar borra el AppImage anterior, que lleva otro nombre (l. 155-156). No hace falta `linux.asset`.
+- Se compila en Ubuntu 22.04 con gcc 12 y un SDL2 2.30.3 hecho aparte (`.github/workflows/generate-builds.yml`, l. 89-168). linuxdeploy mete en el AppImage `soh.elf`, `soh.o2r`, `assets/` y `gamecontrollerdb.txt` (`CMakeLists.txt`, l. 380-387; `CMake/Packaging.cmake`, l. 43-85; `soh/CMakeLists.txt`, l. 255-257, 748 y 765).
+
+### Qué abre y preparación
+
+- Hay un solo AppImage en la carpeta y la búsqueda automática lo encuentra (`src/main/manifest.ts`, `findExecutables`). No hace falta `linux.exe`.
+- No hay preparación, como en Windows: la primera vez pide la ROM y crea `oot.o2r`.
+  - En Linux no pasa por los avisos de Windows (carpeta temporal, permisos, OneDrive): va directo a extraer, y también acepta la ROM como argumento (`soh/soh/OTRGlobals.cpp`, l. 492-498).
+  - Busca ROMs dentro del AppImage y en su carpeta de datos, y pregunta si las procesa (l. 664-674). Con `SHIP_HOME={install}` (ver «La carpeta de datos»), esa carpeta es la del juego: basta con dejar ahí el `.z64` antes de abrirlo.
+  - Para elegirla en una ventana usa el diálogo del sistema: hace falta `zenity` (GNOME, Xfce…) o `kdialog` (KDE). Sin ninguno, avisa y pide dejar la ROM en la carpeta y volver a abrir (`soh/soh/Extractor/Extract.cpp`, l. 321-333).
+
+### La carpeta de datos
+
+- libultraship, en Linux: la carpeta de datos es la de `SHIP_HOME` si existe; si no, la carpeta desde la que se abre. Las releases no llevan `NON_PORTABLE` (`src/ship/Context.cpp`, l. 574-591).
+- **Desde la 9.3.0** (PR #7252), abierto como AppImage y sin `SHIP_HOME`, usa `~/.local/share/soh` (o `$XDG_DATA_HOME/soh`). Salvo que la carpeta desde la que se abre ya tenga `shipofharkinian.json`, `oot.o2r` u `oot-mq.o2r` (`OTRGlobals.cpp`, l. 1515-1552; `README.md`, l. 23-26).
+- Con el launcher eso es una trampa, porque abre el juego desde `{install}` (`src/main/launcher.ts`, l. 288):
+  - la primera vez, todo iría a `~/.local/share/soh`, no a `{install}`, que es lo que dicen `saves`, `folders` y `config` del catálogo;
+  - al cambiar un ajuste en el launcher se crea `{install}/shipofharkinian.json`, y desde el arranque siguiente el juego pasaría a `{install}`: pediría la ROM otra vez y no vería las partidas.
+- Arreglo: `SHIP_HOME={install}` en `linux.manifest.start.env`. El juego lo respeta (l. 1519) y todo queda en la carpeta del juego, como en Windows. El launcher pasa esas variables al abrirlo (`launcher.ts`, l. 275-279).
+
+### Partidas
+
+- Con `SHIP_HOME={install}`, en `{install}/Save`, como en Windows (`soh/soh/SaveManager.cpp`, l. 127): los mismos ficheros JSON, del mismo código.
+- No hace falta `linux.saves`. Con la misma entrada, las copias van y vienen entre el PC y Linux (`src/main/saves.ts`, l. 83-96, `sameSpecOnly`). `saves_exclude` (`*.temp`) vale igual.
+- Quien ya jugaba con el AppImage a mano tiene sus partidas en `~/.local/share/soh/Save`: hay que copiarlas a `{install}/Save` con el juego cerrado.
+
+### Ajustes, mods y logros
+
+- `shipofharkinian.json`, `mods/` y `logs/` van en la carpeta de datos (`Context.cpp`, l. 175, 205 y 241-242; `OTRGlobals.cpp`, l. 377-391). Con `SHIP_HOME={install}`, las carpetas y la `config` del catálogo valen tal cual.
+- «API gráfica»: en Linux solo hay OpenGL (`src/fast/Fast3dWindow.cpp`, l. 31-39). Si el ajuste dice DirectX 11, libultraship coge el primero que hay (`src/ship/window/Window.cpp`, l. 134-147): no rompe nada, pero confunde. Se esconde en Linux con `{ "id": "backend", "choices": [] }` en `linux.manifest.settings`: el launcher no enseña un ajuste sin opciones (`src/main/config.ts`, l. 218).
+- «Pantalla completa» vale. En el modo juego de Steam Deck (gamescope), libultraship la pone siempre, de serie a 1280×800 (`Fast3dWindow.cpp`, l. 60-92).
+- Logros: no tiene, como en Windows.
+
+### Requisitos y problemas
+
+- glibc: se compila en Ubuntu 22.04, así que seguramente pide la 2.35 o una más nueva. Es una deducción de la CI: el AppImage no se ha leído.
+- OpenGL. Si no puede montar el AppImage, el launcher lo abre con `APPIMAGE_EXTRACT_AND_RUN=1`. Para montarlo hace falta `/dev/fuse`, un `fusermount` o `fusermount3` con setuid y, con el runtime antiguo, libfuse2 (`appImageMounts`, `src/main/platform.ts`).
+- Issues abiertos de Linux:
+  - #6301: poner `zenity` en las instrucciones. En Arch, sin él, el AppImage se cerraba sin decir nada. La 9.3.2 ya avisa (ver «Qué abre y preparación»);
+  - #7569: se congela de 10 a 20 s y el mando se desconecta (9.3.1, AppImage);
+  - #5404: los modelos de bomba de los mods no cargan en Steam Deck;
+  - #7355: no deja apagar la pantalla (Windows y Linux);
+  - #6289: alguien prueba a hacer un Flatpak con el AppImage. El proyecto no publica ninguno.
+- Proton: no hace falta.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el AppImage, lo instala y lo actualiza (borrando el anterior); lo abre montado o descomprimido, según lo que pida su runtime; copia `{install}/Save`.
+- Hecho (2026-12-19), en la entrada `linux`: `SHIP_HOME={install}` en `linux.manifest.start.env`, «API gráfica» escondida y una `note` que dice que la ROM se deja en la carpeta del juego, o que hace falta `zenity` o `kdialog`.
+- Falta, prioridad baja: traer las partidas de `~/.local/share/soh` de quien ya jugaba con el AppImage.
+- Sin probar en un Linux de verdad: no se ha abierto el juego.
+
 ## Fuentes
 
 - **Releases:**
@@ -364,3 +423,10 @@ Falta:
   - `releases.ts` (`latestRelease`), `assetpick.ts` (`pickAssetDetail`) y `util.ts` (`compareReleases`);
   - `config.ts` (`jsonSet`), `saves.ts` y `paths.ts` (`defaultLibraryDir`);
   - `src/shared/savesync.ts` (`SnapshotMeta`, `excludeRe`).
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs HarbourMasters/Shipwright --linux` (lista de releases; con aviso de antivirus no lee los ficheros);
+  - código en la etiqueta `9.3.2`: `README.md`, `soh/soh/OTRGlobals.cpp` y `OTRGlobals.h`, `soh/soh/Extractor/Extract.cpp`, `soh/soh/SaveManager.cpp`, `CMakeLists.txt`, `CMake/Packaging.cmake` y `Packaging-2.cmake`, `soh/CMakeLists.txt`, `scripts/linux/appimage/soh.desktop` y `.github/workflows/generate-builds.yml`;
+  - PR #7252 (commit `b939163c`): el AppImage sin zip y la carpeta `~/.local/share/soh`;
+  - libultraship `da6daf1a`: `src/ship/Context.cpp`, `src/ship/window/Window.cpp`, `src/fast/Fast3dWindow.cpp` e `include/fast/Fast3dWindow.h`;
+  - issues abiertos #6301, #7569, #5404, #7355 y #6289;
+  - launcher: `src/main/installer.ts`, `launcher.ts`, `manifest.ts` (`findExecutables`), `saves.ts` (`saveTargets`), `config.ts`, `manifestmerge.ts`, `platform.ts` y `platformcore.ts`.

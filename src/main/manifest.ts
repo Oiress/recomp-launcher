@@ -1,10 +1,9 @@
 import { execFile } from 'node:child_process'
-import { readdir, readFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { isAbsolute, join, normalize, resolve, sep } from 'node:path'
-import { app } from 'electron'
 import type { CatalogEntry, InstalledGame, ManifestSummary, RecompManifest, RLInput, RLInputFormat, RLPathEntry, RLPrepareOption } from '@shared/types'
 import { mergeManifest } from './manifestmerge'
+import { gameDirs, guestFor, isElf, isLinux, systemDirs, variantOf, type HostDirs } from './platform'
 import { exists, isDir } from './util'
 
 /**
@@ -27,6 +26,47 @@ export async function loadManifest(installDir: string, patch?: RecompManifest): 
     file = undefined
   }
   return mergeManifest(file, patch)
+}
+
+/** Para qué sistema son los programas del juego: los de Windows también con Proton. */
+export type ProgramOs = 'windows' | 'linux'
+
+export function programOs(game?: Pick<InstalledGame, 'variant'>): ProgramOs {
+  return variantOf(game) === 'native' ? 'linux' : 'windows'
+}
+
+const WINDOWS_PROGRAM = /\.(exe|bat|cmd)$/i
+
+/** ¿Este programa del manifiesto vale en ese sistema? (Un manifiesto puede nombrar los de Windows y los de Linux.) */
+export function programFor(path: string, os: ProgramOs): boolean {
+  if (os === 'windows') return WINDOWS_PROGRAM.test(path)
+  return !WINDOWS_PROGRAM.test(path) && !/\.(dll|so(\.\d+)*|dylib|app|command)$/i.test(path)
+}
+
+/**
+ * El manifiesto de un juego instalado, como lo ve este sistema. En Windows y con Proton, el del juego con lo que
+ * añade el catálogo. Con la versión para Linux, además lo que el catálogo dice para Linux (`linux.manifest`), y sin
+ * la preparación ni las acciones que solo tienen programa de Windows: con ellos, el juego se quedaría en «Falta
+ * prepararlo» sin poder prepararse.
+ */
+export async function gameManifest(
+  installDir: string,
+  entry: Pick<CatalogEntry, 'manifest' | 'linux'> | undefined,
+  game?: Pick<InstalledGame, 'variant'>
+): Promise<RecompManifest | undefined> {
+  if (programOs(game) === 'windows') return loadManifest(installDir, entry?.manifest)
+  const patch = entry?.linux?.manifest
+  let m = await loadManifest(installDir, mergeManifest(entry?.manifest, patch))
+  // Otra vez, sin añadir nada: lo de Linux también corrige lo que solo trae el manifiesto del juego. En la primera
+  // mezcla, un ajuste que no se sostiene solo (sin opciones, como el que esconde la API gráfica) y que el catálogo
+  // no tiene se queda fuera.
+  if (m && patch) m = mergeManifest(m, patch, { add: false })
+  if (!m) return m
+  const linux = (list?: string[] | string): boolean => programList(list).some((p) => programFor(p, 'linux'))
+  if (m.prepare && !linux(m.prepare.program)) delete m.prepare
+  // Una acción sin programa propio abre el de jugar, que aquí ya es el de Linux («Abrir Forge», «Jugar sin tus mods»).
+  if (m.actions) m.actions = m.actions.filter((a) => !a.run || !programList(a.run.program).length || linux(a.run.program))
+  return m
 }
 
 export function normalizeManifest(raw: unknown): RecompManifest | undefined {
@@ -56,30 +96,52 @@ export interface ExpandCtx {
   data: string
   inputs: Record<string, string>
   pad: string
+  /**
+   * Las carpetas del usuario que ve el juego: {config}, {local}, {documents} y {home}. Sin ellas, las de este
+   * sistema (en Linux, ~/.config y ~/.local/share). Con Proton, las de Windows dentro del prefijo del juego.
+   */
+  dirs?: HostDirs
+  /** Con Proton, para lo que se le pasa al programa: cómo ve él una ruta de Linux (Z:\…). */
+  guest?: (path: string) => string
 }
 
-export function makeCtx(installDir: string, inputs: Record<string, string> = {}): ExpandCtx {
-  return { install: installDir, data: join(installDir, 'recompdata'), inputs, pad: 'xbox' }
+export function makeCtx(installDir: string, inputs: Record<string, string> = {}, dirs?: HostDirs, guest?: (path: string) => string): ExpandCtx {
+  return { install: installDir, data: join(installDir, 'recompdata'), inputs, pad: 'xbox', dirs, guest }
+}
+
+type CtxGame = Pick<InstalledGame, 'id' | 'installDir' | 'inputs' | 'variant'>
+
+/** Para las rutas que mira el launcher (partidas, ficheros de la preparación, ajustes): las de este sistema. */
+export function gameCtx(game: CtxGame, inputs: Record<string, string> = game.inputs ?? {}): ExpandCtx {
+  return makeCtx(game.installDir, inputs, gameDirs(game.id, game))
+}
+
+/** Para los argumentos y el entorno del programa: con Proton, las rutas como las ve Windows. */
+export function argCtx(game: CtxGame, inputs: Record<string, string> = game.inputs ?? {}): ExpandCtx {
+  return makeCtx(game.installDir, inputs, gameDirs(game.id, game), guestFor(game))
 }
 
 /** Rellena {install}, {data}, {input:id}... Devuelve null si falta un input. */
 export function expand(text: string, ctx: ExpandCtx): string | null {
   let missing = false
+  let dirs = ctx.dirs
+  const host = (): HostDirs => (dirs ??= systemDirs())
+  const g = (path: string): string => (ctx.guest ? ctx.guest(path) : path)
   const out = text.replace(/\{([a-z_]+)(?::([^}]+))?\}/gi, (whole, key: string, arg?: string) => {
     switch (key.toLowerCase()) {
       case 'install':
-        return ctx.install
+        return g(ctx.install)
       case 'data':
-        return ctx.data
+        return g(ctx.data)
       case 'documents':
-        return app.getPath('documents')
+        return g(host().documents)
       case 'local':
-        return process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+        return g(host().local)
       case 'config':
       case 'appdata':
-        return app.getPath('appData')
+        return g(host().config)
       case 'home':
-        return homedir()
+        return g(host().home)
       case 'pad':
         return ctx.pad
       case 'game': // formato antiguo: {game} es la copia del juego, como {input:game}
@@ -90,13 +152,15 @@ export function expand(text: string, ctx: ExpandCtx): string | null {
           missing = true
           return ''
         }
-        return v
+        return g(v)
       }
       default:
         return whole
     }
   })
-  return missing ? null : out
+  if (missing) return null
+  // Con Proton, lo que sigue a una ruta («{install}/roms/x.nsp») va también con «\».
+  return ctx.guest ? out.replace(/[A-Z]:\\[^\s"';]*/g, (m) => m.replace(/\//g, '\\')) : out
 }
 
 export function expandPath(text: string, ctx: ExpandCtx): string | null {
@@ -109,12 +173,15 @@ export function programList(p?: string[] | string): string[] {
   return Array.isArray(p) ? p : [p]
 }
 
-/** El primer programa de la lista que existe en la carpeta del juego. */
-export async function resolveProgram(installDir: string, list: string[]): Promise<string | undefined> {
+/**
+ * El primer programa de la lista que existe en la carpeta del juego y vale en este sistema: en Windows (y con
+ * Proton), un .exe, .bat o .cmd; con la versión para Linux, lo demás (un AppImage, un binario, un .sh).
+ */
+export async function resolveProgram(installDir: string, list: string[], os: ProgramOs = isLinux ? 'linux' : 'windows'): Promise<string | undefined> {
   for (const p of list) {
-    if (!/\.(exe|bat|cmd)$/i.test(p)) continue // en Windows ignoramos AppImage, binarios de Linux, etc.
+    if (!programFor(p, os)) continue
     const abs = isAbsolute(p) ? p : join(installDir, p)
-    if (await exists(abs)) return abs
+    if ((await stat(abs).catch(() => null))?.isFile()) return abs
   }
   return undefined
 }
@@ -135,19 +202,33 @@ export async function resolvePathEntries(entries: RLPathEntry[] | string | undef
 
 const NOT_GAME_EXE = /^(unins\d*|uninstall|vc_?redist.*|vcredist.*|dxsetup|dxwebsetup|crashpad_handler|crash_?reporter|7za?|curl|updater?|update|.*helper.*|ffmpeg|python\w*|pythonw)\.exe$/i
 
-/** Ejecutables candidatos en la carpeta del juego (raíz y bin/). */
-export async function findExecutables(installDir: string): Promise<string[]> {
+const NOT_GAME_LINUX = /^(7za?|curl|updater?|update|crashpad_handler|crash_?reporter|.*helper.*|ffmpeg|python[\d.]*|unins.*|uninstall.*)$/i
+
+/**
+ * Ejecutables candidatos en la carpeta del juego (raíz y bin/). Para Linux: los AppImage, luego los binarios
+ * (ELF, sin las bibliotecas .so) y luego los .sh.
+ */
+export async function findExecutables(installDir: string, os: ProgramOs = isLinux ? 'linux' : 'windows'): Promise<string[]> {
   const out: string[] = []
+  const elf: string[] = []
+  const sh: string[] = []
   for (const sub of ['', 'bin']) {
     try {
       for (const d of await readdir(join(installDir, sub), { withFileTypes: true })) {
-        if (d.isFile() && /\.exe$/i.test(d.name) && !NOT_GAME_EXE.test(d.name)) out.push(sub ? `${sub}/${d.name}` : d.name)
+        if (!d.isFile()) continue
+        const rel = sub ? `${sub}/${d.name}` : d.name
+        if (os === 'windows') {
+          if (/\.exe$/i.test(d.name) && !NOT_GAME_EXE.test(d.name)) out.push(rel)
+        } else if (/\.appimage$/i.test(d.name)) out.push(rel)
+        else if (/\.sh$/i.test(d.name)) sh.push(rel)
+        else if (!/\.(so(\.\d+)*|dll|exe|bat|cmd|json|txt|md|ini|toml|cfg|png|jpg|ico|pak|bin|dat|zip|7z|gz|xz)$/i.test(d.name) && !NOT_GAME_LINUX.test(d.name) && (await isElf(join(installDir, rel))))
+          elf.push(rel)
       }
     } catch {
       /* carpeta inexistente */
     }
   }
-  return out
+  return [...out, ...elf, ...sh]
 }
 
 /** Lista de rutas de partidas: manifiesto > elección manual > catálogo. */
@@ -155,6 +236,15 @@ export function saveSpecs(manifest: RecompManifest | undefined, entry: CatalogEn
   if (game?.savesOverride?.length) return game.savesOverride
   const base = manifest?.saves?.length ? manifest.saves : (entry.saves ?? [])
   return [...base, ...(manifest?.saves_add ?? []).filter((s) => !base.includes(s))]
+}
+
+/**
+ * Las partidas que se enseñan en la ficha. Con la versión para Linux y el apartado de partidas del catálogo, sus
+ * rutas de Linux (las que se copian).
+ */
+export function shownSaves(manifest: RecompManifest | undefined, entry: CatalogEntry, game: InstalledGame): string[] {
+  if (programOs(game) === 'linux' && !game.savesOverride?.length && entry.linux?.saves?.length) return entry.linux.saves.map((s) => s.path)
+  return saveSpecs(manifest, entry, game)
 }
 
 export async function prepareDone(manifest: RecompManifest | undefined, ctx: ExpandCtx): Promise<boolean> {
@@ -169,7 +259,7 @@ export async function prepareDone(manifest: RecompManifest | undefined, ctx: Exp
 
 export async function needsPrepare(manifest: RecompManifest | undefined, game: InstalledGame): Promise<boolean> {
   if (!manifest?.prepare) return false
-  const ctx = makeCtx(game.installDir, game.inputs)
+  const ctx = gameCtx(game)
   const doneFiles = manifest.prepare.done ?? []
   if (doneFiles.length) {
     if (!(await prepareDone(manifest, ctx))) return true
@@ -189,7 +279,7 @@ export async function untouchedUntilPrepared(manifest: RecompManifest | undefine
   if (!manifest?.prepare || game.preparedTag) return false
   const root = resolve(game.installDir).toLowerCase()
   if (!resolve(path).toLowerCase().startsWith(root + sep)) return false
-  return !(await prepareDone(manifest, makeCtx(game.installDir, game.inputs)))
+  return !(await prepareDone(manifest, gameCtx(game)))
 }
 
 export async function summarize(
@@ -205,12 +295,12 @@ export async function summarize(
     hasManifest: !!manifest?.fromFile,
     inputs,
     sharedValues,
-    prepareOptions: await visibleOptions(manifest?.prepare?.options),
+    prepareOptions: await visibleOptions(manifest?.prepare?.options, programOs(game)),
     rebuildsWithoutCopy: await rebuildsWithoutCopy(manifest, game),
     hasPrepare: !!manifest?.prepare,
     prepareLabel: manifest?.prepare?.label,
     needsPrepare: await needsPrepare(manifest, game),
-    saves: saveSpecs(manifest, entry, game),
+    saves: shownSaves(manifest, entry, game),
     folders: Object.keys(manifest?.folders ?? {}),
     actions: manifest?.actions ?? [],
     hasSettings: !!manifest?.settings?.length
@@ -266,15 +356,27 @@ async function keptBuildDir(manifest: RecompManifest, ctx: ExpandCtx): Promise<s
 export async function rebuildsWithoutCopy(manifest: RecompManifest | undefined, game: InstalledGame): Promise<boolean> {
   if (!manifest?.prepare?.keeps_copy || !game.preparedTag) return false
   if (!manifest.folders?.game) return true
-  return !!(await keptBuildDir(manifest, makeCtx(game.installDir, game.inputs)))
+  return !!(await keptBuildDir(manifest, gameCtx(game)))
 }
 
 /* ------------------------------ casillas de la preparación ------------------------------ */
 
 let gpuCache: Promise<{ nvidia: boolean; amd: boolean } | null> | undefined
 
+/** En Linux: una RTX la dice el controlador de NVIDIA (/proc/driver/nvidia); una Radeon, el fabricante de su tarjeta (0x1002). */
+async function linuxGpus(): Promise<{ nvidia: boolean; amd: boolean } | null> {
+  let nvidia = false
+  let amd = false
+  for (const g of await readdir('/proc/driver/nvidia/gpus').catch(() => [] as string[]))
+    if (/\bRTX\b/i.test(await readFile(`/proc/driver/nvidia/gpus/${g}/information`, 'utf8').catch(() => ''))) nvidia = true
+  for (const c of await readdir('/sys/class/drm').catch(() => [] as string[]))
+    if (/^card\d+$/.test(c) && (await readFile(`/sys/class/drm/${c}/device/vendor`, 'utf8').catch(() => '')).trim() === '0x1002') amd = true
+  return { nvidia, amd }
+}
+
 /** Qué GPU hay (para enseñar las casillas de DLSS solo con una RTX y las de FSR 4 con una Radeon). */
 function gpus(): Promise<{ nvidia: boolean; amd: boolean } | null> {
+  if (isLinux) return (gpuCache ??= linuxGpus().catch(() => null))
   gpuCache ??= new Promise((resolve) => {
     execFile(
       'powershell.exe',
@@ -290,11 +392,14 @@ function gpus(): Promise<{ nvidia: boolean; amd: boolean } | null> {
   return gpuCache
 }
 
-/** Casillas que tocan en este PC (Windows y, si la casilla lo dice, la GPU que hay). */
-export async function visibleOptions(options: RLPrepareOption[] | undefined): Promise<RLPrepareOption[]> {
+/**
+ * Casillas que tocan en este equipo: las del sistema de los programas del juego (Windows también con Proton) y, si
+ * la casilla lo dice, la GPU que hay.
+ */
+export async function visibleOptions(options: RLPrepareOption[] | undefined, os: ProgramOs = isLinux ? 'linux' : 'windows'): Promise<RLPrepareOption[]> {
   if (!options?.length) return []
   const g = options.some((o) => o.gpu) ? await gpus() : null
-  return options.filter((o) => (!o.os?.length || o.os.includes('windows')) && (!o.gpu || !g || g[o.gpu]))
+  return options.filter((o) => (!o.os?.length || o.os.includes(os)) && (!o.gpu || !g || g[o.gpu]))
 }
 
 /** Si la casilla empieza marcada: con licencia, nunca (aceptarla es cosa del jugador). */

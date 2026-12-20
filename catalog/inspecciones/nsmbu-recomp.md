@@ -196,6 +196,74 @@ Falta:
 - **«Borrar el compilador»** (prioridad baja).
   - Motivo: falta comprobar con el juego que no usa `data\toolchain` al jugar, porque `install.json` guarda su ruta.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.16.0, del 2026-12-17; su zip de Linux, leído por rangos; el código, en la etiqueta `v0.16.0`). Este informe se escribió con la v0.12.0. Para Linux se ha mirado la v0.16.0.
+
+### Fichero
+
+- La release trae, para Linux:
+  - `NSMBU-v0.16.0-linux-x86_64.zip` (44,8 MB);
+  - `NSMBU-v0.16.0-linux-x86_64.AppImage` (34 MB);
+  - y los dos de arm64 (inspección automática, `report.md`).
+- El launcher elige el zip: el zip puntúa 10,5 y el AppImage 10, y los dos suman 2 por `x86_64` (`src/main/platformcore.ts`, l. 100-119). Es el bueno.
+  - El zip lleva `portable.txt`: todo queda en `{install}/data`.
+  - El AppImage no lo lleva, porque su montaje es de solo lectura. Así guarda en `~/.local/share/nsmbu` y `~/.config/nsmbu` (`installer/README.md`, l. 30-35).
+- No hace falta `linux.asset`, aunque la ventaja del zip es de medio punto.
+  - Un `linux.asset` solo de `x86_64` dejaría fuera a los PC con arm64, que la heurística sí atiende.
+  - Con las preliminares encendidas, la heurística coge el zip de Linux de `devel-build`. En Windows pasa lo mismo cuando el `asset` no casa con nada.
+- Dentro van una carpeta raíz, que el launcher quita (`src/main/archive.ts`, l. 179-187), y en ella:
+  - `nsmbu-launcher`, `installer/`, `recomp/`, `sdk/` y `tools/`;
+  - `portable.txt`, `NSMBU.desktop` y `recomplauncher.json`.
+
+### Qué abre y preparación
+
+- El zip trae su `recomplauncher.json`, y manda él. `start` y `prepare` nombran `nsmbu-launcher` primero, y en Linux se resuelve a ese (`src/main/manifest.ts`, l. 174-181). No hace falta `linux.exe`.
+- La preparación es la de Windows: `nsmbu-launcher --console-setup --launcher-progress --yes --no-launch … --data-dir {install}/data`, con la misma barra (`progress`), `done` y `keeps_copy`.
+- **En Linux necesita `python3` en el sistema.**
+  - `--console-setup` hace `execvp("python3", … installer/setup.py …)`, sin otra salida (`installer/gui/setup_gui.cpp`, l. 2518-2533).
+  - Sin él, para con «Setup could not start python3».
+  - `setup.py` pide Python 3.8 o más nuevo (`installer/README.md`, l. 49 y 116-118).
+  - El instalador en terminal (`tools/setup-in-terminal.sh`) sí baja un Python si no hay (l. 144-152), pero el launcher no lo usa.
+- La primera vez baja el compilador: zig 0.16.0 para `x86_64-linux-gnu.2.35`, unos 55 MB, de ziglang.org (`installer/toolchains.json`; `installer/README.md`, l. 144-150). Lo deja en `{install}/data/toolchain/`. En Windows son unos 191 MB.
+- Los textos de la preparación del catálogo valen igual. Los de Windows (ruta larga) no salen en Linux.
+
+### Partidas
+
+- Con `portable.txt`, todo va a `{install}/data`, como en Windows (`portable.txt`; `installer/README.md`, l. 9-21):
+  - las partidas, en `{install}/data/nsmbu/save`;
+  - `settings.ini`, `controls.json` y los estados `*.nsstate`, en `{install}/data/nsmbu/`.
+- Las `saves` del manifiesto y el `saves_add` del catálogo valen tal cual. No hace falta `linux.saves`: con las mismas entradas, las copias van y vienen entre Windows y Linux (`src/main/saves.ts`, l. 83-96).
+- Los ficheros de partida son los del juego de Wii U, los mismos en los dos sistemas. Que una copia de Windows se lea en Linux no se ha probado.
+
+### Ajustes, mods y logros
+
+- `settings.ini` en `{install}/data/nsmbu/`: los 11 ajustes del manifiesto valen en Linux.
+- Mods: `{install}/data/nsmbu/mods`, como en Windows. GameBanana 6391 (`mods` del manifiesto).
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- x86-64 o arm64, glibc 2.35 o más nueva y un controlador con Vulkan 1.1 (`README.md`, l. 132; `system.linux` del manifiesto).
+- El programa de instalación usa el SDL3 que va en el zip, en `sdk/runtime` (`installer/README.md`, l. 96-99).
+- `python3` (3.8 o más nuevo) para prepararlo desde el launcher.
+- Issues: ninguno abierto de Linux a 2026-12-18 (abiertos: #139, #137, #132, #131 y #69).
+  - #55 (cerrado): se cerraba al abrir los ajustes en Linux. Era el montaje de solo lectura del AppImage.
+  - #120 (cerrado): un segundo mando que no respondía en una Steam Deck. Lo mandó otro launcher, RecompLauncher (`[RL-135921]`).
+- Proton: no hace falta.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya:
+  - elige el zip (no el AppImage) y abre `nsmbu-launcher`;
+  - prepara con su barra;
+  - copia `{install}/data/nsmbu/save`, los ajustes y los estados.
+- Hecho (2026-12-19): una `note` en la entrada `linux` que dice que hace falta `python3`.
+- Falta, prioridad baja:
+  - comprobar `python3` antes de preparar;
+  - fijar el zip, sin dejar fuera arm64, si cambia la puntuación.
+- Sin probar en un Linux de verdad: no se ha preparado ni abierto el juego.
+
 ## Fuentes
 
 - Releases: https://github.com/nsmbu-recomp/nsmbu-recomp/releases/tag/v0.12.0 · https://github.com/nsmbu-recomp/nsmbu-recomp/releases/tag/issue-98
@@ -208,3 +276,8 @@ Falta:
 - RecompAchievements: https://github.com/elripalda/RecompAchievements (README).
 - Especificación: https://recomplauncher.com/schema/recomplauncher.json y el `DEVELOPERS.md` de RecompLauncher (la copia del encargo).
 - Launcher (`E:\Github\Recomp-Launcher\src\main\`): `build.ts`, `launcher.ts` (`runPrepare`), `manifest.ts`, `saves.ts`, `mods.ts` (solo Modtopia), `achievements.ts` (solo Community Achievements).
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs nsmbu-recomp/nsmbu-recomp --linux`, que lee por rangos el zip de Linux de la v0.16.0: `recomplauncher.json`, `portable.txt`, `NSMBU.desktop`, `README.md`, `installer/README.md` e `installer/toolchains.json`;
+  - `installer/gui/setup_gui.cpp` en la etiqueta `v0.16.0`;
+  - issues #55 y #120 (cerrados) y la lista de abiertos;
+  - launcher: `src/main/platformcore.ts` (`scoreLinuxAsset`), `archive.ts` (`unwrapRoot`), `manifest.ts` (`resolveProgram`) y `saves.ts` (`saveTargets`).

@@ -517,6 +517,106 @@ Falta:
 - Si SmartScreen avisa al abrirlo desde el launcher. Depende de si lo descargado lleva la marca de Internet.
 - Cómo va de verdad: no se ha jugado.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v0.7.8` (2026-11-21) · Modo: **proton** (no hay versión para Linux).
+- Fuentes abreviadas: **[R]** raulzrrs/letsgo-recomp en `v0.7.8` (`47e3000`); **[PR39]** el PR #39 en `49a2be3` y **[PR71]** el PR #71 en `bce8911`, los dos abiertos; **[L]** este launcher. «L…» son líneas.
+
+### Fichero
+
+- Ninguna de las 23 releases trae nada para Linux: solo el zip de Windows (`node scripts/inspect-repo.mjs raulzrrs/letsgo-recomp --linux`). El launcher instala ese zip y lo abre con Proton.
+- Las releases se hacen a mano con `make dist`, que solo arma el zip de Windows ([R] `Makefile` L197–234). No hay CI (`.github/`).
+- `mode: "proton"` lo mantiene así aunque un día salga un fichero de Linux, hasta volver a inspeccionarlo (ver «Falta»).
+
+### Qué trae y qué se abre
+
+- **Lo mismo que en Windows:** `LetsGoRecomp.exe` (el `exe` de la entrada), abierto con `proton waitforexitandrun` en un prefijo propio, `~/.local/share/recomp-launcher/proton/letsgo-recomp` ([L] `src/main/platform.ts` L59–61; `src/main/platformcore.ts` L278–304).
+- **El código trae la parte de Linux de LAS Recomp** (`runtime/platform/linux.c`), sin probar: «The Linux branch is LAS Recomp's, kept but untested here» ([R] `Makefile` L2–3 y L12–25). El README solo nombra Windows 10 y 11 ([R] `README.md` L54).
+- **Versiones de Linux de otros, sin release:**
+  - PR #39 (2026-10-26): cuatro arreglos para compilarlo en Linux. Su autor jugó a Eevee y a Pikachu en una Steam Deck, a 28–30 fps en el mundo ([PR39], descripción).
+  - PR #71 (2026-11-25): binario de Linux y `make appimage`, probado en Fedora 45 con RADV. Guarda en `$XDG_DATA_HOME/lasrecomp`, y FSR 3.1 se queda en Windows. Su AppImage lleva dentro `lasgame.so`, el código del juego compilado con la copia de quien lo arma ([PR71], descripción).
+  - PR #18 (2026-10-21): un AppImage y su CI. Se cerró sin fusionar el 2026-10-23.
+  - Un fork con versión nativa, que va en Bazzite (#46: `git.kdb424.xyz/kdb424/letsgo-recomp`). No se ha inspeccionado.
+- El autor no ha contestado a ninguno de esos PR, y no sube nada desde el 2026-11-21 (ver «Issues abiertos»).
+
+### Preparación
+
+- **Con Proton falla al compilar.** La pantalla de inicio compila el código del juego con el `zig.exe` del zip ([R] `runtime/gamebuild.c` L120–153 y L309–318). Con Wine, zig falla en el primer fichero, en un segundo («checking cache failed: manifest_create Unexpected»), y la pantalla dice «the game code didn't compile» (L412–416).
+  - Lo cuentan #27 (2026-10-23, con Wine o Proton; y otra vez el 2026-12-07, en una Steam Deck con Proton 11.0 y la v0.7.8) y #65 (2026-11-18, con Proton, «through recomp launcher», parado en el 15 %; su registro, de la v0.7.7, da el mismo error). Quien abrió #65 lo cerró el mismo día: le fue con la versión nativa del PR #39.
+  - Es zig, que con Wine no puede bloquear el fichero de su caché. Pasa igual en Savage Wind (Revivedx/SavageWindRecomp#366, con Wine 11.0) y en Mario Kart World Recomp, donde cambiar la carpeta de la caché no lo arregla (adriadam10/mkw-recomp#738).
+  - Mario Kart World Recomp lo arregló compilando con su propio `clang.exe` cuando zig falla solo por la caché (#738). Let's Go no tiene ese arreglo.
+- **Un apaño a mano** (#27, 2026-12-07): `LARECOMP_CC` cambia zig por otro compilador ([R] `gamebuild.c` L128–130).
+  - Con el clang de llvm-mingw, descargado aparte, y `LARECOMP_CC="Z:/…/x86_64-w64-mingw32-clang.exe" %command%` en las opciones de Steam, compiló 919 de 921 ficheros. Los dos que faltaban y el enlace los hizo a mano, y luego el juego fue bien con GE-Proton11-16, a 30 fps.
+  - El launcher no tiene dónde poner una variable para un juego: le pasa el entorno con que se abrió él ([L] `src/main/launcher.ts` L60–63 y L274–278). No se ha probado si así llegaría al juego a través de Proton.
+- **Elegir la carpeta:** el diálogo de Windows sale con el de Wine, y las carpetas de Linux están en la unidad `Z:`. #73 (2026-11-30) cuenta que con Proton «claims to not be able to read the game dump», sin registro ni respuesta del autor.
+- Lo demás, como en Windows (ver «Preparación»): la copia va a `{install}/extracted` y pide unos 6 GB libres.
+
+### Partidas
+
+- **Con Proton guarda donde en Windows,** en la carpeta del exe: `{install}` ([R] `runtime/paths.c` L81–98). El registro de #27 lo confirma: `[paths] data: Z:\home\USER\LetsGoRecomp`.
+- Son los mismos ficheros en la misma carpeta, así que las `saves` del PC valen tal cual, sin `linux.saves`: una copia del PC se restaura en Linux, y al revés.
+
+  | index | PC | Linux (Proton) | kind |
+  |---|---|---|---|
+  | 0 | `{install}/save` | `{install}/save` | dir |
+  | 1 | `{install}/save-pikachu` | `{install}/save-pikachu` | dir |
+  | 2 | `{install}/larecomp.ini` | `{install}/larecomp.ini` | file |
+
+### Ajustes, mods y logros
+
+- **Ajustes:** `{install}/larecomp.ini`, el mismo fichero con las mismas claves. Los de la entrada valen igual.
+- **Mods:** `{install}/mods` y el orden de `mod =` van igual.
+  - «Install a mod...» abre el fichero con `%SystemRoot%\System32\tar.exe` ([R] `runtime/mods.c` L191–200), y «Make the 2x images» descarga con `curl.exe` y abre con `tar.exe` ([R] `runtime/ui2x.c` L214–219). El PR #71 cuenta que, fuera de Windows, esas dos cosas fallaban por eso ([PR71]).
+  - Wine no trae esos dos programas en `System32` (no comprobado en un prefijo de Proton). Copiar el mod a mano a `mods\<nombre>\romfs` vale igual.
+- **FSR 3.1** usa `amd_fidelityfx_vk.dll`, una DLL de Windows: con Proton tendría que cargar igual (no comprobado).
+- **Logros:** no tiene.
+- **La letra de la pantalla de inicio:** la v0.2.0 daba un error con Wine («Could not load font file!») porque buscaba `segoeui.ttf`, que el prefijo no trae (#3). Ahora, si no está, usa otra ([R] `runtime/ui/settings_ui.mm` L42–57).
+
+### Requisitos y problemas
+
+- Los del PC (ver «Requisitos»): SSE4.2 (mejor AVX2), Vulkan 1.3, hasta 3,8 GB de RAM jugando (5,2 al prepararlo) y unos 6 GB libres. Con Proton, el Vulkan es el del driver de Linux.
+- **Steam Deck:** con Proton, la preparación falla igual (#27). La versión nativa del PR #39 iba a 28–30 fps.
+- **Issues de Linux, todos abiertos menos #65:** #3 (la letra con Wine, ya arreglado), #27 (zig con Wine), #46 y #73 (piden versión para Linux; #73, porque con Proton no lee la copia del juego).
+  - El autor solo contestó #3 (2026-10-18): por ahora solo hay versión de Windows; la de Linux sale de LAS Recomp, pero nadie la ha probado.
+
+### Proton
+
+- **Lo que se sabe:**
+  - se abre y llega a la pantalla de inicio (#3, #27 y #65);
+  - la preparación falla al compilar con zig (#27 y #65), y solo pasa con el apaño de `LARECOMP_CC`;
+  - con el código ya compilado, se juega a 30 fps con GE-Proton11-16 (#27).
+- Es la única vía: no hay versión de Linux publicada.
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "mode": "proton",
+  "note": "No hay versión para Linux: se abre la de Windows con Proton. Hoy, con Proton, la preparación de la primera vez falla al compilar el código del juego (issue #27 del proyecto), y solo hay un apaño a mano."
+}
+```
+
+- Sin `saves` ni `manifest`: con Proton el juego guarda en `{install}`, como en el PC.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+Hecho, con la entrada de arriba:
+
+- **Instalar y actualizar** el zip de Windows, y **abrirlo con Proton** en un prefijo propio.
+- **Partidas** de `save`, `save-pikachu` y `larecomp.ini` en copias y en la nube, intercambiables con las del PC.
+- **Ajustes** de la entrada, en `larecomp.ini`.
+
+Falta:
+
+- **Que se pueda preparar con Proton** (prioridad alta). Hoy no se puede jugar sin el apaño a mano.
+  - Lo mejor sería que el proyecto lo arregle como Mario Kart World Recomp (#738): compilar con clang cuando zig falla por la caché.
+  - Mientras, el launcher podría dejar poner variables de entorno por juego (`LARECOMP_CC`). El compilador lo tendría que bajar el jugador.
+- **Probarlo con Proton** (prioridad alta): instalar, abrir la pantalla de inicio, ver dónde falla la preparación y las copias de partidas.
+- **Avisar en Linux antes de instalarlo** (prioridad media): `LinuxSpec` no tiene cómo decir que hoy no funciona en Linux, y la `note` solo sale en la ficha.
+- **Volver a inspeccionarlo si publica versión para Linux** (prioridad media). Con el código de hoy guardaría en `~/.local/share/lasrecomp`, la misma carpeta que LAS Recomp ([R] `paths.c` L99–103; [PR71]): los dos juegos se pisarían.
+- **El mensaje del código 3** (prioridad baja): pide abrir `LetsGoRecomp.exe` desde su carpeta, y en Linux eso necesita Proton. Falta ver si Proton devuelve el código del juego.
+- **Instalar mods desde el juego** (prioridad baja): con Proton, «Install a mod...» fallaría si no hay `tar.exe` (ver «Ajustes, mods y logros»).
+
 ## Fuentes
 
 - **Releases:**
@@ -541,3 +641,10 @@ Falta:
   - `src/main/launcher.ts` (`spawnProgram` con `stdio: 'ignore'`, `waitForGameToClose`, `endSession`);
   - `src/main/config.ts` (INI, `when`, deslizadores), `saves.ts`, `archive.ts`, `installer.ts`, `assetpick.ts` y `manifest.ts`;
   - `src/shared/types.ts` y `src/shared/savesync.ts`.
+- **Linux (2026-12-18):**
+  - releases: `gh api repos/raulzrrs/letsgo-recomp/releases` y `node scripts/inspect-repo.mjs raulzrrs/letsgo-recomp --linux`: ninguna trae nada para Linux;
+  - código en `v0.7.8` (https://github.com/raulzrrs/letsgo-recomp/tree/v0.7.8): `Makefile`, `README.md`, `runtime/paths.c`, `runtime/gamebuild.c`, `runtime/mods.c`, `runtime/ui2x.c` y `runtime/ui/settings_ui.mm`; búsqueda de «proton» y «wine» en el código (nada);
+  - PR #39 (https://github.com/raulzrrs/letsgo-recomp/pull/39, `49a2be3`) y PR #71 (https://github.com/raulzrrs/letsgo-recomp/pull/71, `bce8911`), abiertos, y PR #18, cerrado: descripciones y ficheros;
+  - issues (consultadas el 2026-12-18): #3, #27, #46, #65 (y el `lasrecomp.log` que adjunta) y #73, con sus comentarios; búsquedas de linux, proton, wine, «steam deck», steamos y bazzite;
+  - el mismo fallo de zig con Wine en otros proyectos: https://github.com/Revivedx/SavageWindRecomp/issues/366 y https://github.com/adriadam10/mkw-recomp/pull/738;
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`, `protonCommand`), `platform.ts` (`compatDataDir`, `spawnGameProgram`), `launcher.ts` (`launcherEnv`) y `saves.ts`; `src/shared/types.ts` (`LinuxSpec`).

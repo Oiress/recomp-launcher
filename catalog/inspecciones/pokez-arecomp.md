@@ -154,6 +154,81 @@ Falta:
 - **Deslizadores** (prioridad baja): `volume` y `mouse_sens`.
   - Motivo: el editor de ajustes aún no los dibuja.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.1.32; código en la etiqueta `v0.1.32`).
+
+### Fichero
+
+- La release trae tres paquetes de Linux con los mismos ficheros (`tools/za/dist-linux.sh`, l. 3-5; `docs/linux.md`, l. 230-233):
+  - `ZA-Recomp-v0.1.32-linux-x86_64.zip` (162 MB);
+  - `ZA-Recomp-v0.1.32-linux-x86_64.AppImage` (140 MB);
+  - `zarecomp_0.1.32_amd64.deb`.
+- El launcher elige el zip: zip con «linux» y x86_64, por delante del AppImage, y el `.deb` queda fuera. Es el bueno, no hace falta `linux.asset`:
+  - es la carpeta del AppImage, sin FUSE: se abre con `./zarecomp`, una copia del `AppRun` que abre `usr/bin/lasrecomp` (`dist-linux.sh`, l. 158-166; `tools/linux/AppRun`);
+  - trae el `recomplauncher.json` en la raíz (`dist-linux.sh`, l. 165). El AppImage lo lleva dentro, donde el launcher no lo ve.
+- Todo va dentro de `ZA Recomp-v0.1.32-linux-x86_64/`, que el launcher quita. Arriba quedan `zarecomp`, `usr/`, `recomplauncher.json`, `zarecomp.desktop` y `zarecomp.png` (inspección automática, `report.md`).
+- Dentro, `usr/bin/` lleva `lasrecomp` (el juego), `zaimport` (lee `.nsp`/`.xci` con tus keys; .NET autocontenido), `lasgen` y `zaprompts` (PyInstaller), Zig y `za-default.ini` (`dist-linux.sh`, l. 79-98).
+- El zip guarda 21 enlaces simbólicos, todos en `usr/bin/zaprompts/_internal/`: bibliotecas de Pillow y numpy, como `libpng16-…so`. Se ha visto leyendo por rangos su directorio central.
+  - El launcher no los rehace: `extractZip` (`src/main/archive.ts`) escribe cada enlace como un fichero con la ruta de destino dentro.
+  - `zaprompts` hace los iconos de botones con los ficheros del juego, y lleva `verify_files`, `content_mod` y `lod_mod` (`tools/zaprompts.spec`, l. 1-5 y 18).
+  - Duda: puede que no le haga falta, porque sus extensiones buscan las bibliotecas reales en `pillow.libs/` y `numpy.libs/`, que también vienen. No comprobado.
+
+### Qué abre y preparación
+
+- El manifiesto del zip (el mismo que el del repositorio) pone `["lasrecomp.exe", "AppRun", "zarecomp", "ZA Recomp-linux-x86_64.AppImage"]` en `start` y `prepare` (l. 96-124). En Linux encuentra `zarecomp`. No hace falta `linux.exe`.
+  - El AppImage de la release no se llama como dice el manifiesto (`ZA-Recomp-v0.1.32-…`), así que con el AppImage no iría.
+- Prepara el mismo programa, igual que en Windows: `--prepare --game=… --update=… --dlc=… --keys=… --title-keys=…` (`runtime/main.c`, l. 297-302).
+  - Imprime `progress <0..1> <texto>` y termina con «Game ready» y `{data}/extracted/.recomplauncher-ready` (`runtime/ui/launcher_prepare.h`, l. 28 y 152-176). Sin `#ifdef` de sistema.
+  - Los textos y las reglas `wrong_input` del catálogo valen igual.
+- Con `RECOMPLAUNCHER`, el juego no enseña su pantalla de inicio ni busca versiones (`runtime/main.c`, l. 319-327; `runtime/ui/launcher.mm`, l. 3305).
+- Duda: el proyecto no había probado en Linux su preparación completa (zaimport, lasgen y Zig), ni guardar y cargar partida, ni los mods (`docs/linux.md`, l. 267-271). Pide al menos 8 GB de RAM (l. 274).
+
+### Partidas
+
+- `RECOMPLAUNCHER_DATA` manda sobre todo lo demás: la carpeta de datos es `{install}/recompdata`, como en Windows (`runtime/paths.c`, l. 221-231 y 292-301).
+  - Sin el launcher sería `~/.local/share/zarecomp`, o `$XDG_DATA_HOME/zarecomp` (l. 132-137).
+- Así, las entradas del PC (`{data}/save`, `{data}/larecomp.ini`; manifiesto, l. 135-138) y `saves_add` (`{data}/profiles`) son las mismas rutas en Linux.
+  - Sin `linux.saves`, las copias van y vienen entre el PC y Linux.
+  - Son los mismos ficheros: el mismo runtime y el mismo `larecomp.ini`.
+- Duda: una copia de Windows trae su `larecomp.ini`, que puede llevar `graphics_api = dx12` (`runtime/settings.c`, l. 331 y 506). No está comprobado qué hace la versión de Linux con eso.
+
+### Ajustes, mods y logros
+
+- `{data}/larecomp.ini`, como en Windows. La primera vez lo crea desde `za-default.ini` (`docs/linux.md`, l. 196-197).
+- Los 22 ajustes del manifiesto valen; su escalado solo ofrece bilineal y FSR 1 (manifiesto, l. 388-406).
+- `graphics_api` del catálogo (Vulkan o DirectX 12): DirectX 12 es Dozen, que solo viene en el zip de Windows (`tools/dx12/build_dozen.sh`, l. 1-6). `dist-linux.sh` no lo copia. En Linux, solo Vulkan: aviso en `linux.manifest`.
+- FSR 4.1.2 y DLSS/DLAA existen en Linux, con ficheros que pone el jugador (`docs/linux.md`, l. 35-58):
+  - FSR 4: `libamd_fidelityfx_upscaler_vk.so` junto a `lasrecomp`;
+  - DLSS: `libnvidia-ngx-dlss.so.<versión>` en la carpeta de datos, que con el launcher es `{data}`, no `~/.local/share/zarecomp`.
+  - No están en el manifiesto ni en el catálogo.
+- Mods (`{data}/mods`) y perfiles (`{data}/profiles`): las mismas carpetas que en Windows.
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- glibc 2.35 o más nueva, Vulkan 1.3 y CPU con AVX2. El `.deb` de la v0.1.32 pide `libc6 (>= 2.35)` y `libvulkan1` (su `control`, leído por rangos; `docs/linux.md`, l. 12-13 y 203-206).
+- Nativo, sin Wine ni Proton: «Experimental» (`docs/linux.md`, l. 186-188).
+- FUSE: con el zip no hace falta. Con el AppImage, `fuse3` o `APPIMAGE_EXTRACT_AND_RUN=1` (l. 32-33).
+- Mando: la vibración, las luces y el giroscopio de los mandos de PlayStation y Switch necesitan acceso a `/dev/hidraw*` (las reglas udev de Steam); sin él, el mando funciona igual (l. 25-30).
+- Issues abiertos de Linux:
+  - #284: la GPU se cuelga con un ataque concreto (Linux, RTX 5080);
+  - #396: con Mesa ANV va el doble de rápido con un dispositivo Vulkan 1.2;
+  - #369: en Steam Deck no encontraba la partida tras pasar a la 0.1.28;
+  - #398: texto que parpadea en las cajas en Steam Deck, arreglado en la v0.1.31 según el proyecto.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya:
+  - elige el zip bueno, lo descomprime y quita la carpeta de arriba;
+  - marca ejecutables `zarecomp` y los ELF;
+  - lee el manifiesto, prepara con barra y juega con `zarecomp --play`;
+  - las partidas van y vienen con el PC (todo en `{data}`).
+- Hecho (2026-12-19), en el launcher: `extractZip` rehace en Linux los enlaces simbólicos de los zip que apuntan dentro de la carpeta del juego (`safeLinkTarget`, `src/main/archive.ts`). Este zip trae 21.
+- Hecho (2026-12-19): en Linux, «API gráfica» solo ofrece Vulkan, con una ayuda que lo explica (`linux.manifest`).
+- Falta, prioridad media: probar la preparación entera en Linux con una copia de prueba.
+- Falta, prioridad baja: ajustes de FSR 4 y DLSS para Linux, o una nota de dónde poner sus ficheros (`{data}`).
+
 ## Fuentes
 
 - https://github.com/Hexveil404/PokeZ-ARecomp/blob/pokemon-za/recomplauncher.json
@@ -164,3 +239,6 @@ Falta:
 - https://github.com/Hexveil404/PokeZ-ARecomp/blob/pokemon-za/README.md (requisitos, instalación, «Third-party launchers», perfiles, mods, multijugador, DirectX 12)
 - https://github.com/Hexveil404/PokeZ-ARecomp/releases/tag/v0.1.30 · https://github.com/Hexveil404/PokeZ-ARecomp/issues
 - Launcher (estado a 2026-12-05 22:50): `src\main\launcher.ts` (`runPrepare`: reconstrucción sin copia, l. 291–307), `src\renderer\src\components\Dialogs.tsx` (`partOfCopy`), `src\main\manifest.ts` (`mergeManifest`), `src\main\build.ts` (`makeTranslator`), `src\main\config.ts` (`readGameSettings`)
+- Linux (etiqueta `v0.1.32`): `ZA-Recomp-v0.1.32-linux-x86_64.zip` leído por rangos (lista, modos y enlaces, `recomplauncher.json`); el `control` de `zarecomp_0.1.32_amd64.deb` (sus primeros bytes); https://github.com/Hexveil404/PokeZ-ARecomp/tree/v0.1.32 — `docs/linux.md`, `tools/za/dist-linux.sh`, `tools/linux/AppRun`, `tools/zaprompts.spec`, `tools/dx12/build_dozen.sh`, `.github/workflows/linux-appimage.yml`, `runtime/paths.c`, `runtime/main.c`, `runtime/ui/launcher_prepare.h`, `runtime/ui/launcher.mm`, `runtime/settings.c`
+- Linux: issues abiertos #284, #369, #396 y #398
+- Linux, launcher (estado a 2026-12-18): `src\main\platformcore.ts`, `src\main\archive.ts` (`extractZip`), `src\main\manifest.ts` (`gameManifest`), `src\main\saves.ts`

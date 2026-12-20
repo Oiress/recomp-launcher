@@ -14,7 +14,7 @@ import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from '
 import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
 import { adoptInstall, detectInstall, installLatest, installRelease, uninstall } from './installer'
 import { ensureGameClosed, forceClose, isRunning, play, runPrepare, type PlayOptions } from './launcher'
-import { expandPath, loadManifest, makeCtx, resolvePathEntries, summarize, untouchedUntilPrepared } from './manifest'
+import { expandPath, gameCtx, gameManifest, resolvePathEntries, summarize, untouchedUntilPrepared } from './manifest'
 import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
 import { latestRelease, releaseList } from './releases'
 import {
@@ -34,6 +34,7 @@ import {
   remoteUnpair,
   takeRemotePlay
 } from './remote'
+import { gameDirs, isLinux, platformInfo, variantOf } from './platform'
 import { clearAllowed, escapes } from './safepaths'
 import { createSnapshot, deleteSnapshot, listSnapshots, restoreSnapshot, saveTargets } from './saves'
 import {
@@ -52,6 +53,12 @@ import { compareReleases, errorMessage, exists, rmrf } from './util'
 /* --------------------------- estado agregado --------------------------- */
 
 const releases = new Map<string, ReleaseInfo | undefined>()
+
+/** En Linux, lo que tiene instalado un juego (la versión para Linux o la de Windows): sus versiones nuevas son de eso. */
+function installedVariant(id: string): 'native' | 'proton' | undefined {
+  const g = store.game(id)
+  return g?.installDir ? variantOf(g) : undefined
+}
 const previews = new Map<string, RLInput[] | undefined>()
 let refreshing: Promise<void> | null = null
 
@@ -63,7 +70,7 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   let manifestSummary
   let extras
   if (installed?.installDir) {
-    const manifest = await loadManifest(installed.installDir, entry.manifest)
+    const manifest = await gameManifest(installed.installDir, entry, installed)
     manifestSummary = await summarize(manifest, entry, installed, store.settings.sharedInputs)
     extras = await gameExtras(installed.installDir).catch(() => undefined)
     status = 'installed'
@@ -97,6 +104,7 @@ async function buildState(): Promise<AppState> {
   const curated = await curatedCatalog()
   return {
     settings: store.settings,
+    platform: await platformInfo(),
     startup: startupStatus(),
     games,
     tasks: { ...tasks },
@@ -117,7 +125,7 @@ export function refreshReleases(): Promise<void> {
     await Promise.all(
       entries.map(async (e) => {
         try {
-          releases.set(e.id, await latestRelease(e))
+          releases.set(e.id, await latestRelease(e, false, installedVariant(e.id)))
         } catch {
           /* sin conexión o límite: se mantiene lo anterior */
         }
@@ -171,21 +179,33 @@ function win(): BrowserWindow | undefined {
 async function clearTarget(id: string, actionId: string): Promise<string> {
   const game = store.game(id)
   if (!game) throw new Error('No instalado.')
-  const manifest = await loadManifest(game.installDir, (await getEntry(id)).manifest)
+  const manifest = await gameManifest(game.installDir, await getEntry(id), game)
   const action = manifest?.actions?.find((a) => a.id === actionId && a.clear)
   if (!action?.clear) throw new Error('Este juego no tiene esa acción.')
   const notOurs = new Error('Esa carpeta no es del juego: no la vacío.')
   const [key, ...rest] = action.clear.replace(/\\/g, '/').split('/').filter(Boolean)
   const spec = manifest?.folders?.[key]
   if (escapes([...rest, ...(typeof spec === 'string' ? [spec] : (spec ?? []).map((x) => x.path))])) throw notOurs
-  const base = await resolvePathEntries(spec, makeCtx(game.installDir, game.inputs))
+  const base = await resolvePathEntries(spec, gameCtx(game))
   if (!base) throw new Error('No sé dónde está esa carpeta.')
   const target = resolve(base, ...rest)
-  const local = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
-  const roaming = app.getPath('appData')
+  // Las carpetas del usuario que ve el juego (con Proton, las de Windows dentro de su prefijo).
+  const dirs = gameDirs(id, game)
+  const local = dirs.local
+  const roaming = dirs.config
   const roots = {
-    data: [roaming, local, app.getPath('documents')],
-    shared: [tmpdir(), app.getPath('userData'), join(local, 'Temp'), join(local, 'Microsoft'), join(local, 'Packages'), join(local, 'Programs'), join(roaming, 'Microsoft')]
+    data: [roaming, local, dirs.documents],
+    shared: [
+      tmpdir(),
+      app.getPath('userData'),
+      join(local, 'Temp'),
+      join(local, 'Microsoft'),
+      join(local, 'Packages'),
+      join(local, 'Programs'),
+      join(roaming, 'Microsoft'),
+      // En Linux: lo del escritorio y de Steam, que no es de ningún juego.
+      ...(isLinux ? [join(local, 'applications'), join(local, 'Trash'), join(local, 'Steam'), join(roaming, 'autostart'), join(homedir(), '.steam')] : [])
+    ]
   }
   if (!clearAllowed(target, game.installDir, roots)) throw notOurs
   // Un enlace (o una carpeta de por medio que lo sea) podría llevar a otro sitio: cuenta dónde acaba de verdad.
@@ -194,6 +214,31 @@ async function clearTarget(id: string, actionId: string): Promise<string> {
     if (!clearAllowed(real, await realpath(game.installDir).catch(() => game.installDir), roots)) throw notOurs
   }
   return target
+}
+
+/** En Linux: abre una terminal a la vista con esa orden (la primera que haya de las de siempre). */
+async function openLinuxTerminal(command: string): Promise<void> {
+  const line = `${command}; echo; printf 'Pulsa Intro para cerrar esta ventana. '; read x`
+  const terminals: [string, string[]][] = [
+    ['x-terminal-emulator', ['-e', 'sh', '-c', line]],
+    ['konsole', ['-e', 'sh', '-c', line]],
+    ['gnome-terminal', ['--', 'sh', '-c', line]],
+    ['kgx', ['-e', 'sh', '-c', line]],
+    ['xfce4-terminal', ['-x', 'sh', '-c', line]],
+    ['xterm', ['-e', 'sh', '-c', line]]
+  ]
+  for (const [bin, args] of terminals) {
+    const ok = await new Promise<boolean>((resolvePromise) => {
+      const child = spawn(bin, args, { detached: true, stdio: 'ignore' })
+      child.once('error', () => resolvePromise(false))
+      child.once('spawn', () => {
+        child.unref()
+        resolvePromise(true)
+      })
+    })
+    if (ok) return
+  }
+  throw new Error(`No encuentro ninguna terminal. Abre una y escribe: ${command}`)
 }
 
 async function savesFolder(id: string): Promise<string | undefined> {
@@ -230,7 +275,7 @@ export function registerIpc(): void {
     await installLatest(id)
   })
   handle('rl:cancel', (id: string) => cancelTask(id))
-  handle('rl:releases', async (id: string) => releaseList(await getEntry(id)))
+  handle('rl:releases', async (id: string) => releaseList(await getEntry(id), installedVariant(id)))
   handle('rl:installVersion', (id: string, tag: string) => {
     if (typeof tag !== 'string' || !tag) throw new Error('Falta la versión.')
     return installRelease(id, tag)
@@ -287,13 +332,13 @@ export function registerIpc(): void {
       target = join(app.getPath('userData'), 'backups', id)
       await mkdir(target, { recursive: true })
     } else {
-      const manifest = await loadManifest(game.installDir, (await getEntry(id)).manifest)
+      const manifest = await gameManifest(game.installDir, await getEntry(id), game)
       const f = manifest?.folders?.[which]
-      target = f ? await resolvePathEntries(f, makeCtx(game.installDir, game.inputs)) : undefined
+      target = f ? await resolvePathEntries(f, gameCtx(game)) : undefined
     }
     if (!target) throw new Error('No sé dónde está esa carpeta.')
     if (!(await exists(target))) {
-      const manifest = await loadManifest(game.installDir, (await getEntry(id).catch(() => undefined))?.manifest)
+      const manifest = await gameManifest(game.installDir, await getEntry(id).catch(() => undefined), game)
       if (await untouchedUntilPrepared(manifest, game, target))
         throw new Error('Esa carpeta aparece al preparar el juego. Prepáralo primero.')
       await mkdir(target, { recursive: true }).catch(() => undefined)
@@ -425,6 +470,7 @@ export function registerIpc(): void {
   handle('rl:githubLogin', async () => {
     const gh = await findGh(true)
     if (!gh) throw new Error('No encuentro GitHub CLI (gh). Instálalo o usa un token personal.')
+    if (isLinux) return openLinuxTerminal(`'${gh.replace(/'/g, "'\\''")}' auth login --web --hostname github.com --git-protocol https --scopes repo`)
     // Abre una consola visible para que inicies sesión en el navegador.
     spawn('cmd.exe', ['/c', 'start', '"GitHub"', 'cmd', '/k', `"${gh}" auth login --web --hostname github.com --git-protocol https --scopes repo`], {
       detached: true,
@@ -449,7 +495,7 @@ export function registerIpc(): void {
   handle('rl:addEntry', async (entry: CatalogEntry) => {
     await addUserEntry(entry)
     try {
-      releases.set(entry.id, await latestRelease(entry))
+      releases.set(entry.id, await latestRelease(entry, false, installedVariant(entry.id)))
     } catch {
       /* se reintenta en el siguiente refresco */
     }
@@ -464,6 +510,12 @@ export function registerIpc(): void {
   })
 
   /* ajustes */
+  // Linux: volver a buscar los Proton instalados (al abrir Ajustes, o tras instalar uno).
+  handle('rl:platform', async () => {
+    const info = await platformInfo(true)
+    stateChanged()
+    return info
+  })
   handle('rl:saveSettings', async (patch: Partial<Settings>) => {
     const cur = store.settings
     store.settings = {
@@ -489,7 +541,7 @@ export function registerIpc(): void {
   handle('rl:resolveSpec', async (id: string, spec: string) => {
     const game = store.game(id)
     if (!game) return null
-    return expandPath(spec, makeCtx(game.installDir, game.inputs))
+    return expandPath(spec, gameCtx(game))
   })
 
   /* big picture: la ventana, el explorador de archivos del mando y cerrar el launcher */

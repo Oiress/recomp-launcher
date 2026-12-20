@@ -131,6 +131,17 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "settings": [
+            {
+              "id": "upscale_mode",
+              "help": "En Linux no hay FSR 3 ni DLSS/DLAA (solo están en Windows): si los eliges, el juego va sin escalado."
+            }
+          ]
+        },
+        "note": "La primera preparación baja las herramientas de compilación para Linux (Python y Zig, unos 100 MB) y compila el juego en tu PC. FSR 3 y DLSS solo están en Windows."
       }
     },
     {
@@ -256,6 +267,10 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "mode": "proton",
+        "note": "Va con la versión de Windows y Proton: la de Linux es un instalador en AppImage que el launcher aún no sabe preparar. La primera preparación compila el juego dentro de Proton (en Windows tarda de 15 a 40 minutos). La preparación con Proton aún no se ha probado."
       }
     },
     {
@@ -411,6 +426,67 @@
           }
         ],
         "folders": {"mods": [{"path": "{data}/mods"}]}
+      },
+      "linux": {
+        "saves": [
+          {"index": 0, "spec": "{data}/save", "path": "{data}/save", "kind": "dir"},
+          {"index": 1, "spec": "{install}/save", "path": "{install}/save", "kind": "dir"},
+          {
+            "index": 2,
+            "spec": "{local}/super-odyssey-pc-recomp/save",
+            "path": "{local}/super-odyssey-pc-recomp/save",
+            "kind": "dir"
+          }
+        ],
+        "manifest": {
+          "start": {"args": ["--play"], "env": {"ODYSSEY_NO_UPDATE_CHECK": "1"}},
+          "folders": {
+            "game": [
+              {"path": "{install}/extracted", "if": "{install}/extracted/exefs/main"},
+              {"path": "{local}/super-odyssey-pc-recomp/extracted", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main"},
+              {"path": "{data}/extracted"}
+            ],
+            "saves": [
+              {"path": "{install}/save", "if": "{install}/extracted/exefs/main"},
+              {"path": "{local}/super-odyssey-pc-recomp/save", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main"},
+              {"path": "{data}/save"}
+            ],
+            "logs": [
+              {"path": "{install}", "if": "{install}/extracted/exefs/main"},
+              {"path": "{local}/super-odyssey-pc-recomp", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main"},
+              {"path": "{data}"}
+            ]
+          },
+          "config": [
+            {
+              "format": "ini",
+              "file": [
+                {"path": "{install}/settings.ini", "if": "{install}/extracted/exefs/main"},
+                {
+                  "path": "{local}/super-odyssey-pc-recomp/settings.ini",
+                  "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main"
+                },
+                {"path": "{data}/settings.ini"}
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "upscaler",
+              "help": "En Linux solo hay FSR 2: DLSS, FSR 3, FSR 4 y XeSS son bibliotecas de Windows.",
+              "choices": [
+                {"label": "Desactivado", "set": {"upscale_method": "off"}},
+                {"label": "FSR 2", "set": {"upscale_method": "fsr2", "temporal_backend": "fsr2"}}
+              ]
+            },
+            {"id": "dlss_mode", "help": "Solo vale con DLSS, que en Linux no está."},
+            {
+              "id": "frame_gen",
+              "help": "La generación de fotogramas (DLSS y FSR 3) solo está en Windows: en Linux, déjala en «No»."
+            }
+          ]
+        },
+        "note": "La primera vez que pulses Jugar, el propio juego te pide la carpeta con exefs y romfs y compila (unos 20-25 minutos en una Steam Deck). En Linux solo tiene FSR 2: DLSS, FSR 3 y 4, XeSS y la generación de fotogramas son de Windows."
       }
     },
     {
@@ -484,6 +560,95 @@
             "run": {"args": ["--launcher"], "env": {"MKW_START_SCREEN": "", "MKW_UPDATE_CHECK": "0"}}
           }
         ]
+      },
+      "linux": {
+        "saves": [{"index": 0, "spec": "{data}/profile", "path": "{data}/profile", "kind": "dir"}],
+        "manifest": {
+          "saves": ["{data}/profile"],
+          "config": [{"id": "main", "format": "ini", "file": [{"path": "{data}/mkw.ini"}]}],
+          "settings": [
+            {
+              "id": "resolution",
+              "label": "Resolución",
+              "help": "A qué resolución dibuja el juego. «Original» es la de la consola.",
+              "choices": [
+                {"label": "Original", "set": {"resolution": "original"}},
+                {"label": "540p", "set": {"resolution": "540"}},
+                {"label": "720p", "set": {"resolution": "720"}},
+                {"label": "900p", "set": {"resolution": "900"}},
+                {"label": "1080p", "set": {"resolution": "1080"}},
+                {"label": "1440p", "set": {"resolution": "1440"}},
+                {"label": "2160p", "set": {"resolution": "2160"}},
+                {"label": "2880p (5K)", "set": {"resolution": "2880"}}
+              ],
+              "defaults": {"resolution": "original"}
+            },
+            {
+              "id": "fullscreen",
+              "label": "Ventana",
+              "choices": [
+                {"label": "En ventana", "set": {"fullscreen": "0"}},
+                {"label": "Pantalla completa", "set": {"fullscreen": "1"}}
+              ],
+              "defaults": {"fullscreen": "0"}
+            },
+            {
+              "id": "aspect",
+              "label": "Relación de aspecto",
+              "help": "Más ancha que 16:9 enseña más de la escena 3D en vez de estirarla.",
+              "choices": [
+                {"label": "16:9", "set": {"aspect": "16:9"}},
+                {"label": "Como la ventana", "set": {"aspect": "window"}},
+                {"label": "21:9", "set": {"aspect": "21:9"}},
+                {"label": "32:9", "set": {"aspect": "32:9"}},
+                {"label": "48:9", "set": {"aspect": "48:9"}}
+              ],
+              "defaults": {"aspect": "16:9"}
+            },
+            {
+              "id": "fps",
+              "label": "Fotogramas por segundo",
+              "help": "Automático sigue lo que pide cada escena, como en la consola. Un límite más bajo ayuda a las gráficas modestas.",
+              "choices": [
+                {"label": "Automático", "set": {"fps": "auto"}},
+                {"label": "Los del juego", "set": {"fps": "game"}},
+                {"label": "60", "set": {"fps": "60"}},
+                {"label": "30", "set": {"fps": "30"}}
+              ],
+              "defaults": {"fps": "auto"}
+            },
+            {
+              "id": "vsync",
+              "label": "Presentación",
+              "help": "Mailbox: poca latencia y sin cortes. V-Sync: la sincronización vertical de siempre. Immediate puede cortar la imagen.",
+              "choices": [
+                {"label": "Mailbox", "set": {"vk_present": "mailbox"}},
+                {"label": "V-Sync", "set": {"vk_present": "fifo"}},
+                {"label": "Immediate", "set": {"vk_present": "immediate"}}
+              ],
+              "defaults": {"vk_present": "mailbox"}
+            },
+            {
+              "id": "upscaler",
+              "label": "Escalado",
+              "help": "FSR 1 afila la imagen cuando se dibuja por debajo del tamaño de la ventana.",
+              "choices": [{"label": "Bilineal", "set": {"upscaler": "bilinear"}}, {"label": "FSR", "set": {"upscaler": "fsr"}}],
+              "defaults": {"upscaler": "bilinear"}
+            },
+            {
+              "id": "hdr",
+              "label": "HDR",
+              "help": "Automático lo enciende cuando la pantalla está en modo HDR.",
+              "choices": [{"label": "Automático", "set": {"hdr": "auto"}}, {"label": "Apagado", "set": {"hdr": "off"}}],
+              "defaults": {"hdr": "auto"}
+            }
+          ],
+          "exit_codes": {
+            "70": "Error fatal: se perdió la tarjeta gráfica o falló un reinicio. El registro está en recompdata/logs/mkw.log.",
+            "71": "El juego se cerró por un fallo. El registro está en recompdata/logs/mkw.log."
+          }
+        },
+        "note": "Se prepara en la pantalla de inicio del propio juego, que se abre al darle a Jugar: elige ahí tu copia y pulsa «Set up» (la primera vez compila el juego y baja 84 MB de herramientas de NVIDIA). Desde esa pantalla también se gestionan los mods."
       }
     },
     {
@@ -604,6 +769,21 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "prepare": {
+            "progress_logs": ["{install}/build/install-temp/dkb-*/logs/compile.log"],
+            "options": [{"id": "dlss", "os": ["windows", "linux"]}]
+          },
+          "settings": [
+            {
+              "id": "upscaler",
+              "help": "DLSS necesita una RTX con el controlador propietario de NVIDIA y haber marcado su descarga al preparar el juego. FSR 4 necesita una biblioteca de FSR 4 para Vulkan que pones tú en la carpeta game: AMD no la publica para Linux."
+            }
+          ]
+        },
+        "note": "Se compila en tu PC con paquetes de tu sistema (clang, ninja, SDL3, las cabeceras de Vulkan...): si falta alguno, la preparación se para, y «./setup.sh --check», en la carpeta del juego, dice cuáles faltan y cómo instalarlos. Necesita Linux 6.7 o más nuevo; en la Steam Deck no se puede preparar así."
       }
     },
     {
@@ -741,6 +921,18 @@
           {"id": "title-keys", "label": "Tus title.keys"}
         ],
         "folders": {"mods": [{"path": "{data}/mods"}], "profiles": [{"path": "{data}/profiles"}]}
+      },
+      "linux": {
+        "manifest": {
+          "settings": [
+            {
+              "id": "graphics_api",
+              "help": "En Linux solo hay Vulkan: DirectX 12 viene solo en la versión de Windows.",
+              "choices": [{"label": "Vulkan", "set": {"graphics_api": "vulkan"}}]
+            }
+          ]
+        },
+        "note": "Versión nativa experimental: el proyecto aún no había probado en Linux la preparación completa ni guardar partida. Necesita Vulkan 1.3, una CPU con AVX2 y al menos 8 GB de RAM."
       }
     },
     {
@@ -1050,6 +1242,65 @@
             "choices": [{"label": "No", "set": {"debug_mode": "false"}}, {"label": "Sí", "set": {"debug_mode": "true"}}]
           }
         ]
+      },
+      "linux": {
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{local}/Zelda64Recompiled/saves",
+            "path": "{home}/.config/Zelda64Recompiled/saves",
+            "kind": "dir"
+          },
+          {
+            "index": 1,
+            "spec": "{local}/Zelda64Recompiled/*.json",
+            "path": "{home}/.config/Zelda64Recompiled/*.json",
+            "kind": "glob"
+          },
+          {"index": 2, "spec": "{install}/saves", "path": "{install}/saves", "kind": "dir"}
+        ],
+        "manifest": {
+          "start": {"env": {"SDL_VIDEODRIVER": "x11"}},
+          "folders": {
+            "data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{home}/.config/Zelda64Recompiled"}],
+            "mods": [
+              {"path": "{install}/mods", "if": "{install}/portable.txt"},
+              {"path": "{home}/.config/Zelda64Recompiled/mods"}
+            ]
+          },
+          "config": [
+            {
+              "id": "graphics",
+              "format": "json",
+              "file": [
+                {"path": "{install}/graphics.json", "if": "{install}/portable.txt"},
+                {"path": "{home}/.config/Zelda64Recompiled/graphics.json"}
+              ]
+            },
+            {
+              "id": "general",
+              "format": "json",
+              "file": [
+                {"path": "{install}/general.json", "if": "{install}/portable.txt"},
+                {"path": "{home}/.config/Zelda64Recompiled/general.json"}
+              ]
+            }
+          ],
+          "settings": [
+            {
+              "id": "api_option",
+              "help": "En Linux solo hay Vulkan, y «Automática» es Vulkan. Si una copia de Windows trae Direct3D 12, el juego no arranca: elige «Automática».",
+              "choices": [
+                {"label": "Automática", "set": {"api_option": "Auto"}},
+                {"label": "Vulkan", "set": {"api_option": "Vulkan"}}
+              ]
+            }
+          ],
+          "exit_codes": {
+            "127": "El juego no ha podido arrancar en este Linux: falta una biblioteca del sistema o es demasiado vieja. Pide SDL2 2.26 o más nueva (Ubuntu 22.04 trae la 2.0.20), GTK 3 y FreeType."
+          }
+        },
+        "note": "En Linux guarda en ~/.config/Zelda64Recompiled y pide SDL2 2.26 o más nueva (Ubuntu 22.04 no llega), GTK 3 y una gráfica con Vulkan 1.2. Se abre con X11 (XWayland), porque en algunos escritorios Wayland el cuadro para elegir la ROM lo cierra."
       }
     },
     {
@@ -1207,6 +1458,10 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "mode": "proton",
+        "note": "En Linux se juega la versión de Windows con Proton: el proyecto solo publica para Linux un Flatpak, que el launcher no instala. La primera vez, el propio juego te pide los archivos de tu copia; con Proton usa siempre Vulkan."
       }
     },
     {
@@ -1355,6 +1610,36 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "exe": ["skate3"],
+        "saves": [
+          {"index": 0, "spec": "{config}/skate3", "path": "{local}/skate3", "kind": "dir"},
+          {"index": 1, "spec": "{install}/saves", "path": "{install}/saves", "kind": "dir"}
+        ],
+        "manifest": {
+          "prepare": {"program": ["skate3"], "args": ["--skate3_prepare_iso={input:game}"]},
+          "folders": {
+            "saves": [
+              {"path": "{install}/saves", "if": "{install}/saves"},
+              {"path": "{install}", "if": "{install}/portable.txt"},
+              {"path": "{local}/skate3"}
+            ],
+            "logs": [{"path": "{install}/logs", "if": "{install}/logs"}, {"path": "{local}/skate3/logs"}]
+          },
+          "config": [
+            {
+              "id": "main",
+              "format": "toml",
+              "file": [
+                {"path": "{install}/settings.toml", "if": "{install}/portable.txt"},
+                {"path": "{local}/skate3/settings.toml"}
+              ]
+            }
+          ],
+          "settings": [{"id": "gpu_backend", "choices": []}, {"id": "input_backend", "choices": []}]
+        },
+        "note": "Va la versión de Linux. Las partidas y los ajustes quedan en ~/.local/share/skate3. El proyecto avisa de que en algunos equipos va mejor la versión de Windows con Proton."
       }
     },
     {
@@ -1461,6 +1746,9 @@
             }
           ]
         }
+      },
+      "linux": {
+        "note": "Para prepararlo en Linux hace falta python3 (3.8 o más nuevo). La primera vez baja el compilador (zig, unos 55 MB). Pide glibc 2.35 o más nueva y una gráfica con Vulkan 1.1."
       }
     },
     {
@@ -1663,6 +1951,27 @@
             "open": "mods"
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "exit_codes": {
+            "121": "Longshot no ha podido compilar, actualizar o arrancar el juego. El motivo está en logs/longshot_update.log, dentro de la carpeta del juego (botón «Carpeta del juego»)."
+          },
+          "prepare": {
+            "exit_codes": {
+              "1": "Longshot no ha podido compilar el juego: el motivo está en la línea «error …» de abajo. Si es un fallo del propio compilador, el registro completo es build.log, en la carpeta work de su caché (normalmente ~/.cache/longshot/longshot-builder/work).",
+              "2": "Longshot no ha entendido la orden de preparación: la línea de abajo dice qué opción no conoce.",
+              "123": "Longshot ya está abierto o compilando con este perfil. Cierra el juego, o espera a que acabe esa compilación, y prepara otra vez."
+            }
+          },
+          "actions": [
+            {
+              "id": "mods",
+              "help": "Los mods de tu perfil (~/.config/Longshot/mods). Un mod que copies aquí empieza apagado: actívalo en el juego, menú F1, pestaña Mods."
+            }
+          ]
+        },
+        "note": "En Linux pide glibc 2.35 o más nueva, un procesador con AVX2 y una gráfica con Vulkan 1.3 (Mesa o el controlador de NVIDIA). En una Steam Deck, compílalo en la propia Deck y juega desde el modo juego."
       }
     },
     {
@@ -1719,6 +2028,10 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "manifest": {"start": {"env": {"SHIP_HOME": "{install}"}}, "settings": [{"id": "backend", "choices": []}]},
+        "note": "En Linux, deja la ROM (.z64) en la carpeta del juego antes de abrirlo la primera vez. Para elegirla en una ventana hace falta zenity (o kdialog en KDE)."
       }
     },
     {
@@ -1773,6 +2086,10 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "manifest": {"start": {"env": {"SHIP_HOME": "{install}"}}, "settings": [{"id": "backend", "choices": []}]},
+        "note": "En Linux, deja la ROM (.z64) en la carpeta del juego antes de abrirlo la primera vez. Si no la encuentra, la pide en una ventana que necesita zenity (o kdialog en KDE): sin él, ni la pide ni avisa."
       }
     },
     {
@@ -1862,6 +2179,26 @@
             "choices": [{"label": "Sí", "args": []}, {"label": "No", "args": ["--no-discord"]}]
           }
         ]
+      },
+      "linux": {
+        "exe": ["sm64coopdx"],
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{appdata}/sm64coopdx/sm64_save_file.bin",
+            "path": "{local}/sm64coopdx/sm64_save_file.bin",
+            "kind": "file"
+          },
+          {"index": 1, "spec": "{appdata}/sm64coopdx/sav", "path": "{local}/sm64coopdx/sav", "kind": "dir"}
+        ],
+        "manifest": {
+          "folders": {"data": "{local}/sm64coopdx", "mods": "{local}/sm64coopdx/mods", "dynos": "{local}/sm64coopdx/dynos/packs"},
+          "settings": [{"id": "backend", "choices": []}],
+          "exit_codes": {
+            "127": "sm64coopdx no ha arrancado: a tu Linux le falta una biblioteca que necesita (SDL2, libGL, libcurl o zlib) o es demasiado viejo para esta versión. Instala las que falten con el gestor de paquetes de tu distribución."
+          }
+        },
+        "note": "Usa bibliotecas de tu Linux: SDL2, libGL, libcurl y zlib. La ROM (baserom.us.z64) se deja en ~/.local/share/sm64coopdx o en la carpeta del juego, o se arrastra a la ventana."
       }
     },
     {
@@ -1993,6 +2330,49 @@
             "choices": [{"label": "No", "set": {"analog_cam_mode": "Off"}}, {"label": "Sí", "set": {"analog_cam_mode": "On"}}]
           }
         ]
+      },
+      "linux": {
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{local}/BanjoRecompiled/saves/bk.n64.us.1.0.bin",
+            "path": "{home}/.config/BanjoRecompiled/saves/bk.n64.us.1.0.bin",
+            "kind": "file"
+          },
+          {"index": 1, "spec": "{local}/BanjoRecompiled/saves", "path": "{home}/.config/BanjoRecompiled/saves", "kind": "dir"},
+          {"index": 2, "spec": "{local}/BanjoRecompiled/*.json", "path": "{home}/.config/BanjoRecompiled/*.json", "kind": "glob"},
+          {"index": 3, "spec": "{install}/saves", "path": "{install}/saves", "kind": "dir"}
+        ],
+        "manifest": {
+          "start": {"env": {"SDL_VIDEODRIVER": "x11"}},
+          "folders": {
+            "data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{home}/.config/BanjoRecompiled"}],
+            "mods": [{"path": "{install}/mods", "if": "{install}/portable.txt"}, {"path": "{home}/.config/BanjoRecompiled/mods"}]
+          },
+          "config": [
+            {
+              "id": "graphics",
+              "format": "json",
+              "file": [
+                {"path": "{install}/graphics.json", "if": "{install}/portable.txt"},
+                {"path": "{home}/.config/BanjoRecompiled/graphics.json"}
+              ]
+            },
+            {
+              "id": "general",
+              "format": "json",
+              "file": [
+                {"path": "{install}/general.json", "if": "{install}/portable.txt"},
+                {"path": "{home}/.config/BanjoRecompiled/general.json"}
+              ]
+            }
+          ],
+          "settings": [{"id": "api_option", "choices": []}],
+          "exit_codes": {
+            "127": "El juego no ha podido arrancar en este Linux: falta una biblioteca del sistema o es demasiado vieja. Pide glibc 2.35 y SDL2 2.26 o más nuevas (Ubuntu 22.04 trae la 2.0.20 de SDL2), GTK 3, FreeType y HarfBuzz."
+          }
+        },
+        "note": "En Linux guarda en ~/.config/BanjoRecompiled y pide glibc 2.35 y SDL2 2.26 o más nuevas (Ubuntu 22.04 no llega), GTK 3, una CPU con SSE4.1 y una gráfica con Vulkan 1.2. Se abre con X11 (XWayland), porque en algunos escritorios Wayland el cuadro para cargar la ROM lo cierra."
       }
     },
     {
@@ -2100,6 +2480,14 @@
             "choices": [{"label": "No", "set": {"Dev/DevMenu": "false"}}, {"label": "Sí", "set": {"Dev/DevMenu": "true"}}]
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "exit_codes": {
+            "127": "Sonic 1 y 2 no ha arrancado: a tu Linux le falta una biblioteca que necesita (SDL2, GLEW 2.2, libogg o libvorbis) o es demasiado viejo para esta versión. Instala las que falten con el gestor de paquetes de tu distribución."
+          }
+        },
+        "note": "Usa bibliotecas de tu Linux: SDL2, GLEW 2.2, libogg y libvorbis, y seguramente pide uno reciente (glibc 2.38: Ubuntu 24.04, Fedora 39 o más nuevos). Tu Data.rsdk va en la carpeta del juego."
       }
     },
     {
@@ -2231,6 +2619,14 @@
             "choices": [{"label": "No", "set": {"Dev/DevMenu": "false"}}, {"label": "Sí", "set": {"Dev/DevMenu": "true"}}]
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "exit_codes": {
+            "127": "Sonic CD no ha arrancado: a tu Linux le falta una biblioteca que necesita (SDL2, GLEW 2.2, libogg, libvorbis o libtheora) o es más viejo de lo que pide (glibc 2.38: Ubuntu 24.04, Fedora 39 o más nuevos). Instala las que falten con el gestor de paquetes de tu distribución."
+          }
+        },
+        "note": "Pide un Linux reciente (glibc 2.38: Ubuntu 24.04, Fedora 39 o más nuevos) y estas bibliotecas del sistema: SDL2, GLEW 2.2, libogg, libvorbis y libtheora. Tu Data.rsdk va en la carpeta del juego."
       }
     },
     {
@@ -2298,6 +2694,16 @@
             "choices": [{"label": "Sí", "set": {"pad_enabled": "true"}}, {"label": "No", "set": {"pad_enabled": "false"}}]
           }
         ]
+      },
+      "linux": {
+        "manifest": {
+          "settings": [{"id": "graphics_api", "choices": []}],
+          "exit_codes": {
+            "1": "El juego no pudo arrancar. En Linux solo usa Vulkan: actualiza el controlador de tu gráfica (Mesa o NVIDIA). El motivo lo dijo el propio juego en un cuadro antes de cerrarse, y queda en snap64.log, en la carpeta del juego.",
+            "127": "El juego no ha podido arrancar en este Linux: pide glibc 2.39 o más nueva (Ubuntu 24.04, SteamOS 3.8 o posteriores), SDL2 2.26 o más nueva y GTK 3."
+          }
+        },
+        "note": "La versión para Linux es experimental y solo usa Vulkan; pide glibc 2.39 o más nueva (SteamOS 3.8 vale), SDL2 2.26 o más nueva y GTK 3. La partida va en la carpeta del juego, como en Windows, así que las copias valen en los dos."
       }
     },
     {
@@ -2504,6 +2910,67 @@
             "run": {"args": ["--mods", "{data}/sin-mods"]}
           }
         ]
+      },
+      "linux": {
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{config}/TwilitRealm/Dusklight/USA/Card A",
+            "path": "{local}/TwilitRealm/Dusklight/USA/Card A",
+            "kind": "dir"
+          },
+          {
+            "index": 1,
+            "spec": "{config}/TwilitRealm/Dusklight/EUR/Card A",
+            "path": "{local}/TwilitRealm/Dusklight/EUR/Card A",
+            "kind": "dir"
+          },
+          {
+            "index": 2,
+            "spec": "{config}/TwilitRealm/Dusklight/JAP/Card A",
+            "path": "{local}/TwilitRealm/Dusklight/JAP/Card A",
+            "kind": "dir"
+          },
+          {
+            "index": 3,
+            "spec": "{config}/TwilitRealm/Dusklight/achievements.json",
+            "path": "{local}/TwilitRealm/Dusklight/achievements.json",
+            "kind": "file"
+          },
+          {
+            "index": 4,
+            "spec": "{config}/TwilitRealm/Dusklight/mod_data",
+            "path": "{local}/TwilitRealm/Dusklight/mod_data",
+            "kind": "dir"
+          },
+          {
+            "index": 5,
+            "spec": "{config}/TwilitRealm/Dusklight/MemoryCard*.raw",
+            "path": "{local}/TwilitRealm/Dusklight/MemoryCard*.raw",
+            "kind": "glob"
+          }
+        ],
+        "manifest": {
+          "folders": {
+            "data": "{local}/TwilitRealm/Dusklight",
+            "mods": "{local}/TwilitRealm/Dusklight/mods",
+            "texturas": "{local}/TwilitRealm/Dusklight/texture_replacements",
+            "logs": "{local}/TwilitRealm/Dusklight/logs"
+          },
+          "config": [{"id": "main", "format": "json", "file": "{local}/TwilitRealm/Dusklight/config.json"}],
+          "settings": [
+            {
+              "id": "backend",
+              "help": "En Linux no hay Direct3D: queda Vulkan. Si la elegida no está disponible, el juego usa la automática.",
+              "choices": [
+                {"label": "Automática", "set": {"backend.graphicsBackend": "auto"}},
+                {"label": "Vulkan", "set": {"backend.graphicsBackend": "vulkan"}}
+              ]
+            },
+            {"id": "console", "choices": []}
+          ]
+        },
+        "note": "Va la versión de Linux (AppImage). Sus datos (partidas, ajustes y mods) quedan en ~/.local/share/TwilitRealm/Dusklight; en Linux no hay modo portátil."
       }
     },
     {
@@ -2689,6 +3156,22 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "mode": "native",
+        "asset": "^(LAS[. ]Recomp|ReAwakening)-(v|beta_)?[0-9][0-9.]*-linux-x86_64\\.AppImage$",
+        "saves": [{"index": 0, "spec": "{install}/save", "path": "{local}/lasrecomp/save", "kind": "dir"}],
+        "manifest": {
+          "folders": {"data": "{local}/lasrecomp", "saves": "{local}/lasrecomp/save", "randomizer": "{local}/lasrecomp/rando"},
+          "config": [{"id": "main", "format": "ini", "file": "{local}/lasrecomp/larecomp.ini"}],
+          "settings": [
+            {
+              "id": "language",
+              "help": "Automático sigue el idioma del sistema (LANG). Portugués de Brasil solo cambia los menús: el texto del juego queda en inglés."
+            }
+          ]
+        },
+        "note": "En Linux guarda todo (su copia del juego, las partidas y los ajustes) en ~/.local/share/lasrecomp, no en la carpeta del juego. Se prepara él mismo en su pantalla de inicio, como en Windows: necesita unos 12 GB libres en esa carpeta, Vulkan 1.3 y glibc 2.35 o más nueva."
       }
     },
     {
@@ -2786,6 +3269,7 @@
           {
             "id": "game",
             "label": "Juego al abrir",
+            "in": "args",
             "group": "Inicio",
             "help": "Sin elegir, eidos abre el último al que jugaste. Si aún no tiene los datos de ese juego, te pide su ROM.",
             "choices": [
@@ -2809,6 +3293,16 @@
         "exit_codes": {
           "3": "eidos se ha cerrado por un fallo (código 3). Si se repite en el mismo sitio, cuéntalo en sus issues de GitHub o en su Discord, con lo que estabas haciendo."
         }
+      },
+      "linux": {
+        "asset": "^eidos-(standalone-)?\\d.*-linux-x86_64\\.AppImage$",
+        "saves": [{"index": 0, "spec": "{appdata}/eidos/profiles", "path": "{local}/eidos/profiles", "kind": "dir"}],
+        "manifest": {
+          "start": {"args": ["--standalone", "--window"]},
+          "folders": {"data": [{"path": "{local}/eidos"}]},
+          "settings": [{"id": "window", "in": "args"}, {"id": "layout", "in": "args"}]
+        },
+        "note": "La primera vez, eidos te pide la ROM en su propia ventana: elígela o arrástrala encima. En Linux, el launcher aún no puede prepararlo por ti."
       }
     },
     {
@@ -3158,6 +3652,43 @@
             "run": {"program": "msr-native.exe", "args": ["--launcher"]}
           }
         ]
+      },
+      "linux": {
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{install}/user/native-save/savedata",
+            "path": "{local}/msr-native/user/native-save/savedata",
+            "kind": "dir"
+          }
+        ],
+        "manifest": {
+          "start": {"args": ["--direct"]},
+          "folders": {
+            "user": [{"path": "{install}/user", "if": "{install}/user"}, {"path": "{local}/msr-native/user"}],
+            "saves": [
+              {"path": "{install}/user/native-save/savedata", "if": "{install}/user"},
+              {"path": "{local}/msr-native/user/native-save/savedata"}
+            ],
+            "mods": [{"path": "{install}/user/mods", "if": "{install}/user"}, {"path": "{local}/msr-native/user/mods"}],
+            "logs": [{"path": "{install}/user/logs", "if": "{install}/user"}, {"path": "{local}/msr-native/user/logs"}]
+          },
+          "config": [
+            {
+              "id": "main",
+              "file": [
+                {"path": "{install}/user/msr/settings.ini", "if": "{install}/user"},
+                {"path": "{local}/msr-native/user/msr/settings.ini"}
+              ]
+            }
+          ],
+          "settings": [{"id": "hdr", "choices": []}],
+          "exit_codes": {
+            "1": "msr2ds no ha podido abrir su ventana: no encontró una gráfica con Vulkan 1.3 u OpenGL 3.3. El motivo está en launcher.log, en su carpeta «Datos de usuario».",
+            "2": "msr2ds no ha reconocido algún argumento. En Linux se abre con --direct, que tiene que ir solo: quita los «Argumentos extra» de la ficha."
+          }
+        },
+        "note": "La primera vez se abre el launcher del juego: elige tu copia (con «Browse...», que necesita zenity o kdialog, o escribiendo la ruta) y pulsa «Build the native code». Descarga sus herramientas con curl, y en la Steam Deck puede tardar más de media hora."
       }
     },
     {
@@ -3361,6 +3892,10 @@
           "1": "No se ha podido cargar tu copia o arrancar la parte gráfica. Abre «Registros» y mira zakuro.log.",
           "2": "El juego ha recibido argumentos que no entiende."
         }
+      },
+      "linux": {
+        "manifest": {"prepare": {"program": ["uprising-recompiled"]}},
+        "note": "La versión para Linux pide glibc 2.31 o más nueva (SteamOS 3.4 en adelante) y Vulkan 1.3, u OpenGL si no hay Vulkan. La partida y los ajustes van en la carpeta del juego, como en Windows, así que las copias valen en los dos."
       }
     },
     {
@@ -3547,6 +4082,10 @@
             ]
           }
         ]
+      },
+      "linux": {
+        "mode": "proton",
+        "note": "No hay versión para Linux: se abre la de Windows con Proton. Hoy, con Proton, la preparación de la primera vez falla al compilar el código del juego (issue #27 del proyecto), y solo hay un apaño a mano."
       }
     },
     {
@@ -3754,6 +4293,9 @@
             "choices": [{"label": "No", "set": {"skipintro": "off"}}, {"label": "Sí", "set": {"skipintro": "on"}}]
           }
         ]
+      },
+      "linux": {
+        "note": "La primera vez se compila con el python3 de tu sistema (SteamOS y casi todas las distribuciones lo traen) y tarda unos 2 minutos. Para elegir la ROM hace falta xdg-desktop-portal o zenity; si no, ponla como rom/CT.nds en la carpeta del juego."
       }
     },
     {
@@ -4060,6 +4602,36 @@
             "exit_codes": {"0": "ok"}
           }
         ]
+      },
+      "linux": {
+        "exe": ["wind-waker-hd"],
+        "manifest": {
+          "prepare": {
+            "program": ["tools/setup-in-terminal.sh"],
+            "args": [
+              "--yes",
+              "--no-launch",
+              "--no-shortcuts",
+              "--image={input:game}",
+              "--game-dir={input:folder}",
+              "--common-key={input:common}",
+              "--disc-key={input:disc-key}"
+            ],
+            "label": "Preparando el juego con tu copia (unos minutos; la primera vez descarga un compilador de 55 MB, y Python si el sistema no lo tiene)",
+            "exit_codes": {
+              "1": "La preparación se ha parado. El motivo está en las últimas líneas y en data/setup.log, dentro de la carpeta del juego.",
+              "2": "El programa de preparación no ha aceptado sus opciones: puede que esta versión las haya cambiado. Prueba con «Ventana de preparación del juego»."
+            }
+          },
+          "actions": [
+            {
+              "id": "setup",
+              "help": "La ventana de preparación del propio juego, la misma que se abre con la acción «Setup» de su entrada de menú: traer partidas de Cemu, de una Wii U o de GameCube, hacer y elegir partidas del randomizer, añadir los idiomas de una copia europea o japonesa, reparar o cambiar de copia. En esta versión se maneja con ratón y teclado, no con el mando.",
+              "run": {"program": ["wind-waker-hd"], "args": ["--setup"]}
+            }
+          ]
+        },
+        "note": "Va la versión de Linux (el zip): todo queda en la carpeta del juego, como en Windows. Pide glibc 2.35 y Vulkan 1.3; para preparar, Python 3.8 (si no lo hay, descarga uno de unos 75 MB) y un compilador de 55 MB."
       }
     },
     {
@@ -4315,6 +4887,127 @@
                 "run": {"args": ["--config"]}
               }
             ]
+          },
+          "linux": {
+            "mode": "native",
+            "saves": [
+              {"index": 0, "spec": "{install}/save", "path": "{local}/savagewind/save", "kind": "dir"},
+              {"index": 1, "spec": "{install}/save-profiles", "path": "{local}/savagewind/save-profiles", "kind": "dir"},
+              {"index": 2, "spec": "{install}/save_profile.txt", "path": "{local}/savagewind/save_profile.txt", "kind": "file"}
+            ],
+            "manifest": {
+              "start": {"args": ["--game"]},
+              "config": [{"id": "main", "format": "ini", "file": "{local}/savagewind/savagewind.ini"}],
+              "folders": {"saves": "{local}/savagewind/save", "logs": "{local}/savagewind", "mods": "{local}/savagewind/mods"},
+              "actions": [{"id": "saves", "open": "saves"}, {"id": "logs", "open": "logs"}],
+              "settings": [
+                {
+                  "id": "window",
+                  "choices": [
+                    {"label": "Windowed", "set": {"fullscreen": "0"}},
+                    {"label": "Fullscreen", "set": {"fullscreen": "1", "fullscreen_mode": "auto"}},
+                    {"label": "Borderless", "set": {"fullscreen": "1", "fullscreen_mode": "borderless"}},
+                    {"label": "Exclusive", "set": {"fullscreen": "1", "fullscreen_mode": "exclusive"}}
+                  ],
+                  "defaults": {"fullscreen": "0", "fullscreen_mode": "auto"}
+                },
+                {
+                  "id": "frame_rate",
+                  "choices": [
+                    {"label": "30", "set": {"frame_rate": "30"}},
+                    {"label": "60", "set": {"frame_rate": "60"}},
+                    {"label": "90", "set": {"frame_rate": "90"}},
+                    {"label": "120", "set": {"frame_rate": "120"}},
+                    {"label": "144", "set": {"frame_rate": "144"}},
+                    {"label": "165", "set": {"frame_rate": "165"}},
+                    {"label": "240", "set": {"frame_rate": "240"}},
+                    {"label": "360", "set": {"frame_rate": "360"}},
+                    {"label": "Match display", "set": {"frame_rate": "display"}},
+                    {"label": "Unlimited", "set": {"frame_rate": "off"}}
+                  ],
+                  "defaults": {"frame_rate": "60"}
+                },
+                {
+                  "id": "vsync",
+                  "choices": [
+                    {"label": "Fast", "set": {"vsync": "fast"}},
+                    {"label": "On", "set": {"vsync": "on"}},
+                    {"label": "Adaptive", "set": {"vsync": "adaptive"}},
+                    {"label": "Off", "set": {"vsync": "off"}}
+                  ],
+                  "defaults": {"vsync": "fast"}
+                },
+                {
+                  "id": "render_scale",
+                  "choices": [
+                    {"label": "50%", "set": {"render_scale": "50"}},
+                    {"label": "75%", "set": {"render_scale": "75"}},
+                    {"label": "100%", "set": {"render_scale": "100"}},
+                    {"label": "125%", "set": {"render_scale": "125"}},
+                    {"label": "150%", "set": {"render_scale": "150"}},
+                    {"label": "200%", "set": {"render_scale": "200"}}
+                  ],
+                  "defaults": {"render_scale": "100"}
+                },
+                {
+                  "id": "upscaler",
+                  "choices": [{"label": "Off", "set": {"upscaler": "off"}}, {"label": "AMD FSR 1", "set": {"upscaler": "fsr1"}}],
+                  "defaults": {"upscaler": "off"}
+                },
+                {
+                  "id": "antialias",
+                  "choices": [
+                    {"label": "Off", "set": {"antialias": "off"}},
+                    {"label": "SMAA", "set": {"antialias": "smaa"}},
+                    {"label": "TAA", "set": {"antialias": "taa"}}
+                  ],
+                  "defaults": {"antialias": "off"}
+                },
+                {
+                  "id": "anisotropy",
+                  "choices": [
+                    {"label": "Game's own", "set": {"anisotropy": "game"}},
+                    {"label": "2x", "set": {"anisotropy": "2x"}},
+                    {"label": "4x", "set": {"anisotropy": "4x"}},
+                    {"label": "8x", "set": {"anisotropy": "8x"}},
+                    {"label": "16x", "set": {"anisotropy": "16x"}}
+                  ],
+                  "defaults": {"anisotropy": "2x"}
+                },
+                {
+                  "id": "hdr",
+                  "choices": [
+                    {"label": "Auto", "set": {"hdr": "auto"}},
+                    {"label": "On", "set": {"hdr": "on"}},
+                    {"label": "Off", "set": {"hdr": "off"}}
+                  ],
+                  "defaults": {"hdr": "auto"},
+                  "help": "Solo con Wayland: con X11 no hay HDR. Auto usa HDR cuando el escritorio lo tiene encendido en esa pantalla. On lo pide siempre. Off se queda en SDR."
+                },
+                {
+                  "id": "button_icons",
+                  "choices": [
+                    {"label": "Auto", "set": {"button_icons": "auto"}},
+                    {"label": "Keyboard", "set": {"button_icons": "keyboard"}},
+                    {"label": "Xbox", "set": {"button_icons": "xbox"}},
+                    {"label": "PlayStation", "set": {"button_icons": "playstation"}},
+                    {"label": "Nintendo", "set": {"button_icons": "nintendo"}},
+                    {"label": "Steam Deck", "set": {"button_icons": "steamdeck"}}
+                  ],
+                  "defaults": {"button_icons": "auto"}
+                },
+                {
+                  "id": "perf_overlay",
+                  "choices": [
+                    {"label": "Off", "set": {"perf_overlay": "off"}},
+                    {"label": "FPS", "set": {"perf_overlay": "fps"}},
+                    {"label": "Full", "set": {"perf_overlay": "full"}}
+                  ],
+                  "defaults": {"perf_overlay": "off"}
+                }
+              ]
+            },
+            "note": "Va la versión de Linux (AppImage). Todo queda en ~/.local/share/savagewind (unos 20 GB, que no se borran al desinstalar). La primera vez, el juego pide la carpeta de tu copia y la prepara (unos 15 minutos)."
           }
         },
         {
@@ -4546,6 +5239,26 @@
                 ]
               }
             ]
+          },
+          "linux": {
+            "saves": [
+              {"index": 0, "spec": "{install}/data/savedata", "path": "{local}/TriAevum/data/savedata", "kind": "dir"},
+              {"index": 1, "spec": "{install}/data/config", "path": "{local}/TriAevum/data/config", "kind": "dir"}
+            ],
+            "manifest": {
+              "start": {"env": {"TRIAEVUM_FORGE_LANGUAGE": "es"}},
+              "folders": {"data": "{local}/TriAevum/data", "mods": "{local}/TriAevum/data/mods"},
+              "config": [{"id": "game", "format": "json", "file": "{local}/TriAevum/data/config/TriAevum.json"}],
+              "actions": [
+                {
+                  "id": "forge",
+                  "label": "Abrir Forge",
+                  "help": "La ventana de preparación del propio juego: elegir otra copia, reparar o actualizar. Es la misma que se abre sola la primera vez y después de cada actualización.",
+                  "run": {"args": ["--forge"]}
+                }
+              ]
+            },
+            "note": "Va la versión de Linux (AppImage). La primera vez se abre Forge y pide tu volcado; si no apagas «Usar el paquete de interfaz HD» en «Mejoras», descarga 451 MB. Los datos quedan en ~/.local/share/TriAevum y no se borran al desinstalar."
           }
         },
         {
@@ -4673,6 +5386,26 @@
                 ]
               }
             ]
+          },
+          "linux": {
+            "saves": [
+              {"index": 0, "spec": "{install}/data/savedata", "path": "{local}/TriAevum-MM3D/data/savedata", "kind": "dir"},
+              {"index": 1, "spec": "{install}/data/config", "path": "{local}/TriAevum-MM3D/data/config", "kind": "dir"}
+            ],
+            "manifest": {
+              "start": {"env": {"TRIAEVUM_FORGE_LANGUAGE": "es"}},
+              "folders": {"data": "{local}/TriAevum-MM3D/data"},
+              "config": [{"id": "game", "format": "json", "file": "{local}/TriAevum-MM3D/data/config/TriAevum.json"}],
+              "actions": [
+                {
+                  "id": "forge",
+                  "label": "Abrir Forge",
+                  "help": "La ventana de preparación del propio juego: elegir otra copia, reparar o actualizar. Es la misma que se abre sola la primera vez y después de cada actualización.",
+                  "run": {"args": ["--forge"]}
+                }
+              ]
+            },
+            "note": "Va la versión de Linux (AppImage). La primera vez se abre Forge y pide tu volcado europeo. Los datos quedan en ~/.local/share/TriAevum-MM3D y no se borran al desinstalar."
           }
         }
       ]

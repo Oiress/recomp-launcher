@@ -532,6 +532,152 @@ Falta:
 - El nombre exacto de la próxima release de Windows: sale del Makefile de `develop`, no de una release.
 - El nombre de la detección de #587: solo está en una captura.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v0.6.3` (2026-12-12) · Modo: **native** (cada release estable trae un AppImage para Linux x86-64, y el juego se prepara él mismo, como en Windows).
+- Fuentes abreviadas: **[X]** peiikai/LASRecomp en `v0.6.3` (`36af228`); **[Y]** su rama `develop` en `446f380` (2026-12-18), sin publicar; **[T]** AppImage/type2-runtime en `20251108` (`dd6cebe`), el arranque que lleva su AppImage; **[L]** este launcher. «L…» son líneas.
+- Tiene aviso de antivirus: para esta inspección no se ha descargado ni leído ningún fichero de sus releases, tampoco el AppImage. Lo que lleva dentro sale del script que lo arma y de su CI.
+
+### Fichero
+
+- Las ocho releases estables (`beta_5` a `v0.6.3`) traen `LAS.Recomp-<versión>-linux-x86_64.AppImage` y `…-linux-aarch64.AppImage` (`gh api repos/peiikai/LASRecomp/releases`). El de x86-64 de la v0.6.3 ocupa 108,4 MB (113 633 784 bytes, sha256 `e7898aadc56cecc3cb8c82c197885d0086e001828681fd796fce3c21e6795e85`).
+  - El de aarch64 es experimental: es una copia de la nocturna del día ([X] `docs/linux.md` L3–8; `.github/workflows/release.yml` L22–24).
+- **La elección automática acierta hoy.** Coge el AppImage x86-64 de cada estable (probado con `pickLinuxAsset` sobre los nombres de la v0.6.3 y la `beta_5.4`; [L] `src/main/platformcore.ts` L100–147). El `releaseTag` de la entrada ya deja fuera la nocturna y las de prueba.
+- **Aun así, `linux.asset`.** La nocturna ya publica, además del AppImage, un `…-linux-x86_64.tar.gz`, con los dos nombres (`LAS.Recomp-…` y `ReAwakening-…`; ficheros de la release `nightly` del 2026-12-17).
+  - Si la próxima estable lo trae, la elección automática se quedará con el `.tar.gz` (13 puntos frente a 12).
+  - Ese `.tar.gz` es portátil: con su `portable.txt`, guarda los datos junto al programa, en `{install}`, y no mira `~/.local/share/lasrecomp` ([Y] `runtime/paths.c` L127–179; PR #856). Quien ya jugó perdería de vista su copia preparada y sus partidas, y `linux.saves` apuntaría a otro sitio.
+  - La expresión fija el AppImage, también con el nombre `ReAwakening-`. Probada con `pickLinuxAsset` sobre los ficheros de la v0.6.3, los de la `beta_5.4` y los de una estable inventada con los de la nocturna (`ReAwakening-v1.0.0-linux-x86_64.AppImage` y `.tar.gz`…).
+
+### Qué trae y qué se abre
+
+- **Un solo fichero.** El launcher deja el AppImage tal cual en `{install}`, con permiso de ejecución, y al actualizar borra el de la versión anterior ([L] `src/main/installer.ts` L133–136 y L155–156). Lo encuentra solo, porque es el único programa de la carpeta ([L] `src/main/manifest.ts` L202–226; `launcher.ts` L254–260): no hace falta `linux.exe`.
+- **Lo que lleva dentro**, según el script que lo arma ([X] `tools/linux/package.sh` L7–10 y L39–60):
+  - `AppRun`, que abre `usr/bin/lasrecomp` sin cambiar de carpeta ([X] `tools/linux/AppRun` L1–4);
+  - en `usr/bin`, junto al programa: `lasgen/` (el generador del código del juego), `zig/` (el compilador), `gamelib-src/` (lo que se compila con él), `rando-gen/` (el randomizer), las letras y el icono;
+  - en `usr/lib`: SDL3, FFmpeg (solo LGPL) y shaderc. glibc, libstdc++, el cargador de Vulkan y los drivers son los del sistema (L62–82).
+  - Ningún código del juego: CI lo comprueba antes de publicar ([X] `package.sh` L35; `release.yml` L449–458).
+  - `docs/linux.md` L100–102 no nombra `lasgen` ni `zig`, pero `package.sh` sí los mete (L53–57).
+- **Sin `recomplauncher.json`** en la v0.6.3. `develop` lo pondrá en la raíz del AppImage (PR #856), donde el launcher no lo ve: solo lee el de `{install}`. Vale la entrada del catálogo, con `linux.manifest`.
+- **AppImage de tipo 2** (arranque `type2-runtime` 20251108, [X] `package.sh` L100–108).
+  - No usa `libfuse.so.2`: busca en el `PATH` un `fusermount` o `fusermount3` con setuid ([T] `src/runtime/runtime.c` L417–510 y L1740–1751).
+  - Con `APPIMAGE_EXTRACT_AND_RUN=1` se descomprime entero en `/tmp` (o `$TMPDIR`) en cada arranque, y se borra al cerrar (L1580–1670).
+
+### Preparación
+
+- **Igual que en Windows: la hace el propio juego en su pantalla de inicio** ([X] `docs/linux.md` L19). La entrada no lleva `prepare`, y el launcher enseña «Jugar» desde el principio.
+  1. Elige la carpeta del jugador con el selector del escritorio. Necesita `xdg-desktop-portal` o `zenity`: sin ninguno de los dos, lo dice en un aviso ([X] `runtime/ui/launcher.mm` L701–716).
+  2. Copia `exefs` y `romfs` a `extracted/`, en su carpeta de datos. En el mismo sistema de ficheros hace enlaces duros (`link()`); si no, copia los 6,3 GB ([X] `runtime/romfs_build.c` L291–294).
+  3. Compila el código con lo que trae el AppImage: `lasgen/lasgen` y `zig/zig cc` para `x86_64-linux-gnu`, a `extracted/lasgame.so` ([X] `runtime/gamebuild.c` L305–318 y L481–489; `runtime/gamelib.h` L13–22). Si faltaran: «the game code builder is missing from this copy of LAS Recomp» (L363 y L452).
+  4. La caché de zig va dentro de la carpeta de trabajo (L728–736). Nada se escribe en el AppImage, que es de solo lectura.
+- **Disco:** unos 12 GB libres, como en Windows ([X] `README.md` L38), pero en la partición de `~/.local/share`, no en la de la biblioteca. Si la copia del juego está en otro sistema de ficheros (la tarjeta SD de una Steam Deck), no hay enlaces duros y los 6,3 GB se copian enteros (deducido de `romfs_build.c` L293).
+- **Tiempo:** no se ha medido. El README cuenta una preparación mucho más rápida en la Steam Deck desde #434 (L263).
+- **No entra en modo de desarrollo.** El launcher lo abre con la carpeta de trabajo en `{install}` ([L] `launcher.ts` L288), que nunca tiene `extracted/`, la carpeta que mira esa regla ([X] `runtime/paths.c` L341). En Windows sí entraba (ver «Partidas»).
+
+### Partidas
+
+- **Todo va a `~/.local/share/lasrecomp`** (`$XDG_DATA_HOME/lasrecomp` si esa variable es una ruta absoluta), no a la carpeta del programa: el AppImage es de solo lectura ([X] `runtime/paths.c` L137–141; `docs/linux.md` L21–25; `README.md` L210–217). Es la misma carpeta que `{local}/lasrecomp` del launcher ([L] `platformcore.ts` L28–36).
+  - Manda la primera regla que se cumpla: `LARECOMP_DATA_ROOT`; `extracted/` en la carpeta de inicio; la carpeta que nombre `~/.local/share/lasrecomp/data_root.txt`; y `~/.local/share/lasrecomp` ([X] `paths.c` L333–366).
+  - Arranca dentro de esa carpeta, y ahí van `save/`, `rando/`, `larecomp.ini`, `cache/`, `extracted/` y los registros (L113–115 y L367–380).
+- **Los mismos ficheros que en el PC:** `save/save_<tipo>/savedataN.bin`, con el diario `.pending`, del mismo código en todos los sistemas ([X] `runtime/services/fs.c` L31, L1061–1069, L1090–1097 y L1118–1123). Una copia del PC se restaura tal cual en Linux, y al revés. `*.pending` ya queda fuera por el `saves_exclude` de la entrada.
+
+  | index | PC | Linux | kind |
+  |---|---|---|---|
+  | 0 | `{install}/save` | `{local}/lasrecomp/save` | dir |
+
+- **La carpeta de datos se puede mover.** En Windows, tras preparar, esa opción sale desactivada (ver «Partidas»). En Linux no, porque la carpeta de inicio no tiene `extracted/` ([X] `paths.c` L512–517; `launcher.mm` L1979–1981). Si el jugador la mueve, la nueva queda en `~/.local/share/lasrecomp/data_root.txt` (`paths.c` L108–117), y el launcher no la sigue: copiaría la carpeta de antes.
+- Las partidas del randomizer siguen fuera de `saves`, como en el PC: `~/.local/share/lasrecomp/rando/<semilla>/save` (`fs.c` L1064–1067).
+
+### Ajustes, mods y logros
+
+- **`larecomp.ini`**, en la carpeta de datos: `{local}/lasrecomp/larecomp.ini` ([X] `runtime/settings.c` L24–27, ruta relativa a esa carpeta). Las claves son las del PC.
+  - `linux.manifest` cambia su `file`. El `new` de la entrada se queda, porque se mezcla por `id` ([L] `src/main/manifestmerge.ts` L17–26 y L38).
+  - Si la carpeta aún no existe, el launcher la crea al escribir un ajuste ([L] `src/main/config.ts` L171–172).
+- **Carpetas** de la entrada (`data`, `saves` y `randomizer`): en Linux, dentro de `{local}/lasrecomp`.
+- **Idioma «Automático»:** en Linux sigue `LC_ALL`, `LC_MESSAGES` o `LANG`, no el idioma de Windows ([X] `settings.c` L127–157). `linux.manifest` corrige solo la ayuda de ese ajuste.
+- **Mods y logros:** la v0.6.3 no tiene, como la v0.6.2.
+- **Versiones nuevas:** en Linux las busca con `/usr/bin/curl` ([X] `launcher.mm` L191–206). El `LARECOMP_NO_UPDATE_CHECK=1` de la entrada también vale aquí (L2159). La v0.6.3 no se actualiza sola: solo enseña un enlace a la release (L3116–3137).
+- **Registro y errores, también desde el launcher.** Sin terminal (y el launcher no le da una), la salida va a `~/.local/share/lasrecomp/lasrecomp.log`, con los cinco anteriores ([X] `runtime/platform/linux.c` L382–383 y L417–443; `docs/linux.md` L21–25). Con eso, los errores salen en un cuadro: el de la CPU sin AVX2 (`linux.c` L449–461), el de la carpeta (`paths.c` L99–103) y el de un fallo, con lo que pasó (`linux.c` L603–621). En Windows, desde el launcher, no (ver «Falta»).
+  - Un fallo acaba en `abort()` ([X] `runtime/dispatch.c` L258–261). En Linux eso es la señal SIGABRT, no el código 3, así que el mensaje del 3 de la entrada no sale ([L] `launcher.ts` L175). Descomprimido (`APPIMAGE_EXTRACT_AND_RUN`), el arranque del AppImage lo devuelve como 127 ([T] `runtime.c` L1657–1659).
+
+### Requisitos y problemas
+
+- **Sistema:** glibc 2.35 o más nueva (Ubuntu 22.04, Debian 12, Fedora 36, Arch…), un driver de Vulkan 1.3 (Mesa RADV, ANV, NVK… o el de NVIDIA) y una CPU con AVX2 ([X] `docs/linux.md` L14–15; `README.md` L30–38). Se compila en contenedores de Ubuntu 22.04 (`docs/linux.md` L81–84).
+  - Sin AVX2, FMA y BMI2, sale con el código 1 y un cuadro ([X] `linux.c` L449–461).
+  - Desde Linux 6.7 vigila por páginas lo que escribe el juego; con uno anterior va sin eso (`docs/linux.md` L16–18).
+- **Wayland y X11:** lleva SDL 3.4.16 ([X] `README.md` L392). Ningún issue abierto de Wayland.
+- **FUSE.** Si no arranca por FUSE, el proyecto pide instalar `fuse3` o usar `APPIMAGE_EXTRACT_AND_RUN=1` ([X] `docs/linux.md` L34–35).
+  - El launcher mira el runtime de cada AppImage ([L] `appImageMounts`, `src/main/platform.ts`). Este, que no usa `libfuse.so.2`, lo monta si hay `/dev/fuse` y un `fusermount` o `fusermount3` con setuid; si no, lo abre descomprimido, que tarda más y ocupa `/tmp`.
+- **Steam Deck:** el proyecto la soporta ([X] `README.md` L34 y L92–96). La v0.6.3 arregla un cierre al volver a la pantalla de inicio con sonido, visto en la Deck (notas de la release).
+  - En una Deck (#346, 2026-10-23), el AppImage no se montaba, ni desde la terminal ni desde Steam: «No suitable fusermount binary found on the $PATH». Según el autor, ese SteamOS no tiene `fusermount`. El apaño es `APPIMAGE_EXTRACT_AND_RUN=1`; el README de la v0.6.3 lo sigue pidiendo si no arranca (L96).
+  - En el modo Escritorio, Steam da su configuración de mando de escritorio a lo que no abre él, y el botón B manda también Escape (#346; `README.md` L94–95). Abierto desde el launcher en ese modo, pasaría lo mismo si al launcher no lo ha abierto Steam (no comprobado).
+  - Va a velocidad completa en la Deck y la ROG Ally desde #392 (`README.md` L260).
+- **Menús en chino o coreano:** el proyecto pide instalar una letra para ellos (`fonts-noto-cjk`); solo trae las del ruso y el japonés (`docs/linux.md` L46–47).
+- **Issues abiertos de Linux** (2026-12-18):
+  - #1018: en Linux no hay sonido 5.1, solo estéreo (Fedora 45). Marcado como arreglado para la próxima;
+  - #1017: se queda en 30 fps con una Intel Arc 140T. Marcado como arreglado para la próxima;
+  - #457: integrar el AppImage en el escritorio. No afecta al launcher.
+  - Varios fallos del juego abiertos los cuentan jugadores de Linux (#1022, #1025, #1031…), pero no son de Linux.
+- **Wine y Proton:** ni la documentación ni los issues hablan de abrir con ellos la versión de Windows. El único issue que los nombra (#16, cerrado) habla del rendimiento de la versión de Linux.
+
+### Proton
+
+- No hace falta: la versión de Linux es la que el proyecto prueba antes de cada release (`make smoketest`, [X] `docs/linux.md` L3–4 y L92–98).
+- Con Proton, además, la preparación tendría el problema de su familia: el `zig.exe` de Windows no puede usar su caché con Wine y no compila (raulzrrs/letsgo-recomp#27, que sale de este mismo código). No se ha probado con LAS Recomp.
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "mode": "native",
+  "asset": "^(LAS[. ]Recomp|ReAwakening)-(v|beta_)?[0-9][0-9.]*-linux-x86_64\\.AppImage$",
+  "saves": [
+    { "index": 0, "spec": "{install}/save", "path": "{local}/lasrecomp/save", "kind": "dir" }
+  ],
+  "manifest": {
+    "folders": {
+      "data": "{local}/lasrecomp",
+      "saves": "{local}/lasrecomp/save",
+      "randomizer": "{local}/lasrecomp/rando"
+    },
+    "config": [{ "id": "main", "format": "ini", "file": "{local}/lasrecomp/larecomp.ini" }],
+    "settings": [
+      {
+        "id": "language",
+        "help": "Automático sigue el idioma del sistema (LANG). Portugués de Brasil solo cambia los menús: el texto del juego queda en inglés."
+      }
+    ]
+  },
+  "note": "En Linux guarda todo (su copia del juego, las partidas y los ajustes) en ~/.local/share/lasrecomp, no en la carpeta del juego. Se prepara él mismo en su pantalla de inicio, como en Windows: necesita unos 12 GB libres en esa carpeta, Vulkan 1.3 y glibc 2.35 o más nueva."
+}
+```
+
+- `asset`: ver «Fichero». Hoy no cambia nada.
+- `saves`: la entrada 0 del PC.
+- `manifest`: las carpetas, `larecomp.ini` y la ayuda del idioma. No lleva `start`: el `start.env` de la entrada (`LARECOMP_NO_UPDATE_CHECK`) se queda tal cual. Un `start` aquí sustituiría ese `env` entero ([L] `manifestmerge.ts` L28).
+- Sin `exe`: el AppImage es el único programa de la carpeta.
+- Sin `APPIMAGE_EXTRACT_AND_RUN` en `start.env`: lo descomprimiría en cada arranque también donde FUSE funciona. Mejor que lo decida bien el launcher (ver «Falta»).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+Hecho, con la entrada de arriba:
+
+- **Instalar y actualizar** el AppImage x86-64 de las releases estables, con el SHA-256 de GitHub, y borrar el de la versión anterior.
+- **Abrirlo** con `LARECOMP_NO_UPDATE_CHECK=1`: montado o, si no se puede, descomprimido.
+- **Partidas** de `~/.local/share/lasrecomp/save` en copias y en la nube, intercambiables con las del PC.
+- **Ajustes** en `~/.local/share/lasrecomp/larecomp.ini`, y las carpetas de datos, partidas y randomizer.
+
+Falta:
+
+- **Probarlo en un Linux de verdad** (prioridad alta): instalar, preparar en la pantalla de inicio, jugar y copiar las partidas, también en la Steam Deck. Tiene aviso de antivirus: instalarlo para probar lo decide el usuario.
+- **Volver a inspeccionarlo cuando salga ReAwakening** (prioridad alta, al salir).
+  - Traerá el `.tar.gz` portátil, con `recomplauncher.json` en su raíz (`--prepare` y `--new-data-dir {install}`), y el AppImage se actualizará solo, salvo con `RECOMPLAUNCHER=1`, que el launcher ya pone ([Y] `runtime/paths.c` L127–179 y L290–308; PR #856; la nocturna ya publica `update-linux-*.txt`).
+  - Hay que elegir entre el AppImage (datos en `~/.local/share/lasrecomp`) y el `.tar.gz` (datos en `{install}`), y ver cómo pasan los datos de uno a otro.
+  - El `.tar.gz` solo se cree portátil si no hay `APPIMAGE` en el entorno ([Y] `paths.c` L131–142). El launcher ya no pasa el suyo a los juegos (`withoutAppImageEnv`, `src/main/platformcore.ts`), así que los datos se quedarían en `{install}`.
+- **Volver a abrirlo descomprimido si no arranca montado** (prioridad baja). Lo demás de FUSE ya está (2026-12-19): el launcher mira el runtime de cada AppImage y si hay un `fusermount` o `fusermount3` con setuid, y si no lo hay lo descomprime (el caso de la Steam Deck de #346).
+- **Seguir la carpeta de datos movida** (prioridad baja): leer `~/.local/share/lasrecomp/data_root.txt`. En Windows pasa lo mismo con `{install}\data_root.txt` (ver «Falta»).
+- **Avisar de un cierre por fallo** (prioridad baja): en Linux llega como señal o como 127, y el launcher solo explica códigos ([L] `launcher.ts` L175). El juego ya lo cuenta en su cuadro.
+- **La ficha** (prioridad baja): `description` y `requires` hablan de Windows. La `note` de Linux lo completa.
+
 ## Fuentes
 
 - **Releases:**
@@ -559,3 +705,10 @@ Falta:
   - `releases.ts` (`latestRelease`, `releaseList`) y `assetpick.ts` (`releasesOfEntry`, `pickAssetDetail`);
   - `config.ts` (`writeGameSetting`, `applyLaunchConfig`) y `saves.ts` (`saveTargets`);
   - `src/shared/types.ts` y `src/shared/savesync.ts` (`excludeRe`, `wildcard`).
+- **Linux (2026-12-18):**
+  - Releases: `gh api repos/peiikai/LASRecomp/releases` (nombres y tamaños de los ficheros de Linux de las estables y de la nocturna, sin descargar ninguno), las notas de https://github.com/peiikai/LASRecomp/releases/tag/v0.6.3 y `node scripts/inspect-repo.mjs peiikai/LASRecomp --linux`, que no lee sus ficheros (aviso de antivirus);
+  - código en `v0.6.3` (https://github.com/peiikai/LASRecomp/tree/v0.6.3): `README.md`, `docs/linux.md` y `docs/debug-hooks.md`; `runtime/paths.c`, `runtime/settings.c`, `runtime/gamebuild.c`, `runtime/gamelib.h`, `runtime/romfs_build.c`, `runtime/dispatch.c`, `runtime/services/fs.c`, `runtime/platform/linux.c` y `runtime/ui/launcher.mm`; `tools/linux/package.sh`, `appimage.sh`, `AppRun` y `lasrecomp.desktop`; `.github/workflows/release.yml`;
+  - rama `develop` (https://github.com/peiikai/LASRecomp/tree/446f380d1f49cbef7bfe059548ae588ec73e5f0b): `runtime/paths.h` y `paths.c`, y el PR #856 (https://github.com/peiikai/LASRecomp/pull/856);
+  - el arranque de su AppImage: https://github.com/AppImage/type2-runtime/blob/20251108/src/runtime/runtime.c;
+  - issues (consultadas el 2026-12-18): #16, #37, #69, #346, #348, #457, #526, #887, #1017 y #1018, y las abiertas que nombran Linux o la Steam Deck; búsquedas de linux, «steam deck», appimage, proton, wine, wayland, fuse, steamos, flatpak, bazzite, gamescope y glibc. Y https://github.com/raulzrrs/letsgo-recomp/issues/27, por el zig de Windows con Wine;
+  - launcher: `src/main/platformcore.ts` (`scoreLinuxAsset`, `pickLinuxAsset`, `xdgDirs`), `platform.ts` (`hasFuse2`, `spawnGameProgram`), `installer.ts`, `manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `launcher.ts` (`launcherEnv`, `cwd`, códigos de salida), `config.ts` y `saves.ts` (`saveTargets`); `src/shared/types.ts` (`LinuxSpec`).

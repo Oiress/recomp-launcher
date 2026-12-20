@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { forgeName } from '@shared/forge'
 import type { CatalogEntry, GameView } from '@shared/types'
-import { SECTIONS, Toasts } from '../components/Chrome'
+import { sectionsFor, Toasts } from '../components/Chrome'
 import { launcherUpdateLabel } from '../components/LauncherUpdate'
 import { api, setPicker } from '../lib/api'
 import { artUrl } from '../lib/art'
@@ -41,6 +41,7 @@ import { bindingLabel, findBinding, type Action } from './keys'
 import { Menu } from './Menu'
 import { FocusManager, focusEl, isNavigable, isTextField, userMoved, type Dir } from './nav'
 import { setSoundsEnabled, sound, type Sound } from './sounds'
+import { fileManager } from '../lib/os'
 import '../styles/bigpicture.css'
 
 /** Lo que App le pasa al mando y al teclado cuando se está en big picture. */
@@ -171,6 +172,7 @@ export function BigPicture(props: {
 }) {
   const { view, setView, games, onSelect } = props
   const { state, tasks, play, install, openSetup, openAdopt, openLauncherUpdate, confirm, run } = useApp()
+  const sections = sectionsFor(state.platform?.os)
   const actions = useGameActions()
   const padCount = usePadCount()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -361,7 +363,7 @@ export function BigPicture(props: {
       }
       items.push({ id: 'page', label: 'Ficha del juego', icon: <LayoutList size={20} /> })
       for (const tab of gameTabs(g)) items.push({ id: `tab:${tab.id}`, label: tab.label, hint: tab.hint, icon: <tab.Icon size={20} /> })
-      if (inst) items.push({ id: 'folder', label: 'Abrir la carpeta del juego', hint: 'Se abre en el Explorador de Windows', icon: <FolderOpen size={20} /> })
+      if (inst) items.push({ id: 'folder', label: 'Abrir la carpeta del juego', hint: `Se abre en ${fileManager()}`, icon: <FolderOpen size={20} /> })
       if (inst) items.push({ id: 'uninstall', label: 'Desinstalar', icon: <Trash2 size={20} />, danger: true, disabled: !!t || g.running })
       else items.push({ id: 'remove', label: 'Quitar de la biblioteca', icon: <Trash2 size={20} />, danger: true })
 
@@ -536,7 +538,7 @@ export function BigPicture(props: {
   const cycleSection = (d: number) => {
     const fm = fmRef.current
     if (!fm || !fm.layer().classList.contains('bp-main') || gameRef.current) return sound('bump')
-    const ids = SECTIONS.map((s) => s.id)
+    const ids = sections.map((s) => s.id)
     const next = ids[(ids.indexOf(view) + d + ids.length) % ids.length]
     const onTabs = !!fm.focused()?.closest('.bp-tabs')
     sound('move')
@@ -753,7 +755,7 @@ export function BigPicture(props: {
 
   /* ------------------------------ render ------------------------------ */
 
-  const sectionLabel = SECTIONS.find((s) => s.id === view)?.label ?? 'Volver'
+  const sectionLabel = sections.find((s) => s.id === view)?.label ?? 'Volver'
 
   const renderSection = () => {
     switch (view) {
@@ -848,7 +850,7 @@ export function BigPicture(props: {
             <header className="bp-top">
               <nav className={game ? 'bp-tabs is-muted' : 'bp-tabs'} role="tablist" aria-label="Secciones" data-nav-group="" data-nav-entry="active" data-nav-skip={game ? '' : undefined}>
                 <Glyph b="lb" family={input.family} input={input.input === 'mouse' ? 'pad' : input.input} />
-                {SECTIONS.map((s) => {
+                {sections.map((s) => {
                   const on = s.id === view
                   return (
                     <button

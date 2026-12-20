@@ -702,6 +702,63 @@ Falta:
 - Que el proyecto no publique en otro sitio sumas de las imágenes de disco.
 - Que la regla de `wrong_input` de `folder` acierte siempre. «The port needs The Wind Waker HD, …» sale con cualquier copia de otra versión; con una imagen es raro, porque el disco es la versión 0.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.6.2; código en la etiqueta `v0.6.2`, `0ba6a4b`). Tiene aviso de antivirus: de los ficheros de Linux solo se han mirado el nombre y el tamaño.
+
+### Fichero
+
+- Para Linux x86-64, la v0.6.2 trae `WindWakerHD-v0.6.2-linux-x86_64.zip` (414,6 MB) y `WindWakerHD-v0.6.2-linux-x86_64.AppImage` (355,7 MB), más los de aarch64 (inspección automática, `report.md`).
+- El launcher elige solo el zip, y es el que conviene:
+  - el zip es una carpeta portátil, con `portable.txt`: todo queda en `{install}/data`, como en Windows (`tools/release/package.py`, l. 19-21 y 754-757; README, l. 149-155);
+  - el AppImage quita `portable.txt` y escribe en `~/.local/share/wwhd` y `~/.config/wwhd` (README, l. 157-165).
+- El `releaseTag` del catálogo deja fuera la nocturna `devel-build` y `appimage-runtime-8f39b89` también en Linux.
+- VirusTotal, según las notas de la v0.6.2 (l. 137-147): el zip de Linux x86-64, 0 de 52 antivirus; el AppImage, 1 de 61.
+
+### Qué abre y preparación
+
+- En la raíz del zip, el programa es `wind-waker-hd` (la ventana de preparación, que luego abre el juego), con `Wind Waker HD.desktop` (`package.py`, l. 131-163). La búsqueda automática lo encuentra. `linux.exe: ["wind-waker-hd"]`, por si acaso: el zip no se ha podido ver.
+- Jugar: `wind-waker-hd` abre el juego (`data/bin/wwhd`) con `execv`, en el mismo proceso y desde `data/` (`tools/installer/gui/setup_gui.cpp`, l. 360-391).
+- Preparación:
+  - `--console-setup` solo existe en Windows (`setup_gui.cpp`, l. 23-25 y 2507-2512). En Linux, la ventana ejecuta `/bin/sh tools/setup-in-terminal.sh` (l. 2376), que es el script para preparar en una terminal (`package.py`, l. 754; README, l. 174-175);
+  - el script ejecuta `tools/installer/setup.py` con el Python 3.8 o más nuevo del sistema. Si no lo hay, descarga uno de unos 75 MB a `data/python`, comprobado con su SHA-256 (`tools/installer/install-linux.sh`, l. 1-27);
+  - así que en Linux el programa es `tools/setup-in-terminal.sh`, con los argumentos de Windows menos `--console-setup` (`setup.py`, l. 3920-3981). El launcher abre los `.sh` con `/bin/sh` (`src/main/platform.ts`, l. 172);
+  - el compilador que descarga es zig 0.16.0, de 55 MB, para glibc 2.35 (`tools/installer/toolchains.json`, l. 23-29). En Windows es llvm-mingw, de 190 MB;
+  - lo demás de la preparación del catálogo vale tal cual: `done`, las entradas, `texts` y `wrong_input`. El registro va a `data/setup.log` (`setup.py`, l. 3191).
+- «Ventana de preparación del juego»: en Linux no se abre con Mayús, sino con `--setup` (`setup_gui.cpp`, l. 393-401; README, l. 111-113). Su programa pasa a ser `wind-waker-hd`.
+
+### Partidas
+
+- Con el zip, el juego guarda donde en Windows:
+  - las partidas, en `data/save`, que le pasa `--save` (`setup_gui.cpp`, l. 364);
+  - con `data/bin/portable.txt`, todo lo demás en `data/user` (`runtime/src/platform/host.h`, l. 198-239 y 245-258; `setup.py`, l. 3795-3803).
+- Las cinco `saves` del catálogo valen tal cual, y las copias van y vienen entre el PC y Linux. No hace falta `linux.saves`.
+- Sin `portable.txt` (con el AppImage, por ejemplo), los ajustes irían a `$XDG_CONFIG_HOME/wwhd` o `~/.config/wwhd` (`host.h`, l. 241-244 y 257).
+
+### Ajustes, mods y logros
+
+- Los mismos que en Windows y en la misma carpeta (`data/user/settings.ini`, `ModManager/Mods` y `achievements.json`). `config` y `folders` del catálogo valen.
+- Con NVIDIA en Wayland, el juego pone solo `__NV_DISABLE_EXPLICIT_SYNC=1`. Si la ventana se cierra, el README aconseja `SDL_VIDEO_DRIVER=x11` (l. 143-147).
+
+### Requisitos y problemas
+
+- glibc 2.35 o más nueva (Ubuntu 22.04+, Debian 12+, Fedora 36+, Arch, SteamOS 3) y Vulkan 1.3, o 1.1/1.2 con `VK_KHR_dynamic_rendering` (README, l. 75-78; notas de la v0.6.2, l. 15-19).
+- Python 3.8 o más nuevo para preparar, o la descarga de arriba.
+- Steam Deck, en el modo juego: el menú del juego se abre manteniendo «View» medio segundo, y los atajos de los estados de guardado se ponen en los botones traseros con Steam Input (README, l. 708-718).
+- Steam: con Proton forzado en el acceso, el juego no arranca. Un colaborador aconseja quitarlo y, si no basta, `env -u LD_PRELOAD -u LD_LIBRARY_PATH` (#107, cerrado).
+- Issues abiertos:
+  - #178: rendimiento en la Deck (82 comentarios; sigue el 2026-12-15);
+  - #1091: a veces se cierra al cambiar ajustes gráficos, en Windows y en la Deck;
+  - #1045: pide `handoff.json`.
+- Proton: no hace falta.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip (no el AppImage), lo descomprime y marca los ejecutables. Las partidas, los ajustes y las carpetas del catálogo valen tal cual.
+- Hecho (2026-12-19): `linux.manifest` con la preparación por `tools/setup-in-terminal.sh` y la acción `setup` con `wind-waker-hd`. Sin él, el launcher quitaría la preparación, porque su programa es `Wind Waker HD.exe`.
+- Hecho (2026-12-19), en el launcher: ya no pasa a los juegos las variables de su AppImage (`APPIMAGE`, `APPDIR`, `ARGV0` y `OWD`) ni sus carpetas de `PATH` y `LD_LIBRARY_PATH` (`withoutAppImageEnv`, `src/main/platformcore.ts`). Así `setup.py` no apunta el AppImage del launcher en `data/install.json`.
+- Sin probar en un Linux de verdad, y sin ver el zip.
+
 ## Fuentes
 
 - Releases: https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases/tag/v0.6.2 (notas, `SHA256SUMS.txt`, `vt-report.json`) · https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases/tag/devel-build · https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases/tag/appimage-runtime-8f39b89
@@ -713,3 +770,8 @@ Falta:
 - Issues: #38, #58, #84, #99, #139, #228 y #486 (antivirus); #836, #1026, #1028, #1029, #973, #988, #178, #997, #999, #1001, #388, #144 y #113; la lista de abiertos del 2026-12-10.
 - recomplauncher.com: el catálogo público de PC (las imágenes de `zeldawwhdrecomp`).
 - Launcher (`E:\Github\Recomp-Launcher\`): `src/main/launcher.ts`, `build.ts`, `manifest.ts`, `releases.ts`, `assetpick.ts`, `saves.ts`, `config.ts` e `ipc.ts`; `src/shared/savesync.ts` y `types.ts`; `catalog/android.json` y `catalog/inspecciones/android/wwhd-recomp.md`.
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs ZeldaWWHDRecomp/ZeldaWWHDRecomp --linux` (solo el nombre y el tamaño de los ficheros: aviso de antivirus); notas de la release v0.6.2;
+  - código en la etiqueta `v0.6.2`: `README.md`, `tools/release/package.py`, `tools/release/appimage.py`, `tools/installer/install-linux.sh`, `tools/installer/setup.py`, `tools/installer/toolchains.json`, `tools/installer/README.md`, `tools/installer/gui/setup_gui.cpp` y `runtime/src/platform/host.h`;
+  - issues #178, #1091 y #1045 (abiertos), y #107, #231, #309 y #55 (cerrados);
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`), `platform.ts`, `archive.ts` (`markExecutables`), `manifest.ts` (`gameManifest`, `findExecutables`), `manifestmerge.ts`, `launcher.ts` y `saves.ts`.

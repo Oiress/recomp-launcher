@@ -231,6 +231,90 @@ Falta:
 - **`check.nup_build_id` con `.nup`** (prioridad baja): ya se lee en carpetas. En un `.nup` hay que abrir el paquete; mientras tanto, la regla de versión marca la copia equivocada.
 - **DLSS** (prioridad baja; el README pide dejarlo apagado): una acción con licencia. `RLAction` aún no tiene licencia.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v0.25.7; código en la etiqueta `v0.25.7`).
+
+### Fichero
+
+- La release trae `Recompia-0.25.7-linux-x86_64.tar.gz` (168 MB; 296,7 MB descomprimido, 620 ficheros, todo dentro de `Recompia-0.25.7/`). También uno para `aarch64` y otro de Windows, macOS y Android. 39 releases tienen fichero de Linux (inspección automática, `report.md`).
+- El launcher elige el tar de x86_64: tar con «linux» y x86_64. El de aarch64 queda fuera. No hace falta `linux.asset`.
+- Dentro, en la raíz: `Recompia.AppImage`, `PokopiaLauncher.AppImage`, `libpkp_rt.so`, `libpkp_rt201.so`, `recomplauncher.json`, `README.txt`, `assets/`, `licenses/` y `tools/` (`report.md`).
+  - `Recompia.AppImage` es la ventana de Recompia: prepara (`--set-up`) y juega (`--play`).
+  - `PokopiaLauncher.AppImage` no es un AppImage: es un script que abre `Recompia.AppImage` con los mismos argumentos, para los accesos directos de antes del cambio de nombre (`launcher/scripts/make-linux.sh`, l. 11-14 y 50-51).
+  - El juego (`pkp`, un ELF) no viene: lo compila la preparación en el PC del jugador (`launcher/src-tauri/src/host.rs`, l. 26-33).
+
+### Qué abre
+
+- El tar trae su propio `recomplauncher.json` (`make-linux.sh`, l. 106-107), y ese manda:
+  - `prepare.program`: `["Recompia.exe", "Recompia.AppImage", "Recompia"]`;
+  - `start.program`: los mismos, más `PokopiaLauncher.*` (`recomplauncher.json` del tar, l. 21-28).
+- En Linux se saltan los `.exe`: prepara y juega `Recompia.AppImage`. No hace falta `linux.exe`.
+- Los ajustes del catálogo (`play_mode` con `--play`, eventos) valen igual.
+
+### Preparación
+
+- Igual que en Windows: `Recompia.AppImage --set-up --dump=<.nup> [--dlc=<.nsp>]`, con `keeps_copy`, y termina con `{install}/build/done.json` y `{install}/shader_cache/spirv/results.tsv` (`recomplauncher.json` del tar, l. 21-27).
+- La primera vez baja sus herramientas de compilación para Linux: Python 3.13.16 y Zig 0.17.0, unos 100 MB, con su SHA-256 fijado, a `tools/linux/` de la instalación (`host_tools.rs`, l. 11-83 y 104-168; `README.txt` del tar, l. 5).
+  - Compila `pkp` para `x86_64-linux-gnu` con Zig y traduce los shaders en el propio PC (`docs/linux-port.md`, l. 26-27 y 72-78).
+- Las líneas de progreso de Linux no están en los 31 textos del catálogo y saldrían en inglés:
+  - «Downloading the Linux build tools: X of Y MB» e «Installing the Linux build tools: Python...» / «Zig...» (`host_tools.rs`, l. 144-163);
+  - «Finding the game's shaders in its RomFS...», «Translating N shaders...», «Every shader is translated already.», «Playing the opening once, to collect the shaders it builds...», «No shader was missing.» y «The warm-up run did not finish: …» (`host.rs`, l. 510-598);
+  - «Translating shaders: d of n...» lleva puntos al final, y la expresión del catálogo (`…(\d+)$`) no los admite (`host.rs`, l. 557 y 580);
+  - termina con «Setup finished: N shaders translated.» (`setup_run.rs`, l. 87), que la clave exacta «Setup finished» no coge.
+  - Van en los `prepare.texts` del `manifest` común, no en `linux.manifest`: allí sustituirían los 31 del PC (`mergeManifest` mezcla `prepare` campo a campo).
+- La etapa de shaders escribe en `/dev/shm` (1,8 GB por cada 7.000 bloques) (`docs/linux-port.md`, l. 187).
+
+### Partidas
+
+- Abierto por el launcher (`RECOMPLAUNCHER=1`), la carpeta del juego es la del programa (`managed.rs`, l. 8-11; `paths.rs`, l. 60-66):
+  - el programa es `dirname($APPIMAGE)`, es decir `{install}` (`paths.rs`, l. 15-36);
+  - las partidas, en `save/` de esa carpeta, salvo que cambien `[fs] save_dir` o `NXRT_FS_SAVE_DIR` (`paths.rs`, l. 78-107).
+- Así, `{install}/save` y los `saves_add` del catálogo (`{install}/coop-saves`, `{install}/profiles.json`, `{install}/profiles`) son las mismas rutas que en Windows.
+- Son los mismos ficheros: el mismo runtime y el mismo formato. Sin `linux.saves`, las copias van y vienen entre el PC y Linux, porque todas las entradas son `{install}/...`.
+- La ventana de Recompia guarda su `launcher.json` en `~/.config/org.pkp-recomp.launcher/` (`config.rs`, l. 231-273). No es partida.
+
+### Ajustes, mods y logros
+
+- `controls.ini` y `pkp.ini` en `{install}` (`recomplauncher.json` del tar, l. 35-37); 23 ajustes, como en Windows.
+- Escalado: FSR 3 y DLSS/DLAA solo están en Windows (`README.txt` del tar, l. 6; `docs/linux-port.md`, l. 209-210: «`NXRT_UPSCALER_*` are off outside Windows»).
+  - En Linux, elegirlos deja el juego sin escalado (la ayuda del manifiesto: «else as Off», l. 87-90).
+  - Ayuda de Linux en `linux.manifest`.
+- Mods (Modtopia): el código de cada mod va por sistema, en `bin/<sistema>/mod.so` (`linux-x64`) o `mod.dll` (`windows-x64`) (`mods.rs`, l. 674). Las carpetas son las mismas.
+- Logros: el mismo fichero en `{install}`. `src/main/achievements.ts` une rutas sin suponer el sistema.
+
+### Requisitos y problemas
+
+- glibc 2.35, Vulkan 1.3 (`recomplauncher.json` del tar, l. 290-293). Mesa (AMD, Intel) o NVIDIA propietario (`README.txt`, l. 3).
+- «The game runs natively: no Proton, no Wine» (`README.txt`, l. 4-6).
+- FUSE:
+  - `Recompia.AppImage` lleva el runtime type2 estático 20251108, «so it needs no libfuse2» (`.github/workflows/release.yml`, l. 680-744);
+  - sin FUSE, `--appimage-extract-and-run` (`README.txt`, l. 8). El launcher pone `APPIMAGE_EXTRACT_AND_RUN=1` si no puede montarlo;
+  - en ese modo el runtime también pone `$APPIMAGE` (`type2-runtime`, `runtime.c`, l. 1642), así que la carpeta del juego sigue siendo `{install}`.
+- HDR solo con Wayland; con X11 sale en SDR. En gamescope, según su lista de formatos (`docs/linux-port.md`, l. 204-207).
+- AArch64: compilación experimental (`docs/linux-port.md`, l. 3).
+- La ventana de Recompia para Linux solo se ha comprobado en la CI del proyecto (`docs/linux-port.md`, l. 194-197).
+- Issues abiertos de Linux:
+  - #886: se congela tras el primer fotograma en RADV con KDE Wayland (0.16.0);
+  - #1286: tras cambiar a una copia 3.0.0, la preparación se queda con la compilación de 2.0.1a (0.25.1, Linux);
+  - #817: un fotograma repetido cada ~30 s en pantallas de refresco fijo (el ritmo de vsync solo se ajusta en la Deck);
+  - #839: el sonido cruje en ARM64 (ArmadaOS);
+  - #809: piden FSR 3.1 en Linux;
+  - #1293: en NixOS, Crest instala para Windows.
+- De paso: el `requires` del catálogo dice «versión 2.0.1a». El manifiesto de la 0.25.7 pide la 3.0.0, con la 2.0.1a admitida por ahora (`README.txt`, l. 4; `recomplauncher.json`, l. 9).
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya, sin datos del catálogo:
+  - elige y descomprime el tar bueno y quita la carpeta `Recompia-0.25.7/`;
+  - marca ejecutables los AppImage y los `.so`;
+  - lee el manifiesto del tar, prepara y juega con `Recompia.AppImage`;
+  - las partidas van y vienen con el PC.
+- Falta, prioridad media: los textos de paso de Linux en el `manifest` común. Arreglar la expresión de «Translating shaders» y añadir «Setup finished: N shaders translated».
+- Hecho (2026-12-19): la ayuda de `upscale_mode` para Linux (`linux.manifest`) y una `note` sobre las herramientas que baja la primera vez.
+- Falta, prioridad baja: corregir el `requires` (versión 3.0.0).
+- Falta, prioridad baja (launcher): en Linux, avisar si un mod de Modtopia trae código solo para Windows (`bin/windows-x64` sin `bin/linux-x64`). `src/main/modtopia.ts` trata cualquier `bin/` igual.
+
 ## Fuentes
 
 - https://github.com/Dittobyte/Recompia/tree/main/game-build/release_b: `recomplauncher.json`, `pkp_build.py`, `fetch_dlss.py`, `README.txt`
@@ -239,3 +323,6 @@ Falta:
 - https://github.com/Dittobyte/Recompia/blob/main/README.md · docs/command-line.md · docs/save-backups.md · docs/link-play.md · docs/multiplayer/README.md · docs/cloud-island/README.md · PRIVACY.md · CHANGELOG.md
 - https://github.com/Dittobyte/Recompia/releases/tag/v0.23.1 · https://github.com/Dittobyte/Recompia/issues (títulos consultados el 2026-12-05)
 - Launcher a las 22:50: `src/main/launcher.ts` (`runPrepare`, `done`, `RLAction.run`), `src/main/config.ts` (`settingArgs`), `src/main/manifest.ts`, `src/main/build.ts` (`makeTranslator`, `estimate`), `src/main/achievements.ts`, `src/main/modtopia.ts`, `src/shared/types.ts`, `src/renderer/src/components/Dialogs.tsx` y `GameSheet.tsx`
+- Linux (etiqueta `v0.25.7`): `Recompia-0.25.7-linux-x86_64.tar.gz` leído por rangos (lista de ficheros, `recomplauncher.json` y `README.txt`); https://github.com/Dittobyte/Recompia/tree/v0.25.7 — `docs/linux-port.md`, `launcher/scripts/make-linux.sh`, `.github/workflows/release.yml`, `launcher/src-tauri/src/` (`paths.rs`, `managed.rs`, `config.rs`, `host.rs`, `host_tools.rs`, `setup_run.rs`, `cli.rs`, `mods.rs`)
+- Linux: AppImage/type2-runtime 20251108, `src/runtime.c` (l. 1580-1646); issues abiertos #809, #817, #839, #886, #1286 y #1293
+- Linux, launcher (estado a 2026-12-18): `src/main/platformcore.ts`, `src/main/platform.ts`, `src/main/installer.ts`, `src/main/manifest.ts` (`gameManifest`), `src/main/manifestmerge.ts`, `src/main/saves.ts`, `src/main/build.ts` (`makeTranslator`)

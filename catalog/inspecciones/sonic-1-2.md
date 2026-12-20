@@ -220,6 +220,54 @@ Falta:
   - Además, esas partidas no tienen pareja en el móvil.
 - **Imágenes** (prioridad baja). Motivo: recomplauncher.com no tiene a este juego ([A]).
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release 1.3.3; código en la etiqueta `1.3.3`). Tiene aviso de antivirus: de sus releases no se ha leído ni descargado nada. Lo que trae `v4-linux.zip` sale de la CI, y se compara con el de Sonic CD (RSDKv3), que se hace igual y sí se ha leído.
+
+### Fichero
+
+- `v4-linux.zip` (0,5 MB), solo en la 1.3.3: las releases anteriores no traen versión para Linux. Según la CI, lleva un `linux.tar.gz` con el ejecutable `RSDKv4`, metido en un tar para que no pierda el permiso de ejecución (`.github/workflows/build.yml`, l. 111-137).
+- El launcher lo elige solo: es el único fichero con «linux» en el nombre (`src/main/platformcore.ts`, l. 82-119). Lo descomprime y saca el tar de dentro (`src/main/installer.ts`, l. 148-150; `src/main/archive.ts`, l. 170-177). No hace falta `linux.asset`.
+
+### Qué abre y preparación
+
+- Un solo programa, `RSDKv4`: la búsqueda automática lo encuentra. No hace falta `linux.exe`.
+- El launcher lo abre desde la carpeta del juego (`src/main/launcher.ts`, l. 288). El motor lo busca y lo escribe todo ahí:
+  - `BASE_PATH` es `""` (`RSDKv4/RetroEngine.hpp`, l. 90-92 y 104-106);
+  - `Data.rsdk` se busca en esa carpeta (`RetroEngine.cpp`, l. 316-317);
+  - lo demás también va ahí: `settings.ini`, `SData.bin`, `UData.bin` y `mods/` (`Userdata.cpp`, l. 189-194, 232, 60 y 639; `ModAPI.cpp`, l. 69).
+- No hay preparación: el jugador pone su `Data.rsdk` en la carpeta del juego, como en Windows.
+- Para los scripts, el juego cree que está en Windows (`RETRO_GAMEPLATFORMID` es `RETRO_WIN` en Linux, `RetroEngine.hpp`, l. 213-214).
+
+### Partidas
+
+- Las mismas que en el PC y en el mismo sitio: `{install}/SData.bin` y `{install}/UData.bin`, escritas por el mismo código. Son idénticas.
+- `saves` vale tal cual. No hace falta `linux.saves`: las copias van y vienen entre Windows, Linux y el móvil (`src/main/saves.ts`, l. 83-96).
+- El #342 (abierto desde 2022) dice que en Linux las partidas iban a `~/.local/share/RSDKv4`, y que Sonic 1 y Sonic 2 se pisaban. En la 1.3.3 ya no es así: `Userdata.cpp` no tiene nada de XDG, y todo va a la carpeta desde la que se abre.
+  - Lo de que Sonic 1 y 2 comparten ficheros sigue igual que en Windows: un juego por instalación.
+- Mayúsculas y minúsculas: los ficheros se abren con `fcaseopen`, como en RSDKv3 (`RSDKv4/Reader.hpp`, l. 4-8; `CMakeLists.txt`, l. 192). Por eso valen `data.rsdk` o `Mods/` (#132, cerrado). Es una lectura del código: no se ha probado.
+
+### Ajustes, mods y logros
+
+- `settings.ini` y `mods/` van en la carpeta del juego, como en Windows. La `config`, la carpeta de mods y los siete ajustes del catálogo valen tal cual.
+- Los logros van en `UData.bin`, igual que en Windows.
+- El #440 (abierto): compilado con `_FORTIFY_SOURCE=3`, se cierra al cargar mods. La CI lo compila sin él (`-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0`, `build.yml`, l. 7-14), así que la release no tiene ese problema.
+
+### Requisitos y problemas
+
+- Usa las bibliotecas del sistema: SDL2, GLEW, libogg y libvorbis. No usa libtheora, porque no hay vídeos (`platforms/Linux.cmake`; apt en `build.yml`, l. 111-137).
+- glibc: no se ha leído el binario (aviso de antivirus). Se compila como el de Sonic CD: en `ubuntu-latest`, con el mismo `CMakeLists.txt`, y su `Ini.cpp` usa `sscanf`. Así que seguramente también pide glibc 2.38 y GLEW 2.2 (`libGLEW.so.2.2`), como el de Sonic CD. Si es así, no va en Ubuntu 22.04 ni en Debian 12.
+- Wayland: ahí GLEW da el error «sin pantalla GLX», y el motor no hace caso de ese error (`RSDKv4/Drawing.cpp`, l. 206-207; PR #390, de 2023).
+- Issues abiertos de Linux: #342 (ver «Partidas») y #457 (del Flatpak, no del zip).
+- Proton: no hace falta. Si el sistema no tiene esas bibliotecas, la versión de Windows con Proton sería la salida. No se ha probado.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip, saca el tar, abre `RSDKv4` desde su carpeta y copia `SData.bin` y `UData.bin`. Los ajustes y la carpeta de mods valen.
+- Hecho (2026-12-19), en la entrada `linux`: una `note` con lo que pide del sistema y el aviso del código 127, que da el cargador de Linux si falta una biblioteca.
+- Falta, prioridad baja: comprobar la glibc y las bibliotecas en el binario, si el usuario decide abrir el zip marcado; y probarlo en una Steam Deck.
+- Sin probar en un Linux de verdad: no se ha abierto el juego.
+
 ## Fuentes
 
 - Releases: <https://github.com/RSDKModding/RSDKv4-Decompilation/releases/tag/1.3.3>. Lista y ficheros: `gh api repos/RSDKModding/RSDKv4-Decompilation/releases`. Contenido de los zip: su directorio central, leído con peticiones Range (1.3.3, 1.3.2 y 1.3.0).
@@ -231,3 +279,9 @@ Falta:
 - `Userdata.hpp` también en 1.3.1 y 1.3.2, y la comparación `1.3.3...main`.
 - Issues: #461, #408, #342 y #280 (abiertos a 2026-12-10).
 - Launcher: `src/main/launcher.ts` (`cwd` y `runPrepare`), `installer.ts` (`moveOver`), `config.ts` (`lineSet`), `manifest.ts` (`expand` y `saveSpecs`), `paths.ts` (`defaultLibraryDir`) y `src/shared/savesync.ts` (entradas por posición).
+- **Linux** (consultado el 2026-12-18):
+  - inspección: `node scripts/inspect-repo.mjs RSDKModding/RSDKv4-Decompilation --linux` (lista de releases; con aviso de antivirus no lee los ficheros);
+  - código en la etiqueta `1.3.3`: `RSDKv4/RetroEngine.hpp`, `RetroEngine.cpp`, `Userdata.cpp`, `ModAPI.cpp`, `Reader.hpp`, `Drawing.cpp`, `Ini.cpp`, `CMakeLists.txt`, `platforms/Linux.cmake` y `.github/workflows/build.yml`;
+  - para comparar, el ELF de Sonic CD 1.3.3 (ver el apartado «Linux» de `sonic-cd.md`);
+  - issues #342 (con sus comentarios), #440, #457 y #132; PR #390;
+  - launcher: `src/main/platformcore.ts`, `installer.ts`, `archive.ts` (`unwrapInnerTar`), `manifest.ts` (`findExecutables`), `launcher.ts` y `saves.ts`.

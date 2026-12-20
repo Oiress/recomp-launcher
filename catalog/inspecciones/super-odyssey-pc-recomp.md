@@ -140,6 +140,95 @@ Falta:
   - Motivo: hace falta tratar `mod_off` como lista. Hoy `lineSet` (`src/main/config.ts`) pone el mismo valor en todas las líneas de la clave.
 - **Juego en línea (SMOO)** (prioridad baja): solo una nota, porque obliga a recompilar con el mod.
 
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v1.4.11; código en la etiqueta `v1.4.11`).
+
+### Fichero
+
+- Las 40 releases con versión para Linux traen un AppImage, sin tar ni zip. El launcher elige `Super.Odyssey.PC.Recomp-1.4.11-linux-x86_64.AppImage` (82,5 MB); el de `aarch64` queda fuera. La elección automática vale: no hace falta `linux.asset` (inspección automática, `report.md`).
+- El AppImage es el juego y su instalador a la vez. Su `AppRun` abre `usr/bin/SuperOdysseyRecomp` con los mismos argumentos (`tools/linux/AppRun`).
+  - Al lado lleva lo que compila el código del juego en el PC del jugador (`odysseygen/`, `zig/`, `gamelib-src/`, `bsdtar`) y FSR 2. Nada del juego (`tools/linux/package.sh`, l. 1-9 y 36-52).
+- Lleva su `recomplauncher.json` dentro, en la raíz del AppImage, «para Recomp Launcher» (`package.sh`, l. 58). El launcher no lo ve: copia el AppImage tal cual y en la carpeta no queda ningún `recomplauncher.json`. En Linux vale solo el `manifest` del catálogo con `linux.manifest`.
+- El nombre del fichero lleva la versión (`Super Odyssey PC Recomp-<versión>-linux-<arch>.AppImage`, y GitHub cambia los espacios por puntos; `package.sh`, l. 19). Su manifiesto nombra `Super.Odyssey.PC.Recomp-linux-x86_64.AppImage`, sin versión (`recomplauncher.json`, l. 14 y 19), un fichero que no está en ninguna release.
+  - «Jugar» lo encuentra igual: es el único AppImage de la carpeta (búsqueda automática). No hace falta `linux.exe`.
+
+### Preparación
+
+- En Linux prepara el mismo programa, sin ventana. `--prepare --game=<carpeta>` copia los ficheros, compila el código y escribe `{data}/setup-done.txt` (`runtime/main.c`, l. 360-395; `runtime/ui/setup.mm`, l. 576-616).
+- El launcher no puede llamarlo: `prepare.program` tiene que nombrar el fichero exacto, y el AppImage cambia de nombre con cada versión. La preparación del catálogo no tiene programa, así que en Linux se quita (`src/main/manifest.ts`, `gameManifest`).
+- Sin la preparación del launcher, el primer «Jugar» abre el instalador del propio juego (`runtime/main.c`, l. 436):
+  - pide la carpeta con `exefs` y `romfs` y dónde instalar;
+  - compila: 20-25 minutos en una Steam Deck (`docs/linux.md`, l. 19-21);
+  - con `RECOMPLAUNCHER_DATA` propone `{install}/recompdata` (`runtime/paths.c`, l. 137-150; `setup.mm`, l. 1677).
+- Funciona, pero sin la barra del launcher, sin `keeps_copy` y sin los textos traducidos.
+
+### Partidas
+
+- Las tres entradas del PC son la carpeta `save` de la carpeta de datos del juego (`recomplauncher.json`, l. 25-29). En Linux esa carpeta se elige así (`runtime/paths.c`, l. 96-185; `runtime/paths.h`, l. 3-12):
+  1. `ODYSSEY_DATA_ROOT`;
+  2. portable: hay `extracted/` en la carpeta desde la que se abre. El launcher abre con `{install}` como carpeta de trabajo, así que queda en `{install}/save`;
+  3. abierto por el launcher (`RECOMPLAUNCHER_DATA`): `{install}/recompdata/save`, salvo que el juego ya estuviera instalado en su sitio de siempre;
+  4. su sitio de siempre: `~/.local/share/super-odyssey-pc-recomp` (o `$XDG_DATA_HOME`), o la carpeta elegida en su instalador, apuntada en `~/.config/super-odyssey-pc-recomp/data-folder.txt`.
+- `{local}` es `~/.local/share` en Linux: la tercera entrada del PC (`{local}/super-odyssey-pc-recomp/save`) cae justo en el sitio de siempre de Linux.
+- Los ficheros son los mismos en los dos: `save/` dentro de la carpeta de datos, sin código distinto por sistema (`runtime/services/fs.c`, l. 24 y 894-895). Las copias valen en los dos.
+- El catálogo no tiene `saves` y el launcher no ve el manifiesto. Sin `linux.saves` no se copiaría ninguna partida. Hace falta:
+
+  ```json
+  "saves": [
+    { "index": 0, "spec": "{data}/save", "path": "{data}/save", "kind": "dir" },
+    { "index": 1, "spec": "{install}/save", "path": "{install}/save", "kind": "dir" },
+    { "index": 2, "spec": "{local}/super-odyssey-pc-recomp/save", "path": "{local}/super-odyssey-pc-recomp/save", "kind": "dir" }
+  ]
+  ```
+- Duda: si el jugador lo instaló antes en otra carpeta (la tarjeta SD de la Deck, por `data-folder.txt`), el juego sigue usándola. Sus partidas no caen en ninguna de las tres entradas, ni en Linux ni en Windows.
+
+### Ajustes, mods y logros
+
+- `settings.ini` va en la carpeta de datos, como en Windows (`runtime/settings.c`, l. 20-40). Sin el manifiesto, los 8 ajustes del catálogo no tienen fichero. Hace falta su lista de tres en `linux.manifest.config` (`recomplauncher.json`, l. 47-55).
+- Los 11 ajustes del manifiesto del juego no salen en Linux mientras el launcher no lo lea: ventana, vsync, aspecto, consola, resolución, AA, sombras, texturas, distancia de dibujado, FPS y memoria.
+- Escalado en Linux: solo FSR 2 (FSR 1 va aparte, en la resolución).
+  - DLSS, FSR 3, FSR 4 y XeSS son bibliotecas de Windows (`docs/fsr4-steam-deck.md`, l. 8-20; `tools/fetch_upscalers.sh`, l. 2-9; `package.sh`, l. 47).
+  - La generación de fotogramas solo está en Windows (`docs/linux.md`, l. 29-31; issue #277).
+  - En `linux.manifest`, el ajuste `upscaler` queda con «Desactivado» y «FSR 2», y `frame_gen` y `dlss_mode` llevan un aviso.
+- Mods: `mods/` en la carpeta de datos (`runtime/mods.c`, l. 20). La carpeta del catálogo (`{data}/mods`) vale.
+- Logros: no tiene. Hay una propuesta abierta (#280).
+- «Configuración del juego» (`--configure`) funciona igual en Linux (`runtime/main.c`, l. 321-330). Pero el launcher la quita: su `run` no tiene programa de Linux (`gameManifest`).
+- Busca versiones al abrir, salvo con `ODYSSEY_NO_UPDATE_CHECK` (`runtime/updater.c`, l. 388-390).
+  - En Linux, su actualizador cambia el propio AppImage (`$APPIMAGE`) por el nuevo, con el mismo nombre (l. 668-684), sin que el launcher lo sepa.
+  - Por eso `linux.manifest.start` lleva `--play` y `ODYSSEY_NO_UPDATE_CHECK=1`, como el manifiesto (l. 13-17).
+
+### Requisitos y problemas
+
+- glibc 2.35 o más nueva, Vulkan 1.3 (1.2, experimental) y x86-64 con AVX2 recomendado; unos 12 GB (`docs/linux.md`, l. 6-12; `recomplauncher.json`, l. 176-179).
+- Linux y Steam Deck: «experimental», menos probado que Windows (`README.md`, l. 115 y 170).
+- FUSE:
+  - lo hace con el runtime type2 estático 20251108 (`package.sh`, l. 118-124), que no necesita libfuse2 pero sí `fusermount`;
+  - sin él: `fuse3` o `APPIMAGE_EXTRACT_AND_RUN=1` (`docs/linux.md`, l. 23-24);
+  - el launcher solo mira libfuse2 (`src/main/platform.ts`, `hasFuse2`). Sin ella lo abre descomprimiéndolo cada vez: funciona, pero tarda más.
+- Steam Deck: la instalación, en modo escritorio, por los selectores de ficheros. Su «Add to Steam» guarda el AppImage y la carpeta de datos (`docs/linux.md`, l. 35-46).
+- Audio: PulseAudio, luego PipeWire, luego ALSA (`runtime/main.c`, l. 459-463). Sube la caché de shaders de Mesa a 4 GB (l. 350-355).
+- Issues abiertos de Linux:
+  - #284: se cae en RADV (Mesa 26.3.1, Rembrandt) al crear pipelines;
+  - #300: hierba blanca, en AMD;
+  - #304: se para al viajar desde el mapa, en AMD;
+  - #326: el modo Vulkan 1.2 con NVIDIA 470, arreglo pendiente de confirmar;
+  - #293: piden FSR 3.1.5 en Linux y la Deck;
+  - #277: generación de fotogramas.
+- Proton: el proyecto probó la versión de Windows con Proton Experimental en la Deck. Iba a unos 8 FPS al principio (sin caché de shaders), muy por debajo de los 60 de la nativa, y tampoco daba FSR 4 (`docs/fsr4-steam-deck.md`, l. 26-44). La nativa es la buena.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya:
+  - baja el AppImage bueno, lo marca ejecutable y lo abre (el único de la carpeta);
+  - `{data}/mods` vale;
+  - pasa `RECOMPLAUNCHER_DATA`, así que el juego se instala en `{install}/recompdata`.
+- Hecho (2026-12-19): `linux.saves` y `linux.manifest` en la entrada del catálogo, con `start`, `folders`, `config` y los ajustes de escalado.
+- Falta, prioridad alta (launcher): leer el `recomplauncher.json` de dentro del AppImage. Traería los 11 ajustes, las entradas con sus formatos y la preparación.
+- Falta, prioridad media (launcher): que la preparación y las acciones encuentren un AppImage con la versión en el nombre (el único `*.AppImage` de la carpeta, o un patrón). Así «Preparar» iría con la barra.
+- Hecho (2026-12-19), en el launcher: las acciones con `run` y sin programa ya no se quitan en Linux, que se abren con el de jugar. Así vuelve «Configuración del juego».
+- Hecho (2026-12-19), en el launcher: mira el runtime de cada AppImage y si hay un `fusermount` o `fusermount3` con setuid. Este, con runtime estático, se monta en vez de descomprimirse cada vez.
+
 ## Fuentes
 
 - https://github.com/Simon3Sarkis/super-odyssey-pc-recomp/blob/main/recomplauncher.json
@@ -154,3 +243,6 @@ Falta:
 - https://github.com/Simon3Sarkis/super-odyssey-pc-recomp/blob/main/docs/smoo-plus.md · docs/TWO-PLAYER-CAPPY.md · docs/linux.md · docs/release-notes-0.4.7.md · README.md
 - https://github.com/Simon3Sarkis/super-odyssey-pc-recomp/releases/tag/v1.2.4 · https://github.com/Simon3Sarkis/super-odyssey-pc-recomp/issues
 - Launcher (estado a 2026-12-05 22:50): `E:\Github\Recomp-Launcher\src\main\launcher.ts` (`runPrepare`), `src\main\manifest.ts` (`mergeManifest`, `rebuildsWithoutCopy`), `src\main\build.ts` (`makeTranslator`), `src\main\config.ts`, `src\main\mods.ts`, `src\renderer\src\components\Dialogs.tsx`
+- Linux (etiqueta `v1.4.11`): https://github.com/Simon3Sarkis/super-odyssey-pc-recomp/tree/v1.4.11 — `recomplauncher.json`, `docs/linux.md`, `docs/fsr4-steam-deck.md`, `README.md`, `tools/linux/AppRun`, `tools/linux/package.sh`, `tools/fetch_upscalers.sh`, `.github/workflows/build.yml` (l. 106-149), `runtime/main.c`, `runtime/paths.c`, `runtime/paths.h`, `runtime/ui/setup.mm`, `runtime/updater.c`, `runtime/settings.c`, `runtime/services/fs.c`, `runtime/mods.c`
+- Linux: issues abiertos #277, #280, #284, #293, #300, #304 y #326; release v1.4.11 (inspección automática con `--linux`, sin descargar el AppImage)
+- Linux, launcher (estado a 2026-12-18): `src\main\platformcore.ts` (`pickLinuxAsset`), `src\main\platform.ts` (`hasFuse2`), `src\main\manifest.ts` (`gameManifest`), `src\main\manifestmerge.ts`, `src\main\saves.ts` (`saveTargets`), `src\main\launcher.ts` (`launcherEnv`)

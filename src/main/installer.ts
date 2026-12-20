@@ -1,8 +1,8 @@
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
 import { forgeName } from '@shared/forge'
 import { getEntry } from './catalog'
-import { extractArchive, moveOver, unwrapRoot } from './archive'
+import { extractArchive, markExecutables, moveOver, unwrapInnerTar, unwrapRoot } from './archive'
 import { isSetupExe } from './assetpick'
 import { expectedSha256 } from './checksums'
 import { downloadFile, fetchSmall } from './download'
@@ -10,8 +10,10 @@ import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from 
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { USER_AGENT } from './github'
 import { ensureGameClosed, isRunning, prepareAfterUpdate } from './launcher'
-import { loadManifest, makeCtx, prepareDone } from './manifest'
+import { findExecutables, gameCtx, gameManifest, prepareDone } from './manifest'
 import { paths } from './paths'
+import { isLinux, variantOf } from './platform'
+import type { Variant } from './platformcore'
 import { latestRelease, releaseByTag, releaseList } from './releases'
 import { createSnapshot } from './saves'
 import { store } from './store'
@@ -25,6 +27,8 @@ interface Marker {
   tag?: string
   version?: string
   asset?: string
+  /** En Linux: la versión para Linux o la de Windows (con Proton). */
+  variant?: Variant
   installedAt?: string
   files?: string[]
 }
@@ -35,7 +39,15 @@ function formatBytes(n: number): string {
   return `${Math.round(n / 1024)} KB`
 }
 
-/** Instala o actualiza a la última release con fichero para Windows. */
+/** Por qué no hay nada que instalar de una release. */
+function noAssetMessage(tag: string, want?: Variant): string {
+  if (!isLinux) return `La release ${tag} no trae un fichero para Windows.`
+  if (want === 'native') return `La release ${tag} no trae la versión para Linux, que es la que tienes instalada.`
+  if (want === 'proton') return `La release ${tag} no trae la versión de Windows, que es la que tienes instalada (con Proton).`
+  return `La release ${tag} no trae un fichero para Linux ni para Windows.`
+}
+
+/** Instala o actualiza a la última release con fichero para este equipo. */
 export function installLatest(id: string): Promise<void> {
   return installRelease(id)
 }
@@ -49,10 +61,13 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
   const existing = store.game(id)
   await ensureGameClosed(id, !existing ? 'instalarlo' : tag ? 'cambiar de versión' : 'actualizarlo')
   const entry = await getEntry(id)
-  const release = tag ? await releaseByTag(entry, tag) : await latestRelease(entry, true)
+  // Lo instalado sigue siendo lo que era (en Linux, la versión para Linux o la de Windows con Proton).
+  const want = existing?.installDir ? variantOf(existing) : undefined
+  const release = tag ? await releaseByTag(entry, tag, want) : await latestRelease(entry, true, want)
   if (!release) throw new Error(tag ? `No encuentro la versión ${tag} en ${forgeName(entry)}.` : 'Este proyecto no tiene releases publicadas.')
-  if (!release.asset) throw new Error(`La release ${release.tag} no trae un fichero para Windows.`)
+  if (!release.asset) throw new Error(noAssetMessage(release.tag, want))
   const asset = release.asset
+  const variant = release.variant
   // Un «setup.exe» puede ser un programa que se usa tal cual (el de ssrecomp compila el juego con tu copia
   // y lo abre) o un instalador, que aquí no sirve: se mira antes de descargarlo.
   if (isSetupExe(asset.name)) {
@@ -115,6 +130,10 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
     await mkdir(staging, { recursive: true })
     if (/\.exe$/i.test(asset.name)) {
       await copyFile(dl, join(staging, asset.name))
+    } else if (/\.appimage$/i.test(asset.name)) {
+      // Un AppImage es el juego entero en un fichero: se deja tal cual, listo para abrirse.
+      await copyFile(dl, join(staging, asset.name))
+      await chmod(join(staging, asset.name), 0o755)
     } else {
       await extractArchive(
         dl,
@@ -126,12 +145,17 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
     if (ctrl.signal.aborted) throw new Error('Cancelado')
 
     setTask({ gameId: id, kind, label: 'Instalando', progress: null }, true)
+    if (variant === 'native') await unwrapInnerTar(staging, ctrl.signal)
     const root = await unwrapRoot(staging)
+    if (variant === 'native') await markExecutables(root)
+    const previous = await readJson<Marker | null>(join(installDir, MARKER), null)
     const files = await moveOver(root, installDir)
     await rmrf(staging)
     await rm(dl, { force: true })
+    // El AppImage de la versión anterior (lleva la versión en el nombre): con dos, no se sabría cuál abrir.
+    for (const f of previous?.files ?? []) if (/\.appimage$/i.test(f) && !files.includes(f)) await rm(join(installDir, f), { force: true })
 
-    const marker: Marker = { id, tag: release.tag, version: release.version, asset: asset.name, installedAt: new Date().toISOString(), files }
+    const marker: Marker = { id, tag: release.tag, version: release.version, asset: asset.name, variant, installedAt: new Date().toISOString(), files }
     await writeFile(join(installDir, MARKER), JSON.stringify(marker, null, 2))
     await store.updateGame(id, {
       installDir,
@@ -140,7 +164,8 @@ export async function installRelease(id: string, tag?: string): Promise<void> {
       releasedAt: release.publishedAt,
       assetName: asset.name,
       installedAt: marker.installedAt,
-      adopted: existing?.adopted ?? false
+      adopted: existing?.adopted ?? false,
+      ...(variant ? { variant } : {})
     })
     toast('success', !isUpdate ? `${entry.name} instalado (${release.version}).` : older ? `${entry.name} ha vuelto a la ${release.version}.` : `${entry.name} actualizado a la ${release.version}.`)
     updated = isUpdate
@@ -187,17 +212,24 @@ async function guessVersion(dir: string): Promise<string | undefined> {
   return m?.[1]
 }
 
+/** En Linux, una carpeta que ya tenías: con programas de Linux, la versión para Linux; si no, la de Windows (Proton). */
+async function variantIn(dir: string): Promise<Variant | undefined> {
+  if (!isLinux) return undefined
+  return (await findExecutables(dir, 'linux')).length ? 'native' : 'proton'
+}
+
 export async function detectInstall(id: string, dir: string): Promise<DetectResult> {
   if (!(await isDir(dir))) return { ok: false, hasManifest: false, prepared: false, message: 'Esa carpeta no existe.' }
   const entry = await getEntry(id)
-  const manifest = await loadManifest(dir, entry.manifest)
+  const variant = await variantIn(dir)
+  const manifest = await gameManifest(dir, entry, { variant })
   const items = await readdir(dir).catch(() => [] as string[])
-  const hasExe = items.some((n) => /\.exe$/i.test(n))
+  const hasExe = items.some((n) => /\.exe$/i.test(n)) || variant === 'native'
   if (!manifest && !hasExe) return { ok: false, hasManifest: false, prepared: false, message: 'No veo ningún ejecutable en esa carpeta.' }
   if (manifest?.repo && manifest.repo.toLowerCase() !== entry.repo.toLowerCase())
     return { ok: false, hasManifest: true, prepared: false, message: `Esa carpeta es de otro proyecto (${manifest.repo}).` }
   const version = await guessVersion(dir)
-  const prepared = manifest?.prepare ? await prepareDone(manifest, makeCtx(dir)) : true
+  const prepared = manifest?.prepare ? await prepareDone(manifest, gameCtx({ id, installDir: dir, variant })) : true
   return { ok: true, version, hasManifest: !!manifest?.fromFile, prepared }
 }
 
@@ -219,12 +251,14 @@ export async function adoptInstall(id: string, dir: string): Promise<void> {
       /* sin conexión: nos quedamos con la etiqueta deducida */
     }
   }
+  const variant = await variantIn(dir)
   await store.updateGame(id, {
     installDir: dir,
     version: det.version,
     tag,
     releasedAt,
     adopted: true,
+    ...(variant ? { variant } : {}),
     installedAt: new Date().toISOString(),
     preparedTag: det.prepared ? tag ?? 'local' : undefined
   })

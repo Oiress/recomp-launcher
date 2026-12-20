@@ -397,6 +397,107 @@ Falta:
 - Si existe otra versión del juego de 3DS aparte de la 1.0.
 - El juego en línea de la v0.4.0 se ha leído en `main`: puede cambiar antes de su release. Tampoco se ha comprobado si el `portmapper` de Iroh llega a pedir al router que abra un puerto.
 
+## Linux
+
+- Inspeccionado para Linux: 2026-12-18 · Release mirada: `v0.4.2` (2026-12-18) · Modo: **native** (la release trae un tar de Linux con el juego y su `recomplauncher.json`, el mismo que el de Windows).
+- Fuentes abreviadas: **[U]** Angle-Brackets/UprisingRecompiled en `v0.4.2` (`df5dd12`), con `zk/` = `zakuro/crates/zakuro/src/` y `core/` = `zakuro/crates/zakuro-core/src/`; **[I]** la inspección automática para Linux (`inspect-repo.mjs --linux`, su `report.md`); **[L]** este launcher. «L…» son líneas.
+
+### Fichero
+
+- La v0.4.2 trae para Linux solo `uprising-recompiled-linux-x64.tar.gz` (19,3 MB). El launcher lo elige, y es el bueno [I]; [L] `src/main/platformcore.ts` L100–125. No hace falta `linux.asset`.
+- Lo traen todas las releases desde la v0.2.0, también las que deja pasar el `releaseTag` del catálogo (de la v0.3.9 en adelante). El de ARM64 solo está en la preliminar `beta-builds`, que el `releaseTag` deja fuera (`gh api repos/Angle-Brackets/UprisingRecompiled/releases`).
+- Lo hace la CI de la etiqueta en Debian 11 (`rust:1.95-bullseye`). Falla si el binario pide glibc 2.32 o más nueva, porque eso «rompe SteamOS y el Steam Linux Runtime 3.0» [U] `.github/workflows/tag-build.yml` L318–354; `scripts/pc/build-pc.sh`.
+
+### Qué trae y qué se abre
+
+- Dos ficheros, sin carpeta: `uprising-recompiled` (el juego) y `recomplauncher.json` [I]; [U] `tag-build.yml` L355–356.
+- Ese `recomplauncher.json` es el de la raíz del repositorio, el mismo que lleva el zip de Windows [U] `tag-build.yml` L355 y L400. Comparado con el de la etiqueta: es igual, y no ha cambiado desde la v0.3.9.
+- Su `start.program` vale en Linux: el launcher salta `uprising-recompiled.exe` y abre `uprising-recompiled` [U] `recomplauncher.json` L19–28; [L] `src/main/launcher.ts` L255; `src/main/manifest.ts` L174. No hace falta `linux.exe`.
+- Dice también lo que pide en Linux (`system.linux`: glibc 2.31 y Vulkan 1.3) [U] `recomplauncher.json` L333–346. El launcher no lee ese campo.
+- No trae otros programas.
+
+### Preparación
+
+- La del catálogo (`--compile-only --rom {input:game}`) valdría en Linux tal cual:
+  - las dos opciones no dependen del sistema, y `--compile-only` compila «sin abrir una ventana» y sale [U] `zk/cli.rs` L51–54 y L117–138;
+  - escribe los mismos mensajes que traduce el catálogo, y sale con 1 si la ROM no vale o falla la compilación [U] `zk/lib.rs` L364–372 y L4078–4122.
+- Pero su programa es `uprising-recompiled.exe`, así que en Linux el launcher la quita [L] `src/main/manifest.ts` L52–63 (`gameManifest`). Entonces:
+  - el launcher no pide la copia, y el `{input:game}` de «Jugar» se queda sin valor y no se pasa [L] `src/main/launcher.ts` L263–268;
+  - el juego la pide en su primera pantalla, con su propio cuadro (rfd, por el portal de XDG), y la copia entera (unos 1,6 GB) a su carpeta de datos [U] `zakuro/crates/zakuro/Cargo.toml` L57; `README.md` L78; ver «Qué pone el jugador».
+- `linux.manifest.prepare.program`, con `["uprising-recompiled"]`, lo arregla. Lo demás de la preparación (argumentos, textos, `wrong_input`, códigos de salida y `after`) se queda, porque `prepare` se mezcla campo a campo [L] `src/main/manifestmerge.ts` L29–30.
+- En Linux no hay programas «de ventana»: la salida de `--compile-only` llega al launcher por las tuberías.
+- Duda: no lo he probado en Linux. Antes de compilar, el juego hace su arranque normal (`init_app`, [U] `zk/lib.rs` L362); no he mirado si ahí abre el sonido o los mandos.
+
+### Partidas
+
+- Con el launcher, el juego usa `RECOMPLAUNCHER_DATA` también en Linux: no hay código aparte por sistema. Los datos y `settings.toml` van a `{install}/recompdata` [U] `zk/storage.rs` L20–28 y L265–293; `README.md` L95–96; [L] `src/main/launcher.ts` L60–74 (`launcherEnv`).
+- Sin el launcher irían a `~/.local/share/zakuro` y `~/.config/zakuro/settings.toml` [U] `zk/storage.rs` L153–188; `README.md` L86–89.
+
+  | index | PC | Linux | kind |
+  | --- | --- | --- | --- |
+  | 0 | `{data}/user` | `{data}/user` | dir |
+  | 1 | `{data}/states` | `{data}/states` | dir |
+  | 2 | `{data}/achievements.json` | `{data}/achievements.json` | file |
+
+- Los ficheros son los mismos: el código que los escribe no tiene nada aparte para Linux [U] `zk/saves.rs`; `zk/achievements.rs`; `core/services/host_archive.rs` L58–76. `core/services/fs.rs` solo aparta la Switch (L1071).
+- Un estado de guardado lleva la versión del núcleo y solo carga con la misma [U] `core/state/mod.rs` L22–26 y L170–181. Entre Windows y Linux, con la misma versión, debería cargar. Duda: no lo he probado.
+- No hace falta `linux.saves`: el manifiesto del tar manda, y las rutas son las mismas [L] `src/main/saves.ts` L57–97.
+
+### Ajustes, mods y logros
+
+- `config` (`{data}/settings.toml`), `folders` (`{data}/user`, `{data}/mods` y `{data}`) y las tres acciones valen igual en Linux [U] `recomplauncher.json` L29–44 y L324–328.
+- Los 21 ajustes valen en Linux. `renderer` ofrece Vulkan y OpenGL, y la versión de PC lleva los dos [U] `zakuro/crates/zakuro/Cargo.toml` L50–51. Ninguno es solo de Windows.
+- Solo en Linux, el juego tiene «Window system»: Automático, X11 (XWayland) o Wayland [U] `zk/settings.rs` L137–161 y L3634–3636; `zk/window_system.rs` L1–19; `CHANGELOG.md` L94–95.
+  - Va en `settings.toml` como `window_system` (`"auto"`, `"x11"` o `"wayland"`), y `ZAKURO_X11` lo fuerza. El manifiesto no lo trae.
+  - En Automático, si lo abre Steam en una sesión Wayland, usa X11 para que funcionen el overlay y Steam Input (#80) [U] `zk/window_system.rs` L54–76.
+  - El launcher pasa su entorno al juego [L] `src/main/launcher.ts` L62: si el launcher se abrió desde Steam, el juego también lo ve.
+- Mods y logros: las mismas carpetas y ficheros que en Windows (`{data}/mods`, `{data}/achievements.json`).
+- Actualizador: con `RECOMPLAUNCHER=1` no busca versiones, también en Linux [U] `zk/updater.rs` L131–136, L149, L175, L186 y L218.
+- En big picture (`RECOMPLAUNCHER_MODE=bigpicture`) abre a pantalla completa, igual que en Windows [U] `zk/lib.rs` L3256–3257.
+
+### Requisitos y problemas
+
+- glibc 2.31 o más nueva («funciona en SteamOS 3.4 en adelante y en el Steam Linux Runtime») y Vulkan 1.3, con OpenGL de reserva [U] `README.md` L76 y L328; `recomplauncher.json` L338–341; `tag-build.yml` L349–354.
+- Sonido por ALSA (cpal), ventana en X11 o Wayland (winit) y SDL3 dentro del binario para los mandos [U] `zakuro/crates/zakuro/Cargo.toml` L52–67. La CI instala ALSA, udev y libusb para compilarlo [U] `tag-build.yml` L337.
+  - Duda: qué bibliotecas pide el binario al sistema. No lo he abierto.
+- La v0.4.1 arregló OpenGL en Mesa (AMD, Intel y la Deck). En Linux con NVIDIA, presenta las imágenes desde otro hilo [U] `CHANGELOG.md` L100 y L112.
+- Issues de Linux, todos cerrados (consultado el 2026-12-18):
+  - #9: no arrancaba en SteamOS por la glibc; arreglado en la v0.3.0, compilando con la 2.31;
+  - #80: Steam no se enganchaba en Wayland; arreglado en la v0.4.1 con «Window system»;
+  - #71: voces mudas en una Deck; era la ROM;
+  - #60: fotogramas en el combate aéreo, en la Deck.
+- El `requires` del catálogo dice «Windows 10 u 11 de 64 bits». En Linux lo completa la nota.
+
+### Proton
+
+- No hace falta: va en «native», que es la que el proyecto publica para Linux y la Steam Deck [U] `README.md` L68–76.
+- El proyecto no explica cómo jugarlo con Proton. Solo dijo que la v0.3.0 hizo más robusto el arranque del mando con Wine y Proton (#9, comentario del 2026-11-30).
+
+### Entrada `linux` del catálogo
+
+```json
+{
+  "manifest": {
+    "prepare": { "program": ["uprising-recompiled"] }
+  },
+  "note": "La versión para Linux pide glibc 2.31 o más nueva (SteamOS 3.4 en adelante) y Vulkan 1.3, u OpenGL si no hay Vulkan. La partida y los ajustes van en la carpeta del juego, como en Windows, así que las copias valen en los dos."
+}
+```
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Hecho:
+  - baja el tar, abre `uprising-recompiled` por el manifiesto del juego y le pasa `RECOMPLAUNCHER_DATA`: partidas, ajustes, mods y registros van a `{install}/recompdata`, como en Windows;
+  - las copias valen en los dos sentidos, sin `linux.saves`;
+  - los 21 ajustes, las carpetas y las acciones valen;
+  - el juego no se actualiza solo;
+  - con `linux.manifest.prepare` en la entrada (2026-12-19), el launcher pide la copia y compila con su barra.
+- Falta:
+  - **Probar la preparación en Linux** (prioridad alta): `--compile-only` con una copia de verdad, en un Linux de escritorio y en la Deck.
+  - **Leer `system.linux` del manifiesto** (prioridad baja, launcher): avisar antes de instalar si la glibc o Vulkan no llegan.
+  - **`requires` para Linux** (prioridad baja, launcher): la ficha enseña el de Windows; ahora solo lo completa la nota.
+  - **Ajuste «Sistema de ventanas»** (prioridad baja): se puede añadir en `linux.manifest.settings`, con `window_system` (`"auto"`, `"x11"` o `"wayland"`) en `main`. Ya está en el menú del juego.
+
 ## Fuentes
 
 - **Releases:**
@@ -416,3 +517,9 @@ Falta:
 - **Issues:** https://github.com/Angle-Brackets/UprisingRecompiled/issues (los 11 abiertos; #39, #65, #66, #67 y #71 con sus comentarios) y la Discussion #37, consultados el 2026-12-10.
 - **Catálogo público:** la ficha `uprisingrecompiled` de recomplauncher.com (copia del 2026-12-10), para `art`.
 - **Este launcher:** `src/main/launcher.ts`, `manifest.ts`, `manifestmerge.ts`, `config.ts`, `build.ts`, `releases.ts`, `assetpick.ts`, `installer.ts`, `saves.ts` y `achievements.ts`; `src/shared/types.ts`, `savesync.ts` y `consoles.ts`; `src/renderer/src/components/GameSheet.tsx`.
+- **Linux (2026-12-18):**
+  - código en https://github.com/Angle-Brackets/UprisingRecompiled/tree/v0.4.2: `README.md`, `CHANGELOG.md`, `recomplauncher.json`, `.github/workflows/tag-build.yml` (también en `v0.3.9`, `v0.4.0` y `v0.4.1`), `scripts/pc/build-pc.sh`, `platforms/pc/Cargo.toml` y `zakuro/crates/zakuro/Cargo.toml`;
+  - `zakuro/crates/zakuro/src/`: `storage.rs`, `cli.rs`, `lib.rs`, `settings.rs`, `window_system.rs`, `updater.rs`, `saves.rs` y `achievements.rs`; `zakuro/crates/zakuro-core/src/`: `services/host_archive.rs`, `services/fs.rs` y `state/mod.rs`;
+  - release https://github.com/Angle-Brackets/UprisingRecompiled/releases/tag/v0.4.2 y lista `gh api repos/Angle-Brackets/UprisingRecompiled/releases`; inspección automática con `--linux`, que lee el tar por rangos y saca su `recomplauncher.json`;
+  - issues https://github.com/Angle-Brackets/UprisingRecompiled/issues/9, /60, /71 y /80, y los 9 abiertos, de las búsquedas «linux», «steam deck», «steamdeck», «proton», «wine», «wayland», «glibc», «flatpak» y «appimage»;
+  - launcher: `src/main/platformcore.ts` (`pickLinuxAsset`), `manifest.ts` (`gameManifest`, `resolveProgram`), `manifestmerge.ts`, `saves.ts` (`saveTargets`) y `launcher.ts` (`launcherEnv`, `play`).

@@ -330,3 +330,81 @@ Falta:
 - No se ha abierto el juego ni se ha descargado el zip entero.
 - `--savepath !` en Windows.
 - Que las salas públicas de CoopNet separen PC y Android: sale de la entrada de Android, no se ha vuelto a mirar aquí.
+
+## Linux
+
+Inspeccionado para Linux: 2026-12-18 (release v1.5.1; código en la etiqueta `v1.5.1`). Tiene aviso de antivirus: de sus releases no se ha leído ni descargado nada. Lo que trae el zip sale de la CI.
+
+### Fichero
+
+- `sm64coopdx_Linux.zip` (52,8 MB) es el que elige el launcher (inspección automática, `report.md`). Está bien: no hace falta `linux.asset`.
+- Se compila en Ubuntu 22.04 y se comprime sin carpeta raíz (`.github/workflows/build-coop.yaml`, l. 11-41). Lleva `sm64coopdx`, `coopdx_updater`, `libdiscord_game_sdk.so`, `dynos/`, `lang/`, `mods/` y `palettes/` (l. 35).
+- La release trae también `sm64coopdx_SteamOS.zip`: el mismo juego, compilado con `HANDHELD=1` (l. 43-73). Solo cambia la interfaz:
+  - el tema no va centrado (`src/pc/configfile.c`, l. 232-236);
+  - no está la casilla «desactivar mandos» (l. 307-309; `src/pc/djui/djui_panel_controls.c`, l. 40-42);
+  - no está el botón que abre la carpeta de datos (`src/pc/djui/djui_panel_misc.c`, l. 31-37 y 63-69).
+
+  Las partidas son las mismas, y el launcher no lo elige (no lleva «linux» en el nombre). En una Steam Deck vale el normal.
+
+### Qué abre y preparación
+
+- En la raíz hay dos programas ELF: `sm64coopdx` y `coopdx_updater`. La búsqueda automática solo deja fuera nombres como `updater` a secas (`src/main/manifest.ts`, `NOT_GAME_LINUX`), así que preguntaría cuál abrir.
+  - El `start.program` del catálogo (`sm64coopdx.exe`) no vale en Linux (`manifest.ts`, l. 38-44 y 174-181).
+  - Hace falta `linux.exe: ["sm64coopdx"]`, como el `exe` de Windows (`src/main/launcher.ts`, l. 254-259).
+- `--skip-update-check` vale igual en Linux (`src/pc/cliopts.c`, l. 108). Sin él, el juego ofrecería actualizarse con `./coopdx_updater --game-update` (`src/pc/utils/misc.c`, l. 683-723; `Makefile`, l. 946).
+- La biblioteca de Discord se busca en la carpeta desde la que se abre el juego (`-Wl,-rpath .`, `Makefile`, l. 930). El launcher lo abre desde la carpeta del juego (`launcher.ts`, l. 288), así que la encuentra. Que desde otra carpeta no arranque es una deducción del `rpath`: no se ha probado.
+- No hay preparación. La ROM, como en Windows:
+  - la busca primero en la carpeta de datos y luego en la del programa (`src/pc/rom_checker.cpp`, l. 96-98);
+  - la copia a `<datos>/baserom.us.z64` (l. 62-72);
+  - también se puede arrastrar a la ventana.
+
+### Partidas
+
+- La carpeta de datos es `SDL_GetPrefPath("", "sm64coopdx")` (`src/pc/platform.c`, l. 298-328; `src/pc/pc_main.c`, l. 526). En Linux es `~/.local/share/sm64coopdx` (`docs/lua/lua.md`, l. 3-9). También prueba `sm64ex-coop`, como en Windows.
+- Para el launcher eso es `{local}`, no `{appdata}`: en Linux, `{appdata}` es `~/.config` (`src/main/platformcore.ts`, l. 21-34). Con la entrada de hoy, las copias mirarían en `~/.config/sm64coopdx` y saldrían vacías (`src/main/saves.ts`, l. 83-96).
+- Hace falta `linux.saves`:
+
+  | Posición | PC (`saves`) | Linux | Tipo |
+  |---|---|---|---|
+  | 0 | `{appdata}/sm64coopdx/sm64_save_file.bin` | `{local}/sm64coopdx/sm64_save_file.bin` | fichero, mismo nombre |
+  | 1 | `{appdata}/sm64coopdx/sav` | `{local}/sm64coopdx/sav` | carpeta |
+
+- Los ficheros son los mismos.
+  - La partida es la misma EEPROM de 512 bytes, escrita con el mismo código y en el mismo orden de bytes (x86).
+  - Los `.sav` se leen con fin de línea de Windows o de Linux (ver «Partida compartida con Android»).
+  - Pasan tal cual entre Windows, Linux y el móvil.
+
+### Ajustes, mods y logros
+
+- `sm64config.txt`, `mods/`, `dynos/packs/`, `palettes/` y `sav/` van en la misma carpeta de datos.
+- Las carpetas del catálogo usan `{appdata}`. En Linux van con `{local}`, en `linux.manifest.folders`: `data`, `mods` y `dynos`.
+- Renderizador: en Linux solo hay OpenGL.
+  - `--backend` solo existe en Windows (`cliopts.c`, l. 124-131; `pc_main.c`, l. 219-249). En Linux no hace nada.
+  - Se esconde con `{ "id": "backend", "choices": [] }`.
+- Los argumentos de ventana, intros y Discord valen en Linux (`cliopts.c`, l. 80-110).
+- Logros: no tiene.
+
+### Requisitos y problemas
+
+- Usa las bibliotecas del sistema: SDL2, libGL, libcurl y zlib (`Makefile`, l. 736, 755, 856 y 862). La de Discord va en el zip. GLEW solo se usa en Windows y en Mac (l. 727 y 733).
+- glibc: se compila en Ubuntu 22.04, así que seguramente pide la 2.35 o una más nueva. No se ha leído el binario (aviso de antivirus).
+- Los errores salen en una ventana de SDL (`platform.c`, l. 386-391): no hace falta `zenity`.
+- Issues abiertos de Linux:
+  - #1105: no arranca en algunas distribuciones (Mint 22.2, Fedora 44) por un error al compilar un shader de OpenGL; en Kubuntu 26.04 va. Un responsable lo achaca a publicar el binario suelto, sin AppImage ni Flatpak (2026-10-11);
+  - #1369: con MSAA 16x, «opengl version 0»;
+  - #698: no puede ser anfitrión con IPv6 apagado en el kernel (Arch);
+  - #1112 y #1440: piden Flathub y RetroDECK.
+- Proton: no hace falta.
+
+### Fuentes (Linux)
+
+- Inspección: `node scripts/inspect-repo.mjs coop-deluxe/sm64coopdx --linux` (lista de releases; con aviso de antivirus no lee los ficheros).
+- Código en la etiqueta `v1.5.1`: `.github/workflows/build-coop.yaml`, `Makefile`, `src/pc/platform.c`, `pc_main.c`, `cliopts.c`, `configfile.c`, `rom_checker.cpp`, `utils/misc.c`, `djui/djui_panel_misc.c` y `djui/djui_panel_controls.c`; `docs/lua/lua.md`.
+- Issues abiertos #1105, #1369, #698, #1112 y #1440 (consultados el 2026-12-18).
+- Launcher: `src/main/platformcore.ts`, `manifest.ts` (`resolveProgram`, `findExecutables`), `launcher.ts`, `saves.ts` (`saveTargets`), `config.ts` y `manifestmerge.ts`.
+
+### Qué hace ya el launcher en Linux y qué falta
+
+- Ya: elige el zip, lo descomprime y lo abre desde su carpeta (lo necesita la biblioteca de Discord), con `--skip-update-check`.
+- Hecho (2026-12-19), en la entrada `linux`: `exe` y `saves`; las carpetas en `{local}`; el renderizador escondido; una `note` con las bibliotecas del sistema; y el aviso del código 127, que da el cargador de Linux si falta una biblioteca.
+- Sin probar en un Linux de verdad: no se ha abierto el juego.

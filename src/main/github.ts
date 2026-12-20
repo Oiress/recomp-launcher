@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
+import { homedir } from 'node:os'
 import { safeStorage } from 'electron'
 import type { GithubStatus } from '@shared/types'
 import { paths } from './paths'
@@ -38,12 +39,16 @@ function execText(file: string, args: string[], timeout = 15000): Promise<string
 let ghPath: string | null | undefined
 export async function findGh(force = false): Promise<string | null> {
   if (ghPath !== undefined && !force) return ghPath
-  const candidates = [
-    'gh',
-    join(process.env.LOCALAPPDATA ?? '', 'Programs', 'GitHubCLI', 'bin', 'gh.exe'),
-    'C:\\Program Files\\GitHub CLI\\gh.exe',
-    'C:\\Program Files (x86)\\GitHub CLI\\gh.exe'
-  ]
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          'gh',
+          join(process.env.LOCALAPPDATA ?? '', 'Programs', 'GitHubCLI', 'bin', 'gh.exe'),
+          'C:\\Program Files\\GitHub CLI\\gh.exe',
+          'C:\\Program Files (x86)\\GitHub CLI\\gh.exe'
+        ]
+      : // Abierto desde el menú del escritorio, el PATH puede no tener las carpetas de tu terminal.
+        ['gh', '/usr/bin/gh', '/usr/local/bin/gh', join(homedir(), '.local', 'bin', 'gh'), '/home/linuxbrew/.linuxbrew/bin/gh', '/var/lib/flatpak/exports/bin/gh']
   for (const c of candidates) {
     if (await execText(c, ['--version'], 8000)) {
       ghPath = c

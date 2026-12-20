@@ -13,6 +13,8 @@ async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 const api = {
   call,
+  /** El sistema (win32, linux…): la interfaz cambia algunos textos y esconde lo que en él no hay. */
+  platform: process.platform as string,
   onEvent(cb: (evt: LauncherEvent) => void): () => void {
     const listener = (_e: unknown, evt: LauncherEvent): void => cb(evt)
     ipcRenderer.on('rl:event', listener)
