@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-27",
   "recomps": [
     {
       "id": "recompia",
@@ -4700,6 +4700,114 @@
         "mode": "proton",
         "note": "No hay versión para Linux: va la de Windows con Proton, que el proyecto aún no ha probado. La partida y los ajustes quedan en la carpeta del juego, como en Windows, así que las copias valen en los dos sistemas (la partida, también en el móvil). En la Steam Deck, pon «Aspect ratio» en 16:10 y «Window» en Fullscreen."
       }
+    },
+    {
+      "id": "pcportastrobot",
+      "name": "Astro Bot",
+      "project": "AstroHybrid",
+      "repo": "imnotsharingmyname/pcportastrobot",
+      "console": "ps5",
+      "description": "Astro Bot de PS5 convertido en un programa nativo de Windows a partir de tu copia (con AnyPS5 y Kyty): DLSS, FSR y XeSS, generación de fotogramas, Reflex, ultrapanorámico, trofeos locales y el DualSense con hápticos, gatillos adaptativos y altavoz. El juego va limitado por el procesador: a 30 fps es como va más estable.",
+      "requires": "Tu copia descifrada de Astro Bot de PS5 (PPSA21567 u otra región del mismo juego; la 01.019.000 es la probada, y con la 01.007.000 se cierra al empezar una partida nueva): la carpeta volcada (con eboot.bin, sce_module, sce_sys y data o app0.zar), un .zar, o un paquete falso de PS5 (.pkg, con la clave de siempre) o una imagen. Windows 10 u 11 de 64 bits, un procesador de 6 núcleos y 12 hilos (Ryzen 5 5600 o Core i5-12400), una gráfica con Vulkan 1.3 y 8 GB de memoria de vídeo, y 16 GB de RAM (mejor 32).",
+      "tags": ["DLSS y FSR", "Generación de fotogramas", "Ultrapanorámico", "DualSense"],
+      "asset": "^AstroBotPC-AstroHybrid-[0-9][^/]*-Windows-x64\\.zip$",
+      "links": [
+        {"label": "Paquetes .pkg e imágenes", "url": "https://github.com/imnotsharingmyname/pcportastrobot/blob/main/Docs/PKG.md"},
+        {"label": "Requisitos", "url": "https://github.com/imnotsharingmyname/pcportastrobot#system-requirements"},
+        {"label": "Trofeos", "url": "https://github.com/imnotsharingmyname/pcportastrobot/blob/main/Docs/TROPHIES.md"},
+        {"label": "Trucos", "url": "https://github.com/imnotsharingmyname/pcportastrobot/blob/main/Docs/CHEATS.md"},
+        {"label": "Issues", "url": "https://github.com/imnotsharingmyname/pcportastrobot/issues"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-pcportastrobot-cover-fac27c77.jpg",
+        "hero": "https://recomplauncher.com/media/pc-pcportastrobot-hero_web-4c7aa3dc.jpg",
+        "logo": "https://recomplauncher.com/media/pc-pcportastrobot-logo-d831334c.png",
+        "icon": "https://recomplauncher.com/media/pc-pcportastrobot-icon-addf6c99.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu copia descifrada de Astro Bot: una carpeta, un .zar o un paquete .pkg",
+            "help": "La 01.019.000 es la probada. Vale la carpeta volcada (con eboot.bin, sce_module, sce_sys y data o app0.zar), un .zar suelto, o un paquete falso de PS5 (.pkg, con la clave de siempre, toda a ceros) o una imagen (.ffpfsc, .ffpfs, .ffpkg o .exfat). El paquete o la imagen no se descomprimen ni se copian: el juego lee de ellos mientras juegas, así que no los muevas. Con un .pkg, por ahora no salen los trofeos, los botones de Xbox ni las imágenes del juego en AstroHybrid (issue #555).",
+            "formats": [
+              {"type": "folder"},
+              {"type": "file", "extensions": ["pkg", "zar", "ffpfsc", "ffpfs", "ffpkg", "exfat"]}
+            ]
+          }
+        ],
+        "prepare": {
+          "label": "Convertir Astro Bot en un programa de Windows con tu copia (unos 2 minutos)",
+          "texts": {
+            "Checking the package or image and extracting the required setup files": "Comprobando tu paquete o imagen y sacando los ficheros de arranque…",
+            "Reading the package or image": "Leyendo tu paquete o imagen…",
+            "Extracting setup files from the package": "Sacando los ficheros de arranque del paquete…",
+            "Package setup files are ready": "Ficheros de arranque listos",
+            "Checking and extracting the required ZArchive setup files": "Comprobando tu .zar y sacando los ficheros de arranque…",
+            "Preparing archive setup files": "Preparando los ficheros de arranque del .zar…",
+            "Extracting setup files from ZArchive": "Sacando los ficheros de arranque del .zar…",
+            "Archive setup files are ready": "Ficheros de arranque listos",
+            "Linking the game folder (nothing is copied into or changed in your source)": "Enlazando los ficheros de tu copia (no se copia ni se cambia nada de ella)…",
+            "Checking that the game can open its files from this folder": "Comprobando que el juego puede abrir sus ficheros desde esta carpeta…",
+            "Unwrapping the game code (eboot.bin)": "Sacando el código del juego (eboot.bin)…",
+            "/^Unwrapping (.+?)\\.*$/": "Sacando $1…",
+            "Converting the game code to a Windows program (about a minute)": "Convirtiendo el código del juego en un programa de Windows (un minuto)…",
+            "Applying the faster-lighting patch": "Aplicando el parche de la iluminación rápida…",
+            "Done": "Listo"
+          },
+          "exit_codes": {
+            "2": "No se pudo preparar el juego con esa copia. AstroHybrid apunta el motivo en setup.log (en la ficha, «Registros»)."
+          }
+        },
+        "settings": [
+          {"id": "preset", "label": "Iluminación", "help": "La rápida va más fluida; la de trazado de rayos se parece más a la de PS5, pero cuesta fps."},
+          {"id": "resolution", "label": "Resolución", "help": "El tamaño de la imagen. La ventana lo sigue, salvo que le pongas otro tamaño en AstroHybrid. Con una gráfica de 8 GB, mejor 2560 x 1440 o menos."},
+          {"id": "fullscreen", "label": "Ventana", "help": "Mientras juegas, F11 o Alt+Intro cambia entre ventana y pantalla completa."},
+          {"id": "fps", "label": "Límite de fps", "help": "En los niveles más cargados manda el procesador: a 30 fps es como va más estable. La velocidad del juego sigue al tiempo real con cualquier límite."},
+          {"id": "vsync", "label": "VSync", "help": "Sin cortes en la imagen, con un poco más de retraso en los controles. También vale con la generación de fotogramas."},
+          {"id": "upscaler", "group": "Escalado y generación de fotogramas", "label": "Escalado", "help": "DLSS necesita una NVIDIA RTX. FSR de AMD va en cualquier gráfica: FSR 4 en las Radeon RX 6000 y más nuevas, FSR 3.1 en las demás."},
+          {"id": "dlss-quality", "group": "Escalado y generación de fotogramas", "label": "Calidad de DLSS"},
+          {"id": "framegen", "group": "Escalado y generación de fotogramas", "label": "Generación de fotogramas", "help": "La de NVIDIA DLSS: una RTX 40 o más nueva, con DLSS como escalado. 3x y 4x piden una RTX 50."},
+          {"id": "framegen-target", "group": "Escalado y generación de fotogramas", "label": "Objetivo de la generación", "help": "Los fotogramas por segundo que ves con la generación; el juego va a una parte de ellos (60 en pantalla son 30 x2)."},
+          {"id": "fsr-framegen", "group": "Escalado y generación de fotogramas", "label": "Generación de fotogramas de AMD FSR", "help": "2x en cualquier gráfica, con el SDK 2.4 de AMD FSR. No va a la vez que la de NVIDIA."},
+          {"id": "reflex", "group": "Escalado y generación de fotogramas", "label": "NVIDIA Reflex", "help": "Menos retraso en los controles con una NVIDIA RTX."},
+          {"id": "dualsense-speaker", "label": "Altavoz del DualSense", "help": "Los sonidos que el juego manda al mando salen por el altavoz del DualSense."},
+          {"id": "dualsense-speaker-volume", "label": "Volumen del altavoz del DualSense", "help": "De 0 a 100 %, sin cambiar los hápticos."},
+          {"id": "trigger-strength", "label": "Fuerza de los gatillos adaptativos", "help": "La resistencia y la vibración de los gatillos del DualSense, en %: 0 los apaga y 100 es como en el juego."},
+          {"id": "vibration", "label": "Fuerza de la vibración", "help": "En %, para la vibración del mando y los hápticos del DualSense. Los gatillos van aparte."},
+          {"id": "tilt-toggle", "label": "Inclinar con el stick derecho", "help": "Para mandos sin giroscopio (Xbox y genéricos): mantén View/Back para inclinar con el stick derecho, o púlsalo una vez para empezar y otra para acabar."},
+          {"id": "overlay", "label": "Rendimiento en pantalla", "help": "F2 lo enseña o lo esconde mientras juegas."},
+          {"id": "language", "label": "Idioma del juego", "help": "El de Windows o uno de los de la consola."},
+          {"id": "cheat-invincibility", "group": "Trucos", "label": "Invencible", "help": "Los enemigos normales no te hacen daño. En el juego también se cambia con F10."},
+          {"id": "cheat-infinite-glide", "group": "Trucos", "label": "Planear sin fin", "help": "Sigues flotando o planeando mientras mantengas el botón. En el juego también se cambia con F10."},
+          {"id": "cheat-jump-height", "group": "Trucos", "label": "Altura del salto", "help": "Saltas más alto, con la misma gravedad. En el juego también se cambia con F10."},
+          {"id": "cheat-movement-speed", "group": "Trucos", "label": "Velocidad", "help": "Te mueves más rápido por el suelo y por el aire. En el juego también se cambia con F10."},
+          {"id": "cheat-coin-multiplier", "group": "Trucos", "label": "Multiplicar las monedas", "help": "Multiplica las monedas que recoges de verdad. En el juego también se cambia con F10."}
+        ],
+        "groups": [{"id": "Trucos", "advanced": true}],
+        "actions": [
+          {"id": "logs", "label": "Registros", "help": "Los registros de AstroHybrid y del juego, para adjuntarlos a un issue. setup.log cuenta cómo fue la preparación."},
+          {"id": "saves", "label": "Partidas", "help": "La carpeta de tus partidas de Astro Bot."},
+          {"id": "mods", "label": "Mods", "help": "Pon aquí ficheros del juego que sustituyan a los de tu copia, sin tocarla."},
+          {"id": "cache", "label": "Caché de shaders", "help": "Los shaders y pipelines ya preparados. Bórrala solo si algo se ve mal tras actualizar."}
+        ],
+        "exit_codes": {
+          "2": "AstroHybrid no pudo abrir el juego: el motivo está en astrohybrid-error.log (en la ficha, «Registros»). Si moviste tu copia o tu .pkg, prepara el juego otra vez.",
+          "321": "La tarjeta gráfica se reinició mientras jugabas (error 321). Actualiza AstroHybrid; en 4K con una gráfica de 8 GB, usa 2560 x 1440. Si se repite, manda los registros (en la ficha, «Registros»).",
+          "-1073740791": "El juego se cerró por un error grave (0xC0000409). Comprueba que tienes la última versión de AstroHybrid y manda hybrid-run.err.log y hybrid-run.out.log (en la ficha, «Registros»).",
+          "3221226505": "El juego se cerró por un error grave (0xC0000409). Comprueba que tienes la última versión de AstroHybrid y manda hybrid-run.err.log y hybrid-run.out.log (en la ficha, «Registros»).",
+          "-1073741819": "El juego leyó o escribió memoria que no debía (0xC0000005). Actualiza AstroHybrid, comprueba que tu copia está completa y, si se repite, manda hybrid-run.err.log y hybrid-run.out.log.",
+          "3221225477": "El juego leyó o escribió memoria que no debía (0xC0000005). Actualiza AstroHybrid, comprueba que tu copia está completa y, si se repite, manda hybrid-run.err.log y hybrid-run.out.log.",
+          "-1073741515": "Falta una DLL (0xC0000135). Reinstala AstroHybrid desde el launcher e instala el Microsoft Visual C++ 2015-2022 Redistributable (x64).",
+          "3221225781": "Falta una DLL (0xC0000135). Reinstala AstroHybrid desde el launcher e instala el Microsoft Visual C++ 2015-2022 Redistributable (x64).",
+          "-1073741511": "Una DLL no tiene una función que hace falta (0xC0000139). Reinstala AstroHybrid desde el launcher y actualiza el Microsoft Visual C++ 2015-2022 Redistributable (x64).",
+          "3221225785": "Una DLL no tiene una función que hace falta (0xC0000139). Reinstala AstroHybrid desde el launcher y actualiza el Microsoft Visual C++ 2015-2022 Redistributable (x64)."
+        }
+      },
+      "linux": {
+        "mode": "proton",
+        "note": "Va la versión de Windows con Proton: la de Linux no tiene órdenes para prepararla ni abrirla desde el launcher, y no lee los .pkg. El proyecto juega la de Windows con Wine 11, pero no ha probado la preparación desde un .pkg por Wine, y aquí no se ha probado con Proton. Las partidas y los ajustes quedan en la carpeta del juego, como en Windows, así que las copias valen en los dos sistemas."
+      }
     }
   ],
   "fromLauncher": [
@@ -5520,6 +5628,13 @@
       "reason": "Windows Defender marcó como troyano el zip de Windows de la v0.2.1 (Trojan:Win32/Tecabans.STV!cl, issue #38) y el de la v0.3.0 (Trojan:Script/Wacatac.H!ml, issue #228). El proyecto dice que son falsos positivos de heurísticas genéricas (issue #58).",
       "url": "https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/issues/228",
       "date": "2026-12-10"
+    },
+    {
+      "repo": "imnotsharingmyname/pcportastrobot",
+      "name": "AstroHybrid",
+      "reason": "VirusTotal marcó el zip de la v1.0.3 en 4 de 59 antivirus y su launcher en 7 de 71 (issue #14); el 2026-12-21, ese zip sigue marcado por Kingsoft (1 de 64), y el de la v1.2.41 sale limpio (0 de 55). En la v1.2.5, el antivirus de un jugador dio por troyano un programa que crea la preparación (issue #159); el autor dice que es un falso positivo.",
+      "url": "https://github.com/imnotsharingmyname/pcportastrobot/issues/14",
+      "date": "2026-12-21"
     }
   ]
 }

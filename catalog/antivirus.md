@@ -212,3 +212,29 @@ VirusTotal por el SHA-256 que da GitHub, sin subirlo ni descargarlo.
 - El zip de la 0.7.1-beta.1 se descargó antes del aviso, solo para listar sus ficheros, y se borró sin ejecutar nada.
 - Su entrada va en el grupo `fromLauncher` de la 0.5.2: solo la ven los launchers que leen `releaseTag` (ver
   `catalog/inspecciones/savagewindrecomp.md`). El aviso sale ya en todos, en Descubrir.
+
+## Avisos del 2026-12-21
+
+Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC.
+
+### Astro Bot · AstroHybrid (`imnotsharingmyname/pcportastrobot`), en el catálogo
+
+- El 2026-11-13, alguien que revisaba las releases contó en el issue #14 los análisis de VirusTotal que ya había:
+  el zip de la v1.0.3 lo marcaban 4 de 59 antivirus, y su launcher clásico, 7 de 71.
+  - El autor contestó que ningún antivirus lo había revisado y que él no había mandado nada. Dio una explicación,
+    que dice que es suya y no de un antivirus: ningún fichero va firmado, y lo que hacen (un conversor que escribe
+    un ejecutable de 260 MB, una DLL que carga el interposer de NVIDIA como cargador de Vulkan y un launcher
+    pequeño de .NET que abre procesos) es lo que suelen marcar las heurísticas genéricas.
+- El 2026-11-19, un jugador contó en el issue #159 que su antivirus (no dice cuál) daba por troyano la v1.2.5. El
+  fichero era `Build\RunHybrid\AstroBot-NonRT-SoftAssert.exe`, que no viene en la descarga: lo crea la preparación
+  con la copia del jugador. El autor dice que un ejecutable recién compilado y sin firmar como ese es un falso
+  positivo habitual de Windows Defender.
+- En VirusTotal, mirado el 2026-12-21:
+  - el zip de la v1.2.41 sale limpio, 0 de 55 (análisis de unas 5 horas antes).
+    [Ver el análisis](https://www.virustotal.com/gui/file/7436ab255fae53d564ec3be2eaf9796e40fbf4c50e7a9c5912464326f40ec914/detection);
+  - el de la v1.0.3 lo sigue marcando Kingsoft, como `Malware.kb.c.993`: 1 de 64.
+    [Ver el análisis](https://www.virustotal.com/gui/file/1b3067c34cb261dd858705d3ac3356fcb9b675613aadf7aa469aa00ee24e99e1/detection).
+- Los otros dos issues que nombran antivirus no hablan de sus releases: en el PR #605, Windows Defender puso en
+  cuarentena programas de prueba del desarrollo, y en #383 un jugador cuenta que excluyó la carpeta del juego.
+- Ningún fichero marcado se ha descargado ni ejecutado para comprobarlo. El zip de la v1.2.41, que sale limpio, se
+  leyó por rangos para la inspección.
