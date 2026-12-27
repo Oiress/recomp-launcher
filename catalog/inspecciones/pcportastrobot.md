@@ -42,7 +42,7 @@
   - **solo paquetes falsos con la clave de siempre**, toda a ceros. Los que piden otras claves, los de tienda y las imágenes PFSC con Kraken no valen (L89–90);
   - **solo en Windows**: el lector usa la criptografía de Windows (L16);
   - aún nadie ha jugado una partida entera desde un paquete (L91–92). Si falla al leer un fichero, el motivo queda en `hybrid-run.err.log`;
-  - con un `.pkg`, AstroHybrid no enseña los botones de Xbox, los trofeos ni las imágenes del juego; con los mismos ficheros sacados del paquete, sí (issue #555, abierto desde el 2026-12-09).
+  - con un `.pkg`, AstroHybrid no enseña los botones de Xbox, los trofeos ni las imágenes del juego; con los mismos ficheros sacados del paquete, sí (issue #555, abierto desde el 2026-12-09). El launcher saca la lista de trofeos del propio paquete (ver «Logros»).
 - **El launcher comprueba poco.** Con una carpeta, que tenga `eboot.bin` ([L] `src/main/launcher.ts` L394–404); con un fichero, solo la extensión.
   - El título y la versión los comprueba el asistente de AstroHybrid («Check source»). La preparación sin ventana (`--setup`) solo lee `sce_sys/param.json` y lo apunta en `setup.log` ([S] `Services/GameSetup.cs` L153–158 y L448–451). Una copia de otro juego falla más tarde, al convertir el código.
 - **Nada más:** ni actualizaciones aparte, ni claves, ni otros ficheros. La 01.019.000 tiene que ir ya en la copia: lo pide el propio error de un `eboot.bin` que no se puede leer («Dump the game again (base game plus update 01.019.000)», `GameSetup.cs` L176–183).
@@ -116,9 +116,26 @@
 - **Trofeos locales**, sin PSN ([S] `Docs/TROPHIES.md`):
   - la lista, los textos y los iconos salen de `sce_sys/trophy2/trophy00.ucp` de la copia: un paquete UCP sin cifrar, con `tropconf.json`, `tropmeta_<idioma>.json` y `tropNNNN.png`;
   - lo conseguido, de `Build/RunHybrid/_trophy/<usuario>_<etiqueta>.txt` (líneas `<id del trofeo> <tick>`; un tick es un microsegundo desde el 0001-01-01 UTC) y su `.stats.txt`;
-  - son 62 más el platino. AstroHybrid los enseña en su página de trofeos y avisa en el juego de cada uno nuevo.
-- **El launcher aún no los lee**: `src/main/achievements.ts` solo sabe leer Community Achievements. Haría falta leer ese paquete UCP (nombres e iconos) y los `.txt` de `_trophy`. Queda pendiente (ver «Qué falta»).
-- Con un `.pkg` no salen en AstroHybrid (#555). Su documentación dice que busca la lista en `Build/RunHybrid/app0`, en la carpeta de la copia y en el `.zar`, y no nombra los paquetes.
+  - son 62 más el platino. AstroHybrid los enseña en su página de trofeos y avisa en el juego de cada uno nuevo;
+  - los guarda AnyPS5 mientras juegas; AstroHybrid solo los lee (L12–18).
+- **Cómo los lee AstroHybrid** ([S] `Services/Trophies/TrophyPackage.cs`, `TrophyCatalog.cs` y `TrophyProgress.cs`):
+  - el UCP: una cabecera de 0x40 bytes (big-endian, con la magia `0xB228C60A`) y una tabla de entradas de 0x40 bytes (el nombre en 0x20, la posición y el tamaño). Si un nombre se repite, vale el primero;
+  - la lista, de `Build/RunHybrid/app0/sce_sys/trophy2/trophy00.ucp`, luego de la carpeta de la copia y luego de dentro del `.zar`;
+  - el idioma, el de su ajuste `language` (o el de Windows), luego `en-US` y luego el de la lista;
+  - de los `.txt`, prefiere el usuario 268435456 y, si no está, el último escrito. Una línea mal o un trofeo repetido invalidan el fichero entero;
+  - un oculto sin conseguir sale como «Hidden Trophy».
+- **Dónde queda la lista según la copia** ([S] `Services/GameSetup.cs` y `GameSource.cs`):
+  - con una carpeta, en ella: `app0/sce_sys` es una unión a su `sce_sys`;
+  - con un `.zar` o una imagen, la preparación saca todo `sce_sys` a `Build/ZarSource`, y `app0/sce_sys` apunta ahí;
+  - con un `.pkg`, no: en un paquete de PS5 la lista va en los metadatos del paquete (la tabla del CNT, que far-ps5pkg lista como `pkg_metadata/trophy2/trophy00.ucp`), y la preparación solo saca de ahí `param.json`. Por eso AstroHybrid no la encuentra (#555). El PR #659, abierto desde el 2026-12-22, copiaría esos ficheros a `sce_sys`, también en las instalaciones ya hechas.
+- **El launcher los lee** gracias a `trophies` en la entrada del catálogo (`src/main/trophies.ts`). Solo lee los ficheros de la copia y los que escribe el juego: nada del canal `RL_SESSION` ni de Recomp Achievements.
+  - La lista, de `app0`, de `Build/ZarSource` o de la copia elegida al preparar. Si la copia es un `.pkg`, la lee de sus metadatos, si esa entrada no va cifrada; si va cifrada, lo dice.
+  - Lo conseguido, de `_trophy`, con el mismo usuario que AstroHybrid. Si un fichero está mal, avisa y no lo usa.
+  - En español (`es-ES`, luego `es-419`), luego en inglés y luego en el idioma de la lista. No sigue «Idioma del juego».
+  - Un oculto sin conseguir sale como «Trofeo oculto», sin icono ni progreso. Los progresivos llevan su barra con el valor de `.stats.txt`.
+  - Se ven en la ficha (pestaña «Trofeos», con el grado de cada uno, el reparto por grados y el orden «Por grado»), en la biblioteca («N de 63 trofeos») y en big picture (el apartado «Trofeos» de la ficha).
+  - Sin la lista, dice cuántos llevas y por qué falta: sin preparar, sin la lista en la copia, o con la lista cifrada dentro del `.pkg`.
+- Con un `.pkg` no se ha comprobado si el juego guarda los que consigues: la lista no está en `app0` (#555), y de ella sale cuál es el platino y cuánto pide cada progresivo. Si no los guarda, el launcher enseña la lista con todos sin conseguir.
 
 ## Extras
 
@@ -198,6 +215,19 @@
    - Sin `wrong_input`: AstroHybrid no dice por la salida por qué falla.
    - Los ajustes solo llevan `label`, `help` y, si hace falta, `group`. Las opciones, los valores y cuándo se ven son los del juego (`src/main/manifestmerge.ts`).
 2. **Avisar del antivirus**: la entrada de la lista `antivirus`, en `catalog/catalog.json`.
+3. **Leer los trofeos**: `trophies` en la entrada, con dónde buscar la lista y lo conseguido. Un launcher que no lo conoce no lo mira (solo no enseña los trofeos), así que la entrada sigue en `recomps`:
+   ```json
+   "trophies": {
+     "lists": [
+       "{install}/Build/RunHybrid/app0/sce_sys/trophy2/trophy00.ucp",
+       "{install}/Build/ZarSource/sce_sys/trophy2/trophy00.ucp",
+       "{input:game}/sce_sys/trophy2/trophy00.ucp"
+     ],
+     "progress": "{install}/Build/RunHybrid/_trophy"
+   }
+   ```
+   - Vale la primera que exista. Una ruta que pasa por un `.pkg` se busca en sus metadatos (`trophy2/trophy00.ucp`); por un `.zar` o una imagen, no: su lista ya está en `Build/ZarSource`.
+   - Con el PR #659, la lista de un `.pkg` estaría también en `app0`, y la entrada no tendría que cambiar.
 
 ## Prueba en una copia aislada (paso 6)
 
@@ -216,9 +246,18 @@ Hecha el 2026-12-21 y el 2026-12-27 con el launcher de `main`, un perfil de prue
   - `mergeManifest`: el input con los dos formatos y su `check`, la preparación del juego con los textos encima, cada ajuste con sus opciones y sus valores, los grupos sin partirse y sin perder «Avanzados», y las acciones y los códigos de salida;
   - `makeTranslator`, con todos los mensajes de verdad de la preparación;
   - `curatedRecomps` (la ve la 0.7.1) y `antivirusFor` (también con otras mayúsculas).
+- **Trofeos** (2026-12-27, con el launcher que ya los lee). Ni la lista ni lo conseguido son del juego: un `trophy00.ucp` hecho a mano con 12 trofeos inventados (platino, 2 de oro, 3 de plata y 6 de bronce; uno oculto y dos progresivos, con iconos de 256 px) y sus `.txt` y `.stats.txt` escritos a mano, con 7 conseguidos.
+  - Con la lista en `app0`, la ficha enseña «7 de 12», el reparto por grados, los iconos (los que faltan, apagados y con candado), las fechas y las barras de los progresivos (3120 / 5000 y 7 / 20). La biblioteca dice «7 de 12 trofeos», y big picture, «Trofeos · 7 de 12» en el menú de la ficha; su lista se recorre con el stick derecho, como la de logros.
+  - Tras quitar del `.txt` el oculto y añadir otro, «Volver a leer» los enseña: el oculto como «Trofeo oculto», sin descripción ni icono.
+  - Con un `.pkg` hecho a mano (la cabecera de PS5, con la lista en sus metadatos) y sin la lista en `app0`, sale la misma lista, sacada del paquete.
+  - Sin la lista en la copia: «La lista de trofeos aún no está», el motivo y «Llevas 7 trofeos conseguidos».
+  - Sin la copia apuntada (preparado fuera del launcher): pide prepararlo con ella.
+  - Con la entrada del catálogo curado y nada más en el perfil, los encuentra igual.
+  - Con Node, `tests/trofeos.mjs`: 90 comprobaciones del lector (el UCP, los idiomas, los paquetes rotos, el `.pkg` con nombres y sin ellos, cifrado o de PS4, los ticks, los `.txt` rotos, los usuarios y la caché).
 - **Sin probar aquí:**
   - preparar y jugar de verdad, que necesitan tu copia;
   - actualizar y que vuelva a preparar con la misma copia: es lo general del launcher;
+  - los trofeos con la lista de verdad y con un `.pkg` de verdad (si sus metadatos van cifrados, el launcher lo dirá), y que el juego escriba los `.txt` como dice su documentación;
   - Linux.
 
 ## Qué hace ya el launcher y qué falta
@@ -236,11 +275,13 @@ Con la entrada del catálogo:
 - **Preparar con un `.pkg`, un `.zar` o una imagen**, además de con una carpeta.
 - **Todo en español**: la ficha (descripción, requisitos, etiquetas, enlaces y arte), la ventana de preparar, la barra, los ajustes con sus grupos, los botones y los códigos de salida.
 - **El aviso de antivirus.**
+- **Los trofeos**, en la ficha, la biblioteca y big picture: la lista de tu copia (también de un `.pkg`) y lo que llevas conseguido. Con un launcher que aún no sabe leerlos, no salen.
 - **En Linux**, la versión de Windows con Proton y su nota.
 
 Falta:
 
-- **Trofeos** (prioridad media): leer `trophy00.ucp` de la copia (nombres e iconos) y los `.txt` de `_trophy`, como los logros de Community Achievements. Motivo: el launcher aún no sabe leer ese paquete. Con un `.pkg`, habría que ver si la preparación deja `trophy00.ucp` en `Build\ZarSource\sce_sys` (saca `sce_sys` del paquete) o si hay que leerlo del paquete.
+- **Los trofeos con un `.pkg` de verdad** (prioridad media). Solo se han probado con uno hecho a mano. Si sus metadatos van cifrados, el launcher no puede leer la lista, y lo dice. Tampoco se sabe si el juego los guarda jugando desde un `.pkg` (#555). Motivo: hace falta tu copia. Con el PR #659 la lista estaría también en `app0`.
+- **El idioma de los trofeos** (prioridad baja): salen en español aunque «Idioma del juego» diga otro. Motivo: ese ajuste es un número de la lista de idiomas de AstroHybrid, y seguirlo obligaría a copiar esa lista.
 - **El motivo de un fallo al preparar** (prioridad media): AstroHybrid solo lo escribe en `setup.log`. El launcher podría leer la última línea «FAILED:» de ese fichero, o el proyecto escribirla también en su salida. Motivo: el launcher no sabe leer el registro de un juego al fallar; es una función general.
 - **Que el proyecto ponga los formatos en su manifiesto** (prioridad baja): con `"formats"` en su `game`, los launchers que lo usen sin el catálogo también aceptarían el `.pkg`. Motivo: es un cambio de su repositorio, y se le puede proponer en un issue o un PR.
 - **Deslizadores** (prioridad baja): los tres de controles ya van traducidos. Motivo: es una función general del launcher, no de este juego.
@@ -272,6 +313,7 @@ Falta:
 ### Ajustes, mods y logros
 
 - Los mismos: `Build/astrohybrid-settings.json`, `mods\` y `_trophy`.
+- El launcher lee los trofeos igual que en Windows: la lista, de `app0`, de `Build/ZarSource` o de la copia, y lo conseguido, de `_trophy`. Sin probar en Linux.
 
 ### Requisitos
 
@@ -295,8 +337,10 @@ Falta:
   - `README.md`, `recomplauncher.json`, `Run-AstroHybrid-Linux.sh`;
   - `Docs/`: `PKG.md`, `ZAR.md`, `TROPHIES.md`, `CHEATS.md`, `LINUX.md`, `PREVIOUS_BUILDS.md`;
   - `AstroHybrid.App/`: `App.xaml.cs`, `Models/AppSettings.cs`, `Services/GameSetup.cs`, `GameSource.cs`, `GameValidator.cs`, `LauncherService.cs`, `PackageReader.cs`, `SettingsManager.cs`;
+  - los trofeos: `AstroHybrid.App/Services/Trophies/` (`TrophyPackage.cs`, `TrophyCatalog.cs`, `TrophyProgress.cs` y `TrophyArchive.cs`), `ViewModels/TrophiesViewModel.cs` y las pruebas (`TrophyTests.cs` y `test_trophies.ps1`);
   - `AstroHybrid.App.Avalonia/` y `Tools/linux/astrohybrid.py`.
-- Issues y PR: https://github.com/imnotsharingmyname/pcportastrobot/issues (#14, #159, #383, #526, #555, #558, #563, #605, #642 y los de Linux), consultados el 2026-12-21 y el 2026-12-27.
+- El formato de los paquetes de PS4 y PS5: far-ps5pkg (https://github.com/danzig666/far-ps5pkg, `src/pkg.cpp` y su documentación de los paquetes), el submódulo con que AstroHybrid los lee.
+- Issues y PR: https://github.com/imnotsharingmyname/pcportastrobot/issues (#14, #159, #383, #526, #555, #558, #563, #605, #642, #659 y los de Linux), consultados el 2026-12-21 y el 2026-12-27.
 - VirusTotal, por el SHA-256 de cada zip, el 2026-12-21.
 - Catálogo público: https://recomplauncher.com/pc-catalog-web.json (id `pcportastrobot`), de donde salen las imágenes.
-- Launcher: `src/main/manifest.ts` (`normalizeManifest`, `needsPrepare`), `manifestmerge.ts`, `launcher.ts`, `config.ts`, `build.ts` (`makeTranslator`), `catalog.ts`, `achievements.ts`; `src/shared/catalog.ts` y `antivirus.ts`; `src/renderer/src/components/GameSheet.tsx` y `Dialogs.tsx`.
+- Launcher: `src/main/manifest.ts` (`normalizeManifest`, `needsPrepare`), `manifestmerge.ts`, `launcher.ts`, `config.ts`, `build.ts` (`makeTranslator`), `catalog.ts`, `achievements.ts`; `src/shared/catalog.ts` y `antivirus.ts`; `src/renderer/src/components/GameSheet.tsx` y `Dialogs.tsx`. Los trofeos: `src/main/trophies.ts` y `mods.ts`, y `src/renderer/src/components/sheet/AchievementsTab.tsx`.

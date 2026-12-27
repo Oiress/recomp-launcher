@@ -69,9 +69,28 @@ export interface CatalogEntry {
    * Linux instala la versión para Linux que encuentre en la release y, si no hay, la de Windows con Proton.
    */
   linux?: LinuxSpec
+  /**
+   * Trofeos de PlayStation que guarda el propio juego con el almacén de trofeos de AnyPS5 (AstroHybrid): dónde están
+   * la lista y lo conseguido. Sale del apartado «Logros» de su informe en catalog/inspecciones.
+   */
+  trophies?: TrophySpec
   /** De dónde viene la entrada. */
   source?: 'builtin' | 'user'
   addedAt?: string
+}
+
+/** Dónde están los trofeos de un juego que los guarda con el almacén de AnyPS5. Solo se leen. */
+export interface TrophySpec {
+  /**
+   * Dónde buscar la lista, por orden: el paquete UCP de `sce_sys/trophy2` de la copia del jugador, con {install} e
+   * {input:id}. Si la ruta pasa por un paquete `.pkg`, lo que va detrás de su `sce_sys/` se busca en los metadatos
+   * del paquete, que es donde lo guarda un paquete de PS5.
+   */
+  lists: string[]
+  /** La carpeta de lo conseguido, con `<usuario>_<etiqueta>.txt` y su `.stats.txt` (los progresivos). */
+  progress: string
+  /** La etiqueta del servicio de trofeos: el final de esos `.txt`. Sin ella, 0. */
+  label?: number
 }
 
 /** Cómo se juega un juego del catálogo en Linux. */
@@ -508,8 +527,11 @@ export interface GameView {
 }
 
 export interface GameExtras {
-  /** ready=false: la recomp admite logros, pero aún no hay ninguno registrado (falta el mod o jugar con él). */
-  achievements?: { unlocked: number; total: number; ready: boolean }
+  /**
+   * ready=false: la recomp admite logros, pero aún no hay ninguno registrado (falta el mod o jugar con él) o, con
+   * trofeos, aún no se encuentra su lista. kind «trophies»: son trofeos de PlayStation.
+   */
+  achievements?: { unlocked: number; total: number; ready: boolean; kind?: 'trophies' }
   /** pending: mods con código que aún no has permitido. */
   mods?: { system: 'modtopia'; installed: number; enabled: number; pending: number; updates: number }
 }
@@ -531,11 +553,19 @@ export interface Achievement {
   rarity?: number
   /** Icono como data: URL. */
   icon?: string
+  /** Trofeos: su grado. */
+  grade?: TrophyGrade
 }
+
+export type TrophyGrade = 'platinum' | 'gold' | 'silver' | 'bronze'
 
 export interface AchievementsView {
   /** De dónde salen (p. ej. «Community Achievements»). */
   source: string
+  /** «trophies»: trofeos de PlayStation, con su grado. Sin él, logros. */
+  kind?: 'trophies'
+  /** Lo que conviene saber de la lista; sin ella (`total` 0), por qué no está. */
+  notice?: string
   /** Perfil del juego cuyos logros se muestran. */
   profile?: string
   profiles: string[]

@@ -49,6 +49,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
    - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
    - `console`, con un id de `src/shared/consoles.ts`;
+   - `trophies` si el juego guarda trofeos de PlayStation en sus ficheros, como Astro Bot: `lists`, dónde buscar el `trophy00.ucp` de la copia (vale el primero que exista; una ruta que pasa por un `.pkg` se busca en los metadatos del paquete), y `progress`, la carpeta de sus `.txt`. Un launcher que no lo conoce no lo mira y solo no enseña los trofeos: no hace falta `fromLauncher`;
    - `linux`, si la versión para Linux necesita algo distinto (ver «El catálogo en Linux»);
    - si algún antivirus lo ha marcado, su aviso en la lista `antivirus` del catálogo (ver «Límites que no se cruzan»).
 
@@ -97,6 +98,11 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/build.ts`: seguimiento de la compilación;
   - `src/main/proctree.ts`: procesos;
   - `src/main/modtopia.ts` y `src/main/achievements.ts`;
+  - `src/main/trophies.ts`, los trofeos de PlayStation: `node --import ./tests/ts-resolve.mjs tests/trofeos.mjs`. Con paquetes y `.txt` hechos a mano, nunca con ficheros del juego:
+    - el UCP: los idiomas, los paquetes rotos y los nombres repetidos;
+    - los metadatos de un `.pkg` de PS5: con nombres y sin ellos, cifrado, de PS4 y con la cabecera mal;
+    - dónde se busca la lista (`findTrophyList`): una ruta directa, por dentro de un `.pkg`, un `.zar` (no se abre) y lo que no existe;
+    - los ticks (contra la cuenta de .NET), los `.txt` y `.stats.txt` (rotos, varios usuarios), los ocultos, los progresivos y la caché.
   - `src/main/inilines.ts`: leer y cambiar una clave de un INI o un TOML. Con un `settings.ini` como el de PokePark (un comentario detrás de cada valor y de algunas secciones): que lee el valor sin el comentario, que al cambiarlo el comentario se queda y que no repite secciones. Y que lo de los demás sigue igual: un `;` o un `#` sin espacio delante es parte del valor, y en TOML no cambia nada;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
@@ -265,6 +271,10 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `config.ts` e `inilines.ts`: los ajustes de cada juego, en su INI, TOML o JSON. `inilines.ts` lee y cambia una clave línea a línea, sin tocar comentarios, orden ni claves desconocidas; en un INI, un «;» con un espacio delante es un comentario, como en inih. No depende de Electron;
   - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
+  - `trophies.ts`: los trofeos de PlayStation que guarda el propio juego (Astro Bot), para las entradas con `trophies`.
+    - La lista, los textos y los iconos salen del `trophy00.ucp` de la copia, también de los metadatos de un `.pkg` si no van cifrados. Lo conseguido, de sus `.txt` y `.stats.txt`.
+    - `mods.ts` los usa en lugar de Community Achievements, y la pestaña de logros pasa a llamarse «Trofeos», con el grado de cada uno.
+    - No depende de Electron: los iconos se achican en `mods.ts`, con `nativeImage`;
   - `releaseindex.ts`: el índice de releases en el PC (ver `src/shared/releaseindex.ts`).
     - Sin sesión de GitHub, las versiones de los juegos del catálogo y las del launcher salen de él, sin gastar las 60 consultas por hora. Con sesión se pregunta a la API como siempre, y al índice si no contesta.
     - Al instalar, en Versiones (por las notas) y con «Buscar ahora» se pregunta a GitHub: el índice puede ir horas por detrás (ver la tarea, en `scripts/release-index.mjs`).

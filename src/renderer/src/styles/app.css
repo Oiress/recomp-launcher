@@ -3070,6 +3070,66 @@ h2.disc-section__title {
   background: color-mix(in oklab, var(--amber) 20%, transparent);
 }
 
+/* Trofeos de PlayStation: platino, oro, plata y bronce. */
+.grade {
+  --grade: #8fa0c8;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--grade) 80%, white);
+  background: color-mix(in oklab, var(--grade) 18%, transparent);
+  white-space: nowrap;
+}
+
+.grade svg {
+  color: var(--grade);
+}
+
+.grade b {
+  color: var(--moon);
+}
+
+.grade--platinum,
+.ach[data-grade='platinum'] {
+  --grade: #96d2f0;
+}
+
+.grade--gold,
+.ach[data-grade='gold'] {
+  --grade: #deb040;
+}
+
+.grade--silver,
+.ach[data-grade='silver'] {
+  --grade: #bac0ce;
+}
+
+.grade--bronze,
+.ach[data-grade='bronze'] {
+  --grade: #c47c40;
+}
+
+.ach[data-grade].is-unlocked .ach__icon > svg {
+  color: var(--grade);
+}
+
+.trophy-case__grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.trophy-case__grades .grade {
+  padding: 2px 9px 2px 7px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .ach-empty {
   display: flex;
   flex-direction: column;

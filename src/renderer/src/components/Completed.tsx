@@ -93,7 +93,8 @@ export function completedFacts(c: CompletedGame, game?: GameView): string[] {
   const out: string[] = []
   if (c.playSeconds && c.playSeconds >= 60) out.push(`en ${playTime(c.playSeconds)}`)
   const ach = completedAchievements(c, game?.extras?.achievements)
-  if (ach) out.push(isPerfect(ach) ? `los ${ach.total} logros` : `${ach.unlocked} de ${ach.total} logros`)
+  const noun = game?.extras?.achievements?.kind === 'trophies' ? 'trofeos' : 'logros'
+  if (ach) out.push(isPerfect(ach) ? `los ${ach.total} ${noun}` : `${ach.unlocked} de ${ach.total} ${noun}`)
   if (c.version) out.push(`versión ${c.version}`)
   return out
 }

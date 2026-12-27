@@ -14,6 +14,11 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   puesta al día. En Linux, en cuanto se añade su AppImage, unos minutos después.
 - Al instalar, en Versiones y con «Buscar ahora», el launcher sigue preguntando a GitHub, para tener lo último al
   momento.
+- **Los trofeos de Astro Bot, en el launcher.** La ficha tiene una pestaña «Trofeos» con la lista de tu copia del
+  juego: sus iconos, el grado de cada uno (platino, oro, plata y bronce), cuándo conseguiste cada uno y cuánto te
+  falta en los que van por pasos. Los ocultos siguen ocultos hasta que los consigues. También salen en la biblioteca
+  y en big picture. La lista sale de tu copia, también de un paquete .pkg, y lo conseguido, de lo que guarda el
+  juego.
 
 ### App para Android
 

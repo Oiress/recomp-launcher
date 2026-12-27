@@ -189,10 +189,17 @@ function HeroMeta({ game }: { game: GameView }) {
           </span>
         )}
         {ach?.ready && (
-          <button type="button" className="meta-chip" title="Ver tus logros" onClick={() => openSheet(game.entry.id, 'achievements')}>
+          <button
+            type="button"
+            className="meta-chip"
+            title={ach.kind === 'trophies' ? 'Ver tus trofeos' : 'Ver tus logros'}
+            onClick={() => openSheet(game.entry.id, 'achievements')}
+          >
             <Trophy size={14} />
             <b>{ach.unlocked}</b>
-            <span>de {ach.total} logros</span>
+            <span>
+              de {ach.total} {ach.kind === 'trophies' ? 'trofeos' : 'logros'}
+            </span>
           </button>
         )}
         {mods && (

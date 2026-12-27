@@ -49,7 +49,7 @@ export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: 
   const tabs: { id: SheetTab; label: string }[] = installed
     ? [
         { id: 'saves', label: 'Partidas' },
-        ...(ex?.achievements ? [{ id: 'achievements' as const, label: 'Logros' }] : []),
+        ...(ex?.achievements ? [{ id: 'achievements' as const, label: ex.achievements.kind === 'trophies' ? 'Trofeos' : 'Logros' }] : []),
         ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods' }] : []),
         { id: 'versions', label: 'Versiones' },
         { id: 'settings', label: 'Ajustes' },
