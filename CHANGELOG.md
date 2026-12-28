@@ -13,6 +13,12 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   y en big picture. La lista sale de tu copia, también de un paquete .pkg, y lo conseguido, de lo que guarda el
   juego.
 
+### App para Android
+
+- **Nuevo en el catálogo: Zelda: Phantom Hourglass y Spirit Tracks** (Phantom Tracks), los dos juegos de DS en una
+  sola app, que los compila en el propio móvil con tus ROM. Guarda las partidas en sus datos privados: el launcher
+  no puede copiarlas ni compartirlas con el PC, y al desinstalarla se borran. La ficha dice cómo exportarlas antes.
+
 ## 0.7.2
 
 ### En el PC

@@ -166,7 +166,7 @@ Cambios en el launcher al añadirlo (hacen falta en la versión que se publique;
 Falta:
 
 - **Los logros de Phantom Hourglass en el launcher** (prioridad media): leer `achievements.txt`, que es fácil, y una lista con los 67 nombres. Motivo: `src/main/achievements.ts` solo lee Community Achievements, y los nombres habría que sacarlos del código del juego.
-- **La app de Android** (prioridad media): publica un APK (`PhantomTracks.apk`, `com.phantomtracks.app`, Android 8 o más nuevo, arm64). Motivo: necesita su propia inspección. Sus datos son privados de la app: no se podrían copiar ni compartir con el PC.
+- **Compartir la partida con la app de Android** (prioridad media). La app ya está en el catálogo de Android, con su informe en [android/phantom-tracks.md](android/phantom-tracks.md). Motivo: guarda en sus datos privados y el launcher no llega, así que no hay `crossSave`. A mano se puede pasar el `.sav`.
 - **El tiempo que queda, por fases** (prioridad baja): la barra vuelve a 0 en cada fase y el cálculo sale largo (81 s cuando quedaban 43). Motivo: es una función general del launcher.
 - **No volver a pedir la ROM si ya usabas Phantom Tracks por tu cuenta** (prioridad baja): el launcher pide preparar una vez, y el programa vuelve a compilar.
 
