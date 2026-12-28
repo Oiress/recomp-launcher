@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-28",
   "games": [
     {
       "id": "soh",
@@ -1160,6 +1160,74 @@
         {
           "label": "Pack de texturas ICO PAL HD (Sad Origami)",
           "url": "https://ko-fi.com/s/7c0e3e044f"
+        }
+      ]
+    },
+    {
+      "id": "phantom-tracks",
+      "name": "Zelda: Phantom Hourglass y Spirit Tracks",
+      "project": "Phantom Tracks",
+      "repo": "dguillot-gh/phantom-tracks",
+      "console": "ds",
+      "kind": "recomp",
+      "description": "Los dos Zelda de Nintendo DS en una sola app, que los compila en el propio móvil con tu ROM. Se juegan con el dedo o con mando, en una pantalla o en las dos, en panorámico y hasta a 4x de resolución, con textos en HD y estados de guardado. Phantom Hourglass trae además 67 logros sin conexión.",
+      "requires": "Tu ROM (.nds, sin comprimir) de Phantom Hourglass, de Spirit Tracks o de los dos. Mejor las de EE. UU., que también traen español: la cámara libre, el menú de aventura, el viaje rápido y la rueda de objetos solo van con ellas, y los logros están hechos para ellas. Las europeas valen, aunque la de Spirit Tracks está en pruebas. No valen las japonesas ni la Rev 1 de EE. UU. de Spirit Tracks.",
+      "setup": [
+        "Copia tus ROM (.nds) al móvil, por ejemplo a Descargas. Deja libre alrededor de 1 GB.",
+        "Abre Phantom Tracks, elige arriba Phantom Hourglass o Spirit Tracks y pulsa «Choose ROM (.nds)…». La app comprueba la ROM y guarda su propia copia: tu fichero no se toca.",
+        "Espera a que compile el juego: de 6 a 9 minutos en los móviles que ha medido el proyecto. Puedes salir de la app, y una notificación te dice cómo va. Al acabar, pulsa «Play».",
+        "Para el otro juego, elígelo arriba y haz lo mismo con su ROM.",
+        "Antes de desinstalar, guarda tus partidas, una vez por juego: Settings → Files → «Save file (.sav)» → Manage → «Export…»."
+      ],
+      "tags": [
+        "Se compila en el móvil",
+        "Controles táctiles",
+        "Ultrapanorámico",
+        "Logros"
+      ],
+      "art": {
+        "icon": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/icon.png",
+        "cover": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/scene_ph.png",
+        "hero": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/scene_st.png"
+      },
+      "asset": "^PhantomTracks\\.apk$",
+      "package": "com.phantomtracks.app",
+      "signature": "d37a20996aa8eec0a672d9e4b8ef11027322e462574551da2051c862600a7cd7",
+      "minSdk": 26,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "graphics": "OpenGL ES 3.2, o 3.0 con el dibujo por software",
+      "saves": [
+        "{internal}/games/ph/saves",
+        "{internal}/games/ph/states",
+        "{internal}/games/st/saves",
+        "{internal}/games/st/states"
+      ],
+      "data": "La app pide cada ROM con el selector de archivos de Android, la reconoce por su SHA-1 y guarda su copia en sus datos privados, junto al juego compilado. No hay que dejarla en ninguna carpeta concreta, y al actualizar la app no la vuelve a pedir.",
+      "achievements": "Phantom Hourglass tiene 67, sin conexión ni cuenta: los del conjunto de RetroAchievements. Se ven en Settings → Gameplay → Achievements y en la pestaña TROPHIES del menú del juego. Están comprobados con la ROM de EE. UU. Spirit Tracks aún no tiene.",
+      "controls": "Con el dedo, que es el lápiz de la DS, y botones en pantalla que se mueven y cambian de tamaño: cruceta o joystick, y MIC, BLOW y LID para hablar, soplar y cerrar la tapa. Un minimapa enseña la otra pantalla: tócalo para cambiarlas. También con mando Bluetooth o USB, con los botones a tu gusto. Select + Start, o ≡, abre el menú.",
+      "notes": "Las partidas están en los datos privados de la app: el launcher no puede copiarlas ni compartirlas con el PC, y desinstalar las borra. Antes, expórtalas (Settings → Files → «Save file (.sav)» → Manage): es un .sav de melonDS, como el de la versión de PC. Tras cada actualización vuelve a compilar los juegos, sin pedir la ROM. Sus menús están en inglés. También busca versiones nuevas por su cuenta. Con la Spirit Tracks europea aún no van las ayudas de la flauta.",
+      "links": [
+        {
+          "label": "Repositorio",
+          "url": "https://github.com/dguillot-gh/phantom-tracks"
+        },
+        {
+          "label": "Controles",
+          "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/docs/CONTROLS.md"
+        },
+        {
+          "label": "Qué ROM valen: Phantom Hourglass",
+          "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/games/ph/README.md#what-you-need"
+        },
+        {
+          "label": "Qué ROM valen: Spirit Tracks",
+          "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/games/st/README.md#which-versions-work"
+        },
+        {
+          "label": "Discord",
+          "url": "https://discord.gg/DAjg98HDd"
         }
       ]
     },

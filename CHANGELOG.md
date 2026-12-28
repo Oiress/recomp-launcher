@@ -3,6 +3,14 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### App para Android
+
+- **Nuevo en el catálogo: Zelda: Phantom Hourglass y Spirit Tracks** (Phantom Tracks), los dos juegos de DS en una
+  sola app, que los compila en el propio móvil con tus ROM. Guarda las partidas en sus datos privados: el launcher
+  no puede copiarlas ni compartirlas con el PC, y al desinstalarla se borran. La ficha dice cómo exportarlas antes.
+
 ## 0.7.3
 
 ### En el PC
