@@ -3,10 +3,17 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
-## Próxima versión
+## 0.7.2
 
 ### En el PC
 
+- **Descubrir enseña también los juegos revisados que no están en el catálogo público de RecompLauncher**, los
+  primeros de su consola. Así salen también Sonic CD y Sonic 1 y 2, que hasta ahora solo estaban en la biblioteca.
+- **Nuevo en el catálogo: Zelda: Phantom Hourglass y Spirit Tracks** (Phantom Tracks), los dos juegos de DS en una
+  sola app y en una sola pantalla, con tus ROM. Lleva un aviso de antivirus.
+- **Un juego revisado que quitaste vuelve con su ficha completa** al añadirlo otra vez desde Descubrir o con su
+  enlace. Algunos, como Sonic CD o Ship of Harkinian, volvían sin sus ajustes ni sus imágenes.
+- **Si falla una preparación, las últimas líneas ya no repiten la misma frase.**
 - **Sin cuenta de GitHub, el fichero de versiones ya no caduca a las 6 horas.** GitHub no lo pone al día cada
   cuarto de hora, como decían las notas de la 0.5.5, sino cada pocas horas. Pasadas 6, el launcher lo daba por viejo
   y volvía a gastar las consultas de GitHub. Ahora lo usa mientras tenga menos de un día.
