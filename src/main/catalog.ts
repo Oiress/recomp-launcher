@@ -4,7 +4,7 @@ import { antivirusFor } from '@shared/antivirus'
 import { curatedRecomps } from '@shared/catalog'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
-import type { AddPreview, CatalogEntry, CatalogFile, RLInput } from '@shared/types'
+import type { AddPreview, CatalogEntry, CatalogFile, ReleaseInfo, RLInput } from '@shared/types'
 import { isSetupExe } from './assetpick'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { ForgeError, repoFile, repoInfo, type RepoInfo } from './forge'
@@ -206,7 +206,7 @@ export interface DiscoverGroup {
   console: string
   /** Cuántas hay de esta consola (con la búsqueda y el alcance elegidos). */
   count: number
-  /** Las más descargadas (todas si es la consola elegida; ninguna si se eligió otra). */
+  /** Las del catálogo curado que el público no tiene y las más descargadas (todas si es la consola elegida; ninguna si se eligió otra). */
   items: DiscoverItem[]
 }
 
@@ -220,41 +220,72 @@ export type DiscoverScope = 'consoles' | 'all'
 /** Cuántas se enseñan en la fila de cada consola. */
 const PER_ROW = 14
 
+/** El tamaño, como lo escribe el catálogo público: «573 KB», «28 MB», «1.2 GB». */
+function sizeText(n: number): string {
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`
+  return n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`
+}
+
 /**
- * Recomps para Windows del catálogo público, agrupadas por consola (en el orden de
- * `@shared/consoles`) y, dentro de cada una, de más a menos descargadas.
+ * Recomps para Windows, agrupadas por consola (en el orden de `@shared/consoles`): las del catálogo público, de más
+ * a menos descargadas, y delante las del curado que el público no tiene (sin sus descargas, al final de la fila no
+ * se verían). `latestOf` da la última versión conocida de una del curado.
  */
-export async function discover(query: string, scope: DiscoverScope = 'consoles', only?: string): Promise<DiscoverResult> {
+export async function discover(
+  query: string,
+  scope: DiscoverScope = 'consoles',
+  only?: string,
+  latestOf: (id: string) => ReleaseInfo | undefined = () => undefined
+): Promise<DiscoverResult> {
   const apps = await recompLauncherApps()
+  const curated = await curatedCatalog()
   // Por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
   const have = new Set((await allEntries()).map((e) => repoLabel(e).toLowerCase()))
-  const flags = (await curatedCatalog()).antivirus
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const byConsole = new Map<string, RLApp[]>()
+  const matches = (c: string, names: string): boolean => {
+    const info = consoleInfo(c)
+    if (scope === 'consoles' && info.family === 'pc') return false
+    const text = `${names} ${c} ${info.name} ${info.short}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  }
+  const byConsole = new Map<string, { own: CatalogEntry[]; apps: RLApp[] }>()
+  const groupOf = (c: string): { own: CatalogEntry[]; apps: RLApp[] } => {
+    let g = byConsole.get(c)
+    if (!g) byConsole.set(c, (g = { own: [], apps: [] }))
+    return g
+  }
+  const listed = new Set<string>()
   for (const a of apps) {
     if (!a.repo || !a.systems?.includes('windows')) continue
+    listed.add(a.repo.toLowerCase())
     const c = consoleId(a.origin)
-    const info = consoleInfo(c)
-    if (scope === 'consoles' && info.family === 'pc') continue
-    if (words.length) {
-      const text = `${a.name} ${a.game ?? ''} ${a.repo} ${c} ${info.name} ${info.short}`.toLowerCase()
-      if (!words.every((w) => text.includes(w))) continue
-    }
-    const list = byConsole.get(c)
-    if (list) list.push(a)
-    else byConsole.set(c, [a])
+    if (matches(c, `${a.name} ${a.game ?? ''} ${a.repo}`)) groupOf(c).apps.push(a)
   }
-  const toItem = (a: RLApp): DiscoverItem => {
-    const entry = rlToEntry(a)
-    // Las que ha marcado un antivirus se enseñan igual, con su aviso (catalog/antivirus.md).
-    entry.antivirus = antivirusFor(entry, flags)
-    return { entry, version: a.version, stars: a.stars, downloads: a.downloads, size: a.size, inLibrary: have.has(repoLabel(entry).toLowerCase()) }
+  for (const e of curated.recomps) {
+    const c = consoleId(e.console)
+    if (!listed.has(repoLabel(e).toLowerCase()) && matches(c, `${e.project ?? ''} ${e.name} ${repoLabel(e)}`)) groupOf(c).own.push(e)
   }
+  // Las que ha marcado un antivirus se enseñan igual, con su aviso (catalog/antivirus.md).
+  const toItem = (entry: CatalogEntry, more: Omit<DiscoverItem, 'entry' | 'inLibrary'>): DiscoverItem => ({
+    entry: { ...entry, antivirus: antivirusFor(entry, curated.antivirus) },
+    ...more,
+    inLibrary: have.has(repoLabel(entry).toLowerCase())
+  })
+  const ownItem = (e: CatalogEntry): DiscoverItem => {
+    const last = latestOf(e.id)
+    // «suite-v0.2.2» → «0.2.2»: el nombre de la serie no cabe en la tarjeta.
+    const version = last?.version.replace(/^[a-z]+-v(?=\d)/i, '')
+    return toItem(e, { version, size: last?.asset?.size ? sizeText(last.asset.size) : undefined })
+  }
+  const appItem = (a: RLApp): DiscoverItem =>
+    toItem(rlToEntry(a), { version: a.version, stars: a.stars, downloads: a.downloads, size: a.size })
   const groups = [...byConsole]
-    .map(([c, list]) => {
-      list.sort((x, y) => (y.downloads ?? 0) - (x.downloads ?? 0))
-      const take = only ? (c === only ? list.length : 0) : PER_ROW
-      return { console: c, count: list.length, items: list.slice(0, take).map(toItem) }
+    .map(([c, g]) => {
+      g.apps.sort((x, y) => (y.downloads ?? 0) - (x.downloads ?? 0))
+      const count = g.own.length + g.apps.length
+      const take = only ? (c === only ? count : 0) : PER_ROW
+      const own = g.own.slice(0, take)
+      return { console: c, count, items: [...own.map(ownItem), ...g.apps.slice(0, take - own.length).map(appItem)] }
     })
     .sort((x, y) => consoleRank(x.console) - consoleRank(y.console) || y.count - x.count)
   return { total: groups.reduce((n, g) => n + g.count, 0), groups }
@@ -307,7 +338,16 @@ export async function previewAdd(input: string): Promise<AddPreview> {
       fromRecompLauncher = true
     }
   }
-  const manifestText = await repoFile(entry, 'recomplauncher.json')
+  // Del catálogo curado (uno que quitaste, o su enlace pegado): con su ficha, que trae su inspección, y no como un
+  // repositorio cualquiera. De dos juegos del mismo repositorio, el que habías quitado.
+  const curated = await curatedCatalog()
+  const own = curated.recomps.filter((e) => sameRepo(e, { repo: info.full_name, host: ref.host }))
+  const back = own.find((e) => store.userCatalog.hidden.includes(e.id)) ?? own[0]
+  if (back) {
+    entry = { ...back, source: 'user' }
+    fromRecompLauncher = false
+  }
+  const manifestText = back ? undefined : await repoFile(entry, 'recomplauncher.json')
   if (manifestText) {
     try {
       const m = normalizeManifest(JSON.parse(manifestText))
@@ -333,7 +373,7 @@ export async function previewAdd(input: string): Promise<AddPreview> {
   }
   if (info.archived) warning = 'El repositorio está archivado: puede que no reciba más actualizaciones.'
   // Con su nombre de ahora (el enlace puede ser de uno antiguo): así lo apunta la lista de avisos.
-  entry.antivirus = antivirusFor(entry, (await curatedCatalog()).antivirus)
+  entry.antivirus = antivirusFor(entry, curated.antivirus)
   return { entry, latest, stars: info.stargazers_count, fromRecompLauncher, warning }
 }
 

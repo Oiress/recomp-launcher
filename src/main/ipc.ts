@@ -493,7 +493,7 @@ export function registerIpc(): void {
 
   /* catálogo */
   handle('rl:discover', (q: string, scope?: 'consoles' | 'all', only?: string) =>
-    discover(q ?? '', scope === 'all' ? 'all' : 'consoles', typeof only === 'string' && only ? only : undefined)
+    discover(q ?? '', scope === 'all' ? 'all' : 'consoles', typeof only === 'string' && only ? only : undefined, (id) => releases.get(id))
   )
   handle('rl:previewAdd', (url: string) => previewAdd(url))
   handle('rl:addEntry', async (entry: CatalogEntry) => {

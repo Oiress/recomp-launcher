@@ -606,9 +606,12 @@ export async function runPrepare(id: string, picked: Record<string, string>, opt
   })
   log.write(`< código de salida ${code}\n`)
   // Si el paso solo habla por «progress» (sin más líneas), su último texto explica el fallo. Las
-  // líneas se traducen con los textos del catálogo (p. ej. «error space» de MKW).
+  // líneas se traducen con los textos del catálogo (p. ej. «error space» de MKW). Las que al traducirlas quedan
+  // iguales y seguidas (un paso que imprime su porcentaje, como en Phantom Tracks) salen una sola vez.
   const translate = trackerOpts.translate ?? ((t: string) => t)
-  const lastLines = (tracker.lastLines.length ? tracker.lastLines : tracker.lastStepText ? [tracker.lastStepText] : []).map(translate).filter(Boolean)
+  const lastLines = (tracker.lastLines.length ? tracker.lastLines : tracker.lastStepText ? [tracker.lastStepText] : [])
+    .map(translate)
+    .filter((line, i, all) => !!line && line !== all[i - 1])
 
   try {
     if (stuck) return { ok: false, lastLines, logFile, message: 'La preparación llevaba una hora sin imprimir nada ni usar el procesador y la he parado.' }
