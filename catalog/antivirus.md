@@ -238,3 +238,20 @@ Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC.
   cuarentena programas de prueba del desarrollo, y en #383 un jugador cuenta que excluyó la carpeta del juego.
 - Ningún fichero marcado se ha descargado ni ejecutado para comprobarlo. El zip de la v1.2.41, que sale limpio, se
   leyó por rangos para la inspección.
+
+## Avisos del 2026-12-28
+
+Revisado al añadir Phantom Tracks al catálogo de PC.
+
+### Zelda: Phantom Hourglass y Spirit Tracks · Phantom Tracks (`dguillot-gh/phantom-tracks`), en el catálogo
+
+- El 2026-12-18, un jugador contó en el issue #264 que BitDefender marcaba el programa de Windows como
+  `Gen:Variant.Lazy.759997`, y que no era la primera vez que le pasaba al descargarlo.
+  - El autor lo cerró el 2026-12-20: dice que es un falso positivo, porque el programa compila el juego en el PC la
+    primera vez que se abre, y eso lo marcan algunas heurísticas.
+- En VirusTotal, mirado el 2026-12-28, el `PhantomTracks.exe` de la `suite-v0.2.2` lo marca Trapmine, como
+  `Malicious.high.ml.score`: 1 de 68.
+  [Ver el análisis](https://www.virustotal.com/gui/file/508e4f4df8a5a1123385526e1180e8c1994ac19d1aa1baffb9954f54a5cb35b3/detection).
+- El AppImage de Linux no está en VirusTotal.
+- Es el único issue que nombra un antivirus.
+- El programa marcado no se ha descargado ni ejecutado para comprobarlo.

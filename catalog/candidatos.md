@@ -340,13 +340,7 @@ Proyectos que recomplauncher.com no tiene, buscados en GitHub y en la web. Los d
 
 **Lo que más merece la pena:**
 
-1. **Phantom Hourglass y Spirit Tracks (DS): dguillot-gh/phantom-tracks** (★157 · GPL-3.0). Es lo mejor que ha salido para DS a una pantalla y para Zelda.
-   - Un repositorio con dos juegos y dos series de releases: `ph-v0.5.0` y `st-v0.6.0` (8 de diciembre). Cada juego publica su `.exe` suelto (140 y 143 MB) y su APK. Hay además una `suite-v0.1.0-pre1`, preliminar, que junta los dos.
-   - El código ARM9 se recompila a C en tu PC desde tu volcado, en un minuto más o menos; melonDS hace el resto de la consola.
-   - Pantallas: una cada vez (Tab o F2 cambia, y la táctil sale mientras usas el puntero) o las dos lado a lado. En Android, una con un minimapa de la otra.
-   - Gráficos: hasta 8× de resolución, 16:9 y 21:9, y texto HD con fuente vectorial. Phantom Hourglass trae 67 logros sin conexión.
-   - Su issue #9, abierto, pide justo que lo añada RecompLauncher.
-   - **Encaje: entra ya.** El launcher instala un `.exe` suelto tal cual. Irían dos entradas, cada una con su `asset` (`^PhantomHourglass\.exe$` y `^SpiritTracks\.exe$`) y su `releaseTag` (`^ph-v` y `^st-v`). Con `releaseTag`, el launcher mira las 50 últimas releases, así que las tres series casi diarias no dejan fuera la última de cada juego. Hasta que se publique la versión que lee `releaseTag`, irían en `fromLauncher`, como TriAevum.
+1. **Phantom Hourglass y Spirit Tracks (DS): dguillot-gh/phantom-tracks. Hecho el 2026-12-28.** Está en el catálogo, con su informe en `catalog/inspecciones/phantom-tracks.md` y su aviso de antivirus. Cuando se miró eran dos apps; ahora los dos juegos van en una, Phantom Tracks, así que lleva una sola entrada (`releaseTag` `^suite-v`).
 2. **Ocarina of Time, remake de Switch 2: pixl27/ProjectReLink** (★603 · GPL-3.0).
    - v0.7.9.5 (7 de diciembre): un zip de 479 MB que, según su README, trae un `recomplauncher.json`.
    - Pide el remake con su actualización (`.nup` o carpetas `romfs`/`exefs`), AVX2 y una GPU con Vulkan 1.3 y mesh shaders (RTX 20 o más nueva).
@@ -398,10 +392,10 @@ Proyectos que recomplauncher.com no tiene, buscados en GitHub y en la web. Los d
 
 **Sin build pública,** para seguirles la pista: Vagrant Story con trazado de rayos (noprompt/rood-boi), Sonic the Fighters con path tracing, varios de Pokémon (Frigate, para Negro 2 y Blanco 2; opendpr...) y algunos de Zelda que no se han mirado a fondo.
 
-**Mi elección de aquí:** Phantom Tracks primero (las dos entradas) y luego xx-native. ReLink, con su aviso de antivirus, solo si quieres otro port del remake de Ocarina además de Longshot.
+**Mi elección de aquí:** Phantom Tracks, que ya está, y luego xx-native. ReLink, con su aviso de antivirus, solo si quieres otro port del remake de Ocarina además de Longshot.
 
 ## Siguiente paso
 
 Cada juego elegido necesita su inspección a fondo (informe en `catalog/inspecciones/<id>.md`, entrada completa y prueba con una copia aislada). Se puede hacer uno por sesión, en paralelo, porque tocan ficheros distintos, salvo `catalog.json`, que conviene juntar al final.
 
-La primera tanda ya está (ver arriba). Lo siguiente con más sentido es Phantom Tracks (Phantom Hourglass y Spirit Tracks, a una pantalla): el launcher ya puede instalarlo, con `releaseTag` `^ph-v` y `^st-v`. Hasta que se publique la versión que lee `releaseTag`, sus entradas irían en `fromLauncher`.
+La primera tanda ya está (ver arriba), y Phantom Tracks también. Lo siguiente con más sentido es xx-native (Monster Hunter XX).

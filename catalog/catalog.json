@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "recomps": [
     {
       "id": "recompia",
@@ -4808,6 +4808,629 @@
         "mode": "proton",
         "note": "Va la versión de Windows con Proton: la de Linux no tiene órdenes para prepararla ni abrirla desde el launcher, y no lee los .pkg. El proyecto juega la de Windows con Wine 11, pero no ha probado la preparación desde un .pkg por Wine, y aquí no se ha probado con Proton. Las partidas y los ajustes quedan en la carpeta del juego, como en Windows, así que las copias valen en los dos sistemas."
       }
+    },
+    {
+      "id": "phantom-tracks",
+      "name": "Zelda: Phantom Hourglass y Spirit Tracks",
+      "project": "Phantom Tracks",
+      "repo": "dguillot-gh/phantom-tracks",
+      "console": "ds",
+      "description": "Los dos Zelda de Nintendo DS como juegos nativos de PC, en una sola app. Se juegan en una sola pantalla, con mando o con teclado y ratón, en panorámico, con hasta 8x de resolución y 240 fps, textos en HD y estados de guardado. Phantom Hourglass trae además 67 logros sin conexión.",
+      "requires": "Tu ROM (.nds) de Phantom Hourglass, de Spirit Tracks o de los dos: cada juego se compila en tu PC con la suya, en un minuto más o menos. Mejor las de EE. UU., que también traen español: los logros, el menú de aventura, el viaje rápido y la cámara libre solo van con ellas. Las europeas valen, aunque la de Spirit Tracks está en pruebas. No valen las japonesas ni la Rev 1 de EE. UU. de Spirit Tracks. Windows 10 u 11 de 64 bits y una gráfica con OpenGL 3.3.",
+      "tags": ["Pantalla única", "Ultrapanorámico", "Hasta 240 fps", "Logros", "Estados de guardado"],
+      "asset": "^PhantomTracks\\.exe$",
+      "releaseTag": "^suite-v",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/DAjg98HDd"},
+        {"label": "Controles", "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/docs/CONTROLS.md"},
+        {
+          "label": "Qué ROM valen: Phantom Hourglass",
+          "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/games/ph/README.md#what-you-need"
+        },
+        {
+          "label": "Qué ROM valen: Spirit Tracks",
+          "url": "https://github.com/dguillot-gh/phantom-tracks/blob/main/games/st/README.md#which-versions-work"
+        }
+      ],
+      "art": {
+        "cover": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/scene_ph.png",
+        "hero": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/scene_st.png",
+        "icon": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/icon.png"
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "Tu ROM de Phantom Hourglass o de Spirit Tracks (.nds)",
+            "help": "Phantom Tracks reconoce de cuál es. Para tener los dos juegos, prepara primero uno y luego, en Gestionar, pulsa «Preparar de nuevo» y elige la otra ROM.",
+            "formats": [{"type": "file", "extensions": ["nds"]}]
+          }
+        ],
+        "start": {"program": ["PhantomTracks.exe"]},
+        "prepare": {
+          "program": ["PhantomTracks.exe"],
+          "args": ["--install", "{input:game}"],
+          "label": "Compilar el juego con tu ROM (un minuto más o menos)",
+          "done": ["{install}/PhantomTracks.exe"],
+          "keep_on_update": true,
+          "after": "Listo. En Ajustes puedes poner «Una sola pantalla», el panorámico o más resolución. Si ya jugabas con las apps sueltas de estos dos juegos, Phantom Tracks te ofrece traer esas partidas al abrirlo.",
+          "exit_codes": {
+            "2": "Phantom Tracks no ha entendido la orden de preparación: las últimas líneas dicen qué opción no conoce.",
+            "3": "Phantom Tracks no ha podido preparar el juego. El motivo está en las últimas líneas."
+          },
+          "wrong_input": [
+            {
+              "match": "^That file is not a supported",
+              "input": "game",
+              "reason": "Esa ROM no vale. Elige un volcado completo y sin comprimir de EE. UU. o de Europa: las japonesas y la Rev 1 de EE. UU. de Spirit Tracks aún no valen."
+            },
+            {
+              "match": "^Cannot read ",
+              "input": "game",
+              "reason": "No se puede leer ese fichero: quizá lo moviste o está vacío."
+            }
+          ],
+          "texts": {
+            "/^Building (Phantom Hourglass|Spirit Tracks)$/": "Preparando $1",
+            "/^Unpacking the build toolchain \\d+%$/": "Sacando las herramientas para compilar",
+            "/^Recompiling the ROM to C \\d+%$/": "Traduciendo a C el código de tu ROM",
+            "/^Compiling \\(Clang -O2\\) \\d+%$/": "Compilando el juego",
+            "/^Compiling \\(TinyCC\\) \\d+%$/": "Compilando el juego con TinyCC",
+            "/^Linking \\d+%$/": "Enlazando el juego",
+            "/^(Phantom Hourglass|Spirit Tracks) is built \\((\\d+) s\\)\\.$/": "$1, listo ($2 s)",
+            "/^clang failed, TinyCC instead: (.*)$/": "Clang ha fallado y se compila con TinyCC: $1",
+            "/^Build failed: (.*)$/": "No se ha podido compilar: $1",
+            "/^Cannot read (.*)$/": "No se puede leer $1",
+            "/^Copy failed: (.*)$/": "No se ha podido copiar la ROM: $1",
+            "That file is not a supported Phantom Hourglass or Spirit Tracks ROM": "Ese fichero no es una ROM de Phantom Hourglass ni de Spirit Tracks que valga",
+            "/^SHA-1: ([0-9a-f]+)$/": "Su SHA-1 es $1"
+          }
+        },
+        "exit_codes": {
+          "2": "Phantom Tracks no ha reconocido alguna opción: revisa los «Argumentos extra» de la ficha.",
+          "3": "Phantom Tracks no ha podido abrir el juego: no estaba preparado o no se ha podido compilar. Pulsa Jugar para ver su menú, o prepáralo de nuevo en Gestionar."
+        },
+        "saves": [
+          "{appdata}/PhantomTracks/games/ph/saves",
+          "{appdata}/PhantomTracks/games/ph/states",
+          "{appdata}/PhantomTracks/games/st/saves",
+          "{appdata}/PhantomTracks/games/st/states",
+          "{install}/data/games/ph/saves",
+          "{install}/data/games/ph/states",
+          "{install}/data/games/st/saves",
+          "{install}/data/games/st/states"
+        ],
+        "saves_exclude": ["*.part", "*.tmp"],
+        "folders": {
+          "data": [{"path": "{install}/data", "if": "{install}/portable.txt"}, {"path": "{appdata}/PhantomTracks"}],
+          "saves": [
+            {"path": "{install}/data/games", "if": "{install}/portable.txt"},
+            {"path": "{appdata}/PhantomTracks/games"}
+          ]
+        },
+        "config": [
+          {
+            "id": "shared",
+            "format": "ini",
+            "file": [
+              {"path": "{install}/data/shared.ini", "if": "{install}/portable.txt"},
+              {"path": "{appdata}/PhantomTracks/shared.ini"}
+            ],
+            "ensure": {"update_auto": "0"}
+          },
+          {
+            "id": "ph",
+            "format": "ini",
+            "file": [
+              {"path": "{install}/data/games/ph/settings.ini", "if": "{install}/portable.txt"},
+              {"path": "{appdata}/PhantomTracks/games/ph/settings.ini"}
+            ]
+          },
+          {
+            "id": "st",
+            "format": "ini",
+            "file": [
+              {"path": "{install}/data/games/st/settings.ini", "if": "{install}/portable.txt"},
+              {"path": "{appdata}/PhantomTracks/games/st/settings.ini"}
+            ]
+          }
+        ],
+        "settings": [
+          {
+            "id": "ph-layout",
+            "label": "Pantallas de la DS",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "«Una sola pantalla» junta las dos en una imagen, escena a escena, como si el juego se hubiera hecho para una. «Automática» elige según lo que enseña el juego.",
+            "defaults": {"layout": "bottom"},
+            "choices": [
+              {"label": "La táctil", "set": {"layout": "bottom"}},
+              {"label": "Una sola pantalla", "set": {"layout": "single"}},
+              {"label": "Automática", "set": {"layout": "auto"}},
+              {"label": "Las dos, una encima de otra", "set": {"layout": "both"}},
+              {"label": "La de arriba", "set": {"layout": "top"}}
+            ]
+          },
+          {
+            "id": "ph-fullscreen",
+            "label": "Pantalla completa",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "F11 o Alt + Intro la cambian mientras juegas.",
+            "defaults": {"fullscreen": "0"},
+            "choices": [{"label": "No", "set": {"fullscreen": "0"}}, {"label": "Sí", "set": {"fullscreen": "1"}}]
+          },
+          {
+            "id": "ph-wide",
+            "label": "Formato de imagen",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "En panorámico, el 3D llena la pantalla sin estirarse.",
+            "defaults": {"wide": "0", "wide_mode": "1"},
+            "choices": [
+              {"label": "Original (4:3)", "set": {"wide": "0"}},
+              {"label": "16:10", "set": {"wide": "1", "wide_mode": "3"}},
+              {"label": "16:9", "set": {"wide": "1", "wide_mode": "1"}},
+              {"label": "Ultrapanorámico (21:9)", "set": {"wide": "1", "wide_mode": "2"}}
+            ]
+          },
+          {
+            "id": "ph-scale",
+            "label": "Resolución 3D",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "defaults": {"scale": "4"},
+            "choices": [
+              {"label": "2x (512 × 384)", "set": {"scale": "2"}},
+              {"label": "4x (1024 × 768)", "set": {"scale": "4"}},
+              {"label": "6x (1536 × 1152)", "set": {"scale": "6"}},
+              {"label": "8x (2048 × 1536)", "set": {"scale": "8"}}
+            ]
+          },
+          {
+            "id": "ph-frame-rate",
+            "label": "Fluidez del 3D",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "Añade imágenes intermedias al movimiento en 3D. Puede hacer parpadear plantas y rocas (issue #280).",
+            "defaults": {"frame_rate": "0"},
+            "choices": [
+              {"label": "Original", "set": {"frame_rate": "0"}},
+              {"label": "60 fps", "set": {"frame_rate": "1"}},
+              {"label": "120 fps", "set": {"frame_rate": "2"}},
+              {"label": "144 fps", "set": {"frame_rate": "3"}},
+              {"label": "165 fps", "set": {"frame_rate": "4"}},
+              {"label": "240 fps", "set": {"frame_rate": "5"}}
+            ]
+          },
+          {
+            "id": "ph-hd-text",
+            "label": "Textos en HD",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "Dibuja los diálogos con una fuente nítida, a la resolución de tu pantalla.",
+            "defaults": {"hd_text": "0"},
+            "choices": [{"label": "No", "set": {"hd_text": "0"}}, {"label": "Sí", "set": {"hd_text": "1"}}]
+          },
+          {
+            "id": "ph-language",
+            "label": "Idioma",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "Cambia al abrir el juego desde el título, no al continuar. La ROM de EE. UU. trae español, inglés y francés; la europea, también alemán e italiano.",
+            "defaults": {"language": "auto"},
+            "choices": [
+              {"label": "El del sistema", "set": {"language": "auto"}},
+              {"label": "Español", "set": {"language": "es"}},
+              {"label": "Inglés", "set": {"language": "en"}},
+              {"label": "Francés", "set": {"language": "fr"}},
+              {"label": "Alemán", "set": {"language": "de"}},
+              {"label": "Italiano", "set": {"language": "it"}}
+            ]
+          },
+          {
+            "id": "ph-autosave",
+            "label": "Autoguardado",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "Hace un estado de guardado cada cierto tiempo y deja los tres últimos. No sustituye a guardar en el juego.",
+            "defaults": {"autosave": "0"},
+            "choices": [
+              {"label": "No", "set": {"autosave": "0"}},
+              {"label": "Cada 5 minutos", "set": {"autosave": "5"}},
+              {"label": "Cada 10 minutos", "set": {"autosave": "10"}},
+              {"label": "Cada 15 minutos", "set": {"autosave": "15"}},
+              {"label": "Cada 30 minutos", "set": {"autosave": "30"}}
+            ]
+          },
+          {
+            "id": "ph-free-cam",
+            "label": "Cámara libre",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "A pie, el stick derecho gira la cámara. Solo con la ROM de EE. UU.",
+            "defaults": {"free_cam": "0"},
+            "choices": [{"label": "No", "set": {"free_cam": "0"}}, {"label": "Sí", "set": {"free_cam": "1"}}]
+          },
+          {
+            "id": "ph-sail-speed",
+            "label": "Velocidad del barco",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "defaults": {"sail_speed": "0"},
+            "choices": [
+              {"label": "Normal", "set": {"sail_speed": "0"}},
+              {"label": "1,5x", "set": {"sail_speed": "1"}},
+              {"label": "2x", "set": {"sail_speed": "2"}}
+            ]
+          },
+          {
+            "id": "ph-auto-puzzles",
+            "label": "Resolver solos los puzles táctiles",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "defaults": {"auto_puzzles": "0"},
+            "choices": [{"label": "No", "set": {"auto_puzzles": "0"}}, {"label": "Sí", "set": {"auto_puzzles": "1"}}]
+          },
+          {
+            "id": "ph-fishing-assist",
+            "label": "Ayuda para pescar",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "Con un pez en el anzuelo, basta con mantener A.",
+            "defaults": {"fishing_assist": "0"},
+            "choices": [{"label": "No", "set": {"fishing_assist": "0"}}, {"label": "Sí", "set": {"fishing_assist": "1"}}]
+          },
+          {
+            "id": "ph-auto-hourglass",
+            "label": "Dibujar solo el reloj de arena",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "help": "En los últimos combates, LT lo dibuja por ti.",
+            "defaults": {"auto_hourglass": "0"},
+            "choices": [{"label": "No", "set": {"auto_hourglass": "0"}}, {"label": "Sí", "set": {"auto_hourglass": "1"}}]
+          },
+          {
+            "id": "ph-adventure-menu",
+            "label": "Menú de aventura",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "advanced": true,
+            "help": "Start abre un menú con pestañas para los objetos, el mapa y guardar. Solo con la ROM de EE. UU.",
+            "defaults": {"adventure_menu": "1"},
+            "choices": [{"label": "No", "set": {"adventure_menu": "0"}}, {"label": "Sí", "set": {"adventure_menu": "1"}}]
+          },
+          {
+            "id": "ph-tex-filter",
+            "label": "Filtro de texturas",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "advanced": true,
+            "defaults": {"tex_filter": "0"},
+            "choices": [
+              {"label": "Los píxeles de la DS", "set": {"tex_filter": "0"}},
+              {"label": "Suave", "set": {"tex_filter": "1"}},
+              {"label": "xBR 2x", "set": {"tex_filter": "2"}},
+              {"label": "xBR 3x", "set": {"tex_filter": "3"}},
+              {"label": "xBR 4x", "set": {"tex_filter": "4"}},
+              {"label": "HQ2x", "set": {"tex_filter": "5"}},
+              {"label": "HQ3x", "set": {"tex_filter": "6"}},
+              {"label": "HQ4x", "set": {"tex_filter": "7"}}
+            ]
+          },
+          {
+            "id": "ph-screen-filter",
+            "label": "Filtro de pantalla",
+            "in": "ph",
+            "group": "Phantom Hourglass",
+            "advanced": true,
+            "defaults": {"screen_filter": "0"},
+            "choices": [
+              {"label": "Ninguno", "set": {"screen_filter": "0"}},
+              {"label": "Píxeles nítidos", "set": {"screen_filter": "1"}},
+              {"label": "Bordes suaves", "set": {"screen_filter": "2"}},
+              {"label": "Suavizado de bordes", "set": {"screen_filter": "9"}},
+              {"label": "Televisor (CRT)", "set": {"screen_filter": "3"}},
+              {"label": "Televisor (CRT Plus)", "set": {"screen_filter": "8"}},
+              {"label": "Líneas de barrido", "set": {"screen_filter": "4"}},
+              {"label": "Rejilla LCD", "set": {"screen_filter": "5"}},
+              {"label": "Color de portátil", "set": {"screen_filter": "6"}},
+              {"label": "LCD y color de portátil", "set": {"screen_filter": "7"}},
+              {"label": "Color de la DS", "set": {"screen_filter": "10"}}
+            ]
+          },
+          {
+            "id": "st-layout",
+            "label": "Pantallas de la DS",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "«Una sola pantalla» junta las dos en una imagen, escena a escena, como si el juego se hubiera hecho para una. «Automática» elige según lo que enseña el juego.",
+            "defaults": {"layout": "bottom"},
+            "choices": [
+              {"label": "La táctil", "set": {"layout": "bottom"}},
+              {"label": "Una sola pantalla", "set": {"layout": "single"}},
+              {"label": "Automática", "set": {"layout": "auto"}},
+              {"label": "Las dos, una encima de otra", "set": {"layout": "both"}},
+              {"label": "La de arriba", "set": {"layout": "top"}}
+            ]
+          },
+          {
+            "id": "st-fullscreen",
+            "label": "Pantalla completa",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "F11 o Alt + Intro la cambian mientras juegas.",
+            "defaults": {"fullscreen": "0"},
+            "choices": [{"label": "No", "set": {"fullscreen": "0"}}, {"label": "Sí", "set": {"fullscreen": "1"}}]
+          },
+          {
+            "id": "st-wide",
+            "label": "Formato de imagen",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "En panorámico, el 3D llena la pantalla sin estirarse.",
+            "defaults": {"wide": "0", "wide_mode": "1"},
+            "choices": [
+              {"label": "Original (4:3)", "set": {"wide": "0"}},
+              {"label": "16:10", "set": {"wide": "1", "wide_mode": "3"}},
+              {"label": "16:9", "set": {"wide": "1", "wide_mode": "1"}},
+              {"label": "Ultrapanorámico (21:9)", "set": {"wide": "1", "wide_mode": "2"}}
+            ]
+          },
+          {
+            "id": "st-scale",
+            "label": "Resolución 3D",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "defaults": {"scale": "4"},
+            "choices": [
+              {"label": "2x (512 × 384)", "set": {"scale": "2"}},
+              {"label": "4x (1024 × 768)", "set": {"scale": "4"}},
+              {"label": "6x (1536 × 1152)", "set": {"scale": "6"}},
+              {"label": "8x (2048 × 1536)", "set": {"scale": "8"}}
+            ]
+          },
+          {
+            "id": "st-frame-rate",
+            "label": "Fluidez del 3D",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Añade imágenes intermedias al movimiento en 3D. Puede hacer parpadear plantas y rocas (issue #280).",
+            "defaults": {"frame_rate": "0"},
+            "choices": [
+              {"label": "Original", "set": {"frame_rate": "0"}},
+              {"label": "60 fps", "set": {"frame_rate": "1"}},
+              {"label": "120 fps", "set": {"frame_rate": "2"}},
+              {"label": "144 fps", "set": {"frame_rate": "3"}},
+              {"label": "165 fps", "set": {"frame_rate": "4"}},
+              {"label": "240 fps", "set": {"frame_rate": "5"}}
+            ]
+          },
+          {
+            "id": "st-hd-text",
+            "label": "Textos en HD",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Dibuja los diálogos con una fuente nítida, a la resolución de tu pantalla.",
+            "defaults": {"hd_text": "0"},
+            "choices": [{"label": "No", "set": {"hd_text": "0"}}, {"label": "Sí", "set": {"hd_text": "1"}}]
+          },
+          {
+            "id": "st-language",
+            "label": "Idioma",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Cambia al abrir el juego desde el título, no al continuar. La ROM de EE. UU. trae español, inglés y francés; la europea, también alemán e italiano.",
+            "defaults": {"language": "auto"},
+            "choices": [
+              {"label": "El del sistema", "set": {"language": "auto"}},
+              {"label": "Español", "set": {"language": "es"}},
+              {"label": "Inglés", "set": {"language": "en"}},
+              {"label": "Francés", "set": {"language": "fr"}},
+              {"label": "Alemán", "set": {"language": "de"}},
+              {"label": "Italiano", "set": {"language": "it"}}
+            ]
+          },
+          {
+            "id": "st-autosave",
+            "label": "Autoguardado",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Hace un estado de guardado cada cierto tiempo y deja los tres últimos. No sustituye a guardar en el juego.",
+            "defaults": {"autosave": "0"},
+            "choices": [
+              {"label": "No", "set": {"autosave": "0"}},
+              {"label": "Cada 5 minutos", "set": {"autosave": "5"}},
+              {"label": "Cada 10 minutos", "set": {"autosave": "10"}},
+              {"label": "Cada 15 minutos", "set": {"autosave": "15"}},
+              {"label": "Cada 30 minutos", "set": {"autosave": "30"}}
+            ]
+          },
+          {
+            "id": "st-free-cam",
+            "label": "Cámara libre",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "A pie, el stick derecho gira la cámara; en interiores aún falla a veces. Solo con la ROM de EE. UU.",
+            "defaults": {"free_cam": "0"},
+            "choices": [{"label": "No", "set": {"free_cam": "0"}}, {"label": "Sí", "set": {"free_cam": "1"}}]
+          },
+          {
+            "id": "st-auto-blow",
+            "label": "Soplar solo la flauta",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Link sopla mientras mueves la flauta, sin micrófono. Con la ROM europea aún no funciona.",
+            "defaults": {"auto_blow": "1"},
+            "choices": [{"label": "No", "set": {"auto_blow": "0"}}, {"label": "Sí", "set": {"auto_blow": "1"}}]
+          },
+          {
+            "id": "st-auto-duet",
+            "label": "Tocar solos los dúos",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Toca tu parte en los dúos con los Lokomo. Con la ROM europea aún no funciona.",
+            "defaults": {"auto_duet": "0"},
+            "choices": [{"label": "No", "set": {"auto_duet": "0"}}, {"label": "Sí", "set": {"auto_duet": "1"}}]
+          },
+          {
+            "id": "st-zelda-move",
+            "label": "Cómo se mueve a Zelda",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "help": "Cuando va dentro de la armadura de un Espectro. «Todo con botones» pide la ROM de EE. UU.",
+            "defaults": {"zelda_move": "0"},
+            "choices": [
+              {"label": "Dibujando su camino, como en la DS", "set": {"zelda_move": "0"}},
+              {"label": "Con el stick", "set": {"zelda_move": "1"}},
+              {"label": "Todo con botones", "set": {"zelda_move": "2"}}
+            ]
+          },
+          {
+            "id": "st-adventure-menu",
+            "label": "Menú de aventura",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "advanced": true,
+            "help": "Start abre un menú con pestañas para los objetos, el mapa y guardar. Solo con la ROM de EE. UU.",
+            "defaults": {"adventure_menu": "1"},
+            "choices": [{"label": "No", "set": {"adventure_menu": "0"}}, {"label": "Sí", "set": {"adventure_menu": "1"}}]
+          },
+          {
+            "id": "st-tex-filter",
+            "label": "Filtro de texturas",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "advanced": true,
+            "defaults": {"tex_filter": "0"},
+            "choices": [
+              {"label": "Los píxeles de la DS", "set": {"tex_filter": "0"}},
+              {"label": "Suave", "set": {"tex_filter": "1"}},
+              {"label": "xBR 2x", "set": {"tex_filter": "2"}},
+              {"label": "xBR 3x", "set": {"tex_filter": "3"}},
+              {"label": "xBR 4x", "set": {"tex_filter": "4"}},
+              {"label": "HQ2x", "set": {"tex_filter": "5"}},
+              {"label": "HQ3x", "set": {"tex_filter": "6"}},
+              {"label": "HQ4x", "set": {"tex_filter": "7"}}
+            ]
+          },
+          {
+            "id": "st-screen-filter",
+            "label": "Filtro de pantalla",
+            "in": "st",
+            "group": "Spirit Tracks",
+            "advanced": true,
+            "defaults": {"screen_filter": "0"},
+            "choices": [
+              {"label": "Ninguno", "set": {"screen_filter": "0"}},
+              {"label": "Píxeles nítidos", "set": {"screen_filter": "1"}},
+              {"label": "Bordes suaves", "set": {"screen_filter": "2"}},
+              {"label": "Suavizado de bordes", "set": {"screen_filter": "9"}},
+              {"label": "Televisor (CRT)", "set": {"screen_filter": "3"}},
+              {"label": "Televisor (CRT Plus)", "set": {"screen_filter": "8"}},
+              {"label": "Líneas de barrido", "set": {"screen_filter": "4"}},
+              {"label": "Rejilla LCD", "set": {"screen_filter": "5"}},
+              {"label": "Color de portátil", "set": {"screen_filter": "6"}},
+              {"label": "LCD y color de portátil", "set": {"screen_filter": "7"}},
+              {"label": "Color de la DS", "set": {"screen_filter": "10"}}
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "id": "ph-continue",
+            "label": "Continuar Phantom Hourglass",
+            "help": "Abre el juego donde lo dejaste, sin pasar por el menú de Phantom Tracks. Si no lo tienes preparado, se abre ese menú.",
+            "run": {"args": ["--game", "ph", "--continue"]}
+          },
+          {
+            "id": "ph-start",
+            "label": "Abrir Phantom Hourglass desde el título",
+            "help": "Para elegir ranura o empezar una partida nueva, sin pasar por el menú de Phantom Tracks.",
+            "run": {"args": ["--game", "ph", "--start"]}
+          },
+          {
+            "id": "st-continue",
+            "label": "Continuar Spirit Tracks",
+            "help": "Abre el juego donde lo dejaste, sin pasar por el menú de Phantom Tracks. Si no lo tienes preparado, se abre ese menú.",
+            "run": {"args": ["--game", "st", "--continue"]}
+          },
+          {
+            "id": "st-start",
+            "label": "Abrir Spirit Tracks desde el título",
+            "help": "Para elegir ranura o empezar una partida nueva, sin pasar por el menú de Phantom Tracks.",
+            "run": {"args": ["--game", "st", "--start"]}
+          }
+        ]
+      },
+      "linux": {
+        "asset": "^PhantomTracks-x86_64\\.AppImage$",
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{appdata}/PhantomTracks/games/ph/saves",
+            "path": "{local}/PhantomTracks/games/ph/saves",
+            "kind": "dir"
+          },
+          {
+            "index": 1,
+            "spec": "{appdata}/PhantomTracks/games/ph/states",
+            "path": "{local}/PhantomTracks/games/ph/states",
+            "kind": "dir"
+          },
+          {
+            "index": 2,
+            "spec": "{appdata}/PhantomTracks/games/st/saves",
+            "path": "{local}/PhantomTracks/games/st/saves",
+            "kind": "dir"
+          },
+          {
+            "index": 3,
+            "spec": "{appdata}/PhantomTracks/games/st/states",
+            "path": "{local}/PhantomTracks/games/st/states",
+            "kind": "dir"
+          },
+          {"index": 4, "spec": "{install}/data/games/ph/saves", "path": "{install}/data/games/ph/saves", "kind": "dir"},
+          {"index": 5, "spec": "{install}/data/games/ph/states", "path": "{install}/data/games/ph/states", "kind": "dir"},
+          {"index": 6, "spec": "{install}/data/games/st/saves", "path": "{install}/data/games/st/saves", "kind": "dir"},
+          {"index": 7, "spec": "{install}/data/games/st/states", "path": "{install}/data/games/st/states", "kind": "dir"}
+        ],
+        "manifest": {
+          "start": {"program": ["PhantomTracks-x86_64.AppImage"]},
+          "prepare": {"program": ["PhantomTracks-x86_64.AppImage"], "done": ["{install}/PhantomTracks-x86_64.AppImage"]},
+          "folders": {
+            "data": [{"path": "{install}/data", "if": "{install}/portable.txt"}, {"path": "{local}/PhantomTracks"}],
+            "saves": [
+              {"path": "{install}/data/games", "if": "{install}/portable.txt"},
+              {"path": "{local}/PhantomTracks/games"}
+            ]
+          },
+          "config": [
+            {
+              "id": "shared",
+              "file": [
+                {"path": "{install}/data/shared.ini", "if": "{install}/portable.txt"},
+                {"path": "{local}/PhantomTracks/shared.ini"}
+              ]
+            },
+            {
+              "id": "ph",
+              "file": [
+                {"path": "{install}/data/games/ph/settings.ini", "if": "{install}/portable.txt"},
+                {"path": "{local}/PhantomTracks/games/ph/settings.ini"}
+              ]
+            },
+            {
+              "id": "st",
+              "file": [
+                {"path": "{install}/data/games/st/settings.ini", "if": "{install}/portable.txt"},
+                {"path": "{local}/PhantomTracks/games/st/settings.ini"}
+              ]
+            }
+          ]
+        },
+        "note": "En Linux el juego se compila con TinyCC, más sencillo que el compilador de Windows, y usa más procesador. En la Steam Deck, Spirit Tracks puede sonar a chasquidos al entrar en los edificios (issue #488, abierto)."
+      }
     }
   ],
   "fromLauncher": [
@@ -5635,6 +6258,13 @@
       "reason": "VirusTotal marcó el zip de la v1.0.3 en 4 de 59 antivirus y su launcher en 7 de 71 (issue #14); el 2026-12-21, ese zip sigue marcado por Kingsoft (1 de 64), y el de la v1.2.41 sale limpio (0 de 55). En la v1.2.5, el antivirus de un jugador dio por troyano un programa que crea la preparación (issue #159); el autor dice que es un falso positivo.",
       "url": "https://github.com/imnotsharingmyname/pcportastrobot/issues/14",
       "date": "2026-12-21"
+    },
+    {
+      "repo": "dguillot-gh/phantom-tracks",
+      "name": "Phantom Tracks",
+      "reason": "BitDefender marcó el programa de Windows como Gen:Variant.Lazy.759997 (issue #264, 2026-12-18). En VirusTotal, el de la v0.2.2 lo marca Trapmine, 1 de 68 antivirus (2026-12-28). El autor dice que es un falso positivo, porque el programa compila el juego en tu PC.",
+      "url": "https://github.com/dguillot-gh/phantom-tracks/issues/264",
+      "date": "2026-12-28"
     }
   ]
 }
