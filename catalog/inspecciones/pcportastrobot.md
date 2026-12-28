@@ -1,6 +1,6 @@
 # Astro Bot · AstroHybrid
 
-- Repositorio: imnotsharingmyname/pcportastrobot · Licencia: **ninguna** (GitHub no detecta ninguna; en la raíz están `NOTICE` y `licenses/`, con las licencias de lo que trae de otros proyectos, pero no hay `LICENSE`) · Inspeccionado: 2026-12-21, revisado el 2026-12-27
+- Repositorio: imnotsharingmyname/pcportastrobot · Licencia: **ninguna** (GitHub no detecta ninguna; en la raíz están `NOTICE` y `licenses/`, con las licencias de lo que trae de otros proyectos, pero no hay `LICENSE`) · Inspeccionado: 2026-12-21, revisado el 2026-12-27 y el 2026-12-28 (el antivirus y una preparación de verdad)
   - Creado el 2026-11-08; 1565 estrellas, 87 forks y 259 issues y PR abiertos (2026-12-27). Tiene discusiones; no tiene wiki ni web propia.
   - Del 2026-12-21 al 2026-12-27 no ha salido ninguna release, y `main` sigue en `913df04f` (2026-12-10), el commit de la v1.2.41.
 - Última release: `v1.2.41` (2026-12-10, commit `913df04f`) · Fichero de Windows: `AstroBotPC-AstroHybrid-1.2.41-Windows-x64.zip` (299,1 MB; 313.578.286 bytes, sha256 `7436ab255fae53d564ec3be2eaf9796e40fbf4c50e7a9c5912464326f40ec914`, el `digest` de GitHub) · `asset`: `^AstroBotPC-AstroHybrid-[0-9][^/]*-Windows-x64\.zip$`
@@ -148,12 +148,13 @@
 
 ## Antivirus
 
-- **Sí va en la lista `antivirus`** (2026-12-21). Las pruebas, en `catalog/antivirus.md`:
+- **Sí va en la lista `antivirus`** (2026-12-21, corregido el 2026-12-28). Las pruebas, en `catalog/antivirus.md`:
   - issue #14 (2026-11-13): VirusTotal marcaba el zip de la v1.0.3 en 4 de 59 antivirus y su launcher en 7 de 71. El autor dice que no lo ha revisado ningún antivirus y lo explica con que nada va firmado;
   - issue #159 (2026-11-19): el antivirus de un jugador dio por troyano `Build\RunHybrid\AstroBot-NonRT-SoftAssert.exe`, que crea la preparación. El autor dice que es un falso positivo habitual de Windows Defender;
-  - VirusTotal, el 2026-12-21: el zip de la v1.2.41, 0 de 55 (https://www.virustotal.com/gui/file/7436ab255fae53d564ec3be2eaf9796e40fbf4c50e7a9c5912464326f40ec914); el de la v1.0.3, 1 de 64 (Kingsoft).
-- Los otros dos issues que nombran antivirus, #605 y #383, no hablan de sus releases.
-- En la v1.0.5 no iba firmado ningún fichero (#14): puede salir SmartScreen la primera vez.
+  - VirusTotal, el 2026-12-28: Bkav Pro marca el zip de la v1.2.41, 1 de 58 (https://www.virustotal.com/gui/file/7436ab255fae53d564ec3be2eaf9796e40fbf4c50e7a9c5912464326f40ec914), con el mismo nombre que da a `tools\ps5pkgx.exe`. El 2026-12-21 salía limpio, 0 de 55. De sus ficheros, 22 llevan una o dos marcas; uno, `mimalloc-redirect.dll`, es idéntico al que publica Microsoft. El zip de la v1.0.3, 1 de 64 (Kingsoft);
+  - Windows Defender, el 2026-12-28: nada en la carpeta de una v1.2.41 ya preparada con un `.pkg`.
+- En #428, el autor da como causa posible de un fallo que el antivirus quite una DLL de `Build\RunHybrid`. Los demás que nombran un antivirus (#132, #383, #605, #656 y #697) no hablan de sus releases.
+- Los programas no van firmados: ni en la v1.0.5 (#14) ni en la v1.2.41 (mirado en `AstroHybrid.exe`, `ps5pkgx.exe` y `relinker.exe`). Puede salir SmartScreen la primera vez.
 
 ## Qué debe hacer el launcher
 
@@ -203,6 +204,8 @@
 
 Hecha el 2026-12-21 y el 2026-12-27 con el launcher de `main`, un perfil de prueba (nube apagada) y la biblioteca en una carpeta temporal. En vez de AstroHybrid, un programa falso: apunta con qué lo llaman, imprime las mismas líneas `progress` que el de verdad (con un paquete, con una carpeta) y sale con 0, o con 2 si el nombre del fichero lleva «FAIL». No se ha usado ninguna copia del juego ni se ha ejecutado nada del proyecto. No se ha tocado tu perfil, tu biblioteca ni tu carpeta del juego.
 
+Aparte, el 2026-12-28 se preparó el juego con un `.pkg` de verdad (01.019.000) en el launcher publicado, la 0.7.1, con esta entrada ya en `main`. Terminó bien en 1 minuto y 41 segundos, sin ningún fallo en `setup.log`. Quedan los nueve programas (`AstroBot.exe` y sus variantes, de 265 MB cada uno), 257 MB en `Build\ZarSource` y `app0-image.txt`, y el launcher lo da por preparado.
+
 - **Portada, ficha, Descubrir y big picture:** la descripción en español, el aviso de antivirus y la marca en la carátula. En Descubrir sale el primero de PS5, con «Antivirus» debajo.
 - **Preparar:** la ventana tiene los botones «Archivo» y «Carpeta», el campo dice qué ficheros valen (`.pkg / .zar / .ffpfsc / .ffpfs / .ffpkg / .exfat`) y la explicación habla del `.pkg`.
   - Un `.txt` no vale («Ese tipo de fichero no vale aquí»), y una carpeta sin `eboot.bin` tampoco.
@@ -217,7 +220,7 @@ Hecha el 2026-12-21 y el 2026-12-27 con el launcher de `main`, un perfil de prue
   - `makeTranslator`, con todos los mensajes de verdad de la preparación;
   - `curatedRecomps` (la ve la 0.7.1) y `antivirusFor` (también con otras mayúsculas).
 - **Sin probar aquí:**
-  - preparar y jugar de verdad, que necesitan tu copia;
+  - jugar de verdad, y preparar con una carpeta, un `.zar` o una imagen de verdad, que necesitan tu copia;
   - actualizar y que vuelva a preparar con la misma copia: es lo general del launcher;
   - Linux.
 
@@ -298,5 +301,6 @@ Falta:
   - `AstroHybrid.App.Avalonia/` y `Tools/linux/astrohybrid.py`.
 - Issues y PR: https://github.com/imnotsharingmyname/pcportastrobot/issues (#14, #159, #383, #526, #555, #558, #563, #605, #642 y los de Linux), consultados el 2026-12-21 y el 2026-12-27.
 - VirusTotal, por el SHA-256 de cada zip, el 2026-12-21.
+- Para corregir el aviso, el 2026-12-28: VirusTotal, por el SHA-256 del zip y de sus ficheros; los issues y PR #132, #428, #656 y #697, y https://github.com/microsoft/mimalloc (`bin/`).
 - Catálogo público: https://recomplauncher.com/pc-catalog-web.json (id `pcportastrobot`), de donde salen las imágenes.
 - Launcher: `src/main/manifest.ts` (`normalizeManifest`, `needsPrepare`), `manifestmerge.ts`, `launcher.ts`, `config.ts`, `build.ts` (`makeTranslator`), `catalog.ts`, `achievements.ts`; `src/shared/catalog.ts` y `antivirus.ts`; `src/renderer/src/components/GameSheet.tsx` y `Dialogs.tsx`.

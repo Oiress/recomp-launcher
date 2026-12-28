@@ -215,7 +215,7 @@ VirusTotal por el SHA-256 que da GitHub, sin subirlo ni descargarlo.
 
 ## Avisos del 2026-12-21
 
-Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC.
+Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC, y otra vez el 2026-12-28.
 
 ### Astro Bot · AstroHybrid (`imnotsharingmyname/pcportastrobot`), en el catálogo
 
@@ -229,15 +229,33 @@ Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC.
   fichero era `Build\RunHybrid\AstroBot-NonRT-SoftAssert.exe`, que no viene en la descarga: lo crea la preparación
   con la copia del jugador. El autor dice que un ejecutable recién compilado y sin firmar como ese es un falso
   positivo habitual de Windows Defender.
-- En VirusTotal, mirado el 2026-12-21:
-  - el zip de la v1.2.41 sale limpio, 0 de 55 (análisis de unas 5 horas antes).
+- En VirusTotal, el 2026-12-21, el zip de la v1.2.41 salía limpio, 0 de 55. Mirado otra vez el 2026-12-28:
+  - el zip de la v1.2.41 lo marca Bkav Pro, como `W32.Malware.FFD91BB5`: 1 de 58 (análisis del 2026-12-26).
     [Ver el análisis](https://www.virustotal.com/gui/file/7436ab255fae53d564ec3be2eaf9796e40fbf4c50e7a9c5912464326f40ec914/detection);
-  - el de la v1.0.3 lo sigue marcando Kingsoft, como `Malware.kb.c.993`: 1 de 64.
+  - Bkav Pro da el mismo nombre a `tools/ps5pkgx.exe`, el programa del zip que lee los paquetes `.pkg`: 1 de 60.
+    [Ver el análisis](https://www.virustotal.com/gui/file/c11b6eb7b1f615abeb29f521c62f39f51fcfc4379622cf5cda2f89ae082ef8ff/detection);
+  - de los 142 ficheros del zip con análisis, 22 llevan alguna marca: `ps5pkgx.exe` y 21 bibliotecas de
+    `Build/RunHybrid/libs`. Todos, de un solo antivirus, menos `mimalloc-redirect.dll`, de dos. `AstroHybrid.exe`,
+    el launcher del proyecto, sale limpio: 0 de 62;
+  - `mimalloc-redirect.dll` la marcan Cynet (`Malicious (score: 100)`) y Malwarebytes (`Malware.Heuristic.2503`):
+    2 de 69. Es idéntica a la que publica Microsoft en
+    [mimalloc](https://github.com/microsoft/mimalloc/tree/v3.7.2/bin) (la misma huella de git), así que ahí es un
+    falso positivo. [Ver el análisis](https://www.virustotal.com/gui/file/bc3dfdf51fbc80b88cb62cdb6a6784ecc894164bdd4ae7f3885048d870809491/detection);
+  - las otras dos que se abrieron las marcan antivirus distintos: `libc.prx`, Gridinsoft
+    (`Trojan.Heur!.0220602E`), y `libSceAbstractTwitter.prx`, DeepInstinct (`MALICIOUS`);
+  - el zip de la v1.0.3 lo sigue marcando Kingsoft, como `Malware.kb.c.993`: 1 de 64.
     [Ver el análisis](https://www.virustotal.com/gui/file/1b3067c34cb261dd858705d3ac3356fcb9b675613aadf7aa469aa00ee24e99e1/detection).
-- Los otros dos issues que nombran antivirus no hablan de sus releases: en el PR #605, Windows Defender puso en
-  cuarentena programas de prueba del desarrollo, y en #383 un jugador cuenta que excluyó la carpeta del juego.
-- Ningún fichero marcado se ha descargado ni ejecutado para comprobarlo. El zip de la v1.2.41, que sale limpio, se
-  leyó por rangos para la inspección.
+- El 2026-12-28, Windows Defender no encuentra nada en la carpeta de una v1.2.41 ya preparada con un `.pkg`, tampoco
+  en los nueve programas que crea la preparación (uno es el del issue #159). Se miró con
+  `MpCmdRun -Scan -ScanType 3 -DisableRemediation` y las definiciones de ese día.
+- Otros issues y PR que nombran un antivirus:
+  - en #428, un juego que no abría porque faltaba una DLL, el autor da como causa posible que el antivirus la haya
+    quitado de `Build\RunHybrid`;
+  - los demás no hablan de sus releases: en #132, Windows Defender puede quitar ficheros `.odx` al sacar la copia del
+    juego; en #383, un jugador cuenta que excluyó la carpeta del juego, y en los PR #605, #656 y #697, Windows
+    Defender bloqueó programas de prueba del desarrollo.
+- Ningún fichero marcado se ha descargado ni ejecutado para comprobarlo. El zip de la v1.2.41 se leyó por rangos para
+  la inspección el 2026-12-21, cuando salía limpio, y la carpeta que miró Windows Defender ya estaba instalada.
 
 ## Avisos del 2026-12-28
 
