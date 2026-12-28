@@ -16,6 +16,7 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **Versiones**: lista todas las releases de la recomp con sus novedades y deja instalar cualquiera, más nueva o anterior (copia tus partidas antes).
 - **Mods** (recomps con [Modtopia](https://github.com/Dittobyte/modtopia), como Pokopia): encender y apagar, orden de carga, ajustes de cada mod (generales o de tu perfil), permitir el código de un mod, quitar, y un catálogo para instalar y actualizar comprobando el SHA-256 de cada paquete. El código de un mod nunca se permite solo: lo decides tú.
 - **Logros** (recomps que los tienen; en Pokopia, con el mod Community Achievements): los que llevas, cuándo los conseguiste, el progreso de los que faltan y cuánta gente tiene cada uno.
+- **Trofeos** (en Astro Bot): la lista de tu copia del juego, con el grado de cada uno, y los que llevas conseguidos.
 - **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
 - **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC. Si la partida es de otra versión del juego, te lo dice antes de restaurarla.

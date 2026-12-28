@@ -3,7 +3,7 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
-## Próxima versión
+## 0.7.3
 
 ### En el PC
 
