@@ -73,7 +73,7 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   if (installed?.installDir) {
     const manifest = await gameManifest(installed.installDir, entry, installed)
     manifestSummary = await summarize(manifest, entry, installed, store.settings.sharedInputs)
-    extras = await gameExtras(installed.installDir).catch(() => undefined)
+    extras = await gameExtras(installed.installDir, entry, installed).catch(() => undefined)
     status = 'installed'
     if (manifestSummary.needsPrepare) status = 'needs-setup'
     const newer =
@@ -523,7 +523,7 @@ export function registerIpc(): void {
         const entry = (await allEntries()).find((e) => e.id === id)
         if (!entry) throw new Error('Ese juego ya no está en tu biblioteca.')
         const inst = store.game(id)
-        const ach = inst?.installDir ? (await gameExtras(inst.installDir).catch(() => undefined))?.achievements : undefined
+        const ach = inst?.installDir ? (await gameExtras(inst.installDir, entry, inst).catch(() => undefined))?.achievements : undefined
         const rec: CompletedGame = {
           id,
           at,

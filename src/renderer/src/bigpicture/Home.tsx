@@ -491,7 +491,8 @@ function DoneInfo({ c, game }: { c: CompletedGame; game?: GameView }) {
       <h2 className="bp-done__name">{entry.name}</h2>
       <p className="bp-done__when">
         <Trophy size={16} strokeWidth={2.4} />
-        {perfect ? 'Con todos los logros. ' : ''}Lo terminaste el {completedDate(c.at)} <span>· {completedAgo(c.at)}</span>
+        {perfect ? `Con todos los ${game?.extras?.achievements?.kind === 'trophies' ? 'trofeos' : 'logros'}. ` : ''}Lo terminaste el {completedDate(c.at)}{' '}
+        <span>· {completedAgo(c.at)}</span>
       </p>
       <p className="bp-done__facts">
         <ConsolePill id={entry.console} />

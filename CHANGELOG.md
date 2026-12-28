@@ -3,6 +3,16 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### En el PC
+
+- **Los trofeos de Astro Bot, en el launcher.** La ficha tiene una pestaña «Trofeos» con la lista de tu copia del
+  juego: sus iconos, el grado de cada uno (platino, oro, plata y bronce), cuándo conseguiste cada uno y cuánto te
+  falta en los que van por pasos. Los ocultos siguen ocultos hasta que los consigues. También salen en la biblioteca
+  y en big picture. La lista sale de tu copia, también de un paquete .pkg, y lo conseguido, de lo que guarda el
+  juego.
+
 ## 0.7.2
 
 ### En el PC

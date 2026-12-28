@@ -1,19 +1,24 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AchievementsView, GameExtras, HubMod, HubView, ModsView } from '@shared/types'
+import { nativeImage } from 'electron'
+import type { AchievementsView, CatalogEntry, GameExtras, HubMod, HubView, InstalledGame, ModsView } from '@shared/types'
 import { achievementsSummary, readAchievements } from './achievements'
+import { getEntry } from './catalog'
 import { downloadFile } from './download'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
 import { USER_AGENT } from './github'
+import { expandPath, gameCtx } from './manifest'
 import * as mt from './modtopia'
 import { paths } from './paths'
 import { store } from './store'
+import { readTrophies, trophySummary, type TrophyOptions } from './trophies'
 import { compareVersions, readJson, writeJson } from './util'
 
 /**
  * Mods y logros de cada juego, del lado del launcher: el catálogo de Modtopia
  * (github.com/Dittobyte/modtopia), descargas verificadas y el resumen para la biblioteca.
- * Lo que se lee y escribe en la carpeta del juego está en modtopia.ts y achievements.ts.
+ * Lo que se lee y escribe en la carpeta del juego está en modtopia.ts y achievements.ts; los trofeos de PlayStation
+ * (los juegos con `trophies` en el catálogo), en trophies.ts.
  */
 
 export const HUB_URL = 'https://raw.githubusercontent.com/Dittobyte/modtopia/main/hub/resolved.json'
@@ -222,16 +227,51 @@ export async function hubView(gameId: string, refresh = false): Promise<HubView>
   return { mods, generated: hub.generated, offline, site: HUB_SITE }
 }
 
-export async function achievementsView(gameId: string, profile?: string): Promise<AchievementsView | null> {
-  return readAchievements(installDirOf(gameId), profile)
+/** Los iconos de los trofeos, a 128 px como mucho: los de PS5 son grandes, y van todos a la ficha de una vez. */
+function smallIcon(png: Buffer): string | undefined {
+  const img = nativeImage.createFromBuffer(png)
+  if (img.isEmpty()) return undefined
+  return (img.getSize().width > 128 ? img.resize({ width: 128, quality: 'good' }) : img).toDataURL()
 }
 
-/** Lo que la biblioteca enseña de cada juego: logros conseguidos y mods. */
-export async function gameExtras(installDir: string): Promise<GameExtras | undefined> {
-  const [modtopia, ach] = await Promise.all([mt.hasModtopia(installDir), achievementsSummary(installDir).catch(() => null)])
-  if (!modtopia && !ach) return undefined
+/** Dónde están los trofeos de este juego, con las rutas de este equipo, si su entrada del catálogo los tiene. */
+function trophyOptions(entry: CatalogEntry | undefined, game: InstalledGame | undefined): TrophyOptions | null {
+  const spec = entry?.trophies
+  if (!entry || !game?.installDir || !Array.isArray(spec?.lists) || typeof spec.progress !== 'string') return null
+  const ctx = gameCtx(game)
+  const progress = expandPath(spec.progress, ctx)
+  if (!progress) return null
+  const expanded = spec.lists.filter((l): l is string => typeof l === 'string').map((l) => expandPath(l, ctx))
+  // Una ruta con {input:…} sin rellenar: aún no has elegido tu copia.
+  const unprepared = expanded.some((p) => p === null)
+  return {
+    lists: expanded.filter((p): p is string => !!p),
+    progress,
+    label: typeof spec.label === 'number' ? spec.label : undefined,
+    source: `Trofeos de ${entry.project ?? entry.name}`,
+    missing: unprepared ? 'La lista de trofeos sale de tu copia del juego: prepara el juego con ella y aparecerá aquí.' : undefined
+  }
+}
+
+export async function achievementsView(gameId: string, profile?: string): Promise<AchievementsView | null> {
+  const dir = installDirOf(gameId)
+  const trophies = trophyOptions(await getEntry(gameId).catch(() => undefined), store.game(gameId))
+  if (trophies) return readTrophies({ ...trophies, user: profile, icons: smallIcon })
+  return readAchievements(dir, profile)
+}
+
+/** Lo que la biblioteca enseña de cada juego: logros (o trofeos) conseguidos y mods. */
+export async function gameExtras(installDir: string, entry?: CatalogEntry, game?: InstalledGame): Promise<GameExtras | undefined> {
+  const trophies = trophyOptions(entry, game)
+  const [modtopia, ach] = await Promise.all([
+    mt.hasModtopia(installDir),
+    trophies ? trophySummary(trophies).catch(() => null) : achievementsSummary(installDir).catch(() => null)
+  ])
+  if (!modtopia && !ach && !trophies) return undefined
   const extras: GameExtras = {}
-  if (ach) extras.achievements = { ...ach, ready: true }
+  // Con trofeos, la pestaña sale siempre: sin la lista, dice por qué falta.
+  if (trophies) extras.achievements = { unlocked: ach?.unlocked ?? 0, total: ach?.total ?? 0, ready: !!ach?.total, kind: 'trophies' }
+  else if (ach) extras.achievements = { ...ach, ready: true }
   else if (modtopia) extras.achievements = { unlocked: 0, total: 0, ready: false }
   if (modtopia) {
     const view = await mt.readMods(installDir).catch(() => null)

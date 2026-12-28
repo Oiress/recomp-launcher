@@ -4724,6 +4724,14 @@
         "logo": "https://recomplauncher.com/media/pc-pcportastrobot-logo-d831334c.png",
         "icon": "https://recomplauncher.com/media/pc-pcportastrobot-icon-addf6c99.png"
       },
+      "trophies": {
+        "lists": [
+          "{install}/Build/RunHybrid/app0/sce_sys/trophy2/trophy00.ucp",
+          "{install}/Build/ZarSource/sce_sys/trophy2/trophy00.ucp",
+          "{input:game}/sce_sys/trophy2/trophy00.ucp"
+        ],
+        "progress": "{install}/Build/RunHybrid/_trophy"
+      },
       "manifest": {
         "inputs": [
           {
