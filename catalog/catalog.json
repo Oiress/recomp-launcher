@@ -4824,7 +4824,7 @@
       "repo": "dguillot-gh/phantom-tracks",
       "console": "ds",
       "description": "Los dos Zelda de Nintendo DS como juegos nativos de PC, en una sola app. Se juegan en una sola pantalla, con mando o con teclado y ratón, en panorámico, con hasta 8x de resolución y 240 fps, textos en HD y estados de guardado. Phantom Hourglass trae además 67 logros sin conexión.",
-      "requires": "Tu ROM (.nds) de Phantom Hourglass, de Spirit Tracks o de los dos: cada juego se compila en tu PC con la suya, en un minuto más o menos. Mejor las de EE. UU., que también traen español: los logros, el menú de aventura, el viaje rápido y la cámara libre solo van con ellas. Las europeas valen, aunque la de Spirit Tracks está en pruebas. No valen las japonesas ni la Rev 1 de EE. UU. de Spirit Tracks. Windows 10 u 11 de 64 bits y una gráfica con OpenGL 3.3.",
+      "requires": "Tu ROM (.nds) de Phantom Hourglass, de Spirit Tracks o de los dos: cada juego se compila en tu PC con la suya, en un minuto más o menos. Mejor las de EE. UU., que también traen español: el menú de aventura, el viaje rápido y la cámara libre solo van con ellas, y los logros están hechos para ellas. Las europeas valen, aunque la de Spirit Tracks está en pruebas. No valen las japonesas ni la Rev 1 de EE. UU. de Spirit Tracks. Windows 10 u 11 de 64 bits y una gráfica con OpenGL 3.3.",
       "tags": ["Pantalla única", "Ultrapanorámico", "Hasta 240 fps", "Logros", "Estados de guardado"],
       "asset": "^PhantomTracks\\.exe$",
       "releaseTag": "^suite-v",

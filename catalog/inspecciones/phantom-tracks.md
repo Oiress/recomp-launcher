@@ -51,7 +51,7 @@
   | Europa Rev 1 | `dcb221a89acb894503a461c2c7d4cfdad9a06b68` y otros cuatro |
 
 - **No valen** las japonesas (issue #180) ni la Rev 1 de EE. UU. de Spirit Tracks (`9953bce6ce32c35d084300c32b555b40aa013047`): «No, not supported».
-- **Mejor las de EE. UU.** Solo con ellas van los logros, la cámara libre, el menú de aventura, navegar sin dibujar la ruta, el piloto automático, el viaje rápido y la rueda de objetos ([S] `docs/CONTROLS.md` L132–135; READMEs). La Spirit Tracks europea es una versión de prueba, y el README dice que nadie la había probado con una ROM de verdad.
+- **Mejor las de EE. UU.** Solo con ellas van la cámara libre, el menú de aventura, la rueda de objetos, el viaje rápido y navegar sin dibujar la ruta, con su piloto automático ([S] `docs/CONTROLS.md` L132, L135, L225, L256 y L298). Los logros están hechos para ellas (ver «Logros»). La Spirit Tracks europea es una versión de prueba, y el README dice que nadie la había probado con una ROM de verdad.
 - **Idiomas:** las de EE. UU. traen inglés, francés y español; las europeas, además, alemán e italiano ([S] `games/st/README.md` L108).
 - **Nada más:** ni BIOS, ni firmware, ni claves.
 
@@ -106,7 +106,8 @@
 
 ## Logros
 
-- **67 logros sin conexión, solo en Phantom Hourglass** y con una ROM de EE. UU.: los del conjunto 14323 de RetroAchievements ([S] `games/ph/README.md` L41; `games/ph/frontend/src/achievements.cpp` L82 y L376).
+- **67 logros sin conexión, solo en Phantom Hourglass**: los del conjunto 14323 de RetroAchievements ([S] `games/ph/README.md` L41; `games/ph/frontend/src/achievements.cpp` L82 y L376).
+  - Están hechos para la ROM de EE. UU.: el código lee la memoria de esa versión del juego (`achievements.cpp` L21). Con una ROM europea no los apaga, pero el proyecto no dice si ahí funcionan, y no está probado.
   - Lo conseguido queda en `games\ph\saves\achievements.txt`: una cabecera con `#` y líneas `id=fecha` (segundos desde 1970). Va con las partidas a las copias y a la nube.
   - Los nombres y las descripciones solo están en el código del juego. El juego los enseña en su menú, en «Trophies».
 - **El launcher aún no los lee** (ver «Qué falta»).
