@@ -84,11 +84,25 @@ export async function connect(port, ms = 60000) {
   if (!browser) throw new Error(`no contesta CDP en el puerto ${port}`)
   const page = await until(() => browser.contexts()[0]?.pages().find((p) => !p.url().startsWith('devtools')), 30000)
   if (!page) throw new Error('sin página')
-  await page.waitForSelector('.dock', { timeout: 60000 })
+  await page.waitForSelector('.topnav', { timeout: 60000 })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   const call = (ch, ...args) => page.evaluate(([c, a]) => window.rl.call(c, ...a), [ch, args])
   return { browser, page, errors, call }
+}
+
+/** Las secciones de la barra de arriba, como se leen. */
+export const sections = (page) => page.locator('.topnav').getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))
+/** Abre una sección de la barra de arriba («Biblioteca», «Ajustes»…). */
+export const goTo = (page, label) => page.locator('.topnav').getByRole('button', { name: label, exact: true }).click({ timeout: 10000 })
+/** Elige un juego en la lista de la biblioteca y abre una sección de su ficha. Devuelve la página del juego. */
+export async function openGame(page, name, tab) {
+  await goTo(page, 'Biblioteca')
+  await page.getByRole('complementary', { name: 'Tus juegos' }).getByRole('button', { name }).click({ timeout: 10000 })
+  const game = page.getByRole('region', { name, exact: true })
+  await game.getByRole('tab', { name: tab }).click({ timeout: 10000 })
+  await game.getByRole('tabpanel', { name: tab }).waitFor({ timeout: 10000 })
+  return game
 }
 
 export const toastText = (page) => page.$$eval('.toasts .toast', (ts) => ts.map((t) => t.textContent ?? '').join(' | ')).catch(() => '')

@@ -15,7 +15,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSyn
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { alive, check, connect, has, homeEnv, readText, REPO, require, screenShot, shot, sleep, startApp, stop, summary, toastText, until, visibleWindows, waitToast, writeProfile, zipNames } from './comun.mjs'
+import { alive, check, connect, goTo, has, homeEnv, openGame, readText, REPO, require, screenShot, sections, shot, sleep, startApp, stop, summary, toastText, until, visibleWindows, waitToast, writeProfile, zipNames } from './comun.mjs'
 
 if (process.platform !== 'linux') {
   console.log('Esta prueba es solo para Linux.')
@@ -406,12 +406,9 @@ try {
   console.log('\n— La interfaz —')
   const sheetText = async (name) => {
     try {
-      await app.page.click('.dock [aria-label="Biblioteca"]').catch(() => undefined)
-      await app.page.click(`[aria-label="${name}"]`, { timeout: 10000 })
-      await app.page.click('[aria-label="Detalles"]', { timeout: 10000 })
-      await app.page.locator('.sheet__tabs button', { hasText: 'Gestionar' }).click({ timeout: 10000 })
+      const game = await openGame(app.page, name, 'Gestionar')
       await sleep(800)
-      return await app.page.locator('.sheet').innerText()
+      return await game.innerText()
     } catch (err) {
       return `(no se pudo abrir: ${err.message.split('\n')[0]})`
     }
@@ -420,24 +417,22 @@ try {
   check(txt.includes('Para Linux'), 'la ficha del nativo dice «Para Linux»', txt.slice(0, 120))
   check(txt.includes('En el menú de aplicaciones'), 'y ofrece el acceso directo en el menú de aplicaciones')
   await shot(app.page, SHOTS, '02-ficha-nativo')
-  await app.page.click('[aria-label="Cerrar"]').catch(() => undefined)
   txt = await sheetText('Proton de prueba')
-  check(txt.includes('De Windows, con Proton'), 'la del de Windows dice «De Windows, con Proton»')
+  check(txt.includes('De Windows, con Proton'), 'la del de Windows dice «De Windows, con Proton»', txt.slice(0, 120))
   await shot(app.page, SHOTS, '03-ficha-proton')
-  await app.page.click('[aria-label="Cerrar"]').catch(() => undefined)
   txt = await sheetText('Envuelto de prueba')
-  check(txt.includes('Nota de Linux de prueba.'), 'la ficha enseña la nota de Linux del catálogo')
-  await app.page.click('[aria-label="Cerrar"]').catch(() => undefined)
+  check(txt.includes('Nota de Linux de prueba.'), 'la ficha enseña la nota de Linux del catálogo', txt.slice(0, 120))
   try {
-    await app.page.click('.dock [aria-label="Ajustes"]', { timeout: 10000 })
+    await goTo(app.page, 'Ajustes')
     await sleep(800)
     const s = await app.page.locator('main, .view, body').first().innerText()
     check(s.includes('Proton para los juegos de Windows'), 'Ajustes tiene el apartado de Proton')
-    check(!(await app.page.locator('.dock [aria-label="Android"]').count()), 'sin el apartado de jugar en Android (Sunshine es de Windows)')
+    const tabs = await sections(app.page)
+    check(JSON.stringify(tabs) === JSON.stringify(['Biblioteca', 'Descubrir', 'Nube', 'Ajustes']), 'sin el apartado de jugar en Android (Sunshine es de Windows)', tabs.join(', '))
     await shot(app.page, SHOTS, '04-ajustes')
     await app.page.locator('text=Proton para los juegos de Windows').scrollIntoViewIfNeeded().catch(() => undefined)
     await shot(app.page, SHOTS, '05-ajustes-proton')
-    await app.page.click('.dock [aria-label="Biblioteca"]').catch(() => undefined)
+    await goTo(app.page, 'Biblioteca')
   } catch (err) {
     check(false, 'Ajustes se abre', err.message.split('\n')[0])
   }

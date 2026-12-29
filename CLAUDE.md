@@ -488,7 +488,7 @@ La inspección del juego (paso 1 de la regla) mira también Linux con `--linux`.
 - **En Linux, con GitHub Actions** (`.github/workflows/linux.yml`, en Ubuntu 24.04). Compila el AppImage y pasa:
   - `unidad.mjs`;
   - `instalador.mjs`: el instalador de las versiones nuevas, con launchers falsos;
-  - `app.mjs`: el AppImage de verdad con xvfb, contra un Gitea falso con cuatro juegos (uno nativo, un zip con un tar dentro, un AppImage y uno solo de Windows, con dos Proton falsos);
+  - `app.mjs`: el AppImage de verdad con xvfb, contra un Gitea falso con cuatro juegos (uno nativo, un zip con un tar dentro, un AppImage y uno solo de Windows, con dos Proton falsos). También usa la interfaz del escritorio, con las ayudas de `comun.mjs` (`connect`, `goTo`, `openGame`): si cambias la barra de arriba, la lista de la biblioteca o la ficha, míralas antes de publicar. Si esta prueba falla, la release se queda sin AppImage;
   - `actualizar.mjs`: la actualización de punta a punta, también una que no arranca.
 
   Se lanza al subir a `main` o a una rama `linux/**` cambios del código o de las pruebas, al publicar una release y a mano. Deja las capturas y el AppImage como artefactos. Subir una rama para que se lance es publicar en el repositorio público: se le pregunta antes al usuario.
