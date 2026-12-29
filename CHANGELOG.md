@@ -3,6 +3,25 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.7.6
+
+### En el PC
+
+- **La biblioteca del escritorio, rehecha.** A la izquierda, la lista de tus juegos, con su carátula, su consola y lo que
+  tienen pendiente: una versión nueva, una descarga o que falta prepararlos. Se filtra por instalados y se busca por
+  juego, proyecto o consola. A la derecha, el juego elegido en una sola página: su portada, el botón de jugar con tus
+  horas y tus logros, el aviso de antivirus si lo tiene y, debajo, sus secciones (partidas, logros, mods, versiones,
+  ajustes y gestionar). La ficha ya no se abre en un panel aparte.
+- **Descubrir en el escritorio, rehecho.** Arriba, una barra con todas las consolas, que se desplaza con la rueda; al
+  pulsar una salen solo sus juegos. Debajo, el catálogo entero en una cuadrícula, por descargas, por novedad o de la A a
+  la Z. Cada carátula lleva abajo a la izquierda el icono de su consola. El mismo campo busca un juego y añade el enlace
+  de un repositorio.
+- **Las secciones del escritorio (Biblioteca, Descubrir, Nube, Android y Ajustes) pasan arriba, al centro**, igual que en
+  big picture.
+- **Con el teclado y con el mando**, al cerrar una ventana vuelves a donde estabas. Ctrl+F lleva al buscador.
+- **En big picture, el fondo es siempre el del juego elegido.** Si pasabas a otro juego y volvías enseguida, se quedaba
+  el fondo del otro.
+
 ## 0.7.5
 
 ### En el PC
