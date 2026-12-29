@@ -90,6 +90,8 @@ function scroller(el: HTMLElement): HTMLElement | null {
   for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
     const o = getComputedStyle(n).overflowY
     if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n
+    // Con un diálogo abierto, lo de detrás no se mueve.
+    if (n.hasAttribute('data-layer')) return null
   }
   return null
 }
