@@ -631,6 +631,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - Hay que cubrir, solo con el mando:
       - que el foco no se pierde: al cambiar de sección, también varias veces seguidas; al volver de una ficha, de una consola o del menú, que cae donde estaba; y cuando desaparece lo que lo tenía («Instalar», «Iniciar sesión»);
       - que lo enfocado siempre se ve: al volver de jugar, el juego pasa a ser el primero de la fila;
+      - que el fondo es el del juego elegido, también al pasar a otro y volver enseguida;
       - LT, RT, RS, X e Y con el foco en la barra de arriba;
       - sin juegos instalados, instalando uno, con versión nueva y con uno que no va en el móvil.
     - Va bien pulsar botones al azar unos segundos, mirando `document.activeElement` en cada fotograma. Que se salte A en «Usar la interfaz táctil», «Nunca» y lo que abre enlaces, y que cierre los `confirm`.

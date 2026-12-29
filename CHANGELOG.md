@@ -16,6 +16,8 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   lista. Los filtros están en el menú de Start, y dentro de una consola también se puede buscar.
 - **Menos texto en modo Deck.** Fuera las explicaciones y los contadores que no aportaban nada, también en la ficha y en
   Ajustes. En la interfaz táctil siguen.
+- **En modo Deck, el fondo es siempre el del juego elegido.** Si pasabas a otro juego y volvías enseguida, se quedaba el
+  fondo del otro.
 
 ## 0.7.5
 
