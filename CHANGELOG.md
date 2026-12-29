@@ -5,6 +5,11 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
 
 ## Próxima versión
 
+### En el PC
+
+- **En big picture, el fondo es siempre el del juego elegido.** Si pasabas a otro juego y volvías enseguida, se quedaba
+  el fondo del otro.
+
 ### App para Android
 
 - **Modo Deck, con la barra de secciones arriba.** Como big picture en el PC: Biblioteca, Descubrir y Ajustes están

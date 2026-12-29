@@ -1036,20 +1036,31 @@ function Backdrop({ entry, dim }: { entry?: CatalogEntry; dim: boolean }) {
   const hero = artUrl(entry?.art?.hero)
   const src = hero ?? artUrl(entry?.art?.cover)
   const blur = !hero
-  const [layers, setLayers] = useState<{ src: string; blur: boolean; ready: boolean }[]>([])
+  const [layers, setLayers] = useState<{ id: number; src: string; blur: boolean; ready: boolean }[]>([])
   const showing = useRef(false)
+  const lastId = useRef(0)
   showing.current = layers.length > 0
   useEffect(() => {
     if (!src) {
       setLayers([])
       return
     }
-    const put = () => setLayers((ls) => (ls[ls.length - 1]?.src === src ? ls : [...ls.filter((l) => l.ready).slice(-1), { src, blur, ready: false }]))
+    // Como mucho dos: el que se ve y el nuevo, que aparece encima. Cada capa lleva su número, no su imagen: al
+    // volver al juego de antes, la capa que tenía ya había cargado y no volvería a avisar, así que no se vería.
+    const put = () => {
+      const id = ++lastId.current
+      setLayers((ls) => {
+        if (ls[ls.length - 1]?.src === src) return ls
+        const under = ls.filter((l) => l.ready).slice(-1)
+        // El otro no había llegado a cargar: basta con quitarlo.
+        return under[0]?.src === src ? under : [...under, { id, src, blur, ready: false }]
+      })
+    }
     if (!showing.current) return put()
     const t = window.setTimeout(put, 140)
     return () => window.clearTimeout(t)
   }, [src, blur])
-  const loaded = (s: string) => setLayers((ls) => ls.map((l) => (l.src === s ? { ...l, ready: true } : l)))
+  const loaded = (id: number) => setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ready: true } : l)))
   // Cuando el nuevo ya se ve, el de debajo sobra.
   useEffect(() => {
     if (layers.length < 2 || !layers[layers.length - 1].ready) return
@@ -1059,8 +1070,8 @@ function Backdrop({ entry, dim }: { entry?: CatalogEntry; dim: boolean }) {
   return (
     <div className={dim ? 'bp-backdrop is-dim' : 'bp-backdrop'} aria-hidden="true">
       {layers.map((l) => (
-        <div key={l.src} className={`bp-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
-          <img src={l.src} alt="" draggable={false} onLoad={() => loaded(l.src)} onError={() => loaded(l.src)} />
+        <div key={l.id} className={`bp-backdrop__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
+          <img src={l.src} alt="" draggable={false} onLoad={() => loaded(l.id)} onError={() => loaded(l.id)} />
         </div>
       ))}
     </div>
