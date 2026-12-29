@@ -3,6 +3,16 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### En el PC
+
+- **Al añadir un repositorio de fuera de GitHub, el launcher dice qué ha fallado.** Si su servidor no lo deja entrar,
+  está caído o pide una cuenta, ahora lo cuenta. Hasta ahora decía siempre «No encuentro ese repositorio», aunque
+  estuviera ahí.
+- **En Descubrir ya no salen los proyectos que han desaparecido.** Eran diez, con el repositorio borrado o
+  retirado: al añadirlos daban error.
+
 ## 0.7.7
 
 ### App para Android
