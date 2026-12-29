@@ -3,6 +3,24 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### App para Android
+
+- **Modo Deck, con la barra de secciones arriba.** Como big picture en el PC: Biblioteca, Descubrir y Ajustes están
+  siempre en el centro de arriba, en todas las pantallas, y tus juegos quedan centrados. LB y RB cambian de sección, y
+  también se llega a la barra subiendo con la cruceta. Los botones redondos de debajo de los juegos desaparecen.
+- **Descubrir en modo Deck, rehecho.** Tiene dos secciones, y LT y RT pasan de una a otra: «Todos los juegos», con los
+  del catálogo del launcher delante, y «Por consola», con la lista de consolas; al pulsar una salen sus juegos. Cada
+  carátula lleva abajo a la izquierda el dibujo de su consola. Pulsar el stick derecho (RS) cambia entre cuadrícula y
+  lista. Los filtros están en el menú de Start, y dentro de una consola también se puede buscar.
+- **Menos texto en modo Deck.** Fuera las explicaciones y los contadores que no aportaban nada, también en la ficha y en
+  Ajustes. En la interfaz táctil siguen.
+- **En modo Deck, el fondo es siempre el del juego elegido.** Si pasabas a otro juego y volvías enseguida, se quedaba el
+  fondo del otro.
+- **Con un mando, mantener un botón cuenta una sola vez.** Antes se repetía sin parar: con Start, por ejemplo, el menú se
+  abría y se cerraba. LB y RB sí se repiten, para pasar varias secciones. Y pulsar el stick izquierdo ya no hace de A.
+
 ## 0.7.6
 
 ### En el PC

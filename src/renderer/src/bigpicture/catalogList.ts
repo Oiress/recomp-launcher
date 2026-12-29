@@ -2,8 +2,9 @@ import { consoleInfo, consoleRank } from '@shared/consoles'
 import type { CatalogEntry, DiscoverEntry } from '@shared/types'
 
 /**
- * La lista de Descubrir: buscar en ella, ordenarla y repartirla por consolas. La usan big picture y el
- * escritorio. No depende de la página: se prueba con Node (tests/bigpicture.mjs y tests/escritorio.mjs).
+ * La lista de Descubrir: buscar en ella, ordenarla y repartirla por consolas. La usan big picture, el
+ * escritorio y el modo Deck de la app Android. No depende de la página: se prueba con Node
+ * (tests/bigpicture.mjs y tests/escritorio.mjs).
  */
 
 /** Sin mayúsculas ni tildes: «pokemon» también encuentra «Pokémon». */
@@ -73,7 +74,7 @@ export interface ConsoleShelf {
 }
 
 /** Las consolas que hay en la lista, en el orden de `@shared/consoles` (PC y móvil, al final). */
-export function consolesOf(list: CatalogEntry[]): ConsoleShelf[] {
+export function consolesOf(list: Pick<CatalogEntry, 'console'>[]): ConsoleShelf[] {
   const count = new Map<string, number>()
   for (const e of list) count.set(e.console, (count.get(e.console) ?? 0) + 1)
   return [...count]
@@ -92,6 +93,6 @@ export const consoleTitle = (id: string): string => (id === 'other' ? 'Sin clasi
 const squash = (s: string): string => plain(s).replace(/[^\p{L}\p{N}]+/gu, '')
 
 /** El nombre del proyecto, si dice algo que el del juego no dice («Ship of Harkinian», no «Super Tux Kart»). */
-export function projectOf(e: CatalogEntry): string | undefined {
+export function projectOf(e: Pick<CatalogEntry, 'name' | 'project'>): string | undefined {
   return e.project && squash(e.project) !== squash(e.name) ? e.project : undefined
 }

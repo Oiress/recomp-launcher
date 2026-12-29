@@ -2,9 +2,14 @@
 // los que están en la misma fila o columna. Cada capa (hoja de un juego, diálogo) tiene su foco y lo
 // devuelve al cerrarse.
 // - `data-nav-wall="x"` (o "y", o "both"): en ese eje no se sale de ahí. Las filas de la portada del
-//   modo Deck, como en la Switch: a la derecha del último icono no hay nada.
+//   modo Deck, como en la Switch (a la derecha del último icono no hay nada), y las dos columnas de su
+//   ficha. En horizontal, además, solo se va a lo que está en la misma fila.
 // - `data-nav-entry`: al entrar desde fuera, el foco va al que lleva `data-nav-active` (el juego
-//   elegido de la portada), no al que quede más cerca.
+//   elegido de la portada), no al que quede más cerca. La estantería de big picture lo marca con
+//   `data-nav-default`, y vale igual.
+// - `data-nav-main`: el contenido, bajo la barra de secciones del modo Deck. Se recorre entero antes de
+//   salir a la barra, aunque la barra quede más cerca, y solo se sale subiendo o bajando.
+// - `data-nav-skip`: la cruceta no pasa por ahí (tiene su propio botón en el mando).
 import { useEffect, useRef } from 'react'
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -19,7 +24,7 @@ export function topLayer(): HTMLElement {
 }
 
 function visible(el: HTMLElement): boolean {
-  if (el.closest('[inert], [aria-hidden="true"]')) return false
+  if (el.closest('[inert], [aria-hidden="true"], [data-nav-skip]')) return false
   const r = el.getBoundingClientRect()
   if (r.width < 2 || r.height < 2) return false
   const st = getComputedStyle(el)
@@ -37,10 +42,10 @@ export function focusEl(el: HTMLElement | null | undefined): boolean {
   return document.activeElement === el
 }
 
-/** El primero que pida el foco (data-autofocus) o el primero de la capa. */
+/** El primero que pida el foco (data-autofocus), el elegido de una lista o el primero de la capa. */
 export function focusFirst(root: HTMLElement = topLayer()): boolean {
   const items = focusables(root)
-  return focusEl(items.find((e) => e.hasAttribute('data-autofocus')) ?? items[0])
+  return focusEl(items.find((e) => e.hasAttribute('data-autofocus')) ?? items.find((e) => e.hasAttribute('data-nav-default')) ?? items[0])
 }
 
 export function move(dir: Dir): boolean {
@@ -48,14 +53,29 @@ export function move(dir: Dir): boolean {
   const current = document.activeElement as HTMLElement | null
   if (!current || current === document.body || !root.contains(current)) return focusFirst(root)
   const from = current.getBoundingClientRect()
-  const fx = from.left + from.width / 2
-  const fy = from.top + from.height / 2
   const wall = current.closest<HTMLElement>(
     dir === 'left' || dir === 'right' ? '[data-nav-wall="x"], [data-nav-wall="both"]' : '[data-nav-wall="y"], [data-nav-wall="both"]'
   )
+  const all = focusables(root)
+  const main = current.closest<HTMLElement>('[data-nav-main]')
+  let best = nearest(main ? all.filter((el) => main.contains(el)) : all, current, from, dir, wall)
+  if (!best && main && (dir === 'up' || dir === 'down')) best = nearest(all.filter((el) => !main.contains(el)), current, from, dir, null)
+  // Al volver a una fila desde fuera, al que estaba elegido.
+  const group = best?.closest<HTMLElement>('[data-nav-entry]')
+  if (group && !group.contains(current)) {
+    const active = group.querySelector<HTMLElement>('[data-nav-active], [data-nav-default]')
+    if (active && visible(active)) return focusEl(active)
+  }
+  return focusEl(best)
+}
+
+/** El más cercano de `all` en esa dirección, o null. */
+function nearest(all: HTMLElement[], current: HTMLElement, from: DOMRect, dir: Dir, wall: HTMLElement | null): HTMLElement | null {
+  const fx = from.left + from.width / 2
+  const fy = from.top + from.height / 2
   let best: HTMLElement | null = null
   let bestScore = Infinity
-  for (const el of focusables(root)) {
+  for (const el of all) {
     if (el === current || el.contains(current) || current.contains(el)) continue
     if (wall && !wall.contains(el)) continue
     const r = el.getBoundingClientRect()
@@ -76,6 +96,7 @@ export function move(dir: Dir): boolean {
       main = dir === 'right' ? Math.max(0, r.left - from.right) : Math.max(0, from.left - r.right)
       cross = Math.abs(cy - fy)
       inBeam = r.top < from.bottom - 2 && r.bottom > from.top + 2
+      if (wall && !inBeam) continue
     }
     const score = inBeam ? main + cross * 0.2 : main + cross * 2 + 120
     if (score < bestScore) {
@@ -83,13 +104,7 @@ export function move(dir: Dir): boolean {
       best = el
     }
   }
-  // Al volver a una fila desde fuera, al que estaba elegido.
-  const group = best?.closest<HTMLElement>('[data-nav-entry]')
-  if (group && !group.contains(current)) {
-    const active = group.querySelector<HTMLElement>('[data-nav-active]')
-    if (active && visible(active)) best = active
-  }
-  return focusEl(best)
+  return best
 }
 
 /**
@@ -103,7 +118,7 @@ export function useLayerFocus<T extends HTMLElement>(): React.RefObject<T | null
     const keyboard = document.documentElement.dataset.input === 'keys'
     if (keyboard && ref.current) requestAnimationFrame(() => ref.current && focusFirst(ref.current))
     return () => {
-      if (before && document.contains(before) && document.documentElement.dataset.input === 'keys') focusEl(before)
+      if (before && document.contains(before) && visible(before) && document.documentElement.dataset.input === 'keys') focusEl(before)
     }
   }, [])
   return ref

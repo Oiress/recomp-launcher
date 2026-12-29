@@ -1,13 +1,13 @@
 /* ================================ modo Deck ================================ */
 /* La app para el mando: en la tele, en una consola Android o con el móvil en un mando. Pensada para
-   pantallas apaisadas de 400 a 720 px lógicos de alto, con margen a los lados para los bordes de la tele.
+   pantallas apaisadas de 360 a 720 px lógicos de alto, con margen a los lados para los bordes de la tele.
    Como big picture en el PC, se parece al menú HOME de la Switch con el tema negro básico: fondo gris
-   liso; arriba la hora; la fila de iconos con el nombre del elegido encima; los botones redondos debajo
-   y, tras una raya, el mando y sus botones. Las demás pantallas son como sus aplicaciones: su icono y su
-   nombre arriba, con una raya.
+   liso; arriba, en el centro y en todas las pantallas, la barra de secciones; la fila de carátulas en el
+   centro de la pantalla, con el nombre del elegido encima; y, tras una raya, el mando y sus botones.
+   Las medidas son las de big picture (un lienzo de 720 px de alto) a la escala de cada pantalla.
    Reglas de la casa:
-   - el foco se ve desde el sofá: el marco cian de la Switch, que va y viene en la fila de iconos, en los
-     botones redondos y en las carátulas, y en las listas un marco con la fila un poco más clara;
+   - el foco se ve desde el sofá: el marco cian de la Switch, que va y viene en las carátulas y en la barra,
+     y en las listas un marco con la fila un poco más clara;
    - sin desenfoques en vivo (backdrop-filter): en teles y móviles modestos cuestan fotogramas. Los
      paneles son opacos. */
 
@@ -39,13 +39,12 @@ html[data-deck] body::before {
   /* El gris de --abyss, para mezclarlo con el fondo del juego. */
   --dk-bg: 45, 45, 45;
   --dk-x: max(28px, 4.5vw);
-  --dk-top: 60px;
+  /* La barra de arriba y sus botones redondos. */
+  --dk-top: clamp(58px, 14.2vh, 92px);
+  --dk-sec: clamp(34px, 8.2vh, 46px);
   --dk-legend: 50px;
-  /* El alto de la carátula de cada juego, en 3:4 (192 × 256 px en una pantalla de 720, como en big picture). */
-  --dk-cover: clamp(104px, 35vh, 256px);
-  /* Los botones redondos. */
-  --dk-hb: clamp(46px, 11vh, 74px);
-  --dk-tile-s: clamp(88px, 17vh, 150px);
+  /* El alto de la carátula de cada juego en la portada, en 3:4 (231 × 308 px en una pantalla de 720). */
+  --dk-cover: clamp(140px, 42.8vh, 340px);
   position: fixed;
   inset: 0;
   display: grid;
@@ -62,13 +61,13 @@ html[data-deck] body::before {
 
 /*
  * Detrás de todo, el fondo del juego elegido (Backdrop, en Deck.tsx). Encima, el gris de la Switch: en la
- * portada deja ver el juego arriba y alrededor de la fila, y se cierra abajo, donde van los botones
- * redondos y la leyenda; en la ficha, más apagado, porque encima va texto.
+ * portada deja ver el juego alrededor de la fila y se cierra arriba, donde va la barra, y abajo, donde va la
+ * leyenda; en la ficha, más apagado, porque encima va texto.
  */
 .dk-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
@@ -112,19 +111,21 @@ html[data-deck] body::before {
 .dk-backdrop::before {
   background: linear-gradient(
     180deg,
-    rgba(var(--dk-bg), 0.74) 0%,
-    rgba(var(--dk-bg), 0.42) 15%,
-    rgba(var(--dk-bg), 0.42) 50%,
-    rgba(var(--dk-bg), 0.9) 63%,
-    var(--abyss) 74%
+    rgba(var(--dk-bg), 0.9) 0%,
+    rgba(var(--dk-bg), 0.74) 12%,
+    rgba(var(--dk-bg), 0.4) 26%,
+    rgba(var(--dk-bg), 0.4) 62%,
+    rgba(var(--dk-bg), 0.86) 80%,
+    var(--abyss) 90%
   );
 }
 
-/* En la ficha, más oscuro a la izquierda, donde va el texto, y abajo. */
+/* En la ficha, más oscuro a la izquierda, donde va el texto, arriba y abajo. */
 .dk-backdrop::after {
   opacity: 0;
   background:
-    linear-gradient(90deg, rgba(var(--dk-bg), 0.95) 0%, rgba(var(--dk-bg), 0.86) 34%, rgba(var(--dk-bg), 0.7) 100%),
+    linear-gradient(180deg, rgba(var(--dk-bg), 0.6) 0%, rgba(var(--dk-bg), 0) 24%),
+    linear-gradient(90deg, rgba(var(--dk-bg), 0.95) 0%, rgba(var(--dk-bg), 0.88) 34%, rgba(var(--dk-bg), 0.76) 100%),
     linear-gradient(0deg, var(--abyss) 0%, rgba(var(--dk-bg), 0) 42%);
 }
 
@@ -136,13 +137,11 @@ html[data-deck] body::before {
   opacity: 1;
 }
 
-/* Con la ficha abierta, lo de detrás se va y queda el fondo del juego. */
-.deck > .dk-top,
+/* Con la ficha abierta, la pantalla de detrás se va y queda el fondo del juego. */
 .deck > .dk-main {
   transition: opacity 0.2s var(--out);
 }
 
-.deck[data-game] > .dk-top,
 .deck[data-game] > .dk-main {
   opacity: 0;
 }
@@ -192,9 +191,9 @@ html[data-input='keys'] .deck .field:focus {
   }
 }
 
-/* En las listas (el menú de la ficha, el de Start, Gestionar y las filas de Ajustes): el marco sobre la
-   fila, que se aclara un poco. */
-html[data-input='keys'] .deck :is(.dk-gtab, .row):focus {
+/* En las listas (Descubrir, el menú de la ficha, el de Start, Gestionar y las filas de Ajustes): el marco
+   sobre la fila, que se aclara un poco. */
+html[data-input='keys'] .deck :is(.dk-gtab, .dk-line, .row):focus {
   outline: 3px solid var(--sw-hi);
   outline-offset: 1px;
   background: rgba(255, 255, 255, 0.08);
@@ -238,139 +237,150 @@ html[data-input='keys'] .deck :is(.dk-gtab, .row):focus {
 
 /* -------------------------------- arriba -------------------------------- */
 
+/* La barra de secciones, en el centro exacto; a los lados, lo que se esté instalando, el menú y la hora. */
 .dk-top {
   position: relative;
   z-index: 2;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   min-width: 0;
-  padding: var(--safe-top) var(--dk-x) 0;
+  padding: var(--safe-top) var(--dk-x) calc(var(--dk-top) * 0.21);
 }
 
-/* Fuera de la portada, la cabecera de la aplicación con una raya debajo, como en la Switch. */
-.dk-top:not(.is-home)::after {
-  content: '';
-  position: absolute;
-  left: calc(var(--dk-x) - 12px);
-  right: calc(var(--dk-x) - 12px);
-  bottom: 0;
-  height: 1px;
-  background: var(--line-2);
-}
-
-/* La cabecera de cada pantalla: su icono (o el del juego) y su nombre. */
-.dk-head {
+.dk-top__side {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
+}
+
+.dk-top__side--end {
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.dk-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2.3vh, 16px);
+}
+
+/* En la ficha de un juego, LB y RB son de sus pestañas: aquí se esconden sin mover los botones. Con el dedo,
+   los botones del mando sobran. */
+.dk-bar.is-quiet > .dk-glyph,
+html[data-input='touch'] .deck :is(.dk-bar, .dk-tabs) > .dk-glyph {
+  visibility: hidden;
+}
+
+/* Un círculo gris con el icono de su color, como los de la Switch; el de la sección abierta, entero de ese
+   color. */
+.dk-sec,
+.dk-round {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--dk-sec);
+  height: var(--dk-sec);
+  border-radius: 50%;
+  background: var(--dusk-2);
+  color: var(--tone, var(--moon));
+}
+
+.dk-sec .icon,
+.dk-round .icon {
+  width: 50%;
+  height: 50%;
+  stroke-width: 2.2px;
+}
+
+.dk-round {
+  width: calc(var(--dk-sec) * 0.88);
+  height: calc(var(--dk-sec) * 0.88);
+}
+
+.dk-sec[aria-current='page'] {
+  background: var(--tone);
+  color: #1c1c1c;
+}
+
+.dk-sec--library {
+  --tone: #b3a5ff;
+}
+.dk-sec--discover {
+  --tone: #34d6a2;
+}
+.dk-sec--settings {
+  --tone: #ffae3d;
+}
+
+/* No es una sección: va un poco aparte. */
+.dk-sec--touch {
+  --tone: #dcdcdc;
+  margin-left: clamp(8px, 1.9vh, 14px);
+}
+
+.dk-sec:active,
+.dk-round:active {
+  filter: brightness(1.15);
+}
+
+/* El nombre, debajo: el de la sección abierta o, con el cursor en la barra, solo el del elegido. */
+.dk-sec__label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(12px, 2.5vh, 14.5px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--moon);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dk-sec[aria-current='page'] .dk-sec__label {
+  opacity: 1;
+}
+
+html[data-input='keys'] .deck .dk-bar:focus-within .dk-sec:not(:focus) .dk-sec__label {
+  opacity: 0;
+}
+
+html[data-input='keys'] .deck .dk-sec:focus .dk-sec__label {
+  opacity: 1;
+  color: var(--sw-hi);
+}
+
+/* El cursor de la Switch, redondo. */
+.dk-sec::after,
+.dk-round::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3.5px solid var(--sw-hi);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-input='keys'] .deck :is(.dk-sec, .dk-round):focus {
+  outline: none;
+}
+
+html[data-input='keys'] .deck :is(.dk-sec, .dk-round):focus::after {
+  opacity: 1;
+  animation:
+    dk-cursor 0.9s ease-in-out infinite alternate,
+    dk-pop 0.16s var(--out);
 }
 
 /* Volver, solo con el dedo (con el mando es Ⓑ). */
-.dk-head__back {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-right: -4px;
-  border-radius: 50%;
-  color: var(--haze);
-}
-
-.dk-head__back:active {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-html[data-input='keys'] .deck .dk-head__back {
+html[data-input='keys'] .deck .dk-back {
   display: none;
-}
-
-.dk-head__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--dusk-2);
-  color: var(--app-tone, var(--moon));
-}
-
-/* En la ficha, la carátula del juego en pequeño. */
-.dk-head .dk-head__art {
-  flex: none;
-  width: 39px;
-  height: 52px;
-  border-radius: 4px;
-}
-
-.dk-head__art .art__name {
-  padding: 3px;
-  font-size: 7px;
-}
-
-.dk-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.dk-head__title {
-  margin: 0;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 24px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.dk-head__sub {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12.5px;
-  color: var(--haze-2);
-  white-space: nowrap;
-}
-
-.dk-head__sub > span + span::before {
-  content: '·';
-  margin-right: 8px;
-}
-
-.dk-head__project {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* El color de cada aplicación: el de su icono, dentro de un círculo gris (como en la Switch). */
-.dk-app--library {
-  --app-tone: #ae9fff;
-}
-.dk-app--discover {
-  --app-tone: #34d6a2;
-}
-.dk-app--settings {
-  --app-tone: #ffae3d;
-}
-.dk-app--touch {
-  --app-tone: #dcdcdc;
-}
-
-.dk-top__right {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--moon);
 }
 
 .dk-jobs {
@@ -380,50 +390,37 @@ html[data-input='keys'] .deck .dk-head__back {
   height: 32px;
   padding: 0 12px 0 10px;
   border-radius: 99px;
-  background: var(--dusk);
+  background: var(--dusk-2);
   font-weight: 650;
   font-size: 13.5px;
   color: var(--sw-hi);
   font-variant-numeric: tabular-nums;
 }
 
-.dk-menubtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px 0 6px;
-  border-radius: 99px;
-  background: var(--dusk);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--haze);
-}
-
-html[data-input='keys'] .deck .dk-menubtn:focus {
-  color: var(--moon);
-  animation: dk-cursor-outline 0.9s ease-in-out infinite alternate;
-}
-
 /* La hora, como la de la Switch: grande y sin negrita. */
 .dk-clock {
-  min-width: 56px;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: 22px;
+  font-size: clamp(17px, 3.5vh, 25px);
   color: var(--moon);
-  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------- contenido ------------------------------- */
 
-/* Acaba en la raya de la leyenda: lo que se desplaza no pasa por debajo, y lo enfocado nunca queda tapado. */
-.dk-main {
-  position: relative;
-  z-index: 1;
+/* La sección y, encima, la ficha de un juego, bajo la barra. Acaban en la raya de la leyenda: lo que se
+   desplaza no pasa por debajo, y lo enfocado nunca queda tapado. Sin z-index: así sus diálogos tapan también
+   la barra. */
+.dk-main,
+.dk-game {
+  grid-area: 2 / 1;
+  min-width: 0;
   min-height: 0;
   margin-bottom: calc(var(--dk-legend) + var(--safe-bottom));
+}
+
+.dk-main {
+  position: relative;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
@@ -431,18 +428,12 @@ html[data-input='keys'] .deck .dk-menubtn:focus {
 
 .dk-main::-webkit-scrollbar,
 .dk-strip::-webkit-scrollbar,
-.dk-row__items::-webkit-scrollbar,
+.deck .bp-shelf::-webkit-scrollbar,
+.dk-game::-webkit-scrollbar,
 .dk-game__side::-webkit-scrollbar,
 .dk-game__pane::-webkit-scrollbar,
-.dk-game__inner::-webkit-scrollbar,
 .dk-menu::-webkit-scrollbar {
   display: none;
-}
-
-.dk-center {
-  display: grid;
-  place-items: center;
-  padding: 40px;
 }
 
 /* Como al abrir una aplicación de la Switch: aparece y se asienta. */
@@ -453,102 +444,115 @@ html[data-input='keys'] .deck .dk-menubtn:focus {
   }
 }
 
-/* -------------------------------- portada -------------------------------- */
-
-.dk-home {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4px 0 14px;
-}
-
-.dk-home__row {
-  flex: none;
-}
-
-/* El nombre del elegido, en cian encima de su icono (lo coloca Home.tsx, que lo sigue al desplazarse la fila). */
-.dk-home__label {
+/* El nombre del elegido, en un globo encima de su carátula: así se lee con cualquier fondo. */
+.dk-tip {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 11px;
   width: max-content;
-  max-width: calc(100% - 2 * var(--dk-x));
-  height: 34px;
+  height: var(--tip);
   margin: 0;
-  overflow: hidden;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: #171717;
+  line-height: var(--tip);
   white-space: nowrap;
-  /* Va sobre el fondo del juego: una sombra suave para que se lea aunque sea claro. */
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.55),
-    0 0 14px rgba(0, 0, 0, 0.4);
-  transition: opacity 0.12s;
 }
 
-.dk-home__name {
+.dk-tip b {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(18px, 4.8vh, 26px);
   color: var(--sw-hi);
   text-overflow: ellipsis;
 }
 
-.dk-home__more {
+.dk-tip small {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--haze);
+  text-overflow: ellipsis;
+}
+
+/* «No va en tu móvil». */
+.dk-no {
   flex: none;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff9aa5;
+  white-space: nowrap;
 }
 
-.dk-home__played {
-  font-size: 13px;
-  color: var(--haze-2);
+.dk-tip .dk-no {
+  align-self: center;
 }
 
-/* Como en la Switch, el nombre va con el cursor: si baja a los botones redondos, se va. */
+/* -------------------------------- portada -------------------------------- */
+
+.dk-home {
+  position: absolute;
+  inset: 0;
+}
+
+/* La fila, en el centro de la pantalla entera (no del hueco entre la barra y la leyenda). */
+.dk-home__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + (var(--dk-legend) + var(--safe-bottom) - var(--dk-top) - var(--safe-top)) / 2);
+  transform: translateY(-50%);
+}
+
+/* Lo coloca Home.tsx, que lo sigue al desplazarse la fila. */
+.dk-home__label {
+  --tip: clamp(30px, 5.8vh, 42px);
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  max-width: calc(100% - 2 * var(--dk-x) + 16px);
+  transition: opacity 0.12s;
+}
+
+.dk-home__label b {
+  font-size: clamp(17px, 3.1vh, 22px);
+}
+
+.dk-home__label small {
+  flex-shrink: 0;
+  font-size: clamp(13px, 2.1vh, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Como en la Switch, el nombre va con el cursor: si sube a la barra, se va. */
 html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   opacity: 0;
 }
 
-.dk-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--haze-2);
-  white-space: nowrap;
-}
-
-.dk-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.dk-status--ok {
-  color: var(--leaf);
-}
-.dk-status--update {
-  color: var(--amber);
-}
-.dk-status--busy {
-  color: #b9b0ff;
-}
-
+/* Si caben todas, en el centro; si no, la fila corre como la de la Switch. */
 .dk-strip {
   display: flex;
   align-items: flex-start;
-  gap: clamp(10px, 2.2vh, 16px);
+  gap: clamp(12px, 2.5vh, 18px);
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 12px var(--dk-x);
+  padding: 14px var(--dk-x);
   scroll-padding: 0 var(--dk-x);
   scrollbar-width: none;
+}
+
+.dk-strip > :first-child {
+  margin-left: auto;
+}
+
+.dk-strip > :last-child {
+  margin-right: auto;
 }
 
 /* Cada juego, su carátula: la misma que en la interfaz táctil, en 3:4. */
@@ -592,8 +596,8 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
 }
 
 .dk-cover .art__name {
-  padding: 12px 12px 48px;
-  font-size: calc(var(--dk-cover) * 0.085);
+  padding: 14px 14px 50px;
+  font-size: calc(var(--dk-cover) * 0.075);
 }
 
 /* Sin instalar, apagado, como los programas archivados de la Switch. */
@@ -657,7 +661,7 @@ html[data-input='keys'] .deck .dk-home__row:not(:focus-within) .dk-home__label {
   }
 }
 
-/* El cursor de la Switch: un marco cian, separado del icono, que va y viene. */
+/* El cursor de la Switch: un marco cian, separado de la carátula, que va y viene. */
 .dk-cover::after {
   content: '';
   position: absolute;
@@ -692,317 +696,437 @@ html[data-input='keys'] .deck .dk-cover:focus::after {
   height: 30%;
 }
 
-/* Los botones redondos de debajo, como los de la Switch: un círculo gris con el icono de color. */
-.dk-hbs {
-  display: flex;
-  justify-content: center;
-  gap: clamp(18px, 4.2vh, 30px);
-  margin-top: clamp(14px, 4.4vh, 36px);
-  /* Debajo, el nombre del elegido. */
-  padding: 0 var(--dk-x) 30px;
-}
-
-.dk-hb {
-  position: relative;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: var(--dk-hb);
-}
-
-.dk-hb__disc {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--dk-hb);
-  height: var(--dk-hb);
-  border-radius: 50%;
-  background: var(--dusk-2);
-  color: var(--app-tone, var(--moon));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.dk-hb__disc .icon {
-  width: 48%;
-  height: 48%;
-  stroke-width: 2px;
-}
-
-.dk-hb__disc::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border: 4px solid var(--sw-hi);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Su nombre sale debajo, solo el del elegido. */
-.dk-hb__label {
-  position: absolute;
-  top: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--sw-hi);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-}
-
-html[data-input='keys'] .deck .dk-hb:focus {
-  outline: none;
-}
-
-html[data-input='keys'] .deck .dk-hb:focus .dk-hb__disc::after {
-  opacity: 1;
-  animation:
-    dk-cursor 0.9s ease-in-out infinite alternate,
-    dk-pop 0.16s var(--out);
-}
-
-html[data-input='keys'] .deck .dk-hb:focus .dk-hb__label {
-  opacity: 1;
-}
-
-.dk-hb:active .dk-hb__disc {
-  background: #4c4c4c;
-}
-
 /* Abajo, donde la Switch no pone nada: por qué la fila trae juegos que no tienes. */
 .dk-home__note {
-  max-width: min(64ch, calc(100% - 2 * var(--dk-x)));
-  margin: 0 auto;
-  font-size: 14px;
+  position: absolute;
+  left: var(--dk-x);
+  right: var(--dk-x);
+  bottom: 10px;
+  margin: 0;
+  font-size: clamp(13px, 2.4vh, 17px);
   color: var(--haze);
   text-align: center;
 }
 
 /* -------------------------------- Descubrir -------------------------------- */
 
-.dk-discover {
-  padding: 14px 0 12px;
-}
-
-.dk-discover__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 0 var(--dk-x) 4px;
-}
-
-.dk-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(380px, 100%);
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 99px;
-  background: rgba(20, 20, 20, 0.35);
-  border: 1px solid var(--line-2);
-  color: var(--haze);
-}
-
-.dk-search input {
-  flex: 1;
-  min-width: 0;
+/* Como en big picture. `--k` es la escala de esta pantalla (useSpecs, en Discover.tsx). */
+.dk-disc {
   height: 100%;
-  background: none;
-  border: 0;
-  outline: none;
-  font-size: 15px;
-  color: var(--moon);
-}
-
-.dk-search input::placeholder {
-  color: var(--haze-2);
-}
-
-.dk-search input::-webkit-search-cancel-button {
-  display: none;
-}
-
-html[data-input='keys'] .deck .dk-search:focus-within {
-  outline: 3px solid var(--sw-hi);
-  outline-offset: 3px;
-}
-
-html[data-input='keys'] .deck .dk-search input:focus {
-  outline: none;
-}
-
-.dk-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.dk-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 99px;
-  background: var(--dusk);
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--haze);
-}
-
-.dk-pill.is-on {
-  background: var(--moon);
-  color: var(--abyss);
-}
-
-.dk-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0 var(--dk-x);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 17px;
-  color: var(--moon);
-}
-
-.dk-heading small {
-  font-weight: 500;
-  font-size: 12.5px;
-  color: var(--haze-2);
-}
-
-.dk-row {
-  margin-top: 10px;
-}
-
-.dk-row__items {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  padding: 14px var(--dk-x);
-  scroll-padding: 0 var(--dk-x);
-}
-
-.dk-tile {
-  position: relative;
-  flex: none;
-  width: var(--dk-tile-s);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+}
+
+/* Las dos secciones, en el centro como la barra; a un lado la consola abierta y al otro lo que recorta la
+   lista: lo que has buscado y el filtro. */
+.dk-disc__head {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  height: max(42px, calc(52px * var(--k)));
+  padding: 0 var(--dk-x);
+}
+
+.dk-tabs {
+  display: flex;
+  align-items: center;
+  gap: max(16px, calc(26px * var(--k)));
+}
+
+.dk-tab {
+  position: relative;
+  padding: 5px 2px 7px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(16px, calc(22px * var(--k)));
+  line-height: 1.2;
+  color: var(--haze-2);
+  white-space: nowrap;
+}
+
+.dk-tab[aria-selected='true'] {
+  color: var(--moon);
+}
+
+.dk-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sw-hi);
+}
+
+.dk-disc__where,
+.dk-disc__find {
+  display: flex;
+  min-width: 0;
+}
+
+.dk-disc__find {
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.dk-disc__where button,
+.dk-disc__find button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 40px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(15px, calc(20px * var(--k)));
+  color: var(--moon);
+}
+
+.dk-disc__find button {
+  gap: 7px;
+  font-size: max(14px, calc(17px * var(--k)));
+}
+
+.dk-disc__where svg,
+.dk-disc__find svg {
+  flex: none;
+}
+
+.dk-disc__where button > span,
+.dk-disc__find button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-disc__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 var(--dk-x) 24px;
+  font-size: max(16px, calc(18px * var(--k)));
+  color: var(--haze);
+  text-align: center;
+}
+
+.dk-disc__empty p {
+  margin: 0;
+}
+
+/* La estantería de big picture (Shelf.tsx): cada elemento va en su sitio, y solo están los que se ven. */
+.deck .bp-shelf {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 var(--dk-x);
+  scrollbar-width: none;
+}
+
+.deck .bp-shelf__in {
+  position: relative;
+}
+
+.deck .bp-cell {
+  position: absolute;
   text-align: left;
 }
 
-.dk-tile__media {
-  position: relative;
-  display: block;
-  aspect-ratio: 2 / 3;
-  border-radius: 6px;
-  background: var(--dusk-2);
+/* Un juego en la cuadrícula: su carátula, con el sello de su consola. El nombre, solo el del elegido. */
+.dk-gcard {
+  --tip: max(30px, calc(36px * var(--k)));
+  border-radius: 4px;
+  background: var(--dusk);
+}
+
+/* Al subir, que quepa también su nombre. */
+.deck .dk-gcard {
+  scroll-margin: calc(var(--tip) + 22px * var(--k)) 24px calc(30px * var(--k));
+}
+
+.dk-gcard__art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.dk-tile__media .dk-tile__art {
-  position: absolute;
-  inset: 0;
+.dk-gcard__art .art,
+.dk-gline__art .art {
   width: 100%;
   height: 100%;
-  border-radius: inherit;
 }
 
-/* El mismo cursor de la portada, alrededor de la carátula. */
-.dk-tile__media::after {
-  content: '';
+.dk-gcard__art .art__name {
+  padding: 10px 10px calc(max(28px, 40px * var(--k)) + 6px);
+  font-size: max(13px, calc(18px * var(--k)));
+}
+
+/* El sello: el icono de su consola, abajo a la izquierda, en la esquina. */
+.dk-stamp {
   position: absolute;
-  inset: -8px;
-  border: 4px solid var(--sw-hi);
-  border-radius: 11px;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: max(30px, calc(44px * var(--k)));
+  height: max(28px, calc(40px * var(--k)));
+  border-radius: 0 max(7px, calc(10px * var(--k))) 0 0;
+  color: #fff;
+  background: rgba(18, 18, 18, 0.9);
+}
+
+/* Lo tienes instalado, o no va en tu móvil. */
+.dk-badge {
+  position: absolute;
+  top: max(5px, calc(8px * var(--k)));
+  right: max(5px, calc(8px * var(--k)));
+  display: grid;
+  place-items: center;
+  width: max(23px, calc(28px * var(--k)));
+  height: max(23px, calc(28px * var(--k)));
+  border-radius: 50%;
+  color: var(--leaf);
+  background: rgba(18, 18, 18, 0.9);
+}
+
+.dk-badge .icon {
+  stroke-width: 2.8px;
+}
+
+.dk-badge--no {
+  color: #ff9aa5;
+}
+
+.dk-badge--no .icon {
+  stroke-width: 2px;
+}
+
+/* El nombre del elegido, como en «Todos los programas» de la Switch. No se sale de la pantalla: crece hacia
+   el lado con más sitio (`--room`, de Shelf.tsx). */
+.dk-gcard__tip {
+  position: absolute;
+  bottom: calc(100% + 13px * var(--k));
+  left: calc(-7px * var(--k));
+  z-index: 1;
+  max-width: calc(var(--room) + 7px * var(--k));
   opacity: 0;
   pointer-events: none;
 }
 
-html[data-input='keys'] .deck .dk-tile:focus {
+.dk-gcard.is-right .dk-gcard__tip {
+  left: auto;
+  right: calc(-7px * var(--k));
+}
+
+.dk-gcard__tip b {
+  font-size: max(15.5px, calc(18px * var(--k)));
+}
+
+.dk-gcard__tip small {
+  font-size: max(13.5px, calc(14.5px * var(--k)));
+}
+
+/* El cursor, el mismo de la portada. */
+:is(.dk-gcard, .dk-con:not(.dk-line))::after {
+  content: '';
+  position: absolute;
+  inset: calc(-8px * max(0.75, var(--k)));
+  border: calc(4px * max(0.8, var(--k))) solid var(--sw-hi);
+  border-radius: 9px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-input='keys'] .deck :is(.dk-gcard, .dk-con:not(.dk-line)):focus {
   outline: none;
 }
 
-html[data-input='keys'] .deck .dk-tile:focus .dk-tile__media::after {
+html[data-input='keys'] .deck .dk-gcard:focus {
+  z-index: 2;
+}
+
+html[data-input='keys'] .deck :is(.dk-gcard, .dk-con:not(.dk-line)):focus::after {
   opacity: 1;
   animation:
     dk-cursor 0.9s ease-in-out infinite alternate,
     dk-pop 0.16s var(--out);
 }
 
-html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
-  color: var(--sw-hi);
+html[data-input='keys'] .deck .dk-gcard:focus .dk-gcard__tip {
+  opacity: 1;
 }
 
-.dk-tile__name {
+/* Una consola en la cuadrícula: su icono, grande, y su nombre debajo. */
+.dk-con:not(.dk-line) {
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+}
+
+.dk-con:not(.dk-line) .dk-con__art {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--dusk);
+}
+
+.dk-con:not(.dk-line) .dk-con__name {
+  flex: none;
+  height: max(28px, calc(34px * var(--k)));
   overflow: hidden;
-  font-weight: 650;
-  font-size: 13.5px;
+  font-size: max(13px, calc(15px * var(--k)));
+  font-weight: 600;
+  line-height: max(30px, calc(36px * var(--k)));
+  color: var(--haze);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-input='keys'] .deck .dk-con:not(.dk-line):focus .dk-con__name {
   color: var(--moon);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-.dk-tile__sub {
-  margin-top: -4px;
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--haze-2);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+/* En lista: una fila por juego o por consola, con una raya fina entre ellas. */
+.dk-line {
+  display: flex;
+  align-items: center;
+  gap: max(14px, calc(18px * var(--k)));
+  padding: 0 max(12px, calc(18px * var(--k)));
+  border-radius: 6px;
 }
 
-.dk-badge {
+.dk-line::before {
+  content: '';
   position: absolute;
   left: 6px;
-  top: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(20, 20, 20, 0.84);
-  font-weight: 650;
-  font-size: 11.5px;
-  color: var(--leaf);
+  right: 6px;
+  bottom: 0;
+  height: 1px;
+  background: var(--line);
 }
 
-.dk-badge--warn {
-  color: var(--coral);
+.dk-gline__art {
+  flex: none;
+  width: max(33px, calc(42px * var(--k)));
+  height: max(44px, calc(56px * var(--k)));
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--dusk);
+}
+
+.dk-gline__art .art__name {
+  padding: 3px;
+  font-size: 7px;
+}
+
+.dk-gline__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.dk-gline__text b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(16px, calc(18px * var(--k)));
+  text-overflow: ellipsis;
+}
+
+.dk-gline__text small {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: max(13.5px, calc(15px * var(--k)));
+  color: var(--haze-2);
+  text-overflow: ellipsis;
+}
+
+.dk-gline__ok {
+  flex: none;
+  color: var(--leaf);
+  stroke-width: 2.6px;
+}
+
+.dk-gline__console {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: max(13.5px, calc(15px * var(--k)));
+  font-weight: 600;
+  color: var(--haze);
+}
+
+.dk-gline__console svg {
+  color: var(--moon);
+}
+
+.dk-con.dk-line .dk-con__art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(30px, calc(44px * var(--k)));
+}
+
+.dk-con.dk-line .dk-con__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: max(16px, calc(19px * var(--k)));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-con__n {
+  flex: none;
+  font-size: max(14.5px, calc(16px * var(--k)));
+  font-weight: 600;
+  color: var(--haze-2);
 }
 
 /* --------------------------------- Ajustes --------------------------------- */
 
 .dk-settings {
-  padding: 14px var(--dk-x) 20px;
+  padding: 8px var(--dk-x) 20px;
 }
 
 .dk-settings .settings {
   margin: 0 auto;
 }
 
+/* «Tu móvil» no tiene botones: va al final, y la pantalla empieza por lo primero que se puede tocar. */
+.dk-settings .settings > .panel:first-child {
+  order: 1;
+}
+
 /* ---------------------------------- ficha ---------------------------------- */
 
-/* Como los ajustes de la Switch: arriba el juego, a la izquierda el menú y a la derecha su contenido. */
+/* Como los ajustes de la Switch: a la izquierda el juego y el menú, y a la derecha su contenido. Sin fondo
+   propio: detrás va el del juego, apagado (Backdrop). */
 .dk-game {
-  position: fixed;
-  inset: 0 0 calc(var(--dk-legend) + var(--safe-bottom)) 0;
-  z-index: 30;
   display: grid;
-  grid-template-rows: calc(var(--dk-top) + var(--safe-top)) minmax(0, 1fr);
-  padding: 0 var(--safe-right) 0 var(--safe-left);
-  /* Sin fondo propio: detrás va el del juego, apagado (Backdrop). */
+  grid-template-columns: minmax(240px, 33%) minmax(0, 1fr);
+  gap: clamp(12px, 2.8vw, 36px);
+  padding: 0 var(--dk-x);
   animation: dk-page 0.26s var(--out);
 }
 
@@ -1013,25 +1137,94 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   }
 }
 
-.dk-game__inner {
-  position: relative;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
-  gap: clamp(12px, 2.6vw, 32px);
-  padding: 0 var(--dk-x);
-}
-
 /* El margen deja ver el marco del foco entero (si no, el desplazamiento lo recorta). */
 .dk-game__side {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 0 -8px;
-  padding: 16px 8px;
+  padding: 8px 8px 12px;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.dk-game__side > * {
+  flex: none;
+}
+
+/* Qué juego es: su carátula, su nombre y su consola. */
+.dk-game__id {
+  --cover: clamp(80px, 16.6vh, 120px);
+  display: flex;
+  gap: 14px;
+}
+
+.dk-game__id .dk-game__cover {
+  flex: none;
+  width: calc(var(--cover) * 0.75);
+  height: var(--cover);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.dk-game__cover .art__name {
+  padding: 6px;
+  font-size: 11px;
+}
+
+.dk-game__names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dk-game__names h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(16.5px, 2.8vh, 20px);
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.dk-game__names small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--haze);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Su consola y, si cabe en la misma línea, de qué tipo es. */
+.dk-game__console {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  height: 22px;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--haze);
+}
+
+.dk-game__console span + span::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+.dk-game__console svg {
+  flex: none;
+  color: var(--moon);
 }
 
 .dk-game__pane {
@@ -1040,9 +1233,11 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   flex-direction: column;
   gap: 12px;
   margin: 0 -8px;
-  padding: 16px 8px 24px;
+  padding: 8px 8px 24px;
   overflow-y: auto;
   scrollbar-width: none;
+  /* Un SHA-1 no cabe en una línea con el móvil de pie: se parte, no se sale de su tarjeta. */
+  overflow-wrap: break-word;
   animation: dk-rise 0.25s var(--out);
 }
 
@@ -1054,8 +1249,9 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   flex: 1 1 auto;
 }
 
-/* El tamaño de la descarga («36,9 MB») no se parte en dos líneas en la columna estrecha. */
-.dk-game__side .btn small {
+/* El tamaño de la descarga («36,9 MB») y lo que lleva («27 %») no se parten en dos líneas en la columna
+   estrecha. */
+.dk-game__side :is(.btn small, .job__pct) {
   white-space: nowrap;
 }
 
@@ -1066,17 +1262,13 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   gap: 4px;
 }
 
-.dk-game__menu {
-  margin-top: 2px;
-}
-
 .dk-gtab {
   position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 50px;
+  min-height: clamp(44px, 7vh, 50px);
   padding: 7px 14px;
   border-radius: 6px;
   color: var(--haze);
@@ -1086,33 +1278,38 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
     color 0.15s;
 }
 
-.dk-gtab .icon {
+.dk-gtab > .icon {
   color: var(--haze);
 }
 
-.dk-gtab__text {
-  flex: 1;
+.dk-gtab__label {
+  flex: 1 0 auto;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.dk-gtab__text b {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 15.5px;
+  font-size: clamp(15.5px, 2.3vh, 16.5px);
+  line-height: 1.2;
   color: var(--moon);
 }
 
-.dk-gtab__text small {
-  margin-top: 2px;
+/* Lo que va a la derecha: cómo está tu partida, o de qué repositorio se trata. */
+.dk-gtab__state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tone);
+}
+
+.dk-gtab__more {
+  min-width: 0;
   overflow: hidden;
-  font-weight: 500;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--haze-2);
-  white-space: nowrap;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* La pestaña abierta, como la sección elegida en los ajustes de la Switch: en cian y con su raya. */
@@ -1127,20 +1324,16 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   background: var(--sw-hi);
 }
 
-.dk-gtab.is-on b,
-.dk-gtab.is-on .icon {
+.dk-gtab.is-on > .dk-gtab__label,
+.dk-gtab.is-on > .icon {
   color: var(--sw-hi);
 }
 
-.dk-gtab.is-on small {
-  color: var(--haze);
-}
-
-.dk-gtab--danger b {
+.dk-gtab--danger > .dk-gtab__label {
   color: #ffb3bb;
 }
 
-.dk-gtab--danger .icon {
+.dk-gtab--danger > .icon {
   color: var(--coral);
 }
 
@@ -1186,13 +1379,31 @@ html[data-input='keys'] .deck .dk-tile:focus .dk-tile__name {
   }
 }
 
-.dk-menu__title {
-  margin: 0 0 8px;
-  padding: 0 14px 14px;
+/* En Descubrir, qué enseñar. */
+.dk-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 4px 16px;
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 22px;
+}
+
+.dk-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--haze);
+}
+
+.dk-pill.is-on {
+  background: var(--moon);
+  color: var(--abyss);
 }
 
 /* --------------------------- teclado en pantalla --------------------------- */
@@ -1486,6 +1697,17 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
 }
 
+/* Pulsar el stick derecho: un botón redondo con el borde del stick. */
+.dk-glyph--press {
+  min-width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 0 0 2px #4a4a4a,
+    inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+  font-size: 10px;
+}
+
 .dk-glyph--dpad {
   background: none;
   color: var(--moon);
@@ -1511,44 +1733,35 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
 
 /* ------------------------------ otros tamaños ------------------------------ */
 
-/* Móviles apaisados: el marco del cursor algo más fino. */
+/* Móviles y consolas pequeñas: el marco del cursor algo más fino, y el menú de Start entero a la vista. */
 @media (max-height: 520px) {
   .dk-cover::after {
     inset: -8px;
     border-width: 4px;
     border-radius: 9px;
   }
-  .dk-hb__disc::after {
-    inset: -7px;
-    border-width: 3px;
+  .dk-menu {
+    gap: 2px;
+    padding-top: calc(var(--safe-top) + 12px);
   }
-  .dk-home__label {
-    height: 30px;
+  .dk-menu .dk-gtab {
+    min-height: 42px;
   }
-  .dk-hb__label {
-    top: calc(100% + 10px);
-    font-size: 14px;
+  .dk-filter {
+    gap: 7px;
+    padding-bottom: 12px;
   }
-  .dk-hbs {
-    padding-bottom: 26px;
+  .dk-pill {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 13.5px;
   }
 }
 
 @media (max-height: 430px) {
   .deck {
-    --dk-top: 50px;
     --dk-legend: 42px;
-  }
-  .dk-head__icon {
-    width: 38px;
-    height: 38px;
-  }
-  .dk-head .dk-head__art {
-    width: 33px;
-    height: 44px;
-  }
-  .dk-head__title {
-    font-size: 21px;
+    --dk-cover: 40vh;
   }
   .dk-legend {
     font-size: 13px;
@@ -1558,60 +1771,44 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
   }
 }
 
+/* Con una búsqueda y un filtro a la vez no caben los dos enteros: del filtro, solo el icono. */
+@media (max-width: 900px) {
+  .dk-disc__find button + button > span {
+    display: none;
+  }
+}
+
+/* Un móvil pequeño tumbado: que quepan los botones. */
+@media (max-width: 700px) and (orientation: landscape) {
+  .dk-legend__pad {
+    display: none;
+  }
+}
+
 /* Teles con más alto lógico: todo algo más grande. */
 @media (min-height: 640px) {
   .deck {
-    --dk-top: 72px;
     --dk-legend: 58px;
     font-size: 16.5px;
-  }
-  .dk-head__icon {
-    width: 48px;
-    height: 48px;
-  }
-  .dk-head .dk-head__art {
-    width: 42px;
-    height: 56px;
-  }
-  .dk-head__title {
-    font-size: 27px;
-  }
-  .dk-clock {
-    font-size: 25px;
-  }
-  .dk-gtab__text b {
-    font-size: 16.5px;
-  }
-  .dk-tile__name {
-    font-size: 15px;
-  }
-  .dk-hb__label {
-    font-size: 16px;
   }
   .dk-legend {
     font-size: 15.5px;
   }
+  .dk-game__names small,
+  .dk-game__console,
+  .dk-gtab__state,
+  .dk-gtab__more {
+    font-size: 14.5px;
+  }
 }
 
-/* Con el móvil de pie: las carátulas según el ancho (cada una, un 40 % de la pantalla), y la ficha en una
-   sola columna. */
+/* Con el móvil de pie: las carátulas según el ancho, y la ficha en una sola columna. */
 @media (orientation: portrait) {
   .deck {
     --dk-x: 16px;
-    --dk-cover: clamp(146px, 53vw, 293px);
-    --dk-hb: clamp(48px, 14vw, 66px);
-  }
-  /* De pie, el fondo sale muy ampliado y la fila va más abajo: algo más de gris donde va el nombre, y se
-     cierra justo después de la fila. */
-  .dk-backdrop::before {
-    background: linear-gradient(
-      180deg,
-      rgba(var(--dk-bg), 0.74) 0%,
-      rgba(var(--dk-bg), 0.52) 20%,
-      rgba(var(--dk-bg), 0.52) 54%,
-      rgba(var(--dk-bg), 0.92) 62%,
-      var(--abyss) 70%
-    );
+    --dk-top: 80px;
+    --dk-sec: 42px;
+    --dk-cover: clamp(180px, 69vw, 400px);
   }
   /* En la ficha, el texto va de lado a lado: el gris, de arriba abajo, con algo del juego tras la cabecera. */
   .dk-backdrop::after {
@@ -1626,26 +1823,66 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
   .dk-top {
     gap: 8px;
   }
-  .dk-clock {
+  .dk-bar {
+    gap: 12px;
+  }
+  .dk-sec__label {
+    font-size: 13px;
+  }
+  /* La hora está en la barra de Android, y volver a la interfaz táctil, en el menú. */
+  .dk-clock,
+  .dk-sec--touch {
     display: none;
   }
-  .dk-menubtn {
-    padding: 0 6px;
-  }
-  .dk-menubtn__label {
-    display: none;
-  }
-  /* El nombre del elegido arriba y cómo está, debajo. */
   .dk-home__label {
+    --tip: 36px;
+  }
+  .dk-home__label b {
+    font-size: 18px;
+  }
+  .dk-home__label small {
+    font-size: 13.5px;
+  }
+  .dk-home__note {
+    font-size: 14px;
+  }
+  /* Las dos secciones arriba y, debajo si hace falta, la consola abierta y lo que recorta la lista. */
+  .dk-disc__head {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 14px;
+    height: auto;
+    padding-bottom: 4px;
+  }
+  .dk-tabs {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-content: center;
+    height: 42px;
+  }
+  .dk-disc__where,
+  .dk-disc__find {
+    grid-row: 2;
+  }
+  .dk-disc__head:not(.has-more) > :is(.dk-disc__where, .dk-disc__find) {
+    display: none;
+  }
+  .dk-con:not(.dk-line) .dk-con__name {
+    margin: 0 -5px;
+    font-size: 12.5px;
+  }
+  /* El proyecto, debajo del nombre: en la misma línea salían los dos a medias. */
+  .dk-gline__text {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    height: 54px;
+    align-items: stretch;
+    gap: 1px;
   }
-  .dk-home__name {
-    max-width: 100%;
+  .dk-gline__text small {
+    font-size: 12.5px;
   }
-  .dk-game__inner {
+  .dk-gline .dk-no > span,
+  .dk-gline__console > span {
+    display: none;
+  }
+  .dk-game {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-content: start;
@@ -1660,6 +1897,9 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
   }
   .dk-game__pane {
     padding-top: 4px;
+  }
+  .dk-game__id {
+    --cover: 104px;
   }
   .dk-legend {
     gap: 10px;
@@ -1678,25 +1918,18 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
     height: 18px;
     padding: 0 5px;
   }
+  .dk-legend .dk-glyph--press {
+    min-width: 23px;
+    height: 23px;
+    font-size: 9px;
+  }
 }
 
 /* De pie en un móvil, la leyenda no cabe en una fila (se salía por los dos lados): dos filas, arriba lo
-   de siempre y abajo lo que hace el foco. */
+   de la pantalla y abajo lo que hace el foco. */
 @media (orientation: portrait) and (max-width: 600px) {
   .deck {
     --dk-legend: 64px;
-  }
-  /* La cabecera, algo más pequeña: que quepa el nombre entero del juego. */
-  .dk-head__icon {
-    width: 42px;
-    height: 42px;
-  }
-  .dk-head .dk-head__art {
-    width: 36px;
-    height: 48px;
-  }
-  .dk-head__title {
-    font-size: 21px;
   }
   .dk-legend__items {
     flex: 1;
@@ -1711,14 +1944,4 @@ html[data-input='keys'] .deck .dk-key--ok:focus {
     flex-basis: 100%;
     height: 0;
   }
-}
-
-/* El color de «Tu partida» en el menú de la ficha (los colores, en android.css). */
-.dk-tone {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--tone);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 25%, transparent);
 }

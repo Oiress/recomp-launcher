@@ -29,8 +29,13 @@
     "src/renderer/src/lib/format.ts",
     "src/renderer/src/lib/markdown.tsx",
     "src/renderer/src/lib/gamepad.ts",
+    "src/renderer/src/lib/consoleArt.ts",
+    "src/renderer/src/components/ConsoleIcon.tsx",
     "src/renderer/src/bigpicture/keys.ts",
     "src/renderer/src/bigpicture/sounds.ts",
+    "src/renderer/src/bigpicture/catalogList.ts",
+    "src/renderer/src/bigpicture/Shelf.tsx",
+    "src/renderer/src/bigpicture/shelfMath.ts",
     "catalog/android.json"
   ]
 }

@@ -1,33 +1,36 @@
-// Ficha del modo Deck, como los ajustes de la Switch: arriba el juego (su icono y su nombre, con una raya
-// debajo), a la izquierda cómo está, su botón principal y el menú, y a la derecha lo que elijas. LB/RB
-// cambian de pestaña y Ⓑ, desde la derecha, vuelve al menú.
-import { useEffect, useRef, useState } from 'react'
+// Ficha del modo Deck, bajo la barra de secciones, como en big picture: a la izquierda qué juego es, su botón
+// principal y el menú, y a la derecha lo que elijas. LB/RB cambian de pestaña; Ⓐ entra en ella y Ⓑ, desde la
+// derecha, vuelve al menú.
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { KIND_LABEL, type AndroidEntry } from '@shared/android'
 import { consoleInfo } from '@shared/consoles'
+import { projectOf } from '@renderer/bigpicture/catalogList'
 import { useBindings } from '@renderer/bigpicture/keys'
+import { ConsoleIcon } from '@renderer/components/ConsoleIcon'
 import { dateTime } from '@renderer/lib/format'
 import { Markdown } from '@renderer/lib/markdown'
-import { ConsoleChip, Icon, type IconName } from '../components/ui'
+import { Art, Icon, Spinner, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
 import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
 import { useBack } from '../lib/back'
 import { checkSync, ensurePrivileged, groupsOf, needsPrivileged } from '../lib/cloud'
 import { openUrl, RecompNative } from '../lib/native'
-import { focusEl, focusFirst, useLayerFocus } from '../lib/spatial'
-import { crossVerdict, githubVerdict, SaveCard, type Tone } from '../views/Cloud'
-import { GameInfo, JobPanel, MainActions, StatusLine, useLatest } from '../views/Game'
-import { AppHead, Clock } from './Head'
+import { focusEl, focusFirst } from '../lib/spatial'
+import { githubVerdict, SaveCard, TONE_ICON } from '../views/Cloud'
+import { compatible } from '../views/Discover'
+import { GameInfo, JobPanel, MainActions, useLatest } from '../views/Game'
 
 type PaneId = 'info' | 'saves' | 'news' | 'manage'
 
-export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
+/** `covered`: con el menú de Start encima. */
+export function DeckGame({ id, covered, onClose }: { id: string; covered: boolean; onClose: () => void }) {
   const s = useApp()
   const entry = entryById(s, id)
   useBack(onClose)
   useEffect(() => {
     if (!entry) return
     void loadReleases(entry)
-    // Para la pestaña «Tu partida»: si está a salvo en GitHub y si va con el PC.
+    // Para la pestaña «Tu partida»: si está a salvo en GitHub.
     if (s.cloud.status === 'ok' && groupsOf(entry).length)
       void (async () => {
         if (needsPrivileged(entry)) await ensurePrivileged()
@@ -37,35 +40,51 @@ export function DeckGame({ id, onClose }: { id: string; onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.repo])
   if (!entry) return null
-  return <Page entry={entry} s={s} onClose={onClose} />
+  return <Page entry={entry} s={s} covered={covered} onClose={onClose} />
 }
 
-/** La pista de «Tu partida» en el menú: si está en GitHub y si va con el PC. */
-function saveHint(s: State, entry: AndroidEntry): { hint: string; tone: Tone } {
-  const gh = githubVerdict(s, entry)
-  const cross = crossVerdict(s, entry)
-  return { hint: `${gh.label} en GitHub · ${cross.label === 'Sí' ? 'cross-save con el PC' : 'sin cross-save'}`, tone: gh.tone }
+/** Con el móvil de pie, la ficha va en una sola columna. */
+function useTall(): boolean {
+  const [tall, setTall] = useState(() => window.innerHeight > window.innerWidth)
+  useEffect(() => {
+    const read = () => setTall(window.innerHeight > window.innerWidth)
+    window.addEventListener('resize', read)
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  return tall
 }
 
-function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: () => void }) {
+/** En la pestaña «Tu partida», cómo va: a salvo en GitHub, sin subir, sin copia… Si no hay nada que decir, nada. */
+function SaveState({ entry, s }: { entry: AndroidEntry; s: State }) {
+  const v = githubVerdict(s, entry)
+  if (v.busy) return <Spinner />
+  if (v.tone === 'idle') return null
+  return (
+    <span className={`dk-gtab__state dk-tone--${v.tone}`}>
+      <Icon name={v.icon ?? TONE_ICON[v.tone]} size={16} /> {v.label}
+    </span>
+  )
+}
+
+function Page({ entry, s, covered, onClose }: { entry: AndroidEntry; s: State; covered: boolean; onClose: () => void }) {
   const installed = isInstalled(s, entry)
-  const pkg = entry.package ? s.packages[entry.package] : undefined
   const job = s.jobs[entry.id]
   const rel = s.releases[entry.repo]
   const latest = useLatest(entry, s)
   const update = updateFor(s, entry)
   const accent = entry.art?.accent ?? consoleInfo(entry.console).color
   const notes = latest?.release.body?.trim()
-  const save = saveHint(s, entry)
-  const panes: { id: PaneId; label: string; icon: IconName; hint?: string; tone?: Tone }[] = [
-    { id: 'info', label: 'Información', icon: 'info', hint: 'Qué pide y dónde van sus ficheros' },
-    { id: 'saves', label: 'Tu partida', icon: 'save', hint: save.hint, tone: save.tone },
-    ...(notes && latest ? [{ id: 'news' as const, label: 'Novedades', icon: 'spark' as const, hint: latest.release.tag }] : []),
-    { id: 'manage', label: 'Gestionar', icon: 'gear', hint: installed ? 'Desinstalar, permisos y enlaces' : 'Enlaces' }
+  const project = projectOf(entry)
+  const panes: { id: PaneId; label: string; icon: IconName }[] = [
+    { id: 'info', label: 'Información', icon: 'info' },
+    { id: 'saves', label: 'Tu partida', icon: 'save' },
+    ...(notes ? [{ id: 'news' as const, label: 'Novedades', icon: 'spark' as const }] : []),
+    { id: 'manage', label: 'Gestionar', icon: 'gear' }
   ]
   const [pane, setPane] = useState<PaneId>('info')
   const current = panes.some((p) => p.id === pane) ? pane : 'info'
-  const layer = useLayerFocus<HTMLDivElement>()
+  // En dos columnas, subir y bajar no pasan de una a otra: para eso están izquierda y derecha.
+  const wall = useTall() ? undefined : 'y'
   const menu = useRef<HTMLDivElement>(null)
   const tabButton = (id: PaneId) => menu.current?.querySelector<HTMLElement>(`[data-pane="${id}"]`)
   const step = (d: number) => {
@@ -76,7 +95,8 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
   }
   const bind = useBindings<HTMLDivElement>({
     lb: { label: 'Pestaña', run: () => step(-1) },
-    rb: { label: 'Pestaña', run: () => step(1) }
+    rb: { label: 'Pestaña', run: () => step(1) },
+    y: null
   })
   const paneBind = useBindings<HTMLElement>({
     b: { label: 'Menú', run: () => focusEl(tabButton(current)), sound: 'back' }
@@ -91,68 +111,63 @@ function Page({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: (
   }
 
   return (
-    <div className="dk-game" data-layer ref={layer} style={{ '--accent': accent } as React.CSSProperties}>
-      <header className="dk-top">
-        <AppHead
-          entry={entry}
-          title={entry.name}
-          sub={
-            <>
-              <ConsoleChip id={entry.console} />
+    <div className="dk-game" ref={bind} style={{ '--accent': accent } as CSSProperties} data-nav-main="" data-bp-keys="" inert={covered ? true : undefined}>
+      <aside className="dk-game__side" data-nav-wall={wall}>
+        <header className="dk-game__id">
+          <Art entry={entry} kind="cover" named className="dk-game__cover" eager />
+          <span className="dk-game__names">
+            <h1>{entry.name}</h1>
+            {project && <small>{project}</small>}
+            <span className="dk-game__console">
+              <ConsoleIcon id={entry.console} size={22} />
+              {entry.console !== 'other' && <span>{consoleInfo(entry.console).short}</span>}
               <span>{KIND_LABEL[entry.kind]}</span>
-              {entry.project && <span className="dk-head__project">{entry.project}</span>}
-            </>
-          }
-          onBack={onClose}
-        />
-        <div className="dk-top__right">
-          <Clock />
+            </span>
+          </span>
+        </header>
+        {/* Cómo está lo dicen sus botones; en letra, solo por qué no vale la pena instalarlo. */}
+        {!installed && !compatible(s, entry) && (
+          <p className="dk-no">
+            <Icon name="nophone" size={18} /> No va en tu móvil
+          </p>
+        )}
+        {job ? (
+          <JobPanel entry={entry} job={job} />
+        ) : (
+          <MainActions
+            entry={entry}
+            installed={installed}
+            update={update ? { tag: update.release.tag, size: update.asset.size } : null}
+            latest={latest ? { tag: latest.release.tag, size: latest.asset.size } : null}
+            loading={!!rel?.loading}
+            error={rel?.error}
+          />
+        )}
+        <div className="dk-game__menu" role="tablist" aria-label="Apartados" ref={menu}>
+          {panes.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              data-pane={p.id}
+              aria-selected={current === p.id}
+              className={current === p.id ? 'dk-gtab is-on' : 'dk-gtab'}
+              onFocus={() => setPane(p.id)}
+              onClick={() => enter(p.id)}
+            >
+              <Icon name={p.icon} size={20} />
+              <span className="dk-gtab__label">{p.label}</span>
+              {p.id === 'saves' && <SaveState entry={entry} s={s} />}
+            </button>
+          ))}
         </div>
-      </header>
-      <div className="dk-game__inner" ref={bind}>
-        <aside className="dk-game__side">
-          <StatusLine installed={installed} versionName={pkg?.versionName} update={update?.release.tag} />
-          {job ? (
-            <JobPanel entry={entry} job={job} />
-          ) : (
-            <MainActions
-              entry={entry}
-              installed={installed}
-              update={update ? { tag: update.release.tag, size: update.asset.size } : null}
-              latest={latest ? { tag: latest.release.tag, size: latest.asset.size } : null}
-              loading={!!rel?.loading}
-              error={rel?.error}
-            />
-          )}
-          <div className="dk-game__menu" role="tablist" aria-label="Apartados" ref={menu}>
-            {panes.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                data-pane={p.id}
-                aria-selected={current === p.id}
-                className={current === p.id ? 'dk-gtab is-on' : 'dk-gtab'}
-                onFocus={() => setPane(p.id)}
-                onClick={() => enter(p.id)}
-              >
-                <Icon name={p.icon} size={20} />
-                <span className="dk-gtab__text">
-                  <b>{p.label}</b>
-                  {p.hint && <small>{p.hint}</small>}
-                </span>
-                {p.tone && <i className={`dk-tone dk-tone--${p.tone}`} aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-        </aside>
-        <section className="dk-game__pane" role="tabpanel" key={current} ref={paneBind}>
-          {current === 'info' && <GameInfo entry={entry} s={s} />}
-          {current === 'saves' && <SaveCard entry={entry} />}
-          {current === 'news' && notes && latest && <News tag={latest.release.tag} date={latest.release.published} body={notes} />}
-          {current === 'manage' && <Manage entry={entry} s={s} onClose={onClose} />}
-        </section>
-      </div>
+      </aside>
+      <section className="dk-game__pane" role="tabpanel" key={current} ref={paneBind} data-nav-wall={wall}>
+        {current === 'info' && <GameInfo entry={entry} s={s} />}
+        {current === 'saves' && <SaveCard entry={entry} />}
+        {current === 'news' && notes && latest && <News tag={latest.release.tag} date={latest.release.published} body={notes} />}
+        {current === 'manage' && <Manage entry={entry} s={s} onClose={onClose} />}
+      </section>
     </div>
   )
 }
@@ -172,29 +187,26 @@ function News({ tag, date, body }: { tag: string; date: string; body: string }) 
   )
 }
 
-function host(url: string): string {
-  try {
-    return new URL(url).host
-  } catch {
-    return url
-  }
-}
-
 function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: () => void }) {
   const installed = isInstalled(s, entry)
+  const pkg = entry.package ? s.packages[entry.package] : undefined
   const job = s.jobs[entry.id]
-  const rows: { key: string; icon: IconName; label: string; hint?: string; run: () => void; danger?: boolean }[] = []
-  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', hint: 'Android te pide confirmarlo', run: () => void uninstall(entry), danger: true })
+  const rows: { key: string; icon: IconName; label: string; more?: string; run: () => void; danger?: boolean }[] = []
+  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', more: pkg?.versionName, run: () => void uninstall(entry), danger: true })
   if (installed && entry.package) {
-    const pkg = entry.package
-    rows.push({ key: 'android', icon: 'gear', label: 'Ajustes de Android', hint: 'Permisos, almacenamiento y notificaciones', run: () => void RecompNative.openAppSettings({ package: pkg }) })
+    const name = entry.package
+    rows.push({ key: 'android', icon: 'gear', label: 'Ajustes de Android', run: () => void RecompNative.openAppSettings({ package: name }) })
   }
-  rows.push({ key: 'github', icon: 'github', label: 'Ver en GitHub', hint: entry.repo, run: () => openUrl(`https://github.com/${entry.repo}`) })
+  rows.push({ key: 'github', icon: 'github', label: 'Ver en GitHub', more: entry.repo, run: () => openUrl(`https://github.com/${entry.repo}`) })
   if (entry.upstream) {
     const up = entry.upstream
-    rows.push({ key: 'upstream', icon: 'github', label: 'Proyecto original', hint: up, run: () => openUrl(`https://github.com/${up}`) })
+    rows.push({ key: 'upstream', icon: 'github', label: 'Proyecto original', more: up, run: () => openUrl(`https://github.com/${up}`) })
   }
-  for (const l of entry.links ?? []) rows.push({ key: l.url, icon: 'external', label: l.label, hint: host(l.url), run: () => openUrl(l.url) })
+  // Los enlaces del catálogo, menos los que llevan a esos mismos repositorios.
+  const shown = [entry.repo, entry.upstream].map((r) => `https://github.com/${r}`.toLowerCase())
+  for (const l of entry.links ?? []) {
+    if (!shown.includes(l.url.replace(/\/+$/, '').toLowerCase())) rows.push({ key: l.url, icon: 'external', label: l.label, run: () => openUrl(l.url) })
+  }
   if (entry.source === 'user' && !installed)
     rows.push({
       key: 'remove',
@@ -206,22 +218,14 @@ function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose:
       }
     })
   return (
-    <>
-      <div className="dk-list">
-        {rows.map((r) => (
-          <button key={r.key} type="button" className={r.danger ? 'dk-gtab dk-gtab--danger' : 'dk-gtab'} onClick={r.run}>
-            <Icon name={r.icon} size={20} />
-            <span className="dk-gtab__text">
-              <b>{r.label}</b>
-              {r.hint && <small>{r.hint}</small>}
-            </span>
-          </button>
-        ))}
-      </div>
-      <p className="fine">
-        {entry.repo}
-        {entry.package ? ` · ${entry.package}` : ''}
-      </p>
-    </>
+    <div className="dk-list">
+      {rows.map((r) => (
+        <button key={r.key} type="button" className={r.danger ? 'dk-gtab dk-gtab--danger' : 'dk-gtab'} onClick={r.run}>
+          <Icon name={r.icon} size={20} />
+          <span className="dk-gtab__label">{r.label}</span>
+          {r.more && <small className="dk-gtab__more">{r.more}</small>}
+        </button>
+      ))}
+    </div>
   )
 }
