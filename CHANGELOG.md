@@ -27,6 +27,10 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
 - **«Tu partida» acierta más.** Dice si un juego aún no tiene ninguna copia, y si su partida puede estar en sus datos
   privados, donde el launcher no llega.
 
+### En el PC
+
+- Sin cambios: esta versión trae el modo Deck nuevo de la app para Android.
+
 ## 0.7.6
 
 ### En el PC
