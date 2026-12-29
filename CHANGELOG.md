@@ -7,6 +7,36 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
 
 ### App para Android
 
+- **The Wind Waker HD comparte la partida con el PC**, con los logros y los estados guardados. Hace falta el acceso a
+  Android/data (Ajustes → «Partidas de Android/data»). Si la del móvil es más nueva, el launcher del PC te pregunta cuál
+  usar antes de jugar, también en Linux. Los ajustes y las partidas del randomizer y de los mods no se comparten.
+- **De The Wind Waker HD se copian también a tu GitHub las partidas de los mods que guardan aparte**, con sus estados, y
+  los logros. Antes, al desinstalar el juego se perdían.
+- **Las copias que ya tenías de The Wind Waker HD siguen valiendo.** Están en «Copias», en «Solo del móvil», y al elegir
+  una vuelve también la partida principal.
+- **La pregunta de antes de jugar acierta más.** Si al móvil solo le faltan partidas que no se comparten con el PC, lo
+  dice, en vez de decir que no tiene ninguna. Y si prefieres jugar sin ponerlas, no te lo vuelve a preguntar.
+- **Super Mario 64 y Sonic Unleashed:** la ficha decía que el launcher no llega a su partida de Android/data. Sí llega, y
+  la copia a tu GitHub, aunque esa no se comparte con el PC.
+
+## 0.7.8
+
+### En el PC
+
+- **Al añadir un repositorio de fuera de GitHub, el launcher dice qué ha fallado.** Si su servidor no lo deja entrar,
+  está caído o pide una cuenta, ahora lo cuenta. Hasta ahora decía siempre «No encuentro ese repositorio», aunque
+  estuviera ahí.
+- **En Descubrir ya no salen los proyectos que han desaparecido.** Eran diez, con el repositorio borrado o
+  retirado: al añadirlos daban error.
+
+### App para Android
+
+- Sin cambios: esta versión trae dos arreglos del launcher para PC.
+
+## 0.7.7
+
+### App para Android
+
 - **Modo Deck, con la barra de secciones arriba.** Como big picture en el PC: Biblioteca, Descubrir y Ajustes están
   siempre en el centro de arriba, en todas las pantallas, y tus juegos quedan centrados. LB y RB cambian de sección, y
   también se llega a la barra subiendo con la cruceta. Los botones redondos de debajo de los juegos desaparecen.
@@ -26,17 +56,10 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   cuando una versión nueva obliga a desinstalar la que tienes.
 - **«Tu partida» acierta más.** Dice si un juego aún no tiene ninguna copia, y si su partida puede estar en sus datos
   privados, donde el launcher no llega.
-- **The Wind Waker HD comparte la partida con el PC**, con los logros y los estados guardados. Hace falta el acceso a
-  Android/data (Ajustes → «Partidas de Android/data»). Si la del móvil es más nueva, el launcher del PC te pregunta cuál
-  usar antes de jugar, también en Linux. Los ajustes y las partidas del randomizer y de los mods no se comparten.
-- **De The Wind Waker HD se copian también a tu GitHub las partidas de los mods que guardan aparte**, con sus estados, y
-  los logros. Antes, al desinstalar el juego se perdían.
-- **Las copias que ya tenías de The Wind Waker HD siguen valiendo.** Están en «Copias», en «Solo del móvil», y al elegir
-  una vuelve también la partida principal.
-- **La pregunta de antes de jugar acierta más.** Si al móvil solo le faltan partidas que no se comparten con el PC, lo
-  dice, en vez de decir que no tiene ninguna. Y si prefieres jugar sin ponerlas, no te lo vuelve a preguntar.
-- **Super Mario 64 y Sonic Unleashed:** la ficha decía que el launcher no llega a su partida de Android/data. Sí llega, y
-  la copia a tu GitHub, aunque esa no se comparte con el PC.
+
+### En el PC
+
+- Sin cambios: esta versión trae el modo Deck nuevo de la app para Android.
 
 ## 0.7.6
 

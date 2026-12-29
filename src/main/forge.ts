@@ -19,6 +19,26 @@ export class ForgeError extends Error {
 
 const memo = new Map<string, { at: number; data: unknown }>()
 
+/** Por qué el servidor no ha dado lo que se le pedía, en llano. */
+async function failure(host: string, res: Response): Promise<string> {
+  if (res.status === 404) return `No lo encuentro en ${host}.`
+  if (res.status === 429) return `${host} pide esperar un poco: demasiadas consultas seguidas. Prueba dentro de unos minutos.`
+  if (res.status >= 500) return `${host} no contesta bien ahora mismo (error ${res.status}). Prueba dentro de un rato.`
+  // La API de un Gitea o un Forgejo contesta en JSON: si llega una página, la ha puesto la protección que tenga delante.
+  if (res.status === 403 && /html/i.test(res.headers.get('content-type') ?? '')) {
+    const who = /cloudflare/i.test(res.headers.get('server') ?? '') ? ' (Cloudflare)' : ''
+    return `${host} no deja entrar al launcher: su protección${who} ha bloqueado la consulta.`
+  }
+  if (res.status === 401 || res.status === 403) return `${host} pide una cuenta para verlo, y el launcher entra siempre sin cuenta.`
+  let detail = ''
+  try {
+    detail = ((await res.json()) as { message?: string }).message ?? ''
+  } catch {
+    /* sin cuerpo */
+  }
+  return detail || `${host} respondió ${res.status}`
+}
+
 async function giteaGet(host: string, path: string, maxAge: number, as: 'json' | 'text'): Promise<unknown> {
   const url = `${forgeOrigin(host)}/api/v1${path}`
   const key = `${as} ${url}`
@@ -34,16 +54,16 @@ async function giteaGet(host: string, path: string, maxAge: number, as: 'json' |
   if (!res.ok) {
     // Caído, o pide calma (demasiadas consultas): mejor lo que contestó la otra vez.
     if (hit && (res.status >= 500 || res.status === 429 || res.status === 403)) return hit.data
-    if (res.status === 429) throw new ForgeError(`${host} pide esperar un poco: demasiadas consultas seguidas. Prueba dentro de unos minutos.`, 429)
-    let detail = ''
-    try {
-      detail = ((await res.json()) as { message?: string }).message ?? ''
-    } catch {
-      /* sin cuerpo */
-    }
-    throw new ForgeError(res.status === 404 ? `No lo encuentro en ${host}.` : detail || `${host} respondió ${res.status}`, res.status)
+    throw new ForgeError(await failure(host, res), res.status)
   }
-  const data = as === 'json' ? await res.json() : await res.text()
+  let data: unknown
+  try {
+    data = as === 'json' ? await res.json() : await res.text()
+  } catch (err) {
+    // Una web cualquiera: contesta, pero con una página.
+    if (err instanceof SyntaxError) throw new ForgeError(`${host} no contesta como un Gitea o un Forgejo.`, 404)
+    throw err
+  }
   memo.set(key, { at: Date.now(), data })
   return data
 }

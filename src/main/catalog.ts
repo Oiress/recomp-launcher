@@ -132,11 +132,13 @@ interface RLApp {
   size?: string
   /** El día de su primera versión («2024-05-10»). */
   first?: string
+  /** Su repositorio ya no existe: lo borraron o lo retiraron. */
+  project_gone?: boolean
 }
 
 const RL_BASE = 'https://recomplauncher.com'
 /** Sube al guardar algo más de cada una: la copia de una versión anterior del launcher no lo lleva, y solo vale sin conexión. */
-const RL_CACHE = 2
+const RL_CACHE = 3
 interface RLCache {
   apps: RLApp[]
   at: number
@@ -174,7 +176,8 @@ export async function recompLauncherApps(): Promise<RLApp[]> {
       downloads: a.downloads,
       genre: a.genre,
       size: a.size,
-      first: a.first
+      first: a.first,
+      project_gone: a.project_gone
     }))
     rlApps = { apps, at: Date.now(), format: RL_CACHE }
     await writeJson(file, rlApps)
@@ -230,8 +233,9 @@ async function firstReleases(): Promise<(e: CatalogEntry) => string | undefined>
  * Todas las recomps para Windows en una sola lista, de la que parten los dos Descubrir (el de escritorio y el de big
  * picture, que buscan, filtran y ordenan por su cuenta): primero las de consola y detrás las de PC y móvil; en cada
  * parte, de más a menos descargadas. De cada una va lo justo para pintarla, ordenarla y añadirla. Las que ha marcado un
- * antivirus se enseñan igual, con su aviso (catalog/antivirus.md). Las del curado que el público no tiene van con
- * `unlisted`: no se sabe cuánto se descargan. Su versión la da `latestOf`, si ya se conoce.
+ * antivirus se enseñan igual, con su aviso (catalog/antivirus.md). Las que el público da por desaparecidas no salen:
+ * ya no hay repositorio que añadir. Las del curado que el público no tiene van con `unlisted`: no se sabe cuánto se
+ * descargan. Su versión la da `latestOf`, si ya se conoce.
  */
 export async function discoverAll(latestOf: (id: string) => ReleaseInfo | undefined = () => undefined): Promise<DiscoverEntry[]> {
   const apps = await recompLauncherApps()
@@ -239,7 +243,7 @@ export async function discoverAll(latestOf: (id: string) => ReleaseInfo | undefi
   const rows: DiscoverEntry[] = []
   const listed = new Set<string>()
   for (const a of apps) {
-    if (!a.repo || !a.systems?.includes('windows')) continue
+    if (!a.repo || a.project_gone || !a.systems?.includes('windows')) continue
     listed.add(a.repo.toLowerCase())
     rows.push({ ...rlToEntry(a), downloads: a.downloads, since: a.first, version: a.version, size: a.size })
   }
@@ -294,8 +298,9 @@ export async function previewAdd(input: string): Promise<AddPreview> {
   try {
     info = await repoInfo(ref)
   } catch (err) {
-    // Otro servidor que no contesta como Gitea o Forgejo (GitLab, una web cualquiera...).
-    if (!isGithub(ref) && err instanceof ForgeError && err.status !== 0)
+    // No está, o es otro servidor que no contesta como Gitea o Forgejo (GitLab, una web cualquiera...). Un bloqueo,
+    // un servidor caído o demasiadas consultas ya dicen lo que pasa.
+    if (!isGithub(ref) && err instanceof ForgeError && err.status >= 400 && err.status < 500 && ![401, 403, 429].includes(err.status))
       throw new Error(`No encuentro ese repositorio en ${ref.host}. El launcher entiende GitHub, Gitea y Forgejo (como Codeberg).`)
     throw err
   }
