@@ -198,7 +198,8 @@ Lo que hará la primera versión:
   - El APK de 64 bits con `^BattleShip-android\.apk$`; el de 32 bits con `^BattleShip-android-armeabi-v7a\.apk$`, solo si el móvil no tiene ABIs de 64 bits.
   - Comprueba el paquete `com.jrickey.battleship` y la firma `fcf99639…`, que es estable, así que actualizar encima conserva `{data}`.
   - Android deja instalar encima con el mismo versionCode: solo rechaza bajarlo.
-- **Abrir, desinstalar y enseñar** requisitos, pasos, dónde está la partida y enlaces.
+- **Abrir y enseñar** requisitos, pasos, dónde está la partida y enlaces.
+- **Desinstalar, preguntando antes.** Dice que la partida (`ssb64_save.bin`) se borra y si la última está en GitHub. Si falta, ofrece subirla antes. No dice que también se borra `BattleShip.o2r`, que se vuelve a sacar de la ROM.
 
 Alcanzable:
 
@@ -207,7 +208,6 @@ Alcanzable:
   - Para lo instalado por otra vía, calcular el SHA-256 del `base.apk` instalado (`ApplicationInfo.sourceDir` se puede leer; hace falta declarar el paquete en `<queries>`) y compararlo con el `digest` de cada release o con su `SHA256SUMS.txt`.
   - Nunca decidir si hay actualización por versionCode o versionName.
 - **Elegir bien el APK** (prioridad alta): arm64 si `Build.SUPPORTED_64_BIT_ABIS` no está vacío. Muchos jugadores bajan hoy el de 32 bits sin necesidad.
-- **Avisar al desinstalar** (prioridad alta): se borra la partida (`ssb64_save.bin`) y `BattleShip.o2r`. Solo se salva si está activada la copia de seguridad de Google.
 - **Explicar el error de la ROM de v1.6** (prioridad alta): ponerlo en los pasos, porque el texto del juego confunde (#259).
 - **Botón «Volver a extraer la ROM»** (prioridad media): abrir `com.jrickey.battleship/.BootActivity` (exportada) con el extra booleano `ssb64.repick=true`.
   - Sirve para cambiar de ROM o tras una actualización que cambie el formato, porque Android no vuelve a extraer solo.

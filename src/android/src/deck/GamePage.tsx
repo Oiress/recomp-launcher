@@ -11,7 +11,7 @@ import { dateTime } from '@renderer/lib/format'
 import { Markdown } from '@renderer/lib/markdown'
 import { Art, Icon, Spinner, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
-import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
+import { loadReleases, removeUserEntry } from '../lib/actions'
 import { useBack } from '../lib/back'
 import { checkSync, ensurePrivileged, groupsOf, needsPrivileged } from '../lib/cloud'
 import { openUrl, RecompNative } from '../lib/native'
@@ -19,6 +19,7 @@ import { focusEl, focusFirst } from '../lib/spatial'
 import { githubVerdict, SaveCard, TONE_ICON } from '../views/Cloud'
 import { compatible } from '../views/Discover'
 import { GameInfo, JobPanel, MainActions, useLatest } from '../views/Game'
+import { useUninstall } from '../views/Uninstall'
 
 type PaneId = 'info' | 'saves' | 'news' | 'manage'
 
@@ -191,8 +192,9 @@ function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose:
   const installed = isInstalled(s, entry)
   const pkg = entry.package ? s.packages[entry.package] : undefined
   const job = s.jobs[entry.id]
+  const removal = useUninstall(entry)
   const rows: { key: string; icon: IconName; label: string; more?: string; run: () => void; danger?: boolean }[] = []
-  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', more: pkg?.versionName, run: () => void uninstall(entry), danger: true })
+  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', more: pkg?.versionName, run: removal.ask, danger: true })
   if (installed && entry.package) {
     const name = entry.package
     rows.push({ key: 'android', icon: 'gear', label: 'Ajustes de Android', run: () => void RecompNative.openAppSettings({ package: name }) })
@@ -218,14 +220,17 @@ function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose:
       }
     })
   return (
-    <div className="dk-list">
-      {rows.map((r) => (
-        <button key={r.key} type="button" className={r.danger ? 'dk-gtab dk-gtab--danger' : 'dk-gtab'} onClick={r.run}>
-          <Icon name={r.icon} size={20} />
-          <span className="dk-gtab__label">{r.label}</span>
-          {r.more && <small className="dk-gtab__more">{r.more}</small>}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="dk-list">
+        {rows.map((r) => (
+          <button key={r.key} type="button" className={r.danger ? 'dk-gtab dk-gtab--danger' : 'dk-gtab'} onClick={r.run}>
+            <Icon name={r.icon} size={20} />
+            <span className="dk-gtab__label">{r.label}</span>
+            {r.more && <small className="dk-gtab__more">{r.more}</small>}
+          </button>
+        ))}
+      </div>
+      {removal.dialog}
+    </>
   )
 }

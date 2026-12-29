@@ -167,23 +167,23 @@ Con la primera versión de la app Android:
 
 - **Instalar y actualizar**: la expresión cubre los 3 APK, el paquete y la firma no han cambiado nunca y el `versionCode` siempre sube, así que instalar encima funciona.
   - La app tiene su propio actualizador (cada 20 horas, con el instalador de Android). Convive con el del launcher porque la firma es la misma. No conviene pedir la propiedad de las actualizaciones (Android 14): su actualizador pasaría a mostrar un aviso más.
-- **Abrir** (`com.opengoalandroid.jak1.LauncherActivity`) y **desinstalar**.
+- **Abrir** (`com.opengoalandroid.jak1.LauncherActivity`).
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran, que el launcher no puede copiarlas y dónde exportarlas («Partidas y opciones › Partidas»). No dice que también se borran los juegos preparados, los ajustes, los mods y las copias de la propia app.
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:
 
-1. **Aviso al desinstalar** (alta): desinstalar borra todo lo que hay en `{internal}`: los juegos preparados, las partidas, los ajustes, los mods y las copias de la propia app. Antes, exportar cada hueco en «Partidas y opciones › Partidas».
-2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, Android 9 y `reqGlEsVersion` ≥ 0x30002. Avisar del espacio (8 o 17 GB) y de que Jak 3 hoy no termina de prepararse ni con 12 GB de RAM.
+1. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, Android 9 y `reqGlEsVersion` ≥ 0x30002. Avisar del espacio (8 o 17 GB) y de que Jak 3 hoy no termina de prepararse ni con 12 GB de RAM.
    - Motivo: instalado a mano, el APK entra igual y la app solo avisa de la GPU al jugar.
-3. **Aviso al actualizar** (media): guardar la ISO, porque una versión que cambia el compilador obliga a volver a prepararlo con ella; partidas y ajustes se conservan.
+2. **Aviso al actualizar** (media): guardar la ISO, porque una versión que cambia el compilador obliga a volver a prepararlo con ella; partidas y ajustes se conservan.
    - Al actualizar desde el launcher, la app no hace su copia previa (`Backups.UPDATE`, [R] `UpdateFlow.java` L133). El riesgo es bajo: instalar encima no toca `{internal}`.
-4. **Partidas a la nube privada con la exportación de la propia app** (media):
+3. **Partidas a la nube privada con la exportación de la propia app** (media):
    - pedir con SAF una carpeta del almacenamiento compartido (por ejemplo, `Documents/Recomp Launcher/Jak`);
    - que el jugador exporte ahí cada hueco y subir esos zip a `recomp-launcher-data`;
    - al revés, dejar el zip en esa carpeta para «Importar».
    - No es automático: lo pulsa el jugador dentro de la app.
    - El mismo zip sirve para pasar partidas de OpenGOAL en PC al móvil y al revés (baja).
-5. **Abrir un juego concreto** (baja; hoy no recomendable): `LauncherActivity` está exportada y acepta el extra `launchGame` (`jak1`, `jak2` o `jak3`), que abre ese juego directamente ([R] `LauncherActivity.java` L31, L107, L146–149 y L1086–1093).
+4. **Abrir un juego concreto** (baja; hoy no recomendable): `LauncherActivity` está exportada y acepta el extra `launchGame` (`jak1`, `jak2` o `jak3`), que abre ese juego directamente ([R] `LauncherActivity.java` L31, L107, L146–149 y L1086–1093).
    - Motivo para no usarlo aún: ese camino se salta los avisos de «vuelve a prepararlo» y de OpenGL ES 3.2 (`startGameWhenClosed` → `launchFresh`, L1203–1211), y no está documentado.
 
 No alcanzable:

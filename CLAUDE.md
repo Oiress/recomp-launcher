@@ -547,6 +547,14 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
   - «En GitHub»: si la partida del móvil está a salvo (verde), sin subir (ámbar), solo en GitHub (azul) o sin copia (rojo, con el motivo y el botón que lo arregla);
   - «Cross-save con el PC»: si la comparte y cómo va;
   - debajo, cada parte con sus carpetas, y subir, comprobar, copias y restaurar.
+- **Antes de desinstalar, la app pregunta** (`useUninstall`, en `views/Uninstall.tsx`). Es la misma pregunta en la ficha táctil y en el modo Deck.
+  - Dice qué pasa con las partidas (`savesOnUninstall`):
+    - en `{storage}`, no se pierden;
+    - en `{data}`, se borran. Enseña si la última está en GitHub y, si falta, ofrece subirla antes: solo desinstala si todo ha quedado subido;
+    - en `{internal}`, se borran, y el launcher no puede copiarlas.
+  - Si no están a salvo, recuerda el paso de la ficha para no perderlas (`keepHint`).
+  - Al aceptar sale el diálogo de Android, que confirma el usuario. Cancelar, también a mitad de la subida, no desinstala nada.
+  - Sale también al desinstalar para instalar una versión con otra firma, salvo si las partidas no se pierden.
 - **Partidas de Android/data**: lo que hace Shizuku, dentro del launcher (`AdbAccess.kt`). Ver «Límites propios de Android».
   - Se empareja una vez con la depuración inalámbrica: el código se escribe en un aviso del launcher (`PairingService.kt`), porque la ventana del código tiene que seguir abierta.
   - Luego, por adb en 127.0.0.1, arranca con `app_process` un servicio con los permisos de la depuración (`SaveServer.kt`). Copia y restaura solo las carpetas de partidas.
@@ -595,7 +603,7 @@ Es la misma regla que en el escritorio, con estos cambios:
    - `asset`, más `apkInZip` si el APK va en un zip y `assetArm32` si hay variante de 32 bits;
    - `package`, `signature` (solo si es estable), `minSdk` y `abis`;
    - `kind`, `requires` y `setup`;
-   - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`;
+   - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`. Si desinstalar borra las partidas y el juego deja sacarlas, lo explica un paso de `setup` («Antes de desinstalar, exporta tus partidas en…») o lo dicen las `notes` («Desinstalar borra las partidas: expórtalas antes desde…»). De ahí lo saca la pregunta de antes de desinstalar (`keepHint`); lo que sale de cada ficha se apunta en `tests/desinstalar.mjs`;
    - `crossSave`, si el juego también está en el catálogo de PC:
      - `pc`: su id en el catálogo de PC;
      - `entries`: cada entrada de las `saves` del PC que tiene sitio en el móvil, por su posición. En `{storage}` o en `{data}` (con el servicio de partidas), con `pcName` si el fichero se llama de otra manera y `exclude` como `saves_exclude`. Lo que no sale aquí se sube en la parte del móvil, si está en sus `saves`;
@@ -648,6 +656,7 @@ Es la misma regla que en el escritorio, con estos cambios:
 
 - `npm run typecheck` incluye `tsconfig.android.json`.
 - `src/android/src/lib/savegroups.ts` se prueba con Node (con el mismo `--import`, que además lleve `@shared/` a `src/shared/`): `groupsOf` con juegos inventados y con el `catalog/android.json` de verdad. Lo compartido va solo en la parte del PC, lo demás en la del móvil sin repetirlo, nada de `{internal}` ni de `Android/obb`, y cada parte con sus números sin repetir.
+- `src/android/src/lib/uninstall.ts`, lo que se dice antes de desinstalar: `node --import ./tests/ts-resolve.mjs tests/desinstalar.mjs`. Con juegos inventados y con el `catalog/android.json` de verdad: si las partidas se pierden, según dónde estén, y el paso para no perderlas que sale de cada ficha.
 - `npm run android:dev` abre la interfaz en el navegador, en el puerto 5174, con el plugin imitado (`native-web.ts`):
   - la descarga es simulada y la instalación se confirma con `confirm`;
   - lo instalado se guarda en `localStorage`;
@@ -690,6 +699,12 @@ Es la misma regla que en el escritorio, con estos cambios:
     - antes de jugar sin partida en el móvil, la pregunta de ponerla;
     - emparejar desde Ajustes (el código se pide con `prompt`) y que luego se suban;
     - la pestaña «Tu partida» del modo Deck, apaisado y de pie.
+  - **La pregunta de antes de desinstalar,** con el mismo GitHub falso y un juego de cada tipo (`soh`, `ico` y `precursor`), en las dos interfaces. El diálogo de Android es aquí un `confirm`: con Playwright, `page.on('dialog')` dice si ha llegado a salir. Hay que cubrir:
+    - cancelar con el botón, con B, tocando fuera y a mitad de la subida: no sale el de Android;
+    - «Subir y desinstalar»: sale cuando la copia ya está en GitHub. Si la subida falla, no sale;
+    - sin sesión, sin el acceso a `Android/data` y sin conexión: dice por qué no hay copia y deja desinstalar;
+    - un juego con partidas en dos sitios (`snap64recomp`) y uno que puede guardar en sus datos privados (`banjorecomp`);
+    - que quepa en un móvil apaisado (812×375 y 640×360), también con la leyenda del modo Deck.
   - **El índice de releases.** `rl-dev-index` en `localStorage` (`http://127.0.0.1:<puerto>`) lo pide a un servidor local que imite `releases-status.json` y `releases-android.json`, con CORS. Solo vale en `npm run android:dev`.
     - Las consultas a `api.github.com` se cortan con Playwright (`context.route`), contestando 403 con `x-ratelimit-remaining: 0`: así no se gasta el cupo de la conexión.
     - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace 10 horas o de 23 se usa, pero uno de hace más de 24, no.
@@ -730,6 +745,7 @@ Es la misma regla que en el escritorio, con estos cambios:
   - `views/`:
     - `Library`, `Discover`, `Game` (la ficha) y `Settings`;
     - `Cloud`: la nube de partidas. Sus tarjetas de Ajustes (la nube y «Partidas de Android/data»), «Tu partida» en la ficha (`SaveCard`) y la pregunta antes de jugar (`usePlayer`);
+    - `Uninstall`: la pregunta de antes de desinstalar (`useUninstall`);
   - `deck/`: el modo Deck.
     - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la portada o, más apagado, el de su ficha;
     - `TopBar.tsx`: la barra de arriba, igual en todas las pantallas: las secciones en el centro, el menú y la hora a la derecha y, si hay instalaciones en marcha, cuántas;
@@ -749,6 +765,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `app.ts`: el estado;
     - `cloud.ts`: la nube de partidas. Inicia sesión, compara con la nube, restaura, y sube al volver del juego y las de todos (`backupAll`);
     - `savegroups.ts`: qué se sube de cada juego (`groupsOf`), lo que comparte con el PC y lo del móvil. No depende de Capacitor;
+    - `uninstall.ts`: qué pasa con las partidas al desinstalar y el paso de la ficha para no perderlas. No depende de Capacitor;
     - `config.ts`: la app de GitHub de la nube y el nombre del repositorio de datos;
     - `nav.ts`: las secciones, las mismas en las dos interfaces;
     - `actions.ts`: arrancar, paquetes instalados, versiones, jugar, desinstalar y añadir un repositorio;
@@ -763,7 +780,8 @@ Es la misma regla que en el escritorio, con estos cambios:
       - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada y la barra); con `"y"`, subir y bajar no salen de esa columna (las dos de la ficha).
       - Con `data-nav-entry`, al volver a una fila desde fuera, el foco va al elegido (`data-nav-active`).
       - Lo que lleva `data-nav-main`, el contenido, se recorre entero antes de subir a la barra.
-      - Por lo que lleva `data-nav-skip` no pasa: ya tiene su botón en el mando;
+      - Por lo que lleva `data-nav-skip` no pasa: ya tiene su botón en el mando.
+      - En un diálogo que no cabe entero, arriba y abajo desplazan su texto;
     - `back.ts`: atrás;
     - `store.ts`: Preferences y cachés.
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:

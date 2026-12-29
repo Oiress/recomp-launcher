@@ -48,6 +48,16 @@ export function focusFirst(root: HTMLElement = topLayer()): boolean {
   return focusEl(items.find((e) => e.hasAttribute('data-autofocus')) ?? items.find((e) => e.hasAttribute('data-nav-default')) ?? items[0])
 }
 
+/** Un diálogo que no cabe entero: arriba y abajo desplazan su texto cuando no hay otro botón en esa dirección. */
+function scrollDialog(root: HTMLElement, dir: Dir): boolean {
+  const box = root.querySelector<HTMLElement>('.dialog__body')
+  if (!box || (dir !== 'up' && dir !== 'down')) return false
+  const left = dir === 'up' ? box.scrollTop : box.scrollHeight - box.clientHeight - box.scrollTop
+  if (left < 2) return false
+  box.scrollBy({ top: (dir === 'up' ? -1 : 1) * Math.min(left, Math.max(40, box.clientHeight * 0.6)), behavior: 'smooth' })
+  return true
+}
+
 export function move(dir: Dir): boolean {
   const root = topLayer()
   const current = document.activeElement as HTMLElement | null
@@ -60,8 +70,9 @@ export function move(dir: Dir): boolean {
   const main = current.closest<HTMLElement>('[data-nav-main]')
   let best = nearest(main ? all.filter((el) => main.contains(el)) : all, current, from, dir, wall)
   if (!best && main && (dir === 'up' || dir === 'down')) best = nearest(all.filter((el) => !main.contains(el)), current, from, dir, null)
+  if (!best) return scrollDialog(root, dir)
   // Al volver a una fila desde fuera, al que estaba elegido.
-  const group = best?.closest<HTMLElement>('[data-nav-entry]')
+  const group = best.closest<HTMLElement>('[data-nav-entry]')
   if (group && !group.contains(current)) {
     const active = group.querySelector<HTMLElement>('[data-nav-active], [data-nav-default]')
     if (active && visible(active)) return focusEl(active)

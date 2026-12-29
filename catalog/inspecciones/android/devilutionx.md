@@ -179,14 +179,12 @@ Hará en la primera versión:
   - El versionCode sube en cada versión (29 → 32 de la 1.5.2 a la 1.5.5).
   - Como la firma es la de Google Play, puede actualizar encima de una instalación de Play, y Play encima de la suya.
 - **Abrir el juego.** Abre la actividad principal, la única exportada. Si faltan los datos, la app enseña su pantalla «Game Data».
-- **Desinstalar.**
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda que se borran también los ajustes y los MPQ, y qué guarda la de Google.
 - **Enseñar la ficha:** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta o se puede añadir:
 
-- **Aviso al desinstalar** (alta).
-  - Se borran las partidas, los ajustes y los MPQ. La copia de Google guarda partidas y ajustes, pero solo si el jugador la tiene activada.
-  - Lo mismo con «Borrar datos» en los ajustes de Android.
+- **Aviso al «borrar datos»** (alta): en los ajustes de Android, borra lo mismo que desinstalar. El launcher solo puede avisar antes de abrirlos desde la ficha («Ajustes de Android»).
 - **Comprobar los MPQ antes de importarlos** (media).
   - Con `ACTION_OPEN_DOCUMENT` (varios a la vez), el launcher puede leer los nombres y la cabecera de cada fichero (`MPQ\x1A`).
   - Así puede decir si hay Diablo, si Hellfire está completo (los cuatro) o si falta algo. Después, el jugador pulsa «Import Data» en el juego.

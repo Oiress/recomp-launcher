@@ -8,11 +8,13 @@ import { Markdown } from '@renderer/lib/markdown'
 import { Art, ConsoleChip, Icon, Progress, Sheet, Spinner, type IconName } from '../components/ui'
 import { pickRelease } from '../lib/apkpick'
 import { entryById, isInstalled, updateFor, useApp, type Job, type State } from '../lib/app'
-import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
+import { loadReleases, removeUserEntry } from '../lib/actions'
 import { cancel, grantPermission, install, trustAndInstall, uninstallThenInstall } from '../lib/installer'
 import { openUrl, RecompNative } from '../lib/native'
+import { savesOnUninstall } from '../lib/uninstall'
 import { DeckCtx } from '../deck/pad'
 import { SaveCard, usePlay } from './Cloud'
+import { useUninstall } from './Uninstall'
 
 export function GameSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useApp()
@@ -39,6 +41,7 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
   const latest = useLatest(entry, s)
   const update = updateFor(s, entry)
   const accent = entry.art?.accent ?? c.color
+  const removal = useUninstall(entry)
 
   return (
     <div className="game" style={{ '--accent': accent } as React.CSSProperties}>
@@ -79,7 +82,7 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
           )}
           <div className="game__secondary">
             {installed && !job && (
-              <button type="button" className="btn btn--ghost" onClick={() => void uninstall(entry)}>
+              <button type="button" className="btn btn--ghost" onClick={removal.ask}>
                 <Icon name="trash" /> Desinstalar
               </button>
             )}
@@ -104,6 +107,7 @@ function GameBody({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClos
               </button>
             )}
           </div>
+          {removal.dialog}
         </section>
 
         <SaveCard entry={entry} />
@@ -279,6 +283,8 @@ const PHASE_TEXT: Record<string, string> = {
 }
 
 export function JobPanel({ entry, job }: { entry: AndroidEntry; job: Job }) {
+  const swap = () => void uninstallThenInstall(entry)
+  const removal = useUninstall(entry, swap)
   if (job.phase === 'needs' || job.phase === 'error' || job.phase === 'cancelled') {
     const isError = job.phase === 'error'
     return (
@@ -293,7 +299,8 @@ export function JobPanel({ entry, job }: { entry: AndroidEntry; job: Job }) {
             </button>
           )}
           {job.needs === 'uninstall' && (
-            <button type="button" className="btn btn--danger" data-autofocus onClick={() => void uninstallThenInstall(entry)}>
+            // Si las partidas no se pierden, ya lo dice el texto de arriba: directamente al diálogo de Android.
+            <button type="button" className="btn btn--danger" data-autofocus onClick={savesOnUninstall(entry).fate === 'kept' ? swap : removal.ask}>
               <Icon name="trash" /> Desinstalar la que tengo
             </button>
           )}
@@ -311,6 +318,7 @@ export function JobPanel({ entry, job }: { entry: AndroidEntry; job: Job }) {
             {isError ? 'Cerrar' : 'Cancelar'}
           </button>
         </div>
+        {removal.dialog}
       </div>
     )
   }
