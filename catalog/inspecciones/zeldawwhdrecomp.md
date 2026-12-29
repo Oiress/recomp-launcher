@@ -2,7 +2,7 @@
 
 > **Aviso de antivirus (2026-12-10).** Windows Defender marcó como troyano el zip de Windows de la v0.2.1 (#38) y el de la v0.3.0 (#228). En la v0.2.6 lo marcaron varios antivirus de VirusTotal (#58). El proyecto dice que son falsos positivos. En esta inspección, los ficheros de sus releases no se han descargado, instalado ni ejecutado: solo se han leído por rangos. Detalle en [antivirus.md](../antivirus.md).
 
-- Repositorio: ZeldaWWHDRecomp/ZeldaWWHDRecomp · Licencia: MPL-2.0 · Inspeccionado: 2026-12-10
+- Repositorio: ZeldaWWHDRecomp/ZeldaWWHDRecomp · Licencia: MPL-2.0 · Inspeccionado: 2026-12-10 · Partida compartida con Android: 2026-12-29
 - Última release: v0.6.2 (2026-12-10) · Fichero de Windows: `WindWakerHD-v0.6.2-windows-x86_64.zip` (85,5 MB, 89 685 438 bytes, sha256 `839946df50c00a8ad266a8e34e298c9ea82bf6044fce635597f01ee38728af34`) · `asset`: `^WindWakerHD-v\d+\.\d+\.\d+-windows-x86_64\.zip$` · `releaseTag`: `^v\d+\.\d+\.\d+$`
 - Manifiesto (`recomplauncher.json`): no, ni en el zip ni en el repositorio (`main` y `devel` dan 404) ([I]; [G]).
   - Tampoco imprime el protocolo `progress`: el código no tiene `--launcher-progress` ni lee `RECOMPLAUNCHER` (búsqueda en [W]).
@@ -158,13 +158,27 @@
 
 ### Partida compartida con Android
 
-- **Dónde la guarda el móvil.** En `Android/data/org.wwhdrecomp.wwhd/files/save` (`{data}`), con la misma forma que `data\save` del PC ([W] `android/app/src/main/java/org/wwhdrecomp/wwhd/SaveFiles.java` L16–31; [A] L136–166).
-  - La entrada de `catalog/android.json` ya lo apunta: `{data}/save`, `{data}/save-randomizer-*` y `{data}/config/wwhd/states`.
-  - La app exporta e importa la partida a mano, con un zip ([A]).
-- **Por qué no se comparte.** El launcher del móvil solo toca rutas de `crossSave` en `{storage}` (CLAUDE.md, «Límites propios de Android»), y el juego no guarda allí.
-  - #973 (abierto) pide una carpeta elegida con el selector de Android. El proyecto quiere que coincida con la carpeta de partidas de la versión de Linux y probar el viaje Android → Linux → Android (comentarios del 2026-12-08). No está en v0.6.2.
-- **Cuando exista esa carpeta:** los ficheros son los mismos en los dos lados y las versiones van a la par (el APK sale en la misma release). Habría que emparejar la posición 0 del PC (`{install}/data/save`) con esa carpeta en `{storage}`, y mirar si dentro conserva `user\`.
-- No se propone `crossSave`.
+**Se comparte desde la app 0.7.7**: la entrada de Android lleva `crossSave`.
+
+- **En el móvil.** La partida está en `Android/data/org.wwhdrecomp.wwhd/files/save` (`{data}`), con la misma forma que `data\save` del PC (`android/app/src/main/java/org/wwhdrecomp/wwhd/SaveFiles.java` L16–31). Lo de `data\user\` está en `{data}/config/wwhd` (`runtime/src/main.cpp` L527–532).
+  - Este launcher llega ahí con su servicio de partidas de `Android/data` (depuración inalámbrica). Detalles en [A], «Partidas compartidas con el PC».
+- **Qué se comparte**, por su posición en las `saves`:
+
+| Posición | PC | Móvil |
+|---|---|---|
+| 0 | `{install}/data/save` | `{data}/save` |
+| 3 | `{install}/data/user/achievements.json` | `{data}/config/wwhd/achievements.json` |
+| 4 | `{install}/data/user/states/*.wwstate*` | `{data}/config/wwhd/states/*.wwstate*` |
+
+- **Qué no:** los ajustes y los controles (posiciones 1 y 2), que son de cada equipo, y los estados completos (`slotN.bin`), que llevan código y datos del juego. Lo del randomizer y lo de los perfiles de mods, el móvil lo copia en su parte y el PC no lo copia (ver arriba).
+- **Mismo formato.**
+  - La partida la escribe el mismo código en todas las plataformas, en `user\` y `common\` (`runtime/src/hle/fs.cpp` L490–496). `cking.sav` no lleva la región: la de EE. UU. y la de Europa valen en los dos (`tools/savegame/README.md` L41–42 y L208).
+  - Los estados `.wwstate` cargan en «any session of the same game, any build» (`docs/portable-save-states.md` L11). El juego rechaza los de otra región y los de otro perfil de partida (`runtime/src/savestate.cpp` L1541–1544).
+  - Los logros son el mismo fichero (`runtime/src/mods/achievements.cpp` L77–81).
+- **Versiones.** El APK y el zip salen en la misma release, con el mismo número. No hace falta `versions: "own"`.
+- **Con una carpeta elegida en el juego** (Settings → Saves → Save folder), la partida del PC no está en `data\save`: ni se copia ni se comparte. En la v0.6.3, aún sin publicar, los estados pueden ir también a esa carpeta (#1124).
+- **La carpeta en el almacenamiento del móvil ya no hace falta.** #973, que la pide, sigue abierto. La v0.6.3 trae otra cosa: una copia de las partidas en la carpeta que elija el jugador (#1064), sin cambiar dónde guarda el juego.
+- **Probado** (2026-12-29) con el código del launcher y ficheros inventados: el PC pone la copia del móvil, en Windows y en Linux, sin tocar los ajustes, los controles, las imágenes ni los estados completos, y antes guarda la que había. Con el juego de verdad, sin probar.
 
 ## Ajustes
 
@@ -626,7 +640,7 @@
      "date": "2026-12-10"
    }
    ```
-3. **Partida compartida con Android:** nada, hasta que #973 traiga una carpeta en el almacenamiento compartido.
+3. **Partida compartida en la entrada de Android** (`wwhd-recomp`, en `catalog/android.json`): `crossSave` con las posiciones 0, 3 y 4, en `fromApp`, desde la 0.7.7 (ver «Partida compartida con Android»). El motivo de que vaya en `fromApp` está en [A].
 
 ## Prueba en una copia aislada (paso 6)
 
@@ -666,6 +680,7 @@ Con la entrada del catálogo (probada en parte; ver el paso 6):
 - **Preparar** con una imagen y sus claves, un `.wua` o una carpeta. La clave común se pide una vez para todos los juegos de Wii U. Los errores salen traducidos y con el campo que falla señalado.
 - **Volver a preparar al actualizar**, sin pedir la copia.
 - **Copias** de la partida, los ajustes, los controles, los logros y los estados que se pueden compartir.
+- **Partida compartida con el móvil**, con los logros y los estados que se pueden compartir, desde la app 0.7.7.
 - **Ajustes:** pantalla completa, pantalla del GamePad, resolución, fotogramas, sincronización, FXAA, anisotrópico, oclusión, escalado, idioma y registro.
 - **Carpetas** de partidas, estados, mods, capturas, configuración y registros, y la acción «Ventana de preparación del juego».
 - **Aviso de antivirus.**
@@ -685,7 +700,6 @@ Falta:
   - En #836, un fallo se arregló vaciándola.
 - **Saltarse los shaders al preparar** (prioridad baja): `--skip-shader-prebuild` como opción. Ahorra tiempo, pero luego hay tirones.
 - **Randomizer** (prioridad baja): se queda en el juego (ver «Extras»).
-- **Partida compartida con Android** (prioridad baja): cuando esté hecho #973.
 - **Mods:** no hace falta más. El juego los instala y pide confirmar los de código.
 
 ## No comprobado
@@ -732,7 +746,8 @@ Inspeccionado para Linux: 2026-12-18 (release v0.6.2; código en la etiqueta `v0
 - Con el zip, el juego guarda donde en Windows:
   - las partidas, en `data/save`, que le pasa `--save` (`setup_gui.cpp`, l. 364);
   - con `data/bin/portable.txt`, todo lo demás en `data/user` (`runtime/src/platform/host.h`, l. 198-239 y 245-258; `setup.py`, l. 3795-3803).
-- Las cinco `saves` del catálogo valen tal cual, y las copias van y vienen entre el PC y Linux. No hace falta `linux.saves`.
+- Las cinco `saves` del catálogo valen tal cual, y las copias van y vienen entre Windows y Linux.
+- `linux.saves` repite esas cinco rutas. Hace falta para las copias del móvil, que llevan otras: sin él, en Linux solo se ponen las entradas con la misma ruta ([L] `src/main/saves.ts`, `sameSpecOnly`), y el launcher las rechazaría.
 - Sin `portable.txt` (con el AppImage, por ejemplo), los ajustes irían a `$XDG_CONFIG_HOME/wwhd` o `~/.config/wwhd` (`host.h`, l. 241-244 y 257).
 
 ### Ajustes, mods y logros
@@ -757,6 +772,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.6.2; código en la etiqueta `v0
 - Ya: elige el zip (no el AppImage), lo descomprime y marca los ejecutables. Las partidas, los ajustes y las carpetas del catálogo valen tal cual.
 - Hecho (2026-12-19): `linux.manifest` con la preparación por `tools/setup-in-terminal.sh` y la acción `setup` con `wind-waker-hd`. Sin él, el launcher quitaría la preparación, porque su programa es `Wind Waker HD.exe`.
 - Hecho (2026-12-19), en el launcher: ya no pasa a los juegos las variables de su AppImage (`APPIMAGE`, `APPDIR`, `ARGV0` y `OWD`) ni sus carpetas de `PATH` y `LD_LIBRARY_PATH` (`withoutAppImageEnv`, `src/main/platformcore.ts`). Así `setup.py` no apunta el AppImage del launcher en `data/install.json`.
+- Hecho (2026-12-29): `linux.saves`, para poder poner en Linux las copias del móvil.
 - Sin probar en un Linux de verdad, y sin ver el zip.
 
 ## Fuentes
@@ -766,6 +782,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.6.2; código en la etiqueta `v0
 - Instalador: `tools/installer/setup.py`, `README.md` y `toolchains.json`; `tools/installer/gui/setup_gui.cpp` y `console_setup_win.cpp`; `tools/recomp/builds.py` y `builds/*.json`; `.github/workflows/release.yml`.
 - Runtime (`runtime/src/`): `main.cpp`, `interp.cpp`, `screenshot.cpp`, `savestate.cpp`, `input_map.cpp`, `platform/host.h`, `hle/fs.cpp`, `hle/coreinit_misc.cpp`, `gfx/display_modes.h` y `.cpp`, `gfx/vulkan/overlay_sdl.cpp`, `settings.h` y `.cpp`, `surfaces.cpp`, `backend.cpp`, `gpu_start_guard.h`, `overlay/overlay.cpp`, `overlay/mods_tab.h`, `mods/achievements.cpp`, `achievements_store.h`, `achievements_goals.h`, `save_folder.h`, `save_backup.h`, `save_profile.h` y `randomizer_identity.h`.
 - Android: `android/app/src/main/java/org/wwhdrecomp/wwhd/SaveFiles.java`.
+- Partida compartida (2026-12-29): `docs/portable-save-states.md`, `tools/savegame/README.md` y, en `runtime/src/`, `main.cpp`, `hle/fs.cpp`, `savestate.cpp` y `mods/achievements.cpp`, en `v0.6.2`; el `CHANGELOG.md` de `main` (`861b440`, la v0.6.3 sin publicar); issues #973 (abierto), #1064 y #1124.
 - Mods: https://github.com/ZeldaWWHDRecomp/ZeldaWWHDMods (`index.json` en `82b0ca4`).
 - Issues: #38, #58, #84, #99, #139, #228 y #486 (antivirus); #836, #1026, #1028, #1029, #973, #988, #178, #997, #999, #1001, #388, #144 y #113; la lista de abiertos del 2026-12-10.
 - recomplauncher.com: el catálogo público de PC (las imágenes de `zeldawwhdrecomp`).

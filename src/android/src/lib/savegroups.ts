@@ -111,6 +111,24 @@ export function groupsOf(e: AndroidEntry): SaveGroup[] {
   return out
 }
 
+/**
+ * La parte del móvil como era antes de que el juego se compartiera con el PC, si entonces llevaba algo que
+ * ahora va en la parte compartida (Wind Waker HD, su partida). Las copias de entonces siguen donde estaban,
+ * con los mismos números, y lo traen.
+ */
+export function beforeSharing(e: AndroidEntry, g: SaveGroup): SaveGroup | undefined {
+  if (g.kind !== 'android' || !e.crossSave) return undefined
+  const all = groupsOf({ ...e, crossSave: undefined })[0]
+  return all && all.entries.length > g.entries.length ? all : undefined
+}
+
+/** Esa parte de antes, si una copia que trae las entradas `indexes` es de entonces. */
+export function oldPart(e: AndroidEntry, g: SaveGroup, indexes: number[]): SaveGroup | undefined {
+  const before = beforeSharing(e, g)
+  const has = (p: SaveGroup, i: number): boolean => p.entries.some((m) => m.index === i)
+  return before && indexes.some((i) => has(before, i) && !has(g, i)) ? before : undefined
+}
+
 /** La parte que se comparte con el PC, si la hay. */
 export function pcGroup(e: AndroidEntry): SaveGroup | undefined {
   return groupsOf(e).find((g) => g.kind === 'pc')

@@ -43,19 +43,20 @@ export function curatedRecomps(file: CatalogFile, launcherVersion: string): Cata
 
 /**
  * Las fichas del catálogo de Android que sabe usar esta versión de la app: las de `games` y las de cada grupo de
- * `fromApp` cuya versión ya es la suya o una anterior. Si un id está en los dos sitios, manda el de `games`.
+ * `fromApp` cuya versión ya es la suya o una anterior. Si un id está en los dos sitios, lo que diga la de `fromApp`
+ * completa la de `games`: las apps de antes ven el juego como estaba, y las nuevas, con lo que ya saben usar.
  */
 export function curatedAndroidGames(file: AndroidCatalogFile, appVersion: string): AndroidEntry[] {
-  const games = Array.isArray(file.games) ? file.games : []
-  const ids = new Set(games.map((e) => e?.id))
-  const extra: AndroidEntry[] = []
+  const games = Array.isArray(file.games) ? [...file.games] : []
+  const at = new Map<string | undefined, number>(games.map((e, i) => [e?.id, i]))
   for (const group of Array.isArray(file.fromApp) ? file.fromApp : []) {
     if (typeof group?.version !== 'string' || !Array.isArray(group.games) || !atLeast(appVersion, group.version)) continue
     for (const e of group.games) {
-      if (!e?.id || ids.has(e.id)) continue
-      ids.add(e.id)
-      extra.push(e)
+      if (!e?.id) continue
+      const i = at.get(e.id)
+      if (i === undefined) at.set(e.id, games.push(e as AndroidEntry) - 1)
+      else games[i] = { ...games[i], ...e }
     }
   }
-  return extra.length ? [...games, ...extra] : games
+  return games
 }

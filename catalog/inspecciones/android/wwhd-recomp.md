@@ -1,6 +1,6 @@
 # Zelda: The Wind Waker HD · Wind Waker HD Recomp (Android)
 
-- Repositorio: ZeldaWWHDRecomp/ZeldaWWHDRecomp · Licencia: MPL-2.0 para el código del proyecto; lo de terceros conserva la suya ([W] `README.md` L913–916) · Inspeccionado: 2026-12-06
+- Repositorio: ZeldaWWHDRecomp/ZeldaWWHDRecomp · Licencia: MPL-2.0 para el código del proyecto; lo de terceros conserva la suya ([W] `README.md` L913–916) · Inspeccionado: 2026-12-06 · Partidas revisadas: 2026-12-29, con la v0.6.2
 - Última release: v0.5.3 (2026-11-27) · Fichero: `WindWakerHD-v0.5.3-android-arm64.apk` (171 137 156 bytes, sha256 `1edb156c8370ac426c686ea882e2e3827c336705570a36d08fe83a5b801d285f`) · `asset`: `^WindWakerHD-v[0-9.]+-android-arm64\.apk$`
   - Hay 24 releases y 10 traen APK: de v0.2.12 (2026-10-10) a v0.5.3, más `devel-build`. Esta es preliminar y se rehace con cada cambio de la rama `devel`; la de hoy es `WindWakerHD-v0.5.3-devel.f72df244-android-arm64.apk`, del 2026-12-06 [G].
   - Cada release trae dos APK ([W] `docs/android.md` L108–109):
@@ -24,6 +24,9 @@
   - **[W]**: ZeldaWWHDRecomp en `v0.5.3` (`ee0e94d`, 2026-11-27);
   - **[A]**: su app Android, `android/app/src/main/` de [W]. El Java está en `java/org/wwhdrecomp/wwhd/`;
   - **[RT]**: `runtime/src/` de [W];
+  - **[N]**: el código de `v0.6.2` (`0ba6a4b`, 2026-12-10), leído el 2026-12-29 para las partidas. Los nombres de las carpetas son los mismos en v0.5.3, en la v0.6.3 (en `main`, aún sin publicar) y en `devel`;
+  - **[PC]**: el informe de PC, `catalog/inspecciones/zeldawwhdrecomp.md`;
+  - **[L]**: este launcher;
   - **[APK]**: los APK de v0.5.3 (arm64 y x86_64), v0.5.2, v0.5.1, v0.2.12 y `devel-build`, leídos por rangos sin descargarlos enteros: manifiesto, firma y lista de ficheros;
   - **[G]**: GitHub, releases e issues con `gh api`, a 2026-12-06;
   - **[P]**: `https://recomplauncher.com/pc-catalog-web.json`;
@@ -145,10 +148,16 @@ Dónde va cada cosa:
 
 - **`{data}/save/`**: la partida, `user/cking.sav`, y las fotos de la Picto Box. Tiene la misma estructura que la carpeta `save/` del PC ([A] `SaveFiles.java` L16–32).
 - **`{data}/save-randomizer-<sha>/`**: las de cada juego aleatorio, aparte ([RT] `randomizer_identity.h` L16–29; `mods/save_profile.h` L179–182).
-- **`{data}/save-<perfil>/`** y `save-backups-<perfil>/`: las de un mod de código que declara partida propia ([RT] `mods/save_profile.h` L183–198).
+- **`{data}/save-mod-<proveedor>-<sha256>/`**: la de un mod de código que declara partida propia, el perfil del mod ([N] `runtime/src/mods/save_profile.h` L138 y L183–199).
+  - Sus copias van en `save-backups-mod-<proveedor>-<sha256>/`, y sus estados, en `config/wwhd/states-mod-<proveedor>-<sha256>/` ([N] `runtime/src/savestate.cpp` L2240–2256).
+  - En `config/wwhd/save-profiles/<perfil>/` solo queda la carpeta de partidas elegida en ese equipo.
   - No se pueden exportar ni importar, y se borran al desinstalar ([W] `docs/mod-manager.md` L516–520).
 - **`{data}/save-backups/<fecha>-<motivo>/`**: copias que hace el juego antes de cambios con mods experimentales ([RT] `mods/save_backup.h` L4–6; [W] `docs/mod-manager.md` L334).
-- **`{data}/config/wwhd/states/`**: estados guardados, «Last session» incluido ([RT] `savestate.cpp` L297).
+- **`{data}/config/wwhd/states/`**: estados guardados ([RT] `savestate.cpp` L297).
+  - `slotN.wwstate` y `last_session.wwstate` son texto de pocos KB y se pueden compartir. Con mods de historia, su `.records` va al lado ([N] `docs/portable-save-states.md` L5–13).
+  - «Last session» se guarda solo al salir del juego y al pasar a segundo plano ([N] `runtime/src/save_convenience.h` L95–100; `gfx/vulkan/backend.cpp` L2182–2189).
+  - `autosave/autosaveN.wwstate`, el guardado automático, va apagado de serie (`save_convenience.h` L43).
+  - Los completos, `slotN.bin`, ocupan unos 270 MB y van apagados de serie. Llevan código y datos del juego: no se comparten nunca.
 - **Escritura segura.** Importar cambia `save/` entera de golpe, renombrando carpetas (`.wwhd-save-stage` y `.wwhd-save-previous`). La anterior se guarda como `{data}/save-backup-<ms>-<uuid>` ([A] `TransactionalSaveStore.java` L17–37 y L77).
 
 Cómo sacarlas y meterlas:
@@ -163,7 +172,47 @@ Cómo sacarlas y meterlas:
 - **Copia de seguridad de Android** (cuenta de Google y paso a otro móvil): solo `save/` y `config/wwhd/settings.ini` ([A] `res/xml/data_extraction_rules.xml` L5–13; `full_backup_content.xml`).
 - **Por USB**, desde un PC ([RT] `main.cpp` L521–523).
 - **Desinstalar borra `{data}`**, partidas incluidas: antes hay que usar «Exportar partida» ([W] `docs/android.md` L113–114).
-- **Compatibles con el PC**: el zip tiene la estructura de la carpeta `save/` del PC ([A] `ExportSaveActivity.java` L14–15).
+- **Compatibles con el PC**: el zip tiene la estructura de la carpeta `save/` del PC ([A] `ExportSaveActivity.java` L14–15). El launcher las comparte solo (ver «Partidas compartidas con el PC»).
+- **En la v0.6.3, aún sin publicar:** «Keep a copy in a sync folder» (#1064) deja una copia de las partidas en la carpeta que elija el jugador, por ejemplo una de Syncthing. Va apagada de serie y no cambia dónde guarda el juego. Lo que sustituye en el móvil queda en `{data}/save-sync-backups/`.
+
+Qué copia el launcher a GitHub, con su servicio de partidas de `Android/data`. Son las `saves` de la ficha:
+
+| Posición | Ruta | Qué |
+|---|---|---|
+| 0 | `{data}/save` | la partida |
+| 1 | `{data}/save-randomizer-*` | la de cada juego aleatorio |
+| 2 | `{data}/config/wwhd/states` | los estados |
+| 3 | `{data}/save-mod-*` | la de cada perfil de mods |
+| 4 | `{data}/config/wwhd/states-mod-*` | los estados de cada perfil de mods |
+| 5 | `{data}/config/wwhd/achievements.json` | los logros |
+
+- **Las posiciones no se cambian**: las copias del móvil van por posición. Lo nuevo, siempre al final.
+- **Las copias del propio juego se quedan fuera.** Ni `save-mod-*` ni `save-randomizer-*` casan con `save-backups`, `save-backups-<perfil>`, `save-backup-<ms>-<uuid>` ni `save-sync-backups`.
+- **Los estados completos, también**: el launcher no copia ficheros de más de 64 MB.
+
+## Partidas compartidas con el PC
+
+- **Con la nube del juego de PC `zeldawwhdrecomp`** (`crossSave` en `catalog/android.json`). Las copias van a la release `saves-zeldawwhdrecomp` del repositorio privado del jugador, con el mismo formato que las del PC. El lado del PC está en [PC], «Partida compartida con Android».
+- **Qué pasa de un lado al otro**, por su posición en las `saves` del PC:
+  - 0: `{data}/save` con `{install}/data/save` (la carpeta entera).
+  - 1 y 2, `settings.ini` y `controls.json`: no. Los ajustes y los controles son de cada equipo.
+  - 3: `{data}/config/wwhd/achievements.json` con `{install}/data/user/achievements.json`.
+  - 4: `{data}/config/wwhd/states/*.wwstate*` con `{install}/data/user/states/*.wwstate*`.
+- **Mismo formato.**
+  - La partida la escribe el mismo código en todas las plataformas, en `user/` y `common/` ([N] `runtime/src/hle/fs.cpp` L490–496). La del móvil tiene «the same layout as the save/ folder of the PC version» ([A] `SaveFiles.java` L16–17).
+  - `cking.sav` no lleva la región: la de EE. UU. y la de Europa valen en los dos ([N] `tools/savegame/README.md` L41–42 y L208; `docs/android.md` L20 y L243). De la japonesa no lo dice.
+  - Los estados `.wwstate` cargan en «any session of the same game, any build» ([N] `docs/portable-save-states.md` L11). El juego rechaza los de otra región y los de otro perfil de partida ([N] `savestate.cpp` L1541–1544).
+  - Los logros son el mismo fichero, en la carpeta de configuración ([N] `mods/achievements.cpp` L77–81).
+- **Versiones.** El APK y el zip del PC salen en la misma release, con el mismo número. No hace falta `versions: "own"`: si la copia es de otra versión, el launcher avisa.
+- **Lo que se queda en la parte del móvil** (`saves-android-wwhd-recomp`): lo del randomizer, lo de los perfiles de mods y, de `states/`, lo que no es un `.wwstate` suelto (las imágenes `slotN.png`, los `.cfg`, `autosave/` y `randomizer-<sha>/`).
+- **Hace falta el servicio de partidas de `Android/data`**: emparejar una vez con la depuración inalámbrica (Ajustes → «Partidas de Android/data»).
+- **Con el juego cerrado del todo** (Settings → Quit Game). En segundo plano sigue vivo, y al guardar pondría encima su partida de antes.
+- **En `fromApp`, desde la 0.7.7.** La ficha entera sigue en `games`, para no quitársela a nadie, y en `fromApp` va su id solo con `crossSave`: la app nueva lo suma a la ficha, y las viejas no lo ven. Con `crossSave` en `games`:
+  - las apps de la 0.5.0 a la 0.6.0 enseñarían un error en la ficha, porque solo saben compartir lo de `{storage}`;
+  - las de la 0.6.1 a la 0.7.6 compartirían, pero no podrían poner la partida principal de las copias hechas antes, que está en la parte del móvil.
+- **Las copias de antes de compartir** siguen en «Copias» → «Solo del móvil». Al elegir una, la 0.7.7 pone también la partida principal ([L] `beforeSharing` y `oldPart`, en `src/android/src/lib/savegroups.ts`).
+- **Lo que lee el jugador** (`note`): «La partida, los logros y los estados guardados pasan tal cual entre el PC y el móvil (los estados, solo con la misma región del juego). Hace falta el acceso a Android/data (Ajustes → «Partidas de Android/data»). Abre el juego una vez en el móvil antes de la primera copia, y cambia de partida con el juego cerrado del todo (Settings → Quit Game). No se comparten los ajustes ni las partidas del randomizer y de los mods. Si en el PC elegiste otra carpeta («Save folder»), esa partida no se comparte.»
+- **Probado** (2026-12-29) en el navegador, con un GitHub falso y ficheros inventados: poner la copia del PC, subir la del móvil, lo de los perfiles de mods en la parte del móvil, reinstalar, conflictos y pasar desde la 0.7.6 y la 0.6.1. Las copias del móvil las pone también el código del launcher de PC, en Windows y en Linux. **Sin probar en un móvil**, ni restaurar antes de abrir el juego por primera vez (por eso la nota lo pide).
 
 ## Mods
 
@@ -187,6 +236,7 @@ Cómo sacarlas y meterlas:
 - **Fichero**: `{data}/config/wwhd/achievements.json`, nunca dentro de la partida ([RT] `mods/achievements.cpp` L1–4 y L79–80).
   - Formato: `{"format":1,"all":{…},"files":{"<n>:<nombre>":{…}}}` ([RT] `mods/achievements_store.h` L68–89).
 - Es un fichero del propio juego, no de Recomp Achievements: leerlo no choca con la regla de `RL_SESSION`.
+- El launcher lo copia a GitHub y lo comparte con el PC, pero no enseña los logros.
 
 ## Ajustes
 
@@ -252,36 +302,35 @@ Con la primera versión de la app Android:
 - **Instalar y actualizar** el APK `android-arm64` de la última release estable, comprobando el paquete `org.wwhdrecomp.wwhd` y la firma `7ff6d35e…b213`, la misma en todas.
   - `versionName` es la etiqueta sin la «v» (0.5.3), así que se compara directamente.
 - **Abrir**: el arranque normal entra en `SetupActivity`. Abre el juego si está listo, y la instalación si no.
-- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda «Exportar partida».
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub, también la de los perfiles de mods. Si falta, ofrece subirla antes. Si no hay copia, recuerda «Exportar partida».
+- **Copiar las partidas** a GitHub, con las del randomizer, las de los perfiles de mods, los estados y los logros, desde la 0.6.1.
+- **Compartir con el PC** la partida, los logros y los estados que se pueden compartir, desde la 0.7.7.
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:
 
-1. **Avisar de las partidas de los perfiles de mods** (alta). Desinstalar también las borra (`save-<perfil>/`), y la pregunta no lo dice: no están en las `saves` del catálogo, así que no se copian a GitHub, y «Exportar» tampoco las saca.
-2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, API 33 o más, y `FEATURE_VULKAN_HARDWARE_VERSION` de 0x403000 o más.
+1. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, API 33 o más, y `FEATURE_VULKAN_HARDWARE_VERSION` de 0x403000 o más.
    - Motivo: el APK pesa 171 MB y, instalado a mano, entra aunque el móvil no llegue.
    - Si falta Vulkan 1.3 en un Adreno, avisar en vez de impedirlo: el juego ofrece un controlador propio.
-3. **Botones «Exportar partida» e «Importar partida»** (media). Abren `org.wwhdrecomp.wwhd/.ExportSaveActivity` e `.ImportSaveActivity` por su nombre (están exportadas).
-   - Exportar deja el zip en `Download/` y abre el menú de compartir. El launcher podría recibirlo si acepta SEND `application/zip`, y subirlo a `recomp-launcher-data`.
-   - Con el juego abierto las dos se niegan, pero no lo cierran.
-4. **Acceso a la carpeta del juego con SAF** (media, por probar en un móvil).
-   - Se pide con `ACTION_OPEN_DOCUMENT_TREE` sobre la raíz «Wind Waker HD» del proveedor `org.wwhdrecomp.wwhd.files`, que admite elegir carpetas.
-   - Con ese permiso se leen y escriben, sin tocar `Android/data`:
-     - `save/`, `save-randomizer-*` y `save-<perfil>`;
-     - `config/wwhd/states`;
-     - `achievements.json` y `settings.ini`.
-   - Hay que hacerlo con el juego cerrado: si se cambia la partida con el juego abierto, el juego puede volver a escribir encima la suya.
-5. **Aviso al actualizar** (media). Tras instalar encima, el móvil puede volver a compilar el juego en segundo plano durante minutos, con su calor y su batería. Mejor hacerlo cargando.
-6. **Versiones `devel-build` y APK hechos en un PC** (media).
+2. **Aviso al actualizar** (media). Tras instalar encima, el móvil puede volver a compilar el juego en segundo plano durante minutos, con su calor y su batería. Mejor hacerlo cargando.
+3. **Versiones `devel-build` y APK hechos en un PC** (media).
    - Nunca ofrecer `devel-build`.
    - Si el APK instalado tiene un `versionCode` mayor que el de la release (por ejemplo, 446 frente a 406), explicar que no se puede instalar encima: hay que esperar a la siguiente estable, o exportar la partida y desinstalar.
    - Si la firma es otra (un APK compilado en un PC), explicar lo mismo.
+4. **Avisar antes de restaurar si el juego sigue abierto** (media; sirve para todo el catálogo). Con el servicio de partidas se puede ver si su proceso vive; hoy solo lo dice la nota.
+5. **Botones «Exportar partida» e «Importar partida»** (baja). El launcher ya copia y restaura las partidas sin ellos: serían para quien no quiera la depuración inalámbrica o la nube.
+   - Abren `org.wwhdrecomp.wwhd/.ExportSaveActivity` e `.ImportSaveActivity` por su nombre (están exportadas). Solo sirven para la partida principal.
+   - Exportar deja el zip en `Download/` y abre el menú de compartir. Con el juego abierto las dos se niegan, pero no lo cierran.
+6. **Acceso a la carpeta del juego con SAF** (baja, por probar en un móvil). Las partidas, los estados y los logros ya se alcanzan con el servicio de partidas.
+   - Se pide con `ACTION_OPEN_DOCUMENT_TREE` sobre la raíz «Wind Waker HD» del proveedor `org.wwhdrecomp.wwhd.files`, que admite elegir carpetas.
+   - Daría lo que el servicio no toca: los ajustes (`config/wwhd/settings.ini`) y los mods. Y las partidas, a quien no quiera la depuración inalámbrica.
+   - Hay que hacerlo con el juego cerrado: si se cambia la partida con el juego abierto, el juego puede volver a escribir encima la suya.
 7. **«Abrir la instalación»** (baja). Es `SetupActivity` con el extra `org.wwhdrecomp.wwhd.SHOW_SETUP` a `true`, igual que el acceso directo «Configurar el juego». Desde ahí se puede:
    - elegir otro juego;
    - encender los mods de código;
    - pasar a la versión decomp;
    - usar el aleatorizador.
-8. **Logros** (baja): leer `config/wwhd/achievements.json` con el acceso del punto 4 (99 ids).
+8. **Enseñar los logros** (baja). `config/wwhd/achievements.json` ya se copia con las partidas. Falta leerlo y la lista de los 99, que está en el código del juego.
 9. **x86_64** (baja): `WindWakerHD-v…-android-x86_64.apk`, para Chromebooks y emuladores. `AndroidEntry` no tiene campo para esa variante.
 
 No alcanzable:
@@ -289,9 +338,9 @@ No alcanzable:
 - **Preparar el juego desde el launcher.** La copia, la traducción y la compilación las hace el servicio de la propia app, con su selector y su almacenamiento privado.
   - Motivo: no acepta VIEW ni SEND, y su `{internal}` es privado.
 - **Escribir directamente en `Android/data/org.wwhdrecomp.wwhd/files`**: dejar `game/`, mods o `env.txt`.
-  - Motivo: está cerrado desde Android 11. Solo se llega por su proveedor (punto 4).
+  - Motivo: está cerrado desde Android 11, y el servicio del launcher solo toca las partidas. Para lo demás solo se llega por su proveedor (punto 6).
 - **Instalar o encender mods.** Se instalan desde el gestor del juego, que pide confirmación para el código.
-  - Con el punto 4 se podría copiar un `.wwhdmod`, pero encenderlo sigue siendo cosa del jugador dentro del juego. Así lo pide además la regla del proyecto: el código de un mod nunca se permite solo.
+  - Con el punto 6 se podría copiar un `.wwhdmod`, pero encenderlo sigue siendo cosa del jugador dentro del juego. Así lo pide además la regla del proyecto: el código de un mod nunca se permite solo.
 - **Seguir el avance de la preparación.**
   - Motivo: va en su almacenamiento privado y en su notificación.
 
@@ -318,5 +367,6 @@ No alcanzable:
   - `docs/android.md`, `docs/android.es.md`, `docs/android-implementation.md`, `docs/android-gpu.md`;
   - `docs/builds.md`, `docs/mod-manager.md`, `docs/setup-code-mods.md`.
 - Issues: https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/issues (abiertos, a 2026-12-06).
+- Partidas (2026-12-29): el código de la etiqueta `v0.6.2` y de `main` (`861b440`, la v0.6.3 sin publicar), sin descargar ninguna release: `docs/portable-save-states.md`, `docs/mod-manager.md`, `docs/android.md`, `tools/savegame/README.md`, `CHANGELOG.md`, `SaveSync.java` y, en `runtime/src/`, `savestate.cpp`, `save_convenience.h`, `hle/fs.cpp`, `mods/save_profile.h` y `mods/achievements.cpp`. Issues #973 (abierto) y #1064 (cerrado).
 - Catálogo público: https://recomplauncher.com/pc-catalog-web.json (ficha `zeldawwhdrecomp`; imágenes en `/media/pc-zeldawwhdrecomp-*`).
 - Mods: https://raw.githubusercontent.com/ZeldaWWHDRecomp/ZeldaWWHDMods/main/index.json

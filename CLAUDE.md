@@ -140,7 +140,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `labelVersion`: la versión del final de la etiqueta, aunque el nombre del equipo empiece por «v»;
     - `snapshotAssetName` y `parseSnapshotAsset`, ida y vuelta.
   - `src/shared/antivirus.ts`: `antivirusFor`, qué repositorio tiene aviso (sin distinguir mayúsculas, con su servidor, con enlaces que acaban en `.git`), y que la lista del catálogo se lee entera.
-  - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí), `curatedAndroidGames` (lo mismo con `fromApp` del catálogo de Android) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
+  - `src/shared/catalog.ts`: `curatedRecomps` con el catálogo de verdad (con la versión publicada no salen las entradas de `fromLauncher`; con la siguiente, sí), `curatedAndroidGames` (lo mismo con `fromApp` del catálogo de Android; una ficha de ahí con un id de `games` la completa: en `tests/partidas-android.mjs`) y `atLeast` (`0.10.0` va después de `0.9.9`). Importa `./forge` sin extensión: con Node hace falta un `--import` que registre un `resolve` que añada `.ts`.
   - `src/main/shortcutcore.ts`, lo de los accesos directos y del inicio de Windows que no necesita Electron:
     - `parseLaunchArgs`: el último `--rl-play` válido, y nada si es una sesión de Moonlight;
     - `relaunchArgs`, `startupName` y `shortcutCommand`, con comillas en las rutas con espacios;
@@ -456,7 +456,7 @@ Es la misma app, empaquetada como AppImage (`RecompLauncher-<versión>-linux-x86
   - la preparación se quita si su programa es de Windows;
   - una acción con `run` se queda si no lleva programa (se abre con el de jugar) o si el suyo es de Linux;
   - un ajuste que no vale en Linux se esconde con `"choices": []`.
-- **Partidas:** con `linux.saves`, cada entrada de las `saves` del PC va, por su posición, a su sitio en Linux, y las copias valen en los dos sistemas. Sin él, una copia de otro sistema solo se restaura en las entradas con la misma ruta.
+- **Partidas:** con `linux.saves`, cada entrada de las `saves` del PC va, por su posición, a su sitio en Linux, y las copias valen en los dos sistemas. Sin él, una copia de otro sistema solo se restaura en las entradas con la misma ruta: las del móvil, en ninguna.
 - **Accesos directos e inicio de sesión:** ficheros `.desktop`. Los de los juegos, en el escritorio o en `~/.local/share/applications`; el del inicio, en `~/.config/autostart`.
 - **Actualización del propio launcher:** busca en la release su AppImage (`pickLauncherAsset`). El instalador (`LINUX_APPLY_SCRIPT`, en `updatecore.ts`) espera a que se cierre el launcher, guarda el AppImage de antes, pone el nuevo y lo abre. Si no avisa a tiempo de que ha arrancado (`RL_UPDATE_SIGNAL`, como en Windows), vuelve al de antes.
   - Solo se actualiza desde su AppImage: sin `APPIMAGE` no sabe qué fichero cambiar.
@@ -469,7 +469,7 @@ Si la versión para Linux de un juego necesita algo distinto, su entrada lleva `
 - `mode`: `native` (solo la versión para Linux) o `proton` (siempre la de Windows, con Proton). Sin él, la de Linux si la release la trae, y si no, Proton. `proton` es para cuando la de Linux no vale o el launcher no la sabe instalar (un Flatpak, un instalador);
 - `asset`: la expresión del fichero de Linux, si la elección automática no acierta;
 - `exe`: los programas de la versión para Linux, como `exe`;
-- `saves`: dónde guarda la versión para Linux cada entrada de las `saves` del PC, por su posición (`index`, `spec`, `path` y `kind`; si hace falta, `pcName` y `exclude`);
+- `saves`: dónde guarda la versión para Linux cada entrada de las `saves` del PC, por su posición (`index`, `spec`, `path` y `kind`; si hace falta, `pcName` y `exclude`). Si el juego comparte la partida con Android, van también cuando las rutas son las de Windows (Wind Waker HD): sin ellas, las copias del móvil no se pueden poner;
 - `manifest`: lo que cambia en Linux (preparación, carpetas, ajustes, acciones, textos, `start`). Un `start`, un `prepare` o unas `folders` sustituyen enteros a los de arriba;
 - `note`: lo que conviene saber al jugarlo en Linux. Se enseña en la ficha.
 
@@ -522,7 +522,7 @@ Un fichero de `src/renderer` que use la app se importa con `@renderer/` y se apu
 
 No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
 
-- **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo. Las fichas de `fromApp` solo las ve la app de la versión de su grupo o una más nueva.
+- **Catálogo**: `catalog/android.json` (formato `AndroidEntry` de `src/shared/android.ts`). Viaja dentro del APK, y la app trae el de `main` si es igual o más nuevo. Las fichas de `fromApp` solo las ve la app de la versión de su grupo o una más nueva. Si su id ya está en `games`, lleva solo lo que cambia y completa esa ficha.
 - **Descubrir** añade los proyectos con APK del catálogo público de recomplauncher.com que vienen de una consola. Los de PC solo entran por el catálogo curado.
 - **Partidas compartidas con el PC.** Un juego que está en los dos catálogos usa la nube del de PC. Va a la misma release, `saves-<id del PC>`, del repositorio privado `recomp-launcher-data`, con el mismo formato de copia. Su entrada Android lo dice con `crossSave` (ver «Entrada completa»).
   - Se inicia sesión con la app de GitHub del launcher: el usuario escribe un código en github.com/login/device.
@@ -541,7 +541,11 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
     - el resto de sus `saves`, en `saves-android-<id>`, con `meta.gameId` `android-<id>`. El PC no la mira.
   - Lo de `{storage}` y `{data}`. Lo de `{internal}` no: no llega nadie, y la ficha lo dice. Una ruta a medias del catálogo (`<tu carpeta>`) tampoco.
   - Se suben solas al abrir la app, al volver a ella (como mucho cada 10 minutos), al volver de un juego y al iniciar sesión. Con «Subir las partidas solas» apagado, no.
-  - Antes de jugar se mira también la parte del móvil: tras reinstalar un juego, ofrece poner la copia de GitHub.
+  - Antes de jugar se mira también la parte del móvil: tras reinstalar un juego, ofrece poner la copia de GitHub. Si al móvil solo le falta esa parte, la pregunta lo dice, y si juegas sin ponerla no vuelve a salir por la misma copia (`leaveCopy`).
+  - Un juego puede empezar a compartir con el PC cuando ya tiene copias del móvil (Wind Waker HD). Esas copias llevan también lo que ahora va en la parte del PC (`beforeSharing` y `oldPart`):
+    - si el jugador elige una en «Copias», o si en el móvil no hay nada de lo compartido, se pone entera;
+    - si no, solo lo de la parte del móvil: lo compartido puede ser más nuevo que la copia;
+    - si lo que trae sigue en el móvil, no pregunta nada (`nothingMissing`).
   - Al borrar copias viejas, nunca la última de cada equipo (`pruneSnapshots`, también en el PC).
 - **«Tu partida» en la ficha**, bien a la vista, en la interfaz táctil (justo después de los botones) y en una pestaña del modo Deck:
   - «En GitHub»: si la partida del móvil está a salvo (verde), sin subir (ámbar), solo en GitHub (azul) o sin copia (rojo, con el motivo y el botón que lo arregla);
@@ -603,7 +607,7 @@ Es la misma regla que en el escritorio, con estos cambios:
    - `asset`, más `apkInZip` si el APK va en un zip y `assetArm32` si hay variante de 32 bits;
    - `package`, `signature` (solo si es estable), `minSdk` y `abis`;
    - `kind`, `requires` y `setup`;
-   - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`. Si desinstalar borra las partidas y el juego deja sacarlas, lo explica un paso de `setup` («Antes de desinstalar, exporta tus partidas en…») o lo dicen las `notes` («Desinstalar borra las partidas: expórtalas antes desde…»). De ahí lo saca la pregunta de antes de desinstalar (`keepHint`); lo que sale de cada ficha se apunta en `tests/desinstalar.mjs`;
+   - `saves`, `data`, `mods`, `achievements`, `controls` y `notes`. Si desinstalar borra las partidas y el juego deja sacarlas, lo explica un paso de `setup` («Antes de desinstalar, exporta tus partidas en…») o lo dicen las `notes` («Desinstalar borra las partidas: expórtalas antes desde…»). De ahí lo saca la pregunta de antes de desinstalar (`keepHint`); lo que sale de cada ficha se apunta en `tests/desinstalar.mjs`. Las copias del móvil van por la posición en `saves`: las que hay no se mueven ni se quitan, y lo nuevo va al final;
    - `crossSave`, si el juego también está en el catálogo de PC:
      - `pc`: su id en el catálogo de PC;
      - `entries`: cada entrada de las `saves` del PC que tiene sitio en el móvil, por su posición. En `{storage}` o en `{data}` (con el servicio de partidas), con `pcName` si el fichero se llama de otra manera y `exclude` como `saves_exclude`. Lo que no sale aquí se sube en la parte del móvil, si está en sus `saves`;
@@ -613,7 +617,7 @@ Es la misma regla que en el escritorio, con estos cambios:
      En el informe del juego, y en el del PC, va un apartado con lo que se comparte;
    - `links`, `console` y `art`.
 
-   Si la ficha necesita algo que la última app publicada no sabe hacer (una partida en `{data}`, por ejemplo), no va en `games` sino en `fromApp`, en el grupo de la primera versión que sí lo sabe hacer, como `fromLauncher` en el PC. Las apps viejas solo leen `games`. Para verla en la app de prueba, compílala con esa `version` en su `package.json`, y devuélvelo luego como estaba.
+   Si la ficha necesita algo que la última app publicada no sabe hacer (una partida en `{data}`, por ejemplo), no va en `games` sino en `fromApp`, en el grupo de la primera versión que sí lo sabe hacer, como `fromLauncher` en el PC. Las apps viejas solo leen `games`. Si el juego ya está en `games`, su ficha se queda ahí y en `fromApp` va su id solo con lo nuevo, como el `crossSave` de Wind Waker HD: así las apps viejas no lo pierden. Para verla en la app de prueba, compílala con esa `version` en su `package.json`, y devuélvelo luego como estaba.
 
 ### Límites propios de Android
 
@@ -655,7 +659,11 @@ Es la misma regla que en el escritorio, con estos cambios:
 ### Probar
 
 - `npm run typecheck` incluye `tsconfig.android.json`.
-- `src/android/src/lib/savegroups.ts` se prueba con Node (con el mismo `--import`, que además lleve `@shared/` a `src/shared/`): `groupsOf` con juegos inventados y con el `catalog/android.json` de verdad. Lo compartido va solo en la parte del PC, lo demás en la del móvil sin repetirlo, nada de `{internal}` ni de `Android/obb`, y cada parte con sus números sin repetir.
+- `src/android/src/lib/savegroups.ts`, qué se copia de cada juego y en qué parte: `node --import ./tests/ts-resolve.mjs tests/partidas-android.mjs`. Con juegos inventados y con los dos catálogos de verdad:
+  - lo compartido va solo en la parte del PC, lo demás en la del móvil sin repetirlo, nada de `{internal}` ni de `Android/obb`, y cada parte con sus números sin repetir;
+  - las copias de antes de compartir un juego (`beforeSharing` y `oldPart`);
+  - Wind Waker HD con las carpetas que crea el juego: entran las del randomizer y las de los mods, y no las copias que hace él;
+  - `curatedAndroidGames`, con las fichas de `fromApp` que completan una de `games`.
 - `src/android/src/lib/uninstall.ts`, lo que se dice antes de desinstalar: `node --import ./tests/ts-resolve.mjs tests/desinstalar.mjs`. Con juegos inventados y con el `catalog/android.json` de verdad: si las partidas se pierden, según dónde estén, y el paso para no perderlas que sale de cada ficha.
 - `npm run android:dev` abre la interfaz en el navegador, en el puerto 5174, con el plugin imitado (`native-web.ts`):
   - la descarga es simulada y la instalación se confirma con `confirm`;
@@ -696,7 +704,8 @@ Es la misma regla que en el escritorio, con estos cambios:
     - al iniciar sesión, una release por parte: la del PC y la del móvil (`saves-android-<id>`), con los ficheros de cada una;
     - un patrón en el último trozo (`save-randomizer-*`): entran las carpetas que casan y no las demás, también al restaurar;
     - los colores de las dos marcas: a salvo, sin subir, solo en GitHub tras borrar la partida, sin copia sin el acceso y «No se puede» con `{internal}`;
-    - antes de jugar sin partida en el móvil, la pregunta de ponerla;
+    - antes de jugar sin partida en el móvil, la pregunta de ponerla. Si solo falta la parte del móvil, que lo diga y que no vuelva a salir tras decir que no;
+    - un juego que empieza a compartir con el PC (`wwhd-recomp`), pasando desde la app publicada con sus copias ya hechas: no pregunta nada, sube lo compartido a la parte del PC, y una copia de antes elegida en «Copias» devuelve también la partida principal. Y la app publicada, con el catálogo nuevo: sigue copiándolo todo y sin errores;
     - emparejar desde Ajustes (el código se pide con `prompt`) y que luego se suban;
     - la pestaña «Tu partida» del modo Deck, apaisado y de pie.
   - **La pregunta de antes de desinstalar,** con el mismo GitHub falso y un juego de cada tipo (`soh`, `ico` y `precursor`), en las dos interfaces. El diálogo de Android es aquí un `confirm`: con Playwright, `page.on('dialog')` dice si ha llegado a salir. Hay que cubrir:
@@ -764,7 +773,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `native.ts` y `native-web.ts`: el plugin y su imitación;
     - `app.ts`: el estado;
     - `cloud.ts`: la nube de partidas. Inicia sesión, compara con la nube, restaura, y sube al volver del juego y las de todos (`backupAll`);
-    - `savegroups.ts`: qué se sube de cada juego (`groupsOf`), lo que comparte con el PC y lo del móvil. No depende de Capacitor;
+    - `savegroups.ts`: qué se sube de cada juego (`groupsOf`), lo que comparte con el PC y lo del móvil, y qué llevan las copias de antes de compartirlo. No depende de Capacitor;
     - `uninstall.ts`: qué pasa con las partidas al desinstalar y el paso de la ficha para no perderlas. No depende de Capacitor;
     - `config.ts`: la app de GitHub de la nube y el nombre del repositorio de datos;
     - `nav.ts`: las secciones, las mismas en las dos interfaces;

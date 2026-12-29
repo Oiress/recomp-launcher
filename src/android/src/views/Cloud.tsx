@@ -11,6 +11,7 @@ import { allEntries, getState, isInstalled, toast, useApp, type CloudSnapshot, t
 import { play, refreshDevice, setSettings } from '../lib/actions'
 import {
   backupAll,
+  beforeSharing,
   checkRepo,
   checkSync,
   cloudAvailable,
@@ -18,6 +19,7 @@ import {
   fromThisDevice,
   groupsOf,
   installUrl,
+  leaveCopy,
   listCloud,
   localBackups,
   logout,
@@ -428,7 +430,7 @@ export function SaveCard({ entry }: { entry: AndroidEntry }) {
   const busy = infos.some((i) => i?.busy)
   const data = needsPrivileged(entry)
   const [list, setList] = useState<{ group: SaveGroup; cloud: CloudSnapshot[]; local: LocalBackup[] }[] | null>(null)
-  const [confirm, setConfirm] = useState<{ group: SaveGroup; snap?: CloudSnapshot; backup?: LocalBackup } | null>(null)
+  const [confirm, setConfirm] = useState<{ group: SaveGroup; snap?: CloudSnapshot; backup?: LocalBackup; picked?: boolean } | null>(null)
 
   const check = async () => {
     if (data) await ensurePrivileged()
@@ -461,10 +463,10 @@ export function SaveCard({ entry }: { entry: AndroidEntry }) {
     }
   }
 
-  const doRestore = async (c: { group: SaveGroup; snap?: CloudSnapshot; backup?: LocalBackup }) => {
+  const doRestore = async (c: NonNullable<typeof confirm>) => {
     setConfirm(null)
     try {
-      if (c.snap) await restoreSaves(entry, c.snap, c.group)
+      if (c.snap) await restoreSaves(entry, c.snap, c.group, c.picked)
       else if (c.backup) await restoreBackup(entry, c.backup, c.group)
       toast('Partida puesta en el móvil. La de antes está guardada en el móvil.')
       if (list) void showList()
@@ -582,7 +584,7 @@ export function SaveCard({ entry }: { entry: AndroidEntry }) {
                 <ul className="rows">
                   {cloud.map((x) => (
                     <li key={x.assetId}>
-                      <button type="button" className="row" onClick={() => setConfirm({ group, snap: x })}>
+                      <button type="button" className="row" onClick={() => setConfirm({ group, snap: x, picked: true })}>
                         <span className="row__text">
                           <span className="row__name">{x.device}</span>
                           <span className="row__sub">{snapLine(x)}</span>
@@ -639,6 +641,9 @@ export function SaveCard({ entry }: { entry: AndroidEntry }) {
         >
           <p>{confirm.snap ? snapLine(confirm.snap) : confirm.backup ? `Copia del móvil del ${dateTime(new Date(confirm.backup.mtime).toISOString())}` : ''}</p>
           <GapNote entry={entry} group={confirm.group} version={confirm.snap?.version} />
+          {(confirm.picked || confirm.backup) && beforeSharing(entry, confirm.group) && (
+            <p>Si es de antes de compartir el juego con el PC, pone también la partida principal.</p>
+          )}
           <p className="fine">La partida de ahora se guarda antes en el móvil, por si quieres volver a ella. Cierra el juego antes, si lo tienes abierto.</p>
         </Dialog>
       )}
@@ -853,7 +858,7 @@ export function AccessCard() {
  * primero pregunta. Uno por pantalla: start(juego) y el diálogo que haya que enseñar.
  */
 export function usePlayer(): { start: (entry: AndroidEntry) => void; checking: string | null; dialog: ReactElement | null } {
-  const [ask, setAsk] = useState<{ entry: AndroidEntry; items: { group: SaveGroup; info: SyncInfo }[] } | null>(null)
+  const [ask, setAsk] = useState<{ entry: AndroidEntry; items: { group: SaveGroup; info: SyncInfo }[]; here: boolean } | null>(null)
   const [checking, setChecking] = useState<string | null>(null)
   const launch = (entry: AndroidEntry) => {
     if (groupsOf(entry).length) noteSession(entry.id)
@@ -866,22 +871,30 @@ export function usePlayer(): { start: (entry: AndroidEntry) => void; checking: s
     setChecking(entry.id)
     void (async () => {
       if (needsPrivileged(entry)) await ensurePrivileged()
-      const items: { group: SaveGroup; info: SyncInfo }[] = []
-      for (const group of groups) {
-        const info = await checkSync(entry, group)
-        if ((info.kind === 'cloud-newer' || info.kind === 'conflict') && info.latest) items.push({ group, info })
-      }
-      return items
+      const all: { group: SaveGroup; info: SyncInfo }[] = []
+      for (const group of groups) all.push({ group, info: await checkSync(entry, group) })
+      const items = all.filter(({ info }) => (info.kind === 'cloud-newer' || info.kind === 'conflict') && info.latest)
+      return { items, here: all.some(({ info }) => !!info.local?.files) }
     })()
-      .then((items) => (items.length ? setAsk({ entry, items }) : launch(entry)))
+      .then(({ items, here }) => (items.length ? setAsk({ entry, items, here }) : launch(entry)))
       .catch(() => launch(entry))
       .finally(() => setChecking(null))
   }
   const conflict = ask?.items.some((x) => x.info.kind === 'conflict')
   const empty = ask?.items.every((x) => !x.info.local?.files)
+  // El móvil tiene partida, pero le falta una parte que está en GitHub (la del randomizer, por ejemplo).
+  const apart = empty && ask?.here
   const dialog = ask ? (
     <Dialog
-      title={conflict ? 'Tu partida ha cambiado en dos sitios' : empty ? 'Tienes una partida en GitHub' : 'Hay una partida más reciente en GitHub'}
+      title={
+        conflict
+          ? 'Tu partida ha cambiado en dos sitios'
+          : apart
+            ? 'Tienes más partidas en GitHub'
+            : empty
+              ? 'Tienes una partida en GitHub'
+              : 'Hay una partida más reciente en GitHub'
+      }
       onClose={() => setAsk(null)}
       actions={
         <>
@@ -890,6 +903,7 @@ export function usePlayer(): { start: (entry: AndroidEntry) => void; checking: s
             className="btn btn--ghost"
             onClick={() => {
               setAsk(null)
+              if (apart) for (const x of ask.items) leaveCopy(x.group, x.info.latest!)
               launch(ask.entry)
             }}
           >
@@ -917,14 +931,16 @@ export function usePlayer(): { start: (entry: AndroidEntry) => void; checking: s
       <p>
         {conflict
           ? 'Has jugado aquí y en otro sitio desde la última vez. Elige con cuál sigues: la otra no se pierde.'
-          : empty
-            ? 'El móvil no tiene partida de este juego, y en tu GitHub hay una. ¿La pones antes de jugar?'
-            : 'La subiste desde otro equipo. Si la usas, la partida del móvil se guarda antes como copia.'}
+          : apart
+            ? 'En tu GitHub hay partidas de este juego que no están en el móvil. ¿Las pones antes de jugar? Las que ya tienes no se tocan.'
+            : empty
+              ? 'El móvil no tiene partida de este juego, y en tu GitHub hay una. ¿La pones antes de jugar?'
+              : 'La subiste desde otro equipo. Si la usas, la partida del móvil se guarda antes como copia.'}
       </p>
       {ask.items.map((x) => (
         <div key={x.group.key}>
           <p className="sync sync--cloud">
-            {ask.items.length > 1 ? `${x.group.kind === 'pc' ? 'Compartida con el PC' : 'Solo del móvil'}: ` : ''}
+            {ask.items.length > 1 || apart ? `${x.group.kind === 'pc' ? 'Compartida con el PC' : 'Solo del móvil'}: ` : ''}
             {snapLine(x.info.latest!)}
           </p>
           <GapNote entry={ask.entry} group={x.group} version={x.info.latest!.version} />

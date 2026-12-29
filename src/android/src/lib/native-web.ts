@@ -320,6 +320,7 @@ export class RecompNativeWeb extends WebPlugin implements RecompNativePlugin {
       const t = m && targets.find((x) => x.index === Number(m[1]))
       if (!m || !t || m[2].split('/').includes('..')) continue
       if (t.kind === 'match' && !(t.pattern && new RegExp(t.pattern, 'i').test(m[2].split('/')[0]))) continue
+      if (t.kind !== 'file' && t.exclude?.some((x) => new RegExp(x, 'i').test(m[2]))) continue
       const base = storagePath(t.path, t.pkg)
       all[t.kind === 'file' ? base : `${base}/${m[2]}`] = text
       n++

@@ -131,8 +131,14 @@ export interface AndroidCatalogFile {
    * primera versión de la app que sí sabe. Esa versión y las más nuevas las añaden a `games`; las
    * anteriores solo leen `games` y no las ven. Como `fromLauncher` en catalog/catalog.json.
    */
-  fromApp?: { version: string; games: AndroidEntry[] }[]
+  fromApp?: { version: string; games: AndroidEntryPart[] }[]
 }
+
+/**
+ * Una ficha de `fromApp`: entera o, si el juego ya está en `games`, su id y solo lo que le añade o le
+ * cambia (su `crossSave`, por ejemplo). Así las apps de antes no pierden el juego.
+ */
+export type AndroidEntryPart = Pick<AndroidEntry, 'id'> & Partial<AndroidEntry>
 
 /** Nombre de la versión de Android de cada API (para «necesita Android 9»). */
 export const ANDROID_VERSIONS: Record<number, string> = {

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 
 const { savesOnUninstall, keepHint } = await import(new URL('../src/android/src/lib/uninstall.ts', import.meta.url).href)
+const { curatedAndroidGames } = await import(new URL('../src/shared/catalog.ts', import.meta.url).href)
 
 let ok = 0
 let bad = 0
@@ -78,7 +79,8 @@ const SAYS = {
 const SILENT = ['sm64coopdx', 'perfect-dark', 'fallout1-ce', 'fallout2-ce']
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/android.json', import.meta.url), 'utf8'))
-const all = [...catalog.games, ...(catalog.fromApp ?? []).flatMap((g) => g.games)]
+// Con todos los grupos de fromApp: las fichas que solo llevan lo que cambia, ya completas.
+const all = curatedAndroidGames(catalog, '999.0.0')
 for (const e of all) {
   const { fate: f } = savesOnUninstall(e)
   if (f === 'kept' || f === 'unknown') {

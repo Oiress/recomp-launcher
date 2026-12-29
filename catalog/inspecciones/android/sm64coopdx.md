@@ -85,7 +85,7 @@ Todo lo del jugador va en `<base>/user/` ([F] `src/pc/platform.c` L354–364; `s
 - **Mismo formato y nombre que en PC.** En escritorio está en `%APPDATA%\sm64coopdx\sm64_save_file.bin` ([F] `docs/lua/lua.md` L3–9), así que una partida pasa de PC a Android y al revés copiando el fichero.
 - **Quién llega a ellas.**
   - En `{storage}`: cualquier gestor de archivos y SAF. Es una subcarpeta de la raíz, no una de las prohibidas para `ACTION_OPEN_DOCUMENT_TREE`.
-  - En `{data}`: nadie desde Android 11.
+  - En `{data}`: desde Android 11, el jugador no. El launcher sí, desde la 0.6.1, con su acceso a Android/data.
 - **Qué no copiar nunca:** `user/baserom.us.z64` (es la ROM), `user/.tmp/` ni las carpetas `mods/`, `lang/`, `dynos/` y `palettes/` de `<base>`.
 
 ## Partidas compartidas con el PC
@@ -95,8 +95,8 @@ Todo lo del jugador va en `<base>/user/` ([F] `src/pc/platform.c` L354–364; `s
   - 0: `{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin` (fichero) con `{appdata}/sm64coopdx/sm64_save_file.bin` del PC.
   - 1: `{storage}/com.maniscat2.sm64coopdx/user/sav` (carpeta) con `{appdata}/sm64coopdx/sav` del PC.
 - **Versiones:** antes de restaurar, el launcher avisa si la copia es de otra versión (compara los tres primeros números).
-- **Hace falta que el juego tenga «Acceso a todos los archivos».** Sin él guarda en `Android/data`, donde el launcher no llega (ver «Preparación»).
-- **Lo que lee el jugador** (`note`): «La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, donde este launcher no llega. Los ajustes (y tu contraseña de CoopNet) no se comparten.»
+- **Hace falta que el juego tenga «Acceso a todos los archivos».** Sin él guarda en `Android/data` (ver «Preparación»). A esa partida el launcher llega desde la 0.6.1, con la depuración inalámbrica: la copia a GitHub en la parte del móvil (`saves-android-sm64coopdx`), pero no la comparte con el PC.
+- **Lo que lee el jugador** (`note`): «La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, y esa partida se copia a tu GitHub, pero no se comparte con el PC. Los ajustes (y tu contraseña de CoopNet) no se comparten.»
 
 ## Mods
 
@@ -210,10 +210,7 @@ Lo que hará la primera versión de la app:
 
 Alcanzable después:
 
-- **Partidas con SAF** (prioridad alta).
-  - Pedir una vez la carpeta `com.maniscat2.sm64coopdx` del almacenamiento compartido y copiar al repositorio privado `user/sm64_save_file.bin` y `user/sav/*.sav`.
-  - Nunca `user/baserom.us.z64` ni `user/.tmp/`.
-  - Al tener el mismo formato que en PC, se podría compartir con el escritorio si algún día entra sm64coopdx en el catálogo de PC.
+- **Partidas al repositorio privado:** hecho, sin SAF (ver «Partidas compartidas con el PC»). Nunca `user/baserom.us.z64` ni `user/.tmp/`.
 - **Mods y packs DynOS con SAF** (prioridad media).
   - Con la misma carpeta, poner en `user/mods/` un `.lua` o una carpeta con `main.lua` (descomprimiendo el `.zip`), en `user/dynos/packs/` los packs y en `user/palettes/` las paletas.
   - Siempre a partir de ficheros que elige el jugador y como acción explícita suya: es código Lua.
@@ -224,7 +221,7 @@ Alcanzable después:
 
 No alcanzable:
 
-- **Nada de `Android/data/com.maniscat2.sm64coopdx`** (desde Android 11) si el jugador denegó el permiso.
+- **Los mods y los ajustes de `Android/data/com.maniscat2.sm64coopdx`** (desde Android 11), si el jugador denegó el permiso: ahí el launcher solo toca las partidas.
 - **Pasarle la ROM o un mod a la app:** no acepta `VIEW` ni `SEND`. Tampoco hace falta para la ROM: la pide ella con el selector.
 - **Logros:** el juego no tiene.
 

@@ -26,6 +26,17 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   cuando una versión nueva obliga a desinstalar la que tienes.
 - **«Tu partida» acierta más.** Dice si un juego aún no tiene ninguna copia, y si su partida puede estar en sus datos
   privados, donde el launcher no llega.
+- **The Wind Waker HD comparte la partida con el PC**, con los logros y los estados guardados. Hace falta el acceso a
+  Android/data (Ajustes → «Partidas de Android/data»). Si la del móvil es más nueva, el launcher del PC te pregunta cuál
+  usar antes de jugar, también en Linux. Los ajustes y las partidas del randomizer y de los mods no se comparten.
+- **De The Wind Waker HD se copian también a tu GitHub las partidas de los mods que guardan aparte**, con sus estados, y
+  los logros. Antes, al desinstalar el juego se perdían.
+- **Las copias que ya tenías de The Wind Waker HD siguen valiendo.** Están en «Copias», en «Solo del móvil», y al elegir
+  una vuelve también la partida principal.
+- **La pregunta de antes de jugar acierta más.** Si al móvil solo le faltan partidas que no se comparten con el PC, lo
+  dice, en vez de decir que no tiene ninguna. Y si prefieres jugar sin ponerlas, no te lo vuelve a preguntar.
+- **Super Mario 64 y Sonic Unleashed:** la ficha decía que el launcher no llega a su partida de Android/data. Sí llega, y
+  la copia a tu GitHub, aunque esa no se comparte con el PC.
 
 ## 0.7.6
 

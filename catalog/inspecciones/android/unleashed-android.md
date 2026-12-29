@@ -141,9 +141,10 @@ Dónde están y quién llega a ellas:
   - Con mods que redirigen la partida, va a `<raíz>/.config/UnleashedRecomp/mlsave/SYS-DATA` o a la carpeta del mod, como en el PC [U].
 - **Los ficheros son los mismos que en el PC** [U]. Una partida de escritorio debería valer en el móvil y al revés (deducción por el formato; sin probar).
 - **Quién llega a ellas**:
+  - este launcher: en `Android/media`, con «Acceso a todos los archivos»; en `Android/data`, desde la 0.6.1, con la depuración inalámbrica. A la memoria interna privada, no;
   - la app Archivos del sistema, por la raíz «Partidas guardadas de Unleashed Recomp» del proveedor de documentos del juego (`com.sega.sonicunr.documents`, raíz `save`) ([J] `UnleashedDocumentsProvider.java` L34–36 y L214–239).
     - En el lanzador de la app, «Abrir carpeta de guardado» lleva ahí (`CHANGELOG.md` L131).
-  - otra app, solo si el jugador le da esa carpeta con el selector del sistema (ver «Qué falta»);
+  - otra app, solo si el jugador le da esa carpeta con el selector del sistema;
   - un PC con cable, en `Android/data` o `Android/media`;
   - si la raíz está en `Android/media`, también los gestores de archivos.
 - **Desinstalar lo borra todo**: `Android/data`, `Android/media` y los datos internos del paquete ([D] `getExternalMediaDirs`).
@@ -162,10 +163,10 @@ Dónde están y quién llega a ellas:
   - 0: `{storage}/Android/media/com.sega.sonicunr/UnleashedRecomp/.config/UnleashedRecomp/save` (carpeta) con `{config}/UnleashedRecomp/save` del PC.
 - **Lo demás del PC** (posiciones 1, 2, 3, 4 y 5) no se toca en el móvil, y restaurar en el PC una copia del móvil no lo vacía.
 - **Versiones:** el port numera las suyas a su manera, así que no se comparan con las del PC (`versions: "own"`) y las copias del móvil no la llevan.
-- **Solo con el juego en `Android/media`** («Elegir almacenamiento del juego» en la app). En su carpeta de `Android/data`, la del principio, el launcher no llega.
+- **Solo con el juego en `Android/media`** («Elegir almacenamiento del juego» en la app). La partida de su carpeta de `Android/data`, la del principio, el launcher la copia a GitHub desde la 0.6.1, en la parte del móvil (`saves-android-unleashed-android`), pero no la comparte con el PC.
 - **Con el PC en modo portátil** (`portable.txt` junto al exe), su partida está en la posición 3 (`{install}/save`), que no tiene pareja en el móvil: no pasa de un lado a otro, pero tampoco se borra. Pendiente (prioridad baja).
 - **El `config.toml` del PC** cambia al salir del juego, al cambiar la ventana y al arrancar si hace más de 6 horas que no busca actualizaciones. Así, el PC puede subir una copia nueva sin haber avanzado, y el móvil la ve como «ha cambiado en la nube». No borra nada, pero molesta. Pendiente (prioridad baja): que la huella del PC no cuente los ajustes.
-- **Lo que lee el jugador** (`note`): «Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): en su carpeta de Android/data, la que usa al principio, este launcher no llega. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega.»
+- **Lo que lee el jugador** (`note`): «Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): la partida de su carpeta de Android/data, la que usa al principio, se copia a tu GitHub, pero no se comparte con el PC. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega.»
 
 ## Mods
 
@@ -302,12 +303,11 @@ Falta, por prioridad:
      - Mali Bifrost: no;
      - PowerVR y Xclipse: sin probar.
    - Motivo: el manifiesto solo pide OpenGL ES 2.0, así que Android lo instala igual y el juego falla al arrancar.
-3. **Partidas a la nube privada** (media):
+3. **La partida de la memoria interna privada o de una tarjeta SD** (media). La de `Android/media` y la de `Android/data` ya se copian.
    - Pedir con SAF (`ACTION_OPEN_DOCUMENT_TREE`) la raíz «Partidas guardadas de Unleashed Recomp» del proveedor del juego.
      - El selector se puede abrir directamente en ella con `EXTRA_INITIAL_URI` = `DocumentsContract.buildDocumentUri("com.sega.sonicunr.documents", "save:")`.
      - El proveedor deja elegir carpetas (`FLAG_SUPPORTS_IS_CHILD`) y también crear, borrar y renombrar ficheros ([J] `UnleashedDocumentsProvider.java` L87–88, L140–212 y L298–310).
    - Guardar el permiso (`takePersistableUriPermission`) y subir `SYS-DATA`, `ACH-DATA` y `EXT-DATA` a `recomp-launcher-data`. Para traerlas de vuelta, el juego tiene que estar cerrado.
-   - Son los mismos ficheros que en el PC, así que la partida podría ir y venir entre el PC y el móvil.
    - La raíz sigue a la carpeta activa, aunque el jugador cambie de almacenamiento.
    - Falta probar en un móvil que el permiso aguanta los reinicios y las actualizaciones del juego. Al desinstalarlo, se pierde.
    - Cuando salga la 0.6.2, su exportación a zip será otra vía. La pulsa el jugador.
@@ -329,9 +329,9 @@ No recomendado:
 
 No alcanzable:
 
-- **Leer o escribir en `Android/data/com.sega.sonicunr` directamente.**
-  - Motivo: es la carpeta de otra app, cerrada desde Android 11.
-  - La única puerta es el proveedor de documentos del juego, con permiso del jugador. Sirve la carpeta activa esté donde esté, también la memoria interna privada.
+- **Leer o escribir en `Android/data/com.sega.sonicunr` directamente**, salvo su partida.
+  - Motivo: es la carpeta de otra app, cerrada desde Android 11. Con la depuración inalámbrica, el launcher solo toca las partidas.
+  - Para lo demás, la única puerta es el proveedor de documentos del juego, con permiso del jugador. Sirve la carpeta activa esté donde esté, también la memoria interna privada.
 - **Pasarle a la app el volcado o un mod.**
   - Motivo: no acepta VIEW ni SEND, y su lanzador no lee extras.
 

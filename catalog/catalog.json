@@ -4605,6 +4605,13 @@
       },
       "linux": {
         "exe": ["wind-waker-hd"],
+        "saves": [
+          {"index": 0, "path": "{install}/data/save", "kind": "dir"},
+          {"index": 1, "path": "{install}/data/user/settings.ini", "kind": "file"},
+          {"index": 2, "path": "{install}/data/user/controls.json", "kind": "file"},
+          {"index": 3, "path": "{install}/data/user/achievements.json", "kind": "file"},
+          {"index": 4, "path": "{install}/data/user/states/*.wwstate*", "kind": "glob"}
+        ],
         "manifest": {
           "prepare": {
             "program": ["tools/setup-in-terminal.sh"],

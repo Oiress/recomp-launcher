@@ -84,7 +84,7 @@
 - **Mismo código.** Estos ficheros son idénticos en [S] y en [A]: `ultra_reimplementation.c`, `game/save_file.h`, `game/save_file.c`, `fs/fs.h`, `fs/fs.c`, `mods/mod_storage.h`, `mods/mod_storage.cpp`, `mini.h`, `mods/mod_fs.cpp` y `network/packets/packet_join.c`.
 - **Dónde está en el móvil.** En `<base>/user/` ([A] `src/pc/platform.c` L358–366). `<base>` es (L305–320):
   - `/storage/emulated/0/com.maniscat2.sm64coopdx` si la app tiene el permiso de almacenamiento, o sea, `{storage}/com.maniscat2.sm64coopdx/user/`;
-  - si no lo tiene, `Android/data/com.maniscat2.sm64coopdx/files`, que el launcher de Android no puede leer.
+  - si no lo tiene, `Android/data/com.maniscat2.sm64coopdx/files`. Desde la 0.6.1, la app copia también esa partida a GitHub, en su parte (`saves-android-sm64coopdx`), pero no la comparte con el PC.
 - **Formato.** El mismo fichero de 512 bytes y el mismo orden de bytes (los dos son little-endian). Pasa **byte a byte** de un lado a otro, sin cambiarle el nombre.
 - **Versiones.**
   - Hoy coinciden: v1.5.1 en el PC y Av1.5.1 en Android.
@@ -102,7 +102,7 @@
   - Hay que restaurar con el juego cerrado, en los dos lados: lee la partida al arrancar y la reescribe entera cada vez que guarda.
   - Restaurar `sav` sustituye la carpeta entera. Lo de un mod que solo esté en un lado desaparece del otro (queda en la copia que se hace antes de restaurar).
   - Los nombres de las ranuras (`save-name:` en `sm64config.txt`, `configfile.c` L566–588) no viajan.
-  - En Android hace falta el permiso de almacenamiento («Acceso a todos los archivos»). Sin él, la partida está en `Android/data` y el launcher no llega.
+  - En Android hace falta el permiso de almacenamiento («Acceso a todos los archivos»). Sin él, la partida está en `Android/data`: se copia a GitHub, pero no se comparte.
   - En el PC, quien siga en `%APPDATA%\sm64ex-coop` no tiene nada en esas rutas. Si se le restaura una copia, la carpeta `sm64coopdx` deja de estar vacía y el juego pasa a usarla en el siguiente arranque, sin los ajustes ni los mods de la antigua.
 
 ## Ajustes
@@ -297,7 +297,7 @@
        { "index": 0, "path": "{storage}/com.maniscat2.sm64coopdx/user/sm64_save_file.bin", "kind": "file" },
        { "index": 1, "path": "{storage}/com.maniscat2.sm64coopdx/user/sav", "kind": "dir" }
      ],
-     "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y restaura con el juego cerrado. Hace falta el permiso de almacenamiento: sin él, la partida está en Android/data y no se puede leer."
+     "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, y esa partida se copia a tu GitHub, pero no se comparte con el PC. Los ajustes (y tu contraseña de CoopNet) no se comparten."
    }
    ```
 3. **Poner la ROM antes del primer arranque.** El juego la pide arrastrándola a la ventana, y eso no se puede hacer con el mando.

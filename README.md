@@ -151,11 +151,12 @@ Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN
   - las novedades de cada versión y los enlaces.
 - **Antes de desinstalar**, te dice si las partidas del juego se borran y si están a salvo en tu GitHub. Si falta subir la última, puedes subirla antes.
 - **Descubrir**: los juegos revisados a fondo y el resto de proyectos con APK del catálogo público de RecompLauncher, agrupados por consola. También puedes pegar el enlace de cualquier repositorio de GitHub que publique un APK.
-- **Partidas compartidas con el PC.** En los juegos que también están en el launcher de PC, la partida va y viene por la nube del launcher, en tu repositorio privado de GitHub. Son Ocarina of Time (Ship of Harkinian), Majora's Mask (2 Ship 2 Harkinian), Super Mario 64 (sm64coopdx), Banjo-Kazooie, Sonic 1 y 2, Sonic CD, Pokémon Snap, Pokopia (Recompia) y Sonic Unleashed.
+- **Partidas compartidas con el PC.** En los juegos que también están en el launcher de PC, la partida va y viene por la nube del launcher, en tu repositorio privado de GitHub. Son Ocarina of Time (Ship of Harkinian), Majora's Mask (2 Ship 2 Harkinian), Super Mario 64 (sm64coopdx), Banjo-Kazooie, Sonic 1 y 2, Sonic CD, Pokémon Snap, Pokopia (Recompia), Sonic Unleashed, PokéPark Wii y The Wind Waker HD.
   - Antes de jugar, si el PC subió una partida más reciente, te pregunta cuál usar. Al volver del juego, sube la tuya.
   - Antes de poner otra partida encima, guarda la de ahora en el móvil. Si es de otra versión del juego, te avisa.
   - Los ajustes no se comparten: cada equipo tiene los suyos. Cada juego te dice en su ficha qué pasa y qué no.
   - Hace falta iniciar sesión con GitHub (escribes un código en github.com) y dar a la app «Acceso a todos los archivos», para que llegue a las partidas de los juegos.
+  - PokéPark Wii y The Wind Waker HD guardan en Android/data: con ellos, lo que hace falta es el acceso de Ajustes → «Partidas de Android/data», que se da una vez con la depuración inalámbrica.
 - **Modo Deck, para jugar con mando.** Con un mando conectado, en una consola Android o en la tele, la app cambia a una interfaz como la de Big Picture en el PC:
   - con el aspecto del menú HOME de la Switch y su tema negro: tus juegos en una fila de carátulas, en el centro de la pantalla, con el fondo del que estás;
   - la barra de secciones siempre arriba, en el centro (LB y RB);

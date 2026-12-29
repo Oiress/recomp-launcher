@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "games": [
     {
       "id": "soh",
@@ -341,7 +341,7 @@
             "kind": "dir"
           }
         ],
-        "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, donde este launcher no llega. Los ajustes (y tu contraseña de CoopNet) no se comparten."
+        "note": "La partida pasa tal cual entre el PC y el móvil. Usa la misma versión en los dos y cambia de partida con el juego cerrado. Dale al juego el permiso de almacenamiento: sin él guarda en Android/data, y esa partida se copia a tu GitHub, pero no se comparte con el PC. Los ajustes (y tu contraseña de CoopNet) no se comparten."
       },
       "data": "La propia app pide la ROM con el selector de archivos al abrirla y la guarda como user/baserom.us.z64 en su carpeta: /storage/emulated/0/com.maniscat2.sm64coopdx con el permiso de almacenamiento, o Android/data/com.maniscat2.sm64coopdx/files sin él. También la encuentra si dejas un .z64 en esa carpeta o en user/.",
       "mods": "Mods de Lua (un .lua suelto o una carpeta con main.lua) en user/mods de su carpeta; packs DynOS en user/dynos/packs y paletas .ini en user/palettes. Se activan al crear partida (Crear → Mods) y quien se une descarga solo los del anfitrión. En Android no se pueden arrastrar: se copian con un gestor de archivos, y solo si la carpeta está en el almacenamiento compartido. Comunidad: mods.sm64coopdx.com.",
@@ -828,7 +828,10 @@
       "saves": [
         "{data}/save",
         "{data}/save-randomizer-*",
-        "{data}/config/wwhd/states"
+        "{data}/config/wwhd/states",
+        "{data}/save-mod-*",
+        "{data}/config/wwhd/states-mod-*",
+        "{data}/config/wwhd/achievements.json"
       ],
       "data": "La propia app pide tu copia al abrirla («Elegir mi juego», con el selector de Android) y la copia a su almacenamiento privado, donde prepara el juego. No hace falta dejar nada en una carpeta concreta.",
       "mods": "Gestor dentro del juego (Ajustes › Mods): mods integrados, el catálogo de la comunidad (ZeldaWWHDRecomp/ZeldaWWHDMods: 15 mods de código, 11 experimentales, solo para las copias de EE. UU. y Europa), paquetes .wwhdmod o carpetas desde un archivo, packs gráficos de Cemu y modelos de GameCube. Los mods de código necesitan activar «Mods de código» en la instalación (vuelve a compilar el juego) y piden confirmación. Se guardan en {data}/config/wwhd/ModManager.",
@@ -909,7 +912,7 @@
             "kind": "dir"
           }
         ],
-        "note": "Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): en su carpeta de Android/data, la que usa al principio, este launcher no llega. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega."
+        "note": "Solo si el juego está en Android/media (en la app, «Elegir almacenamiento del juego»): la partida de su carpeta de Android/data, la que usa al principio, se copia a tu GitHub, pero no se comparte con el PC. Se comparte la partida, con sus logros y extras; no los ajustes ni las partidas con mods. Si en el PC lo usas en modo portátil (con portable.txt), la partida del móvil no le llega."
       },
       "data": "La propia app los pide. En su lanzador, «Archivos del juego» › «Instalar juego / DLC (.zip / carpeta)» o «Desde ISO / paquetes de actualización / DLC». Los copia a {data}/UnleashedRecomp, o a la carpeta que elijas en «Elegir almacenamiento del juego» (memoria interna, Android/media o tarjeta SD). A mano: en la app Archivos, en la raíz «Archivos del juego Unleashed Recomp», o en Android/media/com.sega.sonicunr/UnleashedRecomp/ (carpetas game, update y dlc).",
       "mods": "Mods de datos de HedgeModManager (con mod.ini), de GameBanana. Se instalan desde el lanzador del juego (Mods › «Instalar un mod (.zip / carpeta)») en la carpeta mods del juego; los 7z y rar hay que descomprimirlos antes. Se activan y ordenan en «Gestionar mods», que escribe cpkredir.ini y android_mods_db.ini. Trae además 11 «Códigos», parches ya incluidos. Los mods de código o con DLL de Windows no funcionan.",
@@ -1828,6 +1831,35 @@
               "url": "https://gamebanana.com/games/10593"
             }
           ]
+        }
+      ]
+    },
+    {
+      "version": "0.7.7",
+      "games": [
+        {
+          "id": "wwhd-recomp",
+          "crossSave": {
+            "pc": "zeldawwhdrecomp",
+            "entries": [
+              {
+                "index": 0,
+                "path": "{data}/save",
+                "kind": "dir"
+              },
+              {
+                "index": 3,
+                "path": "{data}/config/wwhd/achievements.json",
+                "kind": "file"
+              },
+              {
+                "index": 4,
+                "path": "{data}/config/wwhd/states/*.wwstate*",
+                "kind": "glob"
+              }
+            ],
+            "note": "La partida, los logros y los estados guardados pasan tal cual entre el PC y el móvil (los estados, solo con la misma región del juego). Hace falta el acceso a Android/data (Ajustes → «Partidas de Android/data»). Abre el juego una vez en el móvil antes de la primera copia, y cambia de partida con el juego cerrado del todo (Settings → Quit Game). No se comparten los ajustes ni las partidas del randomizer y de los mods. Si en el PC elegiste otra carpeta («Save folder»), esa partida no se comparte."
+          }
         }
       ]
     }

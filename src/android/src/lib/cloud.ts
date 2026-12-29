@@ -30,13 +30,13 @@ import {
   type SaveKind,
   type SnapshotMeta
 } from '@shared/savesync'
-import { allEntries, getState, isInstalled, setState, toast, type CloudSnapshot, type CloudState, type SyncInfo } from './app'
+import { allEntries, getState, isInstalled, setState, toast, type CloudSnapshot, type CloudState, type SyncInfo, type SyncRecord } from './app'
 import { DATA_REPO, GITHUB_APP } from './config'
 import { NetworkError, requestJson } from './http'
 import { errorCode, errorText, isNative, RecompNative, type PrivilegedState, type SaveRestoreTarget } from './native'
-import { folderOf, groupsOf, lastPart, needsPrivileged, pcGroup, segRe, type SaveGroup } from './savegroups'
+import { beforeSharing, folderOf, groupsOf, lastPart, needsPrivileged, oldPart, pcGroup, segRe, type SaveGroup } from './savegroups'
 
-export { groupsOf, needsPrivileged, pcGroup, reachable, unreachableSaves, type GroupEntry, type SaveGroup } from './savegroups'
+export { beforeSharing, groupsOf, needsPrivileged, pcGroup, reachable, unreachableSaves, type GroupEntry, type SaveGroup } from './savegroups'
 
 const TOKEN = 'cloud-token'
 /** Copias que se guardan en la nube por juego, como el launcher de PC por defecto. */
@@ -521,6 +521,29 @@ function failKind(err: unknown): SyncInfo['kind'] {
   return 'error'
 }
 
+/**
+ * Con una parte vacía en el móvil, si la última copia no trae nada que falte aquí:
+ * - la parte ya se quedó vacía con esa copia, o con una más vieja que elegiste después;
+ * - o la copia es de antes de que el juego se compartiera con el PC, y lo que trae sigue en el móvil.
+ */
+async function nothingMissing(e: AndroidEntry, g: SaveGroup, latest: CloudSnapshot, synced: SyncRecord | undefined): Promise<boolean> {
+  if (synced?.fingerprint === 'empty' && (synced.asset === latest.name || latest.createdAt < synced.at)) return true
+  const before = beforeSharing(e, g)
+  if (!before) return false
+  const { files } = await localSaves(e, before)
+  // Las `saves` de una ficha solo crecen por el final: la copia puede ser de cuando llevaba menos.
+  for (const m of before.entries) {
+    const then = files.filter((f) => f.entry <= m.index)
+    if ((await fingerprintWith(then, sha256Hex)).slice(0, 12) === latest.fingerprint) return true
+  }
+  return false
+}
+
+/** Seguir sin lo que trae esa copia de una parte que en el móvil está vacía: no se vuelve a preguntar por ella. */
+export function leaveCopy(g: SaveGroup, snap: CloudSnapshot): void {
+  markSynced(g.key, 'empty', snap.name)
+}
+
 /** Compara la partida del móvil de una parte (la compartida con el PC, si no se dice) con su última copia en la nube. */
 export async function checkSync(e: AndroidEntry, g: SaveGroup | undefined = pcGroup(e)): Promise<SyncInfo> {
   if (!g) return { kind: 'no-cloud' }
@@ -535,8 +558,10 @@ export async function checkSync(e: AndroidEntry, g: SaveGroup | undefined = pcGr
     const [local, list] = await Promise.all([localSaves(e, g), listCloud(e, g)])
     const latest = list[0]
     const synced = getState().synced[g.key]
-    const kind = compareWithCloud({ fingerprint: local.fingerprint, files: local.files.length }, latest, synced)
-    if (kind === 'in-sync' && latest && local.files.length && (synced?.fingerprint !== local.fingerprint || synced?.asset !== latest.name))
+    let kind = compareWithCloud({ fingerprint: local.fingerprint, files: local.files.length }, latest, synced)
+    const settled = kind === 'cloud-newer' && !!latest && !local.files.length && (await nothingMissing(e, g, latest, synced))
+    if (settled) kind = 'in-sync'
+    if (kind === 'in-sync' && latest && (settled || local.files.length) && (synced?.fingerprint !== local.fingerprint || synced?.asset !== latest.name))
       markSynced(g.key, local.fingerprint, latest.name)
     const info: SyncInfo = { kind, latest, local: { files: local.files.length, bytes: local.bytes }, checkedAt: Date.now() }
     setSync(g.key, { ...info, busy: undefined, message: undefined })
@@ -644,17 +669,31 @@ async function backupNow(e: AndroidEntry, g: SaveGroup, reason: string): Promise
   for (const f of old) await RecompNative.deleteFile({ path: f.path }).catch(() => {})
 }
 
-async function restoreZip(e: AndroidEntry, g: SaveGroup, zip: string): Promise<void> {
+/**
+ * Pone una copia en su sitio. Una del móvil de antes de que el juego se compartiera con el PC trae también lo
+ * que ahora va en la parte compartida. Se pone entera si la has elegido tú en «Copias» (`picked`) o si en el
+ * móvil no hay nada compartido. Si lo hay, se queda como está: puede ser más nuevo que la copia.
+ */
+async function restoreZip(e: AndroidEntry, g: SaveGroup, zip: string, picked: boolean): Promise<void> {
   const meta = JSON.parse((await RecompNative.saveReadMeta({ zip })).meta) as SnapshotMeta
   if (meta.gameId !== g.gameId) throw new CloudError('Esa copia es de otro juego.')
-  const targets = targetsFor(e, g, meta)
-  if (!targets.length) throw new CloudError('Esa copia no trae nada de lo que se guarda en el móvil.')
-  await backupNow(e, g, 'antes-de-restaurar')
+  const old = oldPart(e, g, meta.entries.map((x) => x.index))
+  const whole = old && (picked || !(await localSaves(e)).files.length) ? old : undefined
+  const targets = targetsFor(e, whole ?? g, meta)
+  if (!targets.length) {
+    if (old) return
+    throw new CloudError('Esa copia no trae nada de lo que se guarda en el móvil.')
+  }
+  await backupNow(e, whole ?? g, 'antes-de-restaurar')
   await RecompNative.saveRestore({ zip, targets })
+  if (whole) void checkSync(e)
 }
 
-/** Pone en el móvil una copia de la nube. Antes guarda en el móvil la partida de ahora. */
-export async function restoreSaves(e: AndroidEntry, snap: CloudSnapshot, g: SaveGroup | undefined = pcGroup(e)): Promise<void> {
+/**
+ * Pone en el móvil una copia de la nube. Antes guarda en el móvil la partida de ahora. `picked`: la has elegido
+ * tú en «Copias» (ver restoreZip).
+ */
+export async function restoreSaves(e: AndroidEntry, snap: CloudSnapshot, g: SaveGroup | undefined = pcGroup(e), picked = false): Promise<void> {
   if (!g) throw new CloudError('Este juego no tiene partidas que restaurar.')
   const repo = repoOrThrow()
   if (!(await hasSession())) throw new CloudError(SIGN_IN, 'auth')
@@ -674,7 +713,7 @@ export async function restoreSaves(e: AndroidEntry, snap: CloudSnapshot, g: Save
       (p) => p === null
     )
     file = got!
-    await restoreZip(e, g, file)
+    await restoreZip(e, g, file, picked)
     // Se apunta lo que ha quedado aquí: una copia del PC puede traer algo que el móvil no usa.
     const now = await localSaves(e, g)
     markSynced(g.key, now.fingerprint, snap.name)
@@ -707,7 +746,7 @@ export async function restoreBackup(e: AndroidEntry, b: LocalBackup, g: SaveGrou
   if (!g) return
   setSync(g.key, { busy: 'restore' })
   try {
-    await restoreZip(e, g, b.path)
+    await restoreZip(e, g, b.path, true)
   } finally {
     setSync(g.key, { busy: undefined })
   }
