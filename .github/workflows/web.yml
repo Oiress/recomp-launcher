@@ -1,0 +1,120 @@
+# Página web del launcher (src/site y scripts/site.mjs): https://oiress.github.io/recomp-launcher/
+#
+# La compila, la prueba y la publica en GitHub Pages. Los juegos salen de los dos catálogos y sus versiones, del índice
+# de releases (indice-releases.yml): todo es público.
+#
+# Cuándo se lanza:
+# - Cuando se ha renovado el índice de releases: hay versiones nuevas de los juegos o del launcher, o ha cambiado el
+#   catálogo. Si es el mismo índice que el de la web publicada, no se hace nada.
+# - Al subir a main cambios del código. El catálogo no está en la lista: al cambiarlo se renueva el índice, y al acabar
+#   se lanza esta, ya con las versiones del juego nuevo.
+# - A mano (workflow_dispatch).
+#
+# Hace falta que las páginas del repositorio salgan de GitHub Actions (Settings → Pages → Source).
+name: Página web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - scripts/site.mjs
+      - scripts/site-art.mjs
+      - tests/web.mjs
+      - tests/web-navegador.mjs
+      - package-lock.json
+      - vite.site.config.mts
+      - tsconfig.site.json
+      - .github/workflows/web.yml
+  workflow_run:
+    workflows: ['Índice de releases']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Una detrás de otra. En cada trabajo y no en toda la tarea: una saltada no entra en la cola, y no cancela otra que
+    # espera su turno.
+    concurrency:
+      group: web-compilar
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      nuevo: ${{ steps.nuevo.outputs.nuevo }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # El índice, de su rama. Recién hecho, raw.githubusercontent.com puede dar todavía el de antes (cinco minutos).
+      - uses: actions/checkout@v7
+        with:
+          ref: releases-index
+          path: dist/indice
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: ¿Hay algo que publicar?
+        id: nuevo
+        if: github.event_name == 'workflow_run'
+        run: node scripts/site.mjs nuevo --indice dist/indice | tee -a "$GITHUB_OUTPUT"
+
+      # Sin los programas de instalación de los paquetes: la web no usa Electron.
+      - name: Instalar lo que hace falta
+        if: steps.nuevo.outputs.nuevo != 'no'
+        run: npm ci --ignore-scripts
+
+      # Las carátulas y los fondos, ya reducidos: solo se piden los de los juegos nuevos.
+      - uses: actions/cache@v6
+        if: steps.nuevo.outputs.nuevo != 'no'
+        with:
+          path: dist/.site/arte
+          key: arte-${{ hashFiles('catalog/*.json', 'scripts/site-art.mjs', 'src/site/capturas/*', 'src/site/wordmark.png') }}
+          restore-keys: arte-
+
+      - name: Tipos y pruebas sin navegador
+        if: steps.nuevo.outputs.nuevo != 'no'
+        run: |
+          npx tsc --noEmit -p tsconfig.site.json
+          node --import ./tests/ts-resolve.mjs tests/web.mjs
+
+      - name: Compilar la web
+        if: steps.nuevo.outputs.nuevo != 'no'
+        run: node scripts/site.mjs build --indice dist/indice
+
+      - name: Probarla en un navegador
+        if: steps.nuevo.outputs.nuevo != 'no'
+        run: node tests/web-navegador.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.nuevo.outputs.nuevo != 'no'
+        with:
+          path: dist/site
+
+  publicar:
+    needs: compilar
+    if: needs.compilar.outputs.nuevo != 'no'
+    concurrency:
+      group: web-publicar
+      cancel-in-progress: false
+    # Solo este trabajo puede publicar, y no ejecuta nada del repositorio ni de sus paquetes.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages

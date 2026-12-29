@@ -6,6 +6,8 @@ Hay versión para Linux (ver «Versión para Linux»): un AppImage, que vale tam
 
 Aparte, hay una app para Android (ver «App Android»): instala y actualiza en el propio móvil las decompilaciones, recompilaciones y ports que publican un APK, sin pasar por el PC.
 
+Y una página web pública (ver «Página web»), con los juegos del catálogo y la descarga del launcher.
+
 ## Regla fija: cada juego del catálogo se inspecciona a fondo
 
 Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando cambia mucho) sin una inspección a fondo. El objetivo es que el launcher traiga **todo lo que se pueda traer de ese juego**, con la misma profundidad que Pokopia (Recompia): mods, logros, ajustes, partidas, preparación con barra de progreso, requisitos y enlaces.
@@ -99,7 +101,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 
 ## Probar
 
-- `npm run typecheck`: tipos del proceso principal y de la interfaz.
+- `npm run typecheck`: tipos del proceso principal, de la interfaz, de la app Android y de la página web.
 - Las piezas sin Electron se prueban con Node directamente (Node 24 ejecuta `.ts`):
   - `src/main/build.ts`: seguimiento de la compilación;
   - `src/main/proctree.ts`: procesos;
@@ -304,6 +306,8 @@ Los launchers la ven al abrir, o en 6 horas como mucho. Ajustes → «Buscar aho
 
 Si una versión no arranca en el PC de alguien, su launcher vuelve solo a la que tenía y lo avisa (ver `selfupdate.ts` en «Dónde está cada cosa»). Pero quien instala es la versión que ya tienes: desde la 0.5.2 o antes se instala sin esa vuelta atrás. Prueba el zip (`--solo-zip`) antes de publicar.
 
+La página web enseña la versión nueva sola, cuando esa tarea acaba (ver «Página web»).
+
 El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la tarea de Linux (`.github/workflows/linux.yml`) lo compila desde esa etiqueta, lo prueba y lo sube, unos 15 minutos después; si sus pruebas fallan, no lo sube. Mientras no está, los launchers de Linux ven la versión nueva pero no la pueden instalar, y la vuelven a mirar en la siguiente búsqueda.
 
 ## Dónde está cada cosa
@@ -436,6 +440,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - GitHub apaga las tareas programadas de un repositorio público tras 60 días sin actividad. Entonces el índice se queda viejo y, al día, los launchers vuelven a preguntar a la API; se vuelve a encender en la pestaña Actions del repositorio.
 - `catalog/catalog.json` y `catalog/inspecciones/`: catálogo curado y un informe por juego. `catalog/antivirus.md`: las recomps con aviso de antivirus y sus pruebas.
 - Lo de Linux: ver «Dónde está cada cosa» en «Versión para Linux».
+- Lo de la página web: ver «Dónde está cada cosa» en «Página web».
 
 ## Versión para Linux
 
@@ -810,3 +815,76 @@ Es la misma regla que en el escritorio, con estos cambios:
   - `android.mjs`: compilar, instalar y firmar;
   - `apkparse.mjs`: leer APKs para la inspección.
 - `vite.android.config.mts`, `tsconfig.android.json` y `capacitor.config.ts`.
+
+## Página web
+
+La web pública del launcher: https://oiress.github.io/recomp-launcher/. Enseña cómo es, con capturas; deja explorar y descargar los juegos de los dos catálogos, e instalar el launcher en Windows, Linux y Android. La sirve GitHub Pages: páginas ya hechas, sin servidor ni cuentas, como el launcher.
+
+- **Está hecha con lo mismo que el launcher** (React, Vite, TypeScript, sus letras, sus colores y sus iconos) y usa su código para lo que tiene que salir igual:
+  - qué fichero de la release se descarga en cada sistema: `assetpick.ts`, `platformcore.ts` y `apkpick.ts`;
+  - qué juegos del catálogo se ven (`src/shared/catalog.ts`), los avisos (`antivirus.ts`), las consolas y sus dibujos, y buscar sin tildes (`catalogList.ts`);
+  - el foco y el mando: `spatial.ts` y `gamepad.ts`.
+
+  Si cambias uno de esos ficheros, prueba también la web.
+- **De dónde salen los juegos.** De `catalog/catalog.json` y `catalog/android.json`; sus versiones y las del launcher, del índice de releases. Para que salga un juego nuevo basta con ponerlo en el catálogo.
+  - Un juego que está en los dos catálogos es una sola página: se juntan por `crossSave`, por el repositorio o por el original del port (`mergeGames`).
+  - Los de `fromLauncher` y `fromApp` salen cuando está publicada la versión de su grupo.
+  - Si al abrir una ficha el índice tiene más de dos horas, la página pregunta a GitHub por la última versión, sin sesión, y guarda la respuesta media hora. Si no contesta, se queda lo del índice.
+- **Cada página se pinta al compilar** (`server.tsx`), y el navegador solo le añade lo que se mueve. Sin JavaScript se ve todo y se descarga igual.
+  - Los dos tienen que pintar lo mismo, así que al pintar no se mira la hora, el idioma ni el sistema. Los botones de los tres sistemas están siempre, y el CSS pone delante el de quien la visita (`html[data-so]`, que decide un script al empezar la página).
+  - La regla que activa la transición entre páginas va dentro de cada página, no en la hoja de estilos: si el navegador tiene que pedir la hoja, decide antes de aplicarla y no hay transición.
+- **Su aspecto es el del launcher.** La portada es big picture (la fila de carátulas, el cursor de la Switch y el fondo del juego elegido) y lo demás, el escritorio. Los textos, los justos.
+
+### Límites propios de la web
+
+- Solo salen los juegos del catálogo curado, no los miles del catálogo público de recomplauncher.com: es de otro proyecto, y su lista no se republica.
+- No tiene ficheros de juegos ni enlaza ninguno: solo las releases de cada proyecto, y cada ficha dice qué copia pone el jugador.
+- Una recomp con aviso de antivirus lo lleva en su carátula y en su ficha, y la web pregunta antes de descargarla.
+- Sin cookies, sin analítica y sin nada de terceros. Lo único que se pide fuera es `api.github.com`, y su CSP no deja pasar otra cosa.
+- Las carátulas, los fondos y los logos salen de las direcciones del catálogo. Al compilar se reducen y van solo en lo publicado, nunca en el repositorio. El pie dice de dónde salen.
+- Las capturas (`src/site/capturas`) son del launcher de verdad, con una biblioteca inventada: nunca con la del usuario, ni con su cuenta ni sus carpetas.
+
+### Probar
+
+- `npm run typecheck` incluye `tsconfig.site.json`.
+- `node --import ./tests/ts-resolve.mjs tests/web.mjs`, lo que no necesita navegador:
+  - qué se descarga de cada juego en cada sistema, con releases inventadas: preliminares, `releaseTag`, Proton, ficheros a medio subir y APK dentro de un zip;
+  - los dos catálogos juntos, sin páginas repetidas, y cada aviso de antivirus en su repositorio;
+  - el fichero del launcher para cada sistema, también mientras la versión nueva no tiene su AppImage;
+  - lo que cambia al preguntar a GitHub (`refreshed`), los filtros y su dirección, y los textos;
+  - los catálogos de verdad.
+- `npm run site:build` y luego `node tests/web-navegador.mjs` (con `--solo <texto>`, solo las pruebas que lo llevan en el nombre). Usa Edge sin ventana y no sale a internet: apunta y corta las descargas, y contesta como si fuera GitHub. Cubre:
+  - enlaces, imágenes y anclas rotos, y que ninguna página da errores ni se sale por los lados, de 320 a 1920 px;
+  - la fila de la portada con el teclado, el ratón y el mando, y que el fondo es siempre el del elegido, también al pasar a otro y volver enseguida;
+  - el botón de cada sistema, las capturas, los filtros y volver atrás;
+  - qué fichero baja cada botón, y la pregunta de antivirus: cancelar no descarga nada;
+  - la transición al pulsar un enlace, y que el foco vuelve a su sitio al cerrar una captura ampliada;
+  - sin JavaScript, con «reducir movimiento» y con GitHub sin contestar.
+
+  Si una página deja un error en la consola, falla la prueba que la tenía abierta.
+- `npm run site:dev` para verla mientras se cambia, en http://127.0.0.1:5180/recomp-launcher/. Con `-- --puerto <n>`, en otro puerto; con `-- --indice <carpeta>`, el índice (`releases.json` y `releases-status.json`) sale de ahí.
+- Lo que cambia de aspecto se mira también a 1080×680, a 3440×1440 y en un móvil de pie y tumbado (390×844, 360×640 y 640×360), con fondos claros como el de Ocarina of Time.
+
+### Publicar
+
+- La compila, la prueba y la publica la tarea «Página web» (`.github/workflows/web.yml`), sola:
+  - cuando se renueva el índice de releases, que se lanza también al cambiar el catálogo y al publicar una versión. Si la web publicada ya es de ese índice y de ese commit (`version.json`), no hace nada;
+  - al subir a `main` cambios de su código, también del que comparte con el launcher;
+  - a mano, desde la pestaña Actions.
+- Si falla una prueba, se queda la web que había.
+- El trabajo que publica es el único con permiso para hacerlo, y no ejecuta nada del repositorio ni de sus paquetes.
+- En Settings → Pages, el origen tiene que ser «GitHub Actions».
+- **Las capturas se cambian a mano**, cuando el launcher cambia mucho. Se hacen con la app aislada (ver «App de verdad, aislada»), sin sesión de GitHub y con una biblioteca inventada, por CDP y a doble resolución: 1440×900 el escritorio y 1600×900 big picture. Las de Android, con `npm run android:dev`: 412×892 y, en modo Deck, 854×480. Se guardan en WebP y sin metadatos.
+
+### Dónde está cada cosa
+
+- `scripts/site.mjs`: compilarla, servirla y saber si la publicada se ha quedado atrás (`nuevo`). `scripts/site-art.mjs`: reducir las imágenes, sacar el color de cada juego y la luz de cada captura. Lo reducido se guarda en `dist/.site/arte`; si cambias cómo se hace, sube `RECIPE`.
+- `src/site/src/`:
+  - `server.tsx`: qué páginas hay y el HTML de cada una. `main.tsx`, el arranque en el navegador; `view.ts`, lo que lleva dentro cada página;
+  - `data/`: `site.ts` (los juegos de los dos catálogos), `downloads.ts` (qué se descarga) y `browse.ts` (los filtros y su dirección). No dependen de la página;
+  - `pages/`: `Home`, `Games`, `Game`, `Install` y `Lost` (la de error);
+  - `components/`: `Get` (los botones de descarga), `Antivirus`, `Viewer` (las capturas), `Backdrop` (el fondo), `Card`, `Pic`, `Icons` y `Shell` (la cabecera y el pie);
+  - `lib/`: `live.ts` (preguntar a GitHub), `layers.ts` (el fundido de los fondos y las capturas), `pad.ts` (teclado y mando), `system.ts` (qué sistema es), `links.ts` y `text.ts`;
+  - `styles/`: un fichero por página, más `base.css` y `shell.css`.
+- `tests/web.mjs` y `tests/web-navegador.mjs`: las pruebas.
+- `vite.site.config.mts` y `tsconfig.site.json`.

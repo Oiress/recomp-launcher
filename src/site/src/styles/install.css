@@ -1,0 +1,177 @@
+/* ------------------------------ instalar ------------------------------ */
+
+.instalar {
+  padding-top: calc(var(--top) + clamp(40px, 9vh, 96px));
+}
+
+.instalar__cab {
+  display: grid;
+  gap: 26px;
+}
+
+.instalar h1,
+.perdida h1 {
+  font-size: clamp(40px, 6vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.empezada {
+  color: #cfd3ee;
+}
+
+.empezada code {
+  color: var(--moon);
+  overflow-wrap: anywhere;
+}
+
+.guias {
+  display: flex;
+  flex-direction: column;
+  margin-top: clamp(40px, 7vh, 70px);
+}
+
+.guia {
+  order: 1;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 24px 56px;
+  padding: 46px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* La de tu sistema, la primera. */
+html[data-so='linux'] .guia--linux,
+html[data-so='android'] .guia--android {
+  order: 0;
+}
+
+.guia header {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+}
+
+.guia h2 {
+  font-size: 32px;
+}
+
+.guia header a {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--haze);
+  overflow-wrap: anywhere;
+}
+
+.guia .pasos {
+  gap: 24px;
+}
+
+.guia pre {
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 11px 16px;
+  border-radius: 12px;
+  overflow-x: auto;
+  color: var(--moon);
+  background: #05060d;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* El aviso azul de Windows. */
+.smart {
+  width: min(400px, 100%);
+  margin-top: 16px;
+  padding: 20px 24px 26px;
+  font-family: 'Segoe UI', var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #fff;
+  background: #0067b8;
+}
+
+.smart__title {
+  margin-bottom: 10px;
+  font-size: 25px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+.smart__more {
+  position: relative;
+  width: fit-content;
+  margin-top: 14px;
+  text-decoration: underline;
+}
+
+.smart__more::after {
+  content: '';
+  position: absolute;
+  inset: -7px -10px;
+  border: 4px solid var(--sw-hi);
+  border-radius: 8px;
+  animation: cursor 0.9s ease-in-out infinite alternate;
+}
+
+.despues {
+  padding-top: 46px;
+  border-top: 1px solid var(--line);
+}
+
+.despues__cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px 44px;
+  margin-top: 24px;
+}
+
+.despues h3 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.despues :is(p, details) {
+  color: #cfd3ee;
+}
+
+.despues .sha {
+  margin-bottom: 10px;
+}
+
+.perdida {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  min-height: 74svh;
+  padding-top: var(--top);
+}
+
+.perdida p {
+  font-size: 19px;
+  color: #cfd3ee;
+}
+
+.perdida .gets {
+  margin-top: 10px;
+}
+
+@media (max-width: 400px) {
+  .instalar h1,
+  .perdida h1 {
+    font-size: 10.2vw;
+  }
+}
+
+@media (max-width: 860px) {
+  .guia {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 34px 0;
+  }
+
+  .despues__cols {
+    grid-template-columns: 1fr;
+  }
+}

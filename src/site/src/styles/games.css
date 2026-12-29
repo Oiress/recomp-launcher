@@ -1,0 +1,345 @@
+/* ------------------------------ los juegos: Descubrir ------------------------------ */
+
+.disc {
+  padding-top: var(--top);
+}
+
+.conbar {
+  position: sticky;
+  z-index: 10;
+  top: var(--top);
+  background: var(--abyss);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+/* Tapa lo que pasa entre la barra de arriba y esta. */
+.conbar::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--top)) 0 100%;
+  background: var(--abyss);
+}
+
+/* Si hay más por un lado, ese borde se difumina: ahí va su flecha. */
+.conbar__strip {
+  --l: 0px;
+  --r: 0px;
+  position: relative;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0 calc(var(--pad) - 12px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 76px;
+  mask-image: linear-gradient(to right, transparent calc(var(--l) * 0.55), #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * 0.55));
+}
+
+.conbar__strip::-webkit-scrollbar {
+  display: none;
+}
+
+.has-left > .conbar__strip {
+  --l: 72px;
+}
+
+.has-right > .conbar__strip {
+  --r: 72px;
+}
+
+.conbar__item {
+  --on: color-mix(in oklab, var(--c, var(--moon)) 82%, white);
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 78px;
+  height: 80px;
+  padding: 0 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--haze);
+  transition: color 0.2s;
+}
+
+.conbar__item svg,
+.conbar__todos {
+  transition: transform 0.3s var(--spring);
+}
+
+.conbar__todos {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  font-size: 22px;
+}
+
+.conbar__item:hover {
+  color: var(--moon);
+}
+
+.conbar__item:hover :is(svg, .conbar__todos) {
+  transform: translateY(-2px);
+}
+
+.conbar__item:is(:focus-visible, html[data-input='keys'] :focus) {
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+.conbar__item[aria-pressed='true'] {
+  color: var(--moon);
+}
+
+.conbar__item[aria-pressed='true'] :is(svg, .conbar__todos) {
+  color: var(--on);
+}
+
+.conbar__item[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 14px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--on);
+}
+
+.conbar__more {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  color: var(--moon);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.conbar__more--left {
+  left: 0;
+}
+
+.conbar__more--right {
+  right: 0;
+}
+
+.has-left > .conbar__more--left,
+.has-right > .conbar__more--right {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .conbar {
+    top: 0;
+  }
+
+  .conbar::before {
+    content: none;
+  }
+}
+
+.disc__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 0 24px;
+}
+
+.disc__cuantos {
+  flex: 1 1 auto;
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--haze);
+}
+
+.disc__cuantos b {
+  margin-right: 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 27px;
+  letter-spacing: -0.01em;
+  color: var(--moon);
+}
+
+.busca {
+  flex: 1 1 170px;
+  min-width: 0;
+  max-width: 270px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  border-radius: 99px;
+  color: var(--haze);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.busca:focus-within {
+  color: var(--moon);
+  box-shadow: inset 0 0 0 2px var(--sw-hi);
+}
+
+.busca input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  font: 500 16px var(--font-body);
+  color: var(--moon);
+  background: none;
+  outline: none !important;
+  appearance: none;
+}
+
+.busca input::placeholder {
+  color: var(--haze);
+}
+
+.busca input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.busca button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.busca button:hover {
+  background: var(--glass-2);
+}
+
+.seg {
+  display: flex;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.seg button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #c0c4e2;
+}
+
+.seg button:hover {
+  color: #fff;
+}
+
+.seg button[aria-pressed='true'] {
+  color: var(--abyss);
+  background: #fff;
+}
+
+.seg button:is(:focus-visible, html[data-input='keys'] :focus) {
+  outline-offset: 2px;
+}
+
+/* La lista llega entera y se filtra al abrir la página: mientras tanto no se enseña. */
+html[data-espera] :is(.rejilla, .disc__cuantos) {
+  visibility: hidden;
+}
+
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 90px 0;
+  font-size: 19px;
+  color: #cdd1ec;
+}
+
+.disc__pie {
+  max-width: 46em;
+  margin-top: 54px;
+  color: var(--haze);
+}
+
+.disc__pie a {
+  color: var(--moon);
+}
+
+/* Si no cabe todo en una fila: arriba, cuántos hay y el orden; debajo, buscar y el sistema. */
+@media (max-width: 1120px) {
+  .disc__cuantos {
+    flex: 1 1 calc(100% - 200px);
+  }
+
+  .busca,
+  .seg--so {
+    order: 1;
+  }
+
+  .busca {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .disc__barra {
+    padding-top: 20px;
+  }
+
+  /* En el móvil, el orden va con la búsqueda, y el nombre de la consola tiene su fila. */
+  .disc__cuantos {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+
+  .busca {
+    order: 0;
+    flex: 1 1 120px;
+  }
+
+  .seg--so {
+    flex: 1 1 100%;
+  }
+
+  .seg--so {
+    justify-content: space-between;
+  }
+
+  .seg button {
+    padding: 0 12px;
+  }
+
+  .rejilla {
+    gap: 24px 14px;
+  }
+}
+
+@media (max-width: 400px) {
+  .seg--so button {
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 350px) {
+  .seg--so svg {
+    display: none;
+  }
+}

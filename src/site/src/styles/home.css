@@ -1,0 +1,785 @@
+/* ------------------------------ la portada: el menú de big picture ------------------------------ */
+
+.hero {
+  --tile-h: clamp(180px, 33svh, 308px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: max(100svh, 560px);
+  padding-top: calc(var(--top) + 18px);
+  overflow: clip;
+}
+
+/* Hasta donde empieza la fila: más grande, la imagen se vería borrosa. */
+.fondo--hero {
+  inset: 0 0 21%;
+  view-transition-name: fondo;
+}
+
+/* La imagen se ve arriba a la derecha; el texto y la fila van sobre lo oscuro. */
+.fondo--hero::after {
+  background:
+    linear-gradient(to top, var(--abyss) 0%, rgba(var(--ink-rgb), 0.7) 20%, rgba(var(--ink-rgb), 0.12) 56%, rgba(var(--ink-rgb), 0.5) 100%),
+    linear-gradient(to right, rgba(var(--ink-rgb), 0.86) 0%, rgba(var(--ink-rgb), 0.56) 36%, rgba(var(--ink-rgb), 0) 72%);
+}
+
+.hero__text {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-inline: var(--edge);
+}
+
+.hero h1 {
+  max-width: 11.5em;
+  font-size: clamp(38px, min(5.3vw, 8.2svh), 80px);
+  line-height: 1;
+  letter-spacing: -0.028em;
+  text-shadow: 0 4px 34px rgba(var(--ink-rgb), 0.65);
+}
+
+.hero__sub {
+  max-width: 35em;
+  margin-bottom: 6px;
+  font-size: clamp(16.5px, 1.35vw, 19px);
+  line-height: 1.5;
+  color: #dfe2f7;
+  text-shadow: 0 1px 16px rgba(var(--ink-rgb), 0.9);
+}
+
+/* La fila de carátulas, del texto hasta el borde de la pantalla. */
+.fila {
+  display: flex;
+  gap: 18px;
+  /* Arriba, sitio para el nombre del elegido. */
+  padding: 86px var(--edge) 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--edge);
+}
+
+.fila::-webkit-scrollbar {
+  display: none;
+}
+
+.fila li {
+  flex: none;
+  animation: fila-in 0.7s var(--out) backwards;
+  animation-delay: calc(80ms + var(--i) * 45ms);
+}
+
+@keyframes fila-in {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+
+.ficha {
+  position: relative;
+  display: block;
+  width: calc(var(--tile-h) * 0.75);
+  height: var(--tile-h);
+  border-radius: 4px;
+  background: var(--dusk-2);
+  color: var(--moon);
+  text-decoration: none;
+  scroll-margin-inline: 24px;
+}
+
+.ficha .cara {
+  border-radius: 4px;
+}
+
+.ficha:focus,
+html[data-input='keys'] .ficha:focus {
+  outline: none;
+}
+
+/* El cursor de la Switch: un marco cian alrededor del elegido, y su nombre encima. */
+.ficha.is-on::after,
+.ficha--todos:is(:hover, :focus)::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 5px solid var(--sw-hi);
+  border-radius: 10px;
+  animation:
+    cursor 0.9s ease-in-out infinite alternate,
+    cursor-pop 0.16s ease-out;
+  pointer-events: none;
+}
+
+.fila:has(.ficha--todos:is(:hover, :focus)) .ficha.is-on::after {
+  display: none;
+}
+
+.ficha__name {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 17px);
+  left: -9px;
+  display: none;
+  padding: 7px 14px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--sw-hi);
+  background: #171717;
+}
+
+.ficha.is-on .ficha__name {
+  display: block;
+}
+
+.fila:has(.ficha--todos:is(:hover, :focus)) .ficha__name {
+  display: none;
+}
+
+.ficha--todos {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+}
+
+/* Abajo, lo que hace cada botón. */
+.leyenda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 60px;
+  margin-inline: var(--edge);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 15.5px;
+}
+
+.leyenda__mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.leyenda__mas svg {
+  transition: translate 0.25s var(--spring);
+}
+
+.leyenda__mas:hover svg {
+  translate: 0 3px;
+}
+
+.leyenda ul {
+  display: flex;
+  gap: 26px;
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda kbd {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font: 600 13px/1 var(--font-body);
+  color: var(--moon);
+  background: #2b2e4d;
+}
+
+.boton {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1;
+  color: #fff;
+}
+
+.boton--cruz {
+  width: 24px;
+}
+
+.boton--hombro {
+  width: auto;
+  padding: 0 8px;
+  border-radius: 6px 6px 9px 9px;
+  font-size: 12px;
+  background: #2b2e4d;
+}
+
+.boton--xbox.boton--a {
+  background: #3f9a43;
+}
+.boton--xbox.boton--b {
+  background: #d63d41;
+}
+.boton--xbox.boton--x {
+  background: #2f74e0;
+}
+.boton--xbox.boton--y {
+  color: #2a1d00;
+  background: #f5b922;
+}
+.boton--playstation {
+  background: #23253e;
+}
+.boton--playstation.boton--a {
+  color: #8fb4ff;
+}
+.boton--playstation.boton--b {
+  color: #ff7a85;
+}
+.boton--playstation.boton--x {
+  color: #f59ad6;
+}
+.boton--playstation.boton--y {
+  color: #4fd6a8;
+}
+.boton--nintendo {
+  background: #3a3d5c;
+}
+
+@media (max-width: 720px), (hover: none) {
+  .leyenda ul {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    --tile-h: 226px;
+    min-height: calc(100svh - 66px);
+    padding-top: clamp(150px, 30svh, 260px);
+  }
+
+  .fondo--hero::after {
+    background: linear-gradient(to top, var(--abyss) 8%, rgba(var(--ink-rgb), 0.9) 40%, rgba(var(--ink-rgb), 0.55) 66%, rgba(var(--ink-rgb), 0.1) 88%, rgba(var(--ink-rgb), 0.45) 100%);
+  }
+
+  .fondo--hero {
+    bottom: 26%;
+  }
+
+  .fila {
+    gap: 14px;
+    padding-top: 66px;
+    padding-bottom: 20px;
+    scroll-snap-type: x proximity;
+  }
+
+  .fila li {
+    scroll-snap-align: start;
+  }
+
+  .ficha__name {
+    font-size: 17px;
+  }
+
+  .leyenda {
+    display: none;
+  }
+}
+
+/* ------------------------------ las capturas ------------------------------ */
+
+.visor {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(64px, 12vh, 132px) 0 clamp(50px, 8vh, 90px);
+  overflow: clip;
+}
+
+/* La luz de la captura, alrededor. La imagen ya viene desenfocada, con un margen de un tercio de su ancho donde se apaga. */
+.visor__luz {
+  position: absolute;
+  z-index: -1;
+  inset: -53.333% -33.333%;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.visor__luz img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.visor__luz img.is-ready {
+  opacity: 1;
+}
+
+.visor__cab {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: end;
+  gap: 12px 56px;
+  min-height: 96px;
+  margin-bottom: 30px;
+}
+
+.visor__cab h2 {
+  font-size: clamp(30px, 3.9vw, 50px);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+}
+
+.visor__cab p {
+  font-size: 18px;
+  line-height: 1.5;
+  color: #cdd1ec;
+}
+
+/* La captura y, a su lado, las demás de pie: la tira mide lo mismo de alto (siete miniaturas de 16:10 y sus huecos). */
+.visor__cuerpo {
+  container-type: inline-size;
+  /* Que quepa entera en la pantalla, con su título. */
+  width: min(100%, max(900px, (100svh - 250px) * 1.83));
+  margin-inline: auto;
+}
+
+.visor__in {
+  --w: calc((100cqw - 11px) * 0.875);
+  display: grid;
+  grid-template-columns: var(--w) calc(var(--w) / 7 - 13.7px);
+  justify-content: space-between;
+}
+
+.visor__marco {
+  position: relative;
+  aspect-ratio: 16 / 10;
+}
+
+.ampliar {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+}
+
+/* El cursor rodea la captura y no su hueco: cada una tiene su forma. */
+.ampliar:is(:focus-visible, html[data-input='keys'] :focus) {
+  outline: none;
+}
+
+.ampliar:is(:focus-visible, html[data-input='keys'] :focus) :is(.toma > img, .portatil) {
+  outline: 4px solid var(--sw-hi);
+  outline-offset: 4px;
+  animation: cursor-outline 0.9s ease-in-out infinite alternate;
+}
+
+.toma {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.toma.is-ready {
+  opacity: 1;
+}
+
+/* La de antes aguanta debajo hasta que la nueva la tapa: si se fuera a la vez, a mitad se vería el fondo. */
+.toma:has(+ .toma.is-ready) {
+  opacity: 0;
+  transition: opacity 0.25s 0.3s;
+}
+
+.toma > img,
+.ampliada__in > img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px var(--line-2),
+    0 40px 90px rgba(0, 0, 0, 0.55);
+}
+
+/* Android: una consola portátil y, delante, un móvil. */
+.aparatos {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.portatil,
+.movil {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  background: #05060d;
+  box-shadow:
+    0 0 0 1.5px #3b3f63,
+    0 40px 90px rgba(0, 0, 0, 0.6);
+}
+
+.portatil {
+  left: 0;
+  top: 5%;
+  width: 86%;
+  border: clamp(6px, 1vw, 13px) solid #05060d;
+  border-radius: clamp(14px, 2.4vw, 32px);
+}
+
+.movil {
+  right: 0;
+  bottom: 0;
+  height: 91%;
+  border: clamp(3px, 0.5vw, 7px) solid #05060d;
+  border-radius: clamp(14px, 2.6vw, 38px);
+}
+
+.portatil img {
+  border-radius: clamp(6px, 1.1vw, 15px);
+}
+
+.movil img {
+  width: auto;
+  height: 100%;
+  border-radius: clamp(10px, 2.1vw, 31px);
+}
+
+/* Las demás, como en el álbum de la Switch. */
+.tira {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tira__item {
+  display: grid;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--haze);
+  text-align: center;
+}
+
+.tira__item img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 4px;
+  opacity: 0.72;
+  transition: opacity 0.2s;
+}
+
+.tira__item span {
+  display: none;
+}
+
+.tira__item:hover img,
+.tira__item[aria-selected='true'] img {
+  opacity: 1;
+}
+
+.tira__item:focus,
+html[data-input='keys'] .tira__item:focus {
+  outline: none;
+}
+
+.tira__item[aria-selected='true'] img,
+.tira__item:focus-visible img {
+  outline: 4px solid var(--sw-hi);
+  outline-offset: 2px;
+  animation: cursor-outline 0.9s ease-in-out infinite alternate;
+}
+
+.ampliada {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+}
+
+.ampliada__in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: clamp(12px, 3vmin, 40px);
+  animation: dlg 0.3s var(--out);
+}
+
+.ampliada__in > img {
+  max-height: calc(100dvh - 2 * clamp(12px, 3vmin, 40px));
+}
+
+.ampliada__in > .aparatos {
+  width: min(100%, 150dvh);
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.ampliada .redondo {
+  position: fixed;
+}
+
+.ampliada__prev {
+  left: 18px;
+  top: calc(50% - 25px);
+}
+
+.ampliada__next {
+  right: 18px;
+  top: calc(50% - 25px);
+}
+
+.ampliada__x {
+  top: 18px;
+  right: 18px;
+}
+
+@media (max-width: 860px) {
+  .visor__cab {
+    grid-template-columns: 1fr;
+    min-height: 168px;
+    align-content: end;
+    margin-bottom: 22px;
+  }
+
+  .visor__cab p {
+    font-size: 16.5px;
+  }
+
+  /* La tira, debajo y con sus nombres; se desliza con el dedo. */
+  .visor__in {
+    display: block;
+  }
+
+  .tira {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    margin: 18px calc(-1 * var(--pad)) 0;
+    padding: 8px var(--pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tira::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tira__item {
+    flex: 0 0 116px;
+    gap: 9px;
+  }
+
+  .tira__item span {
+    display: block;
+  }
+
+  .tira__item[aria-selected='true'] {
+    color: var(--moon);
+  }
+
+  .ampliada__prev,
+  .ampliada__next {
+    top: auto;
+    bottom: 26px;
+  }
+}
+
+/* ------------------------------ por consolas ------------------------------ */
+
+.consolas {
+  padding-top: clamp(40px, 7vh, 80px);
+}
+
+.consolas__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+/* Un cajón por consola: sus juegos asoman por abajo, y salen un poco al pasar por encima. */
+.consola {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  height: 226px;
+  padding: 18px 17px;
+  border-radius: 22px;
+  overflow: hidden;
+  color: var(--moon);
+  text-decoration: none;
+  background: linear-gradient(170deg, color-mix(in oklab, var(--c) 24%, var(--dusk)), var(--dusk) 78%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.consola::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c) 66%, white);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.consola:hover::after {
+  opacity: 1;
+}
+
+.consola .console-icon {
+  margin: 0 0 8px -2px;
+  color: color-mix(in oklab, var(--c) 62%, white);
+}
+
+.consola b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.consola > span {
+  font-size: 14.5px;
+  color: #c0c4e2;
+}
+
+.consola__caras {
+  position: absolute;
+  inset: 122px 0 auto;
+}
+
+.consola__caras .cara {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 44px);
+  width: 88px;
+  height: 117px;
+  border-radius: 9px;
+  box-shadow: 0 -2px 18px rgba(0, 0, 0, 0.5);
+  transform-origin: 50% 160%;
+  transition: transform 0.4s var(--spring);
+}
+
+.consola__caras .cara--sin {
+  padding: 12px 10px;
+  font-size: 14px;
+}
+
+.consola__caras .cara:nth-child(1) {
+  z-index: 3;
+}
+
+.consola__caras .cara:nth-child(2) {
+  z-index: 2;
+  transform: translate(-26px, 7px) rotate(-8deg);
+}
+
+.consola__caras .cara:nth-child(3) {
+  z-index: 1;
+  transform: translate(26px, 7px) rotate(8deg);
+}
+
+.consola:hover .cara:nth-child(1) {
+  transform: translateY(-9px);
+}
+
+.consola:hover .cara:nth-child(2) {
+  transform: translate(-30px, -3px) rotate(-11deg);
+}
+
+.consola:hover .cara:nth-child(3) {
+  transform: translate(30px, -3px) rotate(11deg);
+}
+
+@media (max-width: 620px) {
+  .consolas__lista {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .consola {
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    column-gap: 14px;
+    height: 78px;
+    padding: 0 16px;
+    border-radius: 18px;
+  }
+
+  .consola .console-icon {
+    grid-row: 1 / 3;
+    align-self: center;
+    margin: 0;
+  }
+
+  .consola b {
+    align-self: end;
+    font-size: 17px;
+  }
+
+  .consola__caras {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .consolas__lista {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------ el final ------------------------------ */
+
+.final {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: clamp(90px, 16vh, 170px) var(--pad) 0;
+  text-align: center;
+}
+
+.final h2 {
+  font-size: clamp(36px, 5vw, 64px);
+  letter-spacing: -0.025em;
+}
+
+.final > p:not(.datos) {
+  margin-bottom: 10px;
+  font-size: 18px;
+  color: #cdd1ec;
+}
+
+.final .gets {
+  justify-content: center;
+}

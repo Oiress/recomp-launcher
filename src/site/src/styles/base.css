@@ -1,0 +1,771 @@
+/* =========================================================================
+   Recomp Launcher en la web: los colores, las letras y las piezas del launcher
+   (src/renderer/src/styles), en una página. La portada y las capturas llevan el
+   cursor de big picture; el resto, el escritorio.
+   ========================================================================= */
+
+/* Con tipo, el color de la página cambia poco a poco al pasar de un juego a otro. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8b7cff;
+}
+
+:root {
+  --ink-rgb: 11, 12, 26;
+  --abyss: #0b0c1a;
+  --dusk: #15172b;
+  --dusk-2: #1d2040;
+  --moon: #eef0ff;
+  --haze: #a9aed0;
+  --iris: #8b7cff;
+  --lagoon: #4fb6ff;
+  --amber: #ffc857;
+  --coral: #ff6b7a;
+  /* El cursor de la Switch, que va y viene entre dos cianes. */
+  --sw-hi: #2fe3dc;
+  --sw-edge: #4aa8ff;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-2: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --accent-glow: color-mix(in oklab, var(--accent) 45%, transparent);
+  --font-display: 'Fredoka Variable', 'Fredoka', 'Trebuchet MS', sans-serif;
+  --font-body: 'Figtree Variable', 'Figtree', 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, Consolas, monospace;
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --pad: clamp(18px, 4.4vw, 60px);
+  --col: 1180px;
+  --top: 68px;
+  /* El margen de las filas que llegan hasta el borde de la pantalla: empiezan donde empieza el texto. */
+  --edge: max(var(--pad), calc((100% - var(--col)) / 2));
+
+  color-scheme: dark;
+  transition: --accent 0.5s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--abyss);
+  scroll-padding-top: calc(var(--top) + 20px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font: 400 17px/1.6 var(--font-body);
+  color: var(--moon);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(28px, 3.4vw, 42px);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+/* El foco, con el teclado o con el mando, es el cursor de la Switch. */
+:focus-visible,
+html[data-input='keys'] :focus {
+  outline: 3px solid var(--sw-hi);
+  outline-offset: 4px;
+  animation: cursor-outline 0.9s ease-in-out infinite alternate;
+}
+
+html:not([data-input='keys']) :focus:not(:focus-visible) {
+  outline: none;
+}
+
+@keyframes cursor-outline {
+  to {
+    outline-color: var(--sw-edge);
+  }
+}
+
+@keyframes cursor {
+  to {
+    border-color: var(--sw-edge);
+  }
+}
+
+@keyframes cursor-pop {
+  from {
+    transform: scale(1.05);
+    opacity: 0.3;
+  }
+}
+
+.wrap {
+  width: min(var(--col), 100% - 2 * var(--pad));
+  margin-inline: auto;
+}
+
+.wrap--wide {
+  --col: 1340px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saltar {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  border-radius: 99px;
+  background: var(--moon);
+  color: var(--abyss);
+  font-weight: 600;
+  translate: 0 -80px;
+}
+
+.saltar:focus {
+  translate: 0;
+}
+
+/* ------------------------------ botones ------------------------------ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.25s var(--spring),
+    background 0.2s,
+    box-shadow 0.25s;
+}
+
+.btn svg {
+  flex: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--glass,
+.get {
+  color: var(--moon);
+  background: rgba(var(--ink-rgb), 0.5);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.btn--glass:hover,
+.get:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.btn--small {
+  min-height: 36px;
+  padding: 0 15px;
+  font-size: 14.5px;
+  gap: 8px;
+}
+
+.btn--warn {
+  color: #2b0509;
+  background: var(--coral);
+}
+
+.btn--warn:hover {
+  background: color-mix(in oklab, var(--coral) 88%, white);
+}
+
+/*
+ * El botón de tu sistema, con el color del juego, como el de jugar. Si lo que se descarga no está para el tuyo, el
+ * primero que haya. En un Mac o un iPhone, el de Windows.
+ */
+.btn--primary,
+:is(
+  html:not([data-so='linux'], [data-so='android']) .get--windows,
+  html[data-so='linux'] .get--linux,
+  html[data-so='android'] .get--android,
+  html:not([data-so='linux'], [data-so='android']) .gets:not(:has(.get--windows)) .get:first-child,
+  html[data-so='linux'] .gets:not(:has(.get--linux)) .get:first-child,
+  html[data-so='android'] .gets:not(:has(.get--android)) .get:first-child
+) {
+  order: -1;
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 18.5px;
+  color: #0b0c1a;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 84%, white) 0%, var(--accent) 58%, color-mix(in oklab, var(--accent) 74%, var(--lagoon)) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 12px 34px var(--accent-glow);
+  backdrop-filter: none;
+}
+
+.btn--primary:hover,
+:is(
+  html:not([data-so='linux'], [data-so='android']) .get--windows,
+  html[data-so='linux'] .get--linux,
+  html[data-so='android'] .get--android,
+  html:not([data-so='linux'], [data-so='android']) .gets:not(:has(.get--windows)) .get:first-child,
+  html[data-so='linux'] .gets:not(:has(.get--linux)) .get:first-child,
+  html[data-so='android'] .gets:not(:has(.get--android)) .get:first-child
+):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 16px 44px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+
+.get__long {
+  display: none;
+}
+
+:is(
+    html:not([data-so='linux'], [data-so='android']) .get--windows,
+    html[data-so='linux'] .get--linux,
+    html[data-so='android'] .get--android,
+    html:not([data-so='linux'], [data-so='android']) .gets:not(:has(.get--windows)) .get:first-child,
+    html[data-so='linux'] .gets:not(:has(.get--linux)) .get:first-child,
+    html[data-so='android'] .gets:not(:has(.get--android)) .get:first-child
+  )
+  .get__long {
+  display: inline;
+}
+
+.gets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* En el móvil, el de tu sistema va a lo ancho y los otros dos, debajo, juntos. */
+@media (max-width: 720px) {
+  .gets {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .gets > .btn {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+
+  :is(
+    html:not([data-so='linux'], [data-so='android']) .get--windows,
+    html[data-so='linux'] .get--linux,
+    html[data-so='android'] .get--android,
+    html:not([data-so='linux'], [data-so='android']) .gets:not(:has(.get--windows)) .get:first-child,
+    html[data-so='linux'] .gets:not(:has(.get--linux)) .get:first-child,
+    html[data-so='android'] .gets:not(:has(.get--android)) .get:first-child
+  ) {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .gets > .btn {
+    gap: 8px;
+    padding-inline: 8px;
+    font-size: 15px;
+    white-space: normal;
+  }
+}
+
+/* Lo que solo se dice en un sistema. */
+.so--windows,
+.so--linux,
+.so--android,
+html[data-so='android'] .no-android {
+  display: none;
+}
+
+html:not([data-so='linux'], [data-so='android']) .so--windows,
+html[data-so='linux'] .so--linux,
+html[data-so='android'] .so--android {
+  display: inline;
+}
+
+html[data-so='android'] :is(p, li).so--android {
+  display: block;
+}
+
+.datos {
+  font-size: 15px;
+  color: #c3c7e4;
+}
+
+@media (max-width: 400px) {
+  .datos {
+    font-size: 14px;
+  }
+}
+
+.datos .so > span::before {
+  content: '·';
+  margin: 0 0.55em;
+  opacity: 0.6;
+}
+
+/* Una etiqueta delante de un texto: para qué sistema es. */
+.etq {
+  display: inline-block;
+  margin-right: 0.35em;
+  padding: 0 0.6em;
+  border-radius: 7px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85em;
+  background: var(--glass-2);
+}
+
+.cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 26px;
+}
+
+.mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: #c9cdf0;
+  text-decoration: none;
+}
+
+.mas svg {
+  transition: translate 0.25s var(--spring);
+}
+
+.mas:hover {
+  color: var(--moon);
+}
+
+.mas:hover svg {
+  translate: 4px 0;
+}
+
+/* ------------------------------ el fondo ------------------------------ */
+
+.fondo {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.fondo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.fondo img.is-ready {
+  opacity: 1;
+}
+
+.fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* ------------------------------ carátulas ------------------------------ */
+
+.cara {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Sin imagen: su nombre, sobre el color de su consola. */
+.cara--sin {
+  display: flex;
+  padding: 18px 16px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.12;
+  text-wrap: balance;
+  background: radial-gradient(120% 90% at 20% 0%, color-mix(in oklab, var(--c) 72%, var(--dusk-2)), var(--dusk-2) 72%);
+}
+
+.carta {
+  display: block;
+  color: var(--moon);
+  text-decoration: none;
+}
+
+.carta__cara {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--dusk-2);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.3s;
+}
+
+.carta:hover .carta__cara {
+  transform: translateY(-5px);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.55),
+    0 22px 44px rgba(0, 0, 0, 0.5);
+}
+
+.carta:focus-visible,
+html[data-input='keys'] .carta:focus {
+  outline: none;
+}
+
+.carta:focus-visible .carta__cara,
+html[data-input='keys'] .carta:focus .carta__cara {
+  outline: 4px solid var(--sw-hi);
+  outline-offset: 4px;
+  animation: cursor-outline 0.9s ease-in-out infinite alternate;
+}
+
+/* El dibujo de su consola, en la esquina. */
+.sello {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-radius: 0 13px 0 0;
+  background: rgba(var(--ink-rgb), 0.86);
+}
+
+.marca-av {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: #2b0509;
+  background: var(--coral);
+}
+
+.carta__name {
+  display: -webkit-box;
+  margin-top: 13px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.carta__pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+  color: var(--haze);
+  font-size: 14px;
+}
+
+.carta__project {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carta__so {
+  display: flex;
+  gap: 5px;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(178px, 44%), 1fr));
+  gap: 30px 20px;
+}
+
+/* ------------------------------ avisos y diálogos ------------------------------ */
+
+.aviso {
+  display: flex;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #ffd9dd;
+  background: rgba(255, 107, 122, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 122, 0.34);
+}
+
+.aviso > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--coral);
+}
+
+.aviso b {
+  color: #fff;
+}
+
+.aviso__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 6px;
+  color: #e9b3ba;
+}
+
+.aviso a,
+.dlg p a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+}
+
+.dlg {
+  --p: 28px;
+  width: min(540px, 100% - 32px);
+  max-height: min(100dvh - 24px, 720px);
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  color: var(--moon);
+  background: #191b33;
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 40px 100px rgba(0, 0, 0, 0.6);
+}
+
+.dlg[open] {
+  animation: dlg 0.35s var(--spring);
+}
+
+@keyframes dlg {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.dlg::backdrop,
+.ampliada::backdrop {
+  background: rgba(5, 6, 14, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.dlg__in {
+  display: grid;
+  gap: 14px;
+  padding: var(--p) var(--p) 0;
+}
+
+.dlg h2 {
+  display: flex;
+  gap: 12px;
+  font-size: 23px;
+  letter-spacing: 0;
+}
+
+.dlg h2 svg {
+  flex: none;
+  color: var(--coral);
+}
+
+.dlg p {
+  color: #cdd0ea;
+}
+
+/* Los botones se ven siempre: si no cabe todo, el texto pasa por debajo. */
+.dlg__pie {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-inline: calc(-1 * var(--p));
+  padding: 14px var(--p) var(--p);
+  background: linear-gradient(to bottom, transparent, #191b33 14px);
+}
+
+@media (max-width: 480px), (max-height: 480px) {
+  .dlg {
+    --p: 20px;
+  }
+
+  .dlg__in {
+    gap: 10px;
+  }
+
+  .dlg h2 {
+    font-size: 20px;
+  }
+
+  .dlg p {
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .dlg .btn {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+}
+
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  color: var(--moon);
+  background: rgba(var(--ink-rgb), 0.72);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.redondo:hover {
+  background: #2a2d50;
+}
+
+.sha summary {
+  cursor: pointer;
+  color: #c9cdf0;
+}
+
+.sha p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--haze);
+}
+
+.sha code {
+  display: block;
+  color: var(--moon);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ entre páginas ------------------------------ */
+
+/* La barra no se mueve al cambiar de página, y el fondo de un juego pasa de la portada a su ficha. La activa cada página
+   (server.tsx). */
+::view-transition-group(*) {
+  animation-duration: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

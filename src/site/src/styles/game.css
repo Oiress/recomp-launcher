@@ -1,0 +1,420 @@
+/* ------------------------------ la ficha de un juego ------------------------------ */
+
+.juego {
+  position: relative;
+  isolation: isolate;
+  padding-top: clamp(130px, 27vh, 280px);
+}
+
+.fondo--juego {
+  inset: 0 0 auto;
+  height: min(84vh, 800px);
+  view-transition-name: fondo;
+}
+
+.fondo--juego::after {
+  background: linear-gradient(to top, var(--abyss) 4%, rgba(var(--ink-rgb), 0.78) 32%, rgba(var(--ink-rgb), 0.12) 70%, rgba(var(--ink-rgb), 0.4) 100%);
+}
+
+/* Sin imagen de fondo: su carátula, difuminada. */
+.fondo--cara img {
+  scale: 1.15;
+  filter: blur(46px) saturate(130%);
+}
+
+.fondo--cara img.is-ready {
+  opacity: 0.7;
+}
+
+.juego__logo img {
+  width: auto;
+  height: auto;
+  max-width: min(440px, 100%);
+  max-height: clamp(96px, 20vh, 184px);
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.6));
+}
+
+.juego__title {
+  max-width: 14em;
+  font-size: clamp(38px, 5vw, 66px);
+  line-height: 1;
+  letter-spacing: -0.028em;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+}
+
+.juego__from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin: 18px 0 20px;
+  color: #dadef5;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.juego__consola {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--moon);
+  text-decoration: none;
+}
+
+.juego__consola:hover {
+  text-decoration: underline;
+}
+
+/* La barra de jugar del launcher. */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 11px;
+  border-radius: 40px;
+  background: rgba(var(--ink-rgb), 0.58);
+  box-shadow: inset 0 0 0 1px var(--line);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+.barra__nota {
+  padding-right: 16px;
+  color: #c3c7e4;
+}
+
+/* Los datos del fichero de tu sistema o, si no está para él, del primero. */
+.hechos {
+  display: none;
+  gap: 24px;
+  padding-inline: 8px;
+}
+
+:is(
+  html:not([data-so='linux'], [data-so='android']) .hechos--windows,
+  html[data-so='linux'] .hechos--linux,
+  html[data-so='android'] .hechos--android,
+  html:not([data-so='linux'], [data-so='android']) .barra__datos:not(:has(.hechos--windows)) .hechos:first-child,
+  html[data-so='linux'] .barra__datos:not(:has(.hechos--linux)) .hechos:first-child,
+  html[data-so='android'] .barra__datos:not(:has(.hechos--android)) .hechos:first-child
+) {
+  display: flex;
+}
+
+.hechos dt {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #b9bddb;
+}
+
+.hechos dd {
+  max-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.avisos {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  scroll-margin-top: calc(var(--top) + 90px);
+}
+
+.avisos noscript p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.juego__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 40px clamp(36px, 6vw, 84px);
+  margin-top: 40px;
+}
+
+.juego__main,
+.juego__lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 44px;
+  /* Las rutas y los nombres de fichero del catálogo se parten si no caben. */
+  overflow-wrap: anywhere;
+}
+
+.juego__lead {
+  max-width: 38em;
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 1.55;
+  color: #e3e6fa;
+}
+
+.juego__cols h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+  font-size: 25px;
+}
+
+.juego__cols h2 small {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0;
+  color: var(--haze);
+}
+
+.juego__cols section > p {
+  max-width: 42em;
+  color: #cfd3ee;
+}
+
+.juego__cols section > p + p {
+  margin-top: 10px;
+}
+
+.ficheros {
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.ficheros li + li {
+  border-top: 1px solid var(--line);
+}
+
+.fichero {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 22px;
+  color: var(--moon);
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+a.fichero:hover {
+  background: var(--glass-2);
+}
+
+a.fichero:is(:focus-visible, html[data-input='keys'] :focus) {
+  outline-offset: -4px;
+  border-radius: 24px;
+}
+
+.fichero b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.fichero b small {
+  margin-left: 10px;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--haze);
+}
+
+.fichero__que > :is(code, span) {
+  display: block;
+  color: var(--haze);
+  line-height: 1.45;
+}
+
+.fichero__que code {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.fichero__que > span {
+  font-size: 15px;
+}
+
+.fichero__dato {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-align: right;
+}
+
+.fichero__dato small {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--haze);
+}
+
+.fichero--nota {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+
+.nota,
+.juego__cols .sha {
+  margin-top: 16px;
+}
+
+.juego__cols .nota {
+  font-size: 15.5px;
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 44em;
+  counter-reset: paso;
+}
+
+.pasos > li {
+  position: relative;
+  padding-left: 46px;
+  color: #cfd3ee;
+  counter-increment: paso;
+}
+
+.pasos > li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 30px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  text-align: center;
+  color: color-mix(in oklab, var(--accent) 80%, white);
+}
+
+.pasos b {
+  color: var(--moon);
+  font-weight: 600;
+}
+
+.cosas {
+  display: grid;
+  gap: 16px;
+  max-width: 44em;
+}
+
+.pasos + .cosas {
+  margin-top: 26px;
+}
+
+.cosas dt {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.cosas dd {
+  color: #c6cae6;
+}
+
+.conlauncher {
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.juego__lado h2 {
+  font-size: 20px;
+}
+
+.conlauncher p {
+  margin-bottom: 16px;
+  font-size: 15.5px;
+}
+
+.conlauncher .btn {
+  width: 100%;
+}
+
+.enlaces li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  color: #d5d8f2;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.enlaces li a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.enlaces li + li {
+  border-top: 1px solid var(--line);
+}
+
+.enlaces svg {
+  flex: none;
+  color: var(--haze);
+}
+
+.enlaces .mas {
+  margin-top: 10px;
+}
+
+.otros {
+  margin-top: 76px;
+}
+
+.otros h2 {
+  font-size: 27px;
+}
+
+.rejilla--fila {
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 42%), 1fr));
+}
+
+@media (max-width: 960px) {
+  .juego__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .barra {
+    border-radius: 30px;
+  }
+
+  .hechos {
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    padding-bottom: 6px;
+  }
+
+  .fichero {
+    grid-template-columns: 24px minmax(0, 1fr) 20px;
+    gap: 6px 14px;
+    padding: 15px 18px;
+  }
+
+  .fichero__dato {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .fichero__dato small {
+    display: inline;
+    margin-left: 8px;
+  }
+}

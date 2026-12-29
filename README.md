@@ -4,6 +4,8 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 
 > Este launcher **nunca descarga juegos**. Cada recomp necesita tu propia copia (dump) del juego original.
 
+**[oiress.github.io/recomp-launcher](https://oiress.github.io/recomp-launcher/)**: cómo es por dentro, los juegos del catálogo con su descarga, y cómo instalarlo en Windows, Linux y Android.
+
 ## Qué hace
 
 - **Biblioteca**: a la izquierda, tus juegos, todos o solo los instalados, con su carátula, su consola y lo que tienen pendiente. A la derecha, el que elijas: su portada, el botón de jugar, el aviso de antivirus si lo tiene y sus secciones (partidas, logros, mods, versiones, ajustes y gestionar). Los colores cambian con cada juego.
@@ -28,6 +30,8 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **Se actualiza solo**: al abrir, y luego cada 6 horas, mira si hay una versión nueva del launcher. Si la hay, avisa arriba con sus novedades. La descarga, la comprueba con su SHA-256 y la instala al reiniciar.
 
 ## Descargar
+
+Desde [su página](https://oiress.github.io/recomp-launcher/instalar/), con los pasos para Windows, Linux y Android, o a mano:
 
 1. Descarga `RecompLauncher-<versión>-win-x64.zip` de la [última versión](https://github.com/Oiress/recomp-launcher/releases/latest).
 2. Descomprímelo en una carpeta tuya, por ejemplo `D:\Recomp Launcher`. Evita `Archivos de programa`: para actualizarse, el launcher tiene que poder escribir en su carpeta.
@@ -209,6 +213,16 @@ npm run android -- release          # el APK firmado, en release\publish
   - no entra en el repositorio;
   - **guarda una copia**: sin ella, los móviles no aceptan las versiones nuevas.
 
+Para la página web (`src/site`):
+
+```powershell
+npm run site:dev      # en el navegador, y se recarga sola al cambiar algo (http://127.0.0.1:5180/recomp-launcher/)
+npm run site:build    # la deja en dist\site, lista para publicar
+npm run site:preview  # sirve dist\site como la serviría GitHub Pages
+```
+
+La publica sola la tarea «Página web» de GitHub Actions: al cambiar su código en `main` y cuando salen versiones nuevas de los juegos o del launcher.
+
 Para publicar una versión hace falta GitHub CLI con tu sesión iniciada:
 
 1. Sube `version` en `package.json` y escribe su apartado en `CHANGELOG.md`.
@@ -261,10 +275,10 @@ Campos principales de cada entrada:
 
 ## Desarrollo
 
-- `npm run typecheck`: comprueba tipos del proceso principal, de la interfaz y de la app Android.
+- `npm run typecheck`: comprueba tipos del proceso principal, de la interfaz, de la app Android y de la página web.
 - `npm run dev:debug` arranca con depuración remota en el puerto 9222; con la app abierta, `npm run drive -- ss captura.png` hace capturas y `npm run drive -- click "<selector>"` pulsa botones (útil para pruebas).
 
-Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube, mods y logros), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes). La app Android está en `src/android` (su interfaz, en React) y `android/` (el proyecto nativo, con Capacitor). `src/main/modtopia.ts` y `src/main/achievements.ts` no dependen de Electron: se pueden probar con Node sobre una copia de la carpeta de un juego.
+Estructura: `src/main` (Electron: GitHub, instalación, partidas, nube, mods y logros), `src/preload` (puente seguro), `src/renderer` (React) y `src/shared/types.ts` (tipos comunes). La app Android está en `src/android` (su interfaz, en React) y `android/` (el proyecto nativo, con Capacitor); la página web, en `src/site`. `src/main/modtopia.ts` y `src/main/achievements.ts` no dependen de Electron: se pueden probar con Node sobre una copia de la carpeta de un juego.
 
 ## Créditos
 
