@@ -195,24 +195,24 @@ Con la primera versión de la app Android:
 - **Instalar y actualizar**: la expresión cubre las 60 APK y el paquete y la firma no han cambiado nunca, así que instalar encima funciona.
   - El juego no se actualiza solo, y publica muy a menudo (60 versiones en 56 días): el aviso del launcher es el único que va a tener el jugador.
   - Para saber si está al día basta comparar la etiqueta con `versionName`, que es igual («v0.12.0»).
-- **Abrir** (`IcoActivity`) y **desinstalar**.
+- **Abrir** (`IcoActivity`).
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda «Back up your data».
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:
 
-1. **Aviso al desinstalar** (alta): desinstalar borra `Android/data/com.defnf.icopc/files`, partidas incluidas. Antes, abrir el juego y hacer «Back up your data».
-2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a y `FEATURE_VULKAN_HARDWARE_VERSION` ≥ 0x400003.
+1. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a y `FEATURE_VULKAN_HARDWARE_VERSION` ≥ 0x400003.
    - Motivo: instalado a mano, el APK entra igual y el juego solo avisa al arrancar.
-3. **Aviso al actualizar** (media):
+2. **Aviso al actualizar** (media):
    - cerrar las demás apps, porque el primer arranque vuelve a preparar los gráficos durante unos minutos;
    - guardar en la tarjeta antes, porque los estados guardados de la versión anterior pueden volver al último punto de control.
-4. **Partidas a la nube privada con la copia del propio juego** (media):
+3. **Partidas a la nube privada con la copia del propio juego** (media):
    - pedir con SAF una carpeta del almacenamiento compartido (por ejemplo, `Documents/Recomp Launcher/ICO`);
    - que el jugador guarde ahí «Back up your data» y subir ese zip a `recomp-launcher-data`;
    - al revés, dejar el zip en esa carpeta para «Restore from a backup».
    - No es automático: lo pulsa el jugador dentro del juego.
-5. **Logros a partir de esa copia** (baja): leer `achievements.toml` del zip (30 ids fijos). Es un fichero del propio juego.
-6. **Versiones `-rc`** (baja): si el APK instalado tiene el mismo paquete pero un `versionCode` mayor que el de la release, explicarlo en vez de fallar al instalar.
+4. **Logros a partir de esa copia** (baja): leer `achievements.toml` del zip (30 ids fijos). Es un fichero del propio juego.
+5. **Versiones `-rc`** (baja): si el APK instalado tiene el mismo paquete pero un `versionCode` mayor que el de la release, explicarlo en vez de fallar al instalar.
 
 No alcanzable:
 

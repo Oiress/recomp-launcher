@@ -347,7 +347,8 @@ html[data-input='keys'] .tab:focus-visible .icon {
   transform: scale(0.97);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -1422,6 +1423,7 @@ code {
   inset: 0;
   z-index: 30;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: end center;
   padding: 16px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 16px);
   background: rgba(5, 6, 14, 0.72);
@@ -1447,6 +1449,7 @@ code {
   flex-direction: column;
   gap: 14px;
   width: min(520px, 100%);
+  max-height: 100%;
   padding: 20px;
   border-radius: var(--r-xl);
   background: var(--dusk);
@@ -1462,10 +1465,19 @@ code {
   font-size: 21px;
 }
 
+/* Si no cabe entero, se desplaza el texto: los botones quedan siempre a la vista. */
 .dialog__body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 0;
+  margin: -8px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.dialog__body > * {
+  flex: none;
 }
 
 .dialog__body p {
@@ -1478,6 +1490,43 @@ code {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Tres botones no caben en una fila en un móvil de pie: que cada fila llegue de lado a lado. */
+.dialog__actions > .btn:first-child:nth-last-child(n + 3),
+.dialog__actions > .btn:first-child:nth-last-child(n + 3) ~ .btn {
+  flex: 1 1 auto;
+}
+
+/* Un móvil apaisado: más ancho y más junto, para que quepa entero. */
+@media (max-height: 460px) {
+  .dialog-backdrop {
+    padding-top: 8px;
+    padding-bottom: calc(var(--safe-bottom) + 8px);
+  }
+  .dialog {
+    gap: 10px;
+    width: min(620px, 100%);
+    padding: 14px 18px;
+  }
+  .dialog__body {
+    gap: 8px;
+  }
+  .dialog .note {
+    padding: 8px 12px;
+  }
+  .dialog .savetile {
+    align-items: center;
+    padding: 8px 12px;
+  }
+  .dialog .savetile__text {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .dialog .savetile__text small {
+    flex-basis: 100%;
+  }
 }
 
 .toast {

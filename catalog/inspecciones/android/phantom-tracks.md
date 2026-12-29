@@ -159,15 +159,14 @@ Todo ocurre en el móvil: no hace falta un PC.
 Con la entrada, en cualquier versión de la app (va en `games`, no en `fromApp`):
 
 - **Instalar y actualizar** `PhantomTracks.apk`, comprobando el SHA-256 de GitHub, el paquete, la firma, Android 8 y arm64. Las releases de prueba y las apps sueltas no salen.
-- **Abrir** la app por su pantalla de inicio, y **desinstalar**.
+- **Abrir** la app por su pantalla de inicio, y **desinstalar**. Después de la 0.7.6, pregunta antes: dice que las partidas se borran, que el launcher no puede copiarlas y cómo exportarlas, una vez por juego.
 - **Enseñar** los requisitos, los pasos, dónde están las partidas y los enlaces. «Tu partida» dice que no se puede copiar ni compartir, y las notas, cómo exportarla.
 
 Pendiente y alcanzable:
 
-1. **Avisar al desinstalar** (prioridad alta, para todo el catálogo): si las partidas están en `{internal}`, desinstalar las borra. Hoy lo dicen «Tu partida», los pasos y las notas de la ficha, pero no el botón «Desinstalar» ([L] `actions.ts`, `uninstall`).
-2. **Partidas a la nube con la exportación de la propia app** (prioridad media), como se propone en [precursor.md](precursor.md): que el jugador exporte el `.sav` a una carpeta fija del almacenamiento compartido y el launcher lo suba. Serviría también para pasarlas al PC, porque es el mismo fichero. No es automático: exportar e importar los pulsa el jugador.
-3. **Abrir un juego concreto, o seguir donde lo dejaste** (prioridad baja): `LauncherActivity` acepta `game` (`ph` o `st`), `continue` y `start`, y el proyecto lo documenta ([S] `suite/README.md` L48; `NtrLauncherActivity.java` L144–173). Motivo: el launcher abre las apps sin datos extra, y `AndroidEntry` no tiene dónde ponerlos.
-4. **Probarlo en un móvil** (prioridad media): instalarlo, compilar un juego, y pasar una partida del PC al móvil y al revés. No se ha instalado en ninguno.
+1. **Partidas a la nube con la exportación de la propia app** (prioridad media), como se propone en [precursor.md](precursor.md): que el jugador exporte el `.sav` a una carpeta fija del almacenamiento compartido y el launcher lo suba. Serviría también para pasarlas al PC, porque es el mismo fichero. No es automático: exportar e importar los pulsa el jugador.
+2. **Abrir un juego concreto, o seguir donde lo dejaste** (prioridad baja): `LauncherActivity` acepta `game` (`ph` o `st`), `continue` y `start`, y el proyecto lo documenta ([S] `suite/README.md` L48; `NtrLauncherActivity.java` L144–173). Motivo: el launcher abre las apps sin datos extra, y `AndroidEntry` no tiene dónde ponerlos.
+3. **Probarlo en un móvil** (prioridad media): instalarlo, compilar un juego, y pasar una partida del PC al móvil y al revés. No se ha instalado en ninguno.
 
 No alcanzable o fuera de los límites:
 

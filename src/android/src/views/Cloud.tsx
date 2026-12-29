@@ -298,13 +298,18 @@ export interface Verdict {
   busy?: boolean
   /** Otro icono que el de su color: «⚠ Sí» cuando comparte la partida, pero algo lo impide. */
   icon?: IconName
+  /** Que se borre la del móvil no pierde nada: está en GitHub, o no hay ninguna. */
+  safe?: boolean
 }
+
+export const UPLOADING: Verdict = { tone: 'idle', label: 'Subiendo…', sub: 'A tu GitHub privado', busy: true }
+export const LOOKING: Verdict = { tone: 'idle', label: 'Mirando…', sub: 'Comparando con tu GitHub', busy: true }
 
 function newest(list: (CloudSnapshot | undefined)[]): CloudSnapshot | undefined {
   return list.filter((x): x is CloudSnapshot => !!x).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0]
 }
 
-const cloudReady = (s: State): boolean => cloudAvailable() && !!s.cloud.login && s.cloud.status === 'ok'
+export const cloudReady = (s: State): boolean => cloudAvailable() && !!s.cloud.login && s.cloud.status === 'ok'
 
 /** Si la partida del móvil está a salvo en tu GitHub (todas sus partes). */
 export function githubVerdict(s: State, entry: AndroidEntry): Verdict {
@@ -319,19 +324,23 @@ export function githubVerdict(s: State, entry: AndroidEntry): Verdict {
     return { tone: 'bad', label: 'Sin copia', sub: s.cloud.status === 'public' ? 'Tu repositorio de partidas es público' : 'Falta el acceso a tu repositorio' }
   const infos = groups.map((g) => s.sync[g.key])
   const busy = infos.find((i) => i?.busy)?.busy
-  if (busy === 'upload') return { tone: 'idle', label: 'Subiendo…', sub: 'A tu GitHub privado', busy: true }
+  if (busy === 'upload') return UPLOADING
   if (busy === 'restore') return { tone: 'idle', label: 'Poniéndola…', sub: 'La de ahora se guarda antes', busy: true }
-  if (infos.some((i) => !i || i.busy || i.kind === 'no-cloud')) return { tone: 'idle', label: 'Mirando…', sub: 'Comparando con tu GitHub', busy: true }
+  if (infos.some((i) => !i || i.busy || i.kind === 'no-cloud')) return LOOKING
   const all = infos as SyncInfo[]
   if (all.some((i) => i.kind === 'no-access')) return { tone: 'bad', label: 'Sin copia', sub: 'Falta el acceso a Android/data' }
   if (all.some((i) => i.kind === 'no-storage')) return { tone: 'bad', label: 'Sin copia', sub: 'Falta el permiso de archivos' }
   const err = all.find((i) => i.kind === 'error')
   if (err) return { tone: 'bad', label: 'Sin comprobar', sub: err.message ?? 'No se ha podido mirar' }
-  if (all.some((i) => i.kind === 'local-newer' || i.kind === 'conflict')) return { tone: 'warn', label: 'Sin subir', sub: 'Ha cambiado desde la última copia' }
   const latest = newest(all.map((i) => i.latest))
-  if (!latest) return { tone: 'idle', label: 'Sin partida', sub: 'Aún no hay nada que guardar' }
-  if (all.every((i) => !i.local?.files)) return { tone: 'cloud', label: 'En GitHub', sub: 'El móvil no la tiene: puedes ponerla' }
-  return { tone: 'ok', label: 'A salvo', sub: `Última copia: ${dateTime(latest.createdAt)}` }
+  if (all.some((i) => i.kind === 'local-newer' || i.kind === 'conflict'))
+    return { tone: 'warn', label: 'Sin subir', sub: latest ? 'Ha cambiado desde la última copia' : 'Aún no tiene ninguna copia' }
+  const none = all.every((i) => !i.local?.files)
+  // Banjo o Unleashed: si no está donde llega el launcher, puede estar en sus datos privados.
+  const unseen = none && unreachableSaves(entry).some((p) => p.startsWith('{internal}'))
+  if (!latest) return { tone: 'idle', label: 'Sin partida', sub: unseen ? 'Si la hay, está en sus datos privados' : 'Aún no hay nada que guardar', safe: !unseen }
+  if (none) return { tone: 'cloud', label: 'En GitHub', sub: 'El móvil no la tiene: puedes ponerla', safe: !unseen }
+  return { tone: 'ok', label: 'A salvo', sub: `Última copia: ${dateTime(latest.createdAt)}`, safe: true }
 }
 
 /** Si comparte la partida con el launcher de PC, y cómo va. */
@@ -364,7 +373,7 @@ export function crossVerdict(s: State, entry: AndroidEntry): Verdict {
 
 export const TONE_ICON: Record<Tone, IconName> = { ok: 'check', warn: 'alert', cloud: 'download', bad: 'close', idle: 'info' }
 
-function Tile({ icon, title, v }: { icon: IconName; title: string; v: Verdict }) {
+export function Tile({ icon, title, v }: { icon: IconName; title: string; v: Verdict }) {
   return (
     <div className={`savetile savetile--${v.tone}`}>
       <span className="savetile__icon">

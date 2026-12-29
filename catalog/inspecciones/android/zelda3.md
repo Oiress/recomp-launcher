@@ -158,12 +158,11 @@ Hará en la primera versión:
   - Comprobará el paquete `io.github.doutorraposo.moonpearl` y la firma `f134e83b…`.
   - El versionCode sube en cada release y la propia app dice que las actualizaciones se instalan encima sin perder datos ([M] `README.md` L75).
 - **Abrir el juego.** Abre `LauncherActivity`, la única exportada.
-- **Desinstalar.** Hay que avisar de que se borran las partidas, los estados, los ajustes y los datos creados con la ROM.
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran, que el launcher no puede copiarlas y cómo sacarlas («Manage saves → Export», una copia `.zip`). No dice que también se borran los estados, los ajustes y los datos creados con la ROM.
 - **Enseñar la ficha:** requisitos (ROM de EE. UU. con su CRC32), los tres pasos, dónde están las partidas (sin acceso) y enlaces.
 
 Falta o se puede añadir:
 
-- **Aviso al desinstalar** (alta). Proponer antes «Manage saves → Export» (copia `.zip`), porque no hay otra copia.
 - **Aviso de que es otra app** (media). El de Waterdish (`com.dishii.zelda3`) es otra app: puede convivir con esta y sus partidas se pueden pasar como `.srm`.
 - **Comprobar la ROM antes de jugar** (media). El launcher puede pedirla con el selector, quitar la cabecera de 512 bytes, mirar el tamaño y el CRC32 `777AAC2F`, y explicar en castellano si es europea, japonesa o traducida.
   - Motivo de que no sea alta: la app ya avisa, aunque en inglés y solo con el CRC.

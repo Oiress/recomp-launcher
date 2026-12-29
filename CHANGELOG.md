@@ -20,6 +20,12 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   fondo del otro.
 - **Con un mando, mantener un botón cuenta una sola vez.** Antes se repetía sin parar: con Start, por ejemplo, el menú se
   abría y se cerraba. LB y RB sí se repiten, para pasar varias secciones. Y pulsar el stick izquierdo ya no hace de A.
+- **Antes de desinstalar un juego, la app te dice qué pasa con sus partidas.** Si no se pierden, lo dice. Si se borran
+  con el juego, te enseña si la última está a salvo en tu GitHub, y si falta, puedes subirla y desinstalar con un solo
+  botón. Si el launcher no puede copiarlas, te recuerda cómo exportarlas, cuando el juego lo permite. También sale
+  cuando una versión nueva obliga a desinstalar la que tienes.
+- **«Tu partida» acierta más.** Dice si un juego aún no tiene ninguna copia, y si su partida puede estar en sus datos
+  privados, donde el launcher no llega.
 
 ## 0.7.6
 

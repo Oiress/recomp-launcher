@@ -288,15 +288,13 @@ Con la primera versión de la app Android:
   - El juego también se actualiza solo, cada 6 horas. Instala el mismo APK de la misma release, así que no se pisan: el launcher solo tiene que volver a leer la versión instalada.
   - Para saber si está al día, se compara la etiqueta sin la «v» con `versionName` (vale desde v0.4.0) o, mejor, con `versionCode`.
 - **Abrir** `com.sega.sonicunr/org.libsdl.app.LauncherActivity`, el lanzador de la app (es lo que devuelve `getLaunchIntentForPackage`).
-- **Desinstalar.**
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda copiar la carpeta `save`. No dice que también se borran el juego (6–10 GB), los mods y los ajustes, también los de `Android/media`.
 - **Enseñar** los requisitos, los pasos, dónde están las partidas y los enlaces.
 
 Falta, por prioridad:
 
-1. **Aviso al desinstalar** (alta): se borran el juego (6–10 GB), los mods, los ajustes y las partidas, también los de `Android/media`.
-   - Antes, hay que copiar la carpeta `save` con la app Archivos, desde «Partidas guardadas de Unleashed Recomp».
-2. **Aviso «no es una app de SEGA»** (alta): el paquete `com.sega.sonicunr` y el icono de Sonic la hacen parecer oficial, pero es un port de aficionados (README L214).
-3. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo):
+1. **Aviso «no es una app de SEGA»** (alta): el paquete `com.sega.sonicunr` y el icono de Sonic la hacen parecer oficial, pero es un port de aficionados (README L214).
+2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo):
    - arm64-v8a, Android 10 y como mínimo Vulkan 1.1 (`FEATURE_VULKAN_HARDWARE_VERSION`);
    - avisar según la GPU:
      - Adreno: sí;
@@ -304,7 +302,7 @@ Falta, por prioridad:
      - Mali Bifrost: no;
      - PowerVR y Xclipse: sin probar.
    - Motivo: el manifiesto solo pide OpenGL ES 2.0, así que Android lo instala igual y el juego falla al arrancar.
-4. **Partidas a la nube privada** (media):
+3. **Partidas a la nube privada** (media):
    - Pedir con SAF (`ACTION_OPEN_DOCUMENT_TREE`) la raíz «Partidas guardadas de Unleashed Recomp» del proveedor del juego.
      - El selector se puede abrir directamente en ella con `EXTRA_INITIAL_URI` = `DocumentsContract.buildDocumentUri("com.sega.sonicunr.documents", "save:")`.
      - El proveedor deja elegir carpetas (`FLAG_SUPPORTS_IS_CHILD`) y también crear, borrar y renombrar ficheros ([J] `UnleashedDocumentsProvider.java` L87–88, L140–212 y L298–310).
@@ -313,16 +311,16 @@ Falta, por prioridad:
    - La raíz sigue a la carpeta activa, aunque el jugador cambie de almacenamiento.
    - Falta probar en un móvil que el permiso aguanta los reinicios y las actualizaciones del juego. Al desinstalarlo, se pierde.
    - Cuando salga la 0.6.2, su exportación a zip será otra vía. La pulsa el jugador.
-5. **Logros** (baja): leer `ACH-DATA` y, para los nombres, el XDBF de `patched/default.xex`, como en el plan de escritorio [U].
+4. **Logros** (baja): leer `ACH-DATA` y, para los nombres, el XDBF de `patched/default.xex`, como en el plan de escritorio [U].
    - Necesita el permiso de la raíz «Archivos del juego Unleashed Recomp», que también da acceso a `save`, `mlsave`, `config.toml` y `mods`.
    - Mejor pedirlo aparte, solo si el jugador lo activa: con él se puede escribir en todo el juego.
-6. **Mods de GameBanana** (baja), con ese mismo permiso:
+5. **Mods de GameBanana** (baja), con ese mismo permiso:
    - descargar el mod que elija el jugador;
    - descomprimirlo en `<raíz>/mods/<nombre>`, también si es 7z o rar, que la app no abre;
    - dejar que lo active el gestor de la app.
 
    No hay que escribir `cpkredir.ini` ni `android_mods_db.ini`: de eso se encarga la app.
-7. **Ajustes** (baja): cambiar `config.toml` (escala de resolución, controlador). La app ya tiene su menú, así que aporta poco.
+6. **Ajustes** (baja): cambiar `config.toml` (escala de resolución, controlador). La app ya tiene su menú, así que aporta poco.
 
 No recomendado:
 

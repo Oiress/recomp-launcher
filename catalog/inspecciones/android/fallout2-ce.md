@@ -167,12 +167,12 @@ Hará en la primera versión:
 
 - **Instalar y actualizar.** Desde la release, con `asset` `^fallout2-ce-android\.apk$`, comprobando el paquete `com.alexbatalov.fallout2ce` y la firma `293cb4e6…`. El versionCode sube en cada release (2, 3 y 4).
 - **Abrir el juego.** La primera vez, la app pide la carpeta.
-- **Desinstalar.**
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes.
 - **Enseñar la ficha:** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta o se puede añadir:
 
-- **Aviso al desinstalar o al «borrar datos»** (alta): se pierden las partidas y no hay copia de Google que las salve.
+- **Aviso al «borrar datos»** (alta): en los ajustes de Android, borra las partidas igual que desinstalar, y no hay copia de Google que las salve. El launcher solo puede avisar antes de abrirlos desde la ficha («Ajustes de Android»).
 - **Explicar el primer arranque** (alta). El selector sale sin explicación y solo una vez. El launcher debe decir, antes de abrir el juego:
   - que hay que elegir la carpeta que tiene `master.dat`;
   - que los mods y `f2_res.ini` van dentro antes;
