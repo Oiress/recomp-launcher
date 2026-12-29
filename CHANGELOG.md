@@ -3,7 +3,7 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
-## Próxima versión
+## 0.7.9
 
 ### App para Android
 
@@ -18,6 +18,11 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   dice, en vez de decir que no tiene ninguna. Y si prefieres jugar sin ponerlas, no te lo vuelve a preguntar.
 - **Super Mario 64 y Sonic Unleashed:** la ficha decía que el launcher no llega a su partida de Android/data. Sí llega, y
   la copia a tu GitHub, aunque esa no se comparte con el PC.
+
+### En el PC
+
+- Sin cambios: esta versión es para la app de Android. Para compartir la partida de The Wind Waker HD no hace falta
+  actualizar el launcher del PC.
 
 ## 0.7.8
 
