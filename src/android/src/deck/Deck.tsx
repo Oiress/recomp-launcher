@@ -342,7 +342,8 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
       }
       const action = KEYS[e.key]
       if (!action) return
-      // Mantener pulsado solo repite al cambiar de sección o de pestaña.
+      // Mantener pulsado solo repite al cambiar de sección o de pestaña. Con un mando de verdad lo decide
+      // MainActivity: en la WebView, `repeat` va siempre a false.
       if (e.repeat && action !== 'lb' && action !== 'rb') {
         e.preventDefault()
         return

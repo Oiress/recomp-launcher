@@ -23,6 +23,8 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   Ajustes. En la interfaz táctil siguen.
 - **En modo Deck, el fondo es siempre el del juego elegido.** Si pasabas a otro juego y volvías enseguida, se quedaba el
   fondo del otro.
+- **Con un mando, mantener un botón cuenta una sola vez.** Antes se repetía sin parar: con Start, por ejemplo, el menú se
+  abría y se cerraba. LB y RB sí se repiten, para pasar varias secciones. Y pulsar el stick izquierdo ya no hace de A.
 
 ## 0.7.5
 

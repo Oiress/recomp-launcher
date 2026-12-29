@@ -21,6 +21,7 @@ class MainActivity : BridgeActivity() {
      * stick derecho = F6, Start = F10 y Select = F9.
      * X, Y y los demás van a teclas de función para que no escriban en un campo de texto. La cruceta y el
      * stick izquierdo ya llegan como flechas; el botón central de la cruceta (mandos de TV) es Intro.
+     * Mantener un botón cuenta una vez, salvo LB y RB.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val mapped = when (event.keyCode) {
@@ -34,11 +35,17 @@ class MainActivity : BridgeActivity() {
             KeyEvent.KEYCODE_BUTTON_L2 -> return triggerButton(event, PadTriggers.Side.LEFT)
             KeyEvent.KEYCODE_BUTTON_R2 -> return triggerButton(event, PadTriggers.Side.RIGHT)
             KeyEvent.KEYCODE_BUTTON_THUMBR -> KeyEvent.KEYCODE_F6
+            // Pulsar el stick izquierdo no hace nada. Sin atenderlo, Android lo convierte en el botón central: en A.
+            KeyEvent.KEYCODE_BUTTON_THUMBL -> return true
             KeyEvent.KEYCODE_BUTTON_START -> KeyEvent.KEYCODE_F10
             KeyEvent.KEYCODE_BUTTON_SELECT -> KeyEvent.KEYCODE_F9
             else -> 0
         }
         if (mapped == 0) return super.dispatchKeyEvent(event)
+        // La página no distingue una repetición (en la WebView, KeyboardEvent.repeat es siempre false): mantener A
+        // abriría una ficha y pulsaría también su botón. LB y RB sí se repiten, para pasar de sección en sección.
+        val repeats = mapped == KeyEvent.KEYCODE_PAGE_UP || mapped == KeyEvent.KEYCODE_PAGE_DOWN
+        if (event.repeatCount > 0 && !repeats) return true
         val copy = KeyEvent(
             event.downTime,
             event.eventTime,
@@ -81,7 +88,7 @@ class MainActivity : BridgeActivity() {
             else -> null
         }
         triggerKey(side, change, event.eventTime, event.deviceId)
-        // Siempre atendido: si no, Android haría con él lo de un botón sin uso, que es pulsar lo enfocado.
+        // Siempre atendido: lo que cuenta ya ha salido como F7 o F8.
         return true
     }
 

@@ -680,6 +680,10 @@ Es la misma regla que en el escritorio, con estos cambios:
 - **En el móvil:** `npm run android -- install --abrir`. Hace falta la depuración USB activada y el PC autorizado; `npm run android -- devices` lista los móviles.
   - La WebView de la app de pruebas se depura por CDP: `adb forward tcp:9335 localabstract:webview_devtools_remote_<pid>`. Solo contesta con el móvil desbloqueado y la app delante: Android congela las apps en segundo plano.
   - Capturas: `adb exec-out screencap -p > captura.png`.
+  - **El mando, sin tener uno.** `adb shell uinput -` crea un mando virtual en el móvil, que desaparece al cerrarlo. Lee órdenes en JSON: `register` (nombre, `vid`, `pid`, botones y ejes) e `inject` (los eventos de Linux).
+    - Android reparte los botones según el `vid` y el `pid`. Con cuatro se cubren todas las maneras de mandar los gatillos: Xbox por Bluetooth (045e:0b13, solo los ejes 10 y 9), PlayStation 5 (054c:0ce6, los ejes 2 y 5 y los botones 312 y 313), Switch Pro (057e:2009, solo los botones) y uno sin marca (los ejes 10 y 9 y los botones).
+    - Las teclas que recibe la página se apuntan por CDP. Cada vez que se aprieta un gatillo tiene que llegar una sola, también si tiembla o se mantiene. Mantener un botón cuenta una vez, salvo LB y RB, y pulsar el stick izquierdo no hace nada.
+    - Antes de cada tanda se mira que la app de pruebas esté delante, y A no se pulsa: puede abrir un juego del usuario.
   - Una instalación de verdad la confirma el usuario en el diálogo de Android. Se sigue sin tocar el móvil con `adb logcat -T 1`, filtrando las llamadas al plugin (`pluginId: RecompNative, methodName:` download, fileSha256, apkInfo, install) y las líneas de `PackageManager` con el paquete del juego.
   - **El acceso a Android/data.** El emparejamiento lo hace el usuario (Ajustes → «Partidas de Android/data»). Sin tocar el móvil se ve con `adb shell run-as io.github.oiress.recomplauncher.debug cat shared_prefs/recomp-launcher-adb.xml` (si está emparejado y en qué puerto) y `ps -A | grep rl-saves:` (el servicio). Mientras se empareja, la app está detrás: la WebView no contesta por CDP.
 - **Compilar:** `npm run android`. Hacen falta el JDK 21 y el SDK de Android. El script los busca y pone `JAVA_HOME` y `ANDROID_HOME` solo para Gradle.
@@ -734,7 +738,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `back.ts`: atrás;
     - `store.ts`: Preferences y cachés.
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:
-  - `MainActivity.kt`: convierte el mando en teclas;
+  - `MainActivity.kt`: convierte el mando en teclas. Mantener un botón lo resuelve aquí: la página no puede, porque en la WebView `KeyboardEvent.repeat` va siempre a `false`;
   - `PadTriggers.kt`: LT y RT. Unos mandos los mandan como botones, otros como ejes y muchos de las dos maneras a la vez: los junta para que no se repitan. No depende de Android;
   - `RecompNativePlugin.kt`;
   - `SaveFiles.kt`: lee, copia y restaura las partidas de otras apps, en el almacenamiento compartido y (en el servicio) en `Android/data`;
