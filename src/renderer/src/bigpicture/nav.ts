@@ -12,9 +12,10 @@
  *   `data-nav-entry="first"` por el primero (el contenido de una ficha).
  * - Selectores (`data-nav-value`): izquierda y derecha cambian el valor en vez de moverse.
  * - `data-nav-default`: dónde empieza el foco en una capa. `data-nav-skip`: fuera del mando.
- * - `data-nav-wall="x"` (o `"y"`, o `"both"`): en ese eje no se sale de ahí. Las filas de la
- *   portada, como en la Switch: a la izquierda del primer botón redondo no hay nada.
- * - El foco nunca se pierde: si desaparece lo que lo tenía, pasa a lo más cercano.
+ * - `data-nav-wall="x"` (o `"y"`, o `"both"`): en ese eje no se sale de ahí. La fila de la
+ *   portada, como en la Switch: a la izquierda del primer juego no hay nada.
+ * - `data-nav-speed`: cuánto más deprisa se desplaza ahí con el stick derecho (en una lista de miles).
+ * - El foco nunca se pierde: si desaparece lo que lo tenía, pasa a lo más cercano (del contenido, si estaba en él: no salta a la barra).
  */
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -185,26 +186,6 @@ export function focusEl(el: HTMLElement): void {
   reveal(el)
 }
 
-let moving = false
-
-/**
- * El foco está llegando porque el jugador se ha movido (flechas, cruceta, stick o Tab), no por
- * código. Lo que se abre con solo pararse encima (las secciones, las consolas de Descubrir) lo
- * mira para no abrirse cuando el foco cae ahí solo.
- */
-export function userMoved(): boolean {
-  return moving
-}
-
-function byUser<T>(fn: () => T): T {
-  moving = true
-  try {
-    return fn()
-  } finally {
-    moving = false
-  }
-}
-
 /** Lo marcado con `data-nav-default`, si no el botón principal, si no lo primero en orden de lectura. */
 function focusFirst(scope: HTMLElement): boolean {
   const def = [...scope.querySelectorAll<HTMLElement>('[data-nav-default]')].find(isNavigable)
@@ -241,6 +222,8 @@ export class FocusManager {
   /** Capas abiertas: a dónde volver al cerrar cada una y lo último que tuvo el foco dentro. */
   private stack: { layer: HTMLElement; ret: HTMLElement | null; focus?: HTMLElement }[] = []
   private lastRect: DOMRect | null = null
+  /** Lo último estaba en el contenido (`data-nav-main`), no en la barra de secciones. */
+  private lastInMain = false
   private raf = 0
   private observer: MutationObserver
   private readonly root: HTMLElement
@@ -278,6 +261,7 @@ export class FocusManager {
     remember(el)
     this.last = el
     this.lastRect = el.getBoundingClientRect()
+    this.lastInMain = !!el.closest('[data-nav-main]')
     // Se apunta en su capa. Una capa que aún no está en la pila (un diálogo con autoFocus, que
     // mete el foco antes de que la veamos) no borra lo último de la de debajo: ahí se vuelve.
     const owner = el.closest<HTMLElement>(LAYERS) ?? this.root.querySelector<HTMLElement>('.bp-main') ?? this.root
@@ -368,16 +352,20 @@ export class FocusManager {
     if (focusFirst(main)) return true
     const ok = focusFirst(layer)
     const at = document.activeElement as HTMLElement | null
-    if (ok && at && at !== document.body) this.pending = { main, at, until: performance.now() + 4000 }
+    if (ok && at && at !== document.body) this.pending = { main, at, until: performance.now() + 30_000 }
     return ok
   }
 
-  /** Lo más cercano a donde estaba el foco (cuando lo que lo tenía desaparece). */
+  /**
+   * Lo más cercano a donde estaba el foco (cuando lo que lo tenía desaparece). Si estaba en el contenido,
+   * se queda en el contenido; si ahí ya no hay nada (está cargando), espera en la sección abierta.
+   */
   focusNearest(layer: HTMLElement = this.layer()): void {
-    const all = candidates(layer)
-    if (!all.length) return
+    const main = this.lastInMain ? layer.querySelector<HTMLElement>('[data-nav-main]:not([inert])') : null
+    const all = candidates(main ?? layer)
     const last = this.lastRect
-    if (!last) {
+    if (!all.length && !main) return
+    if (!all.length || !last) {
       this.focusDefault(layer)
       return
     }
@@ -430,7 +418,7 @@ export class FocusManager {
       group = g
     }
     const target = group ? enterGroup(group, best.el, all) : best.el
-    byUser(() => focusEl(target))
+    focusEl(target)
     return 'moved'
   }
 
@@ -443,7 +431,7 @@ export class FocusManager {
     const i = all.findIndex((c) => c.el === cur)
     const next = all[i < 0 ? 0 : i + delta]
     if (!next) return 'edge'
-    byUser(() => focusEl(next.el))
+    focusEl(next.el)
     return 'moved'
   }
 
@@ -506,6 +494,7 @@ export class FocusManager {
         return /(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 2
       }) ?? null
     }
-    target?.scrollBy({ left: dx, top: dy })
+    const k = Number(target?.dataset.navSpeed) || 1
+    target?.scrollBy({ left: dx * k, top: dy * k })
   }
 }

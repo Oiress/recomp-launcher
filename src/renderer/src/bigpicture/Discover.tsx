@@ -1,255 +1,314 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Link, Search } from 'lucide-react'
-import { consoleInfo, FAMILIES } from '@shared/consoles'
-import { repoUrl, sameRepo } from '@shared/forge'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, LoaderCircle, Search, ShieldAlert } from 'lucide-react'
+import { consoleInfo } from '@shared/consoles'
+import { repoLabel, repoUrl } from '@shared/forge'
+import type { CatalogEntry, DiscoverEntry } from '@shared/types'
 import { AntivirusBadge } from '../components/Antivirus'
-import { Cover, cssVars, Seg } from '../components/ui'
-import { api, type DiscoverGroup, type DiscoverItem, type DiscoverResult } from '../lib/api'
+import { ConsoleIcon } from '../components/ConsoleIcon'
+import { Cover } from '../components/ui'
+import { api } from '../lib/api'
 import { errMsg, useApp } from '../lib/context'
-import { useBp } from './context'
-import { Hint } from './Glyph'
+import { consolesOf, consoleTitle, gamesOf, projectOf, searchList } from './catalogList'
+import { useBp, useBpInput } from './context'
+import { Glyph } from './Glyph'
 import { useBindings } from './keys'
-import { userMoved } from './nav'
+import { Shelf, type ShelfCell } from './Shelf'
+import type { ShelfSpec, ShelfView } from './shelfMath'
 
-type Scope = 'consoles' | 'all'
+type Tab = 'all' | 'consoles'
 
-const recomps = (n: number): string => (n === 1 ? '1 recomp' : `${n.toLocaleString('es-ES')} recomps`)
-const titleOf = (id: string): string => (id === 'other' ? 'Sin clasificar' : consoleInfo(id).name)
-
-/**
- * El nombre en el carril: bajo «Nintendo», «Switch 2» y «Switch» se distinguen; «Nintendo Swi…»
- * y «Nintendo Swit…» no. Solo se quita la marca de los nombres largos y si queda una palabra.
- */
-function railName(id: string, family: string): string {
-  const full = titleOf(id)
-  const rest = full.startsWith(`${family} `) ? full.slice(family.length + 1) : ''
-  return full.length > 14 && /^[a-z]/i.test(rest) ? rest : full
+/** Dónde estás en Descubrir. */
+interface Place {
+  tab: Tab
+  /** «Por consola»: la que has abierto. */
+  console: string | null
+  /** Lo que has buscado en «Todos los juegos» y dentro de esa consola. */
+  find: string
+  findIn: string
 }
 
+const GAMES: ShelfSpec = {
+  grid: { min: 148, gapX: 20, gapY: 26, ratio: 4 / 3, under: 0, top: 52, bottom: 30 },
+  list: { row: 68, top: 8, bottom: 20 }
+}
+const CONSOLES: ShelfSpec = {
+  grid: { min: 148, gapX: 20, gapY: 18, ratio: 0.74, under: 34, top: 16, bottom: 24 },
+  list: { row: 60, top: 8, bottom: 20 }
+}
+
+const VIEW_KEY = 'rl:bp-discover-view'
+
+// Mientras el launcher siga abierto, al volver a Descubrir estás donde lo dejaste, y sin esperar a la lista.
+let lastList: DiscoverEntry[] | null = null
+let lastPlace: Place = { tab: 'all', console: null, find: '', findIn: '' }
+const lastAt = new Map<string, number>()
+
 /**
- * Descubrir en big picture: las consolas a la izquierda (como el menú de consolas de iiSU;
- * basta con pararse en una para verla) y sus recomps a la derecha. Y busca, X añade una
- * pegando su enlace y A sobre una carátula la añade (o abre su ficha si ya la tienes).
+ * Descubrir en big picture: «Todos los juegos» y «Por consola» (la lista de consolas; al pulsar una, sus
+ * juegos). LT y RT cambian de una a otra, y RS, entre cuadrícula y lista. Y busca, X añade una recomp por
+ * su enlace y A sobre un juego lo añade, o abre su ficha si ya lo tienes.
  */
 export function BpDiscover() {
   const { state, openAdd } = useApp()
   const bp = useBp()
-  const [q, setQ] = useState('')
-  const [scope, setScope] = useState<Scope>('consoles')
-  const [only, setOnly] = useState<string | null>(null)
-  const [result, setResult] = useState<DiscoverResult | null>(null)
+  const [list, setList] = useState(lastList)
   const [error, setError] = useState<string | null>(null)
-  const mainRef = useRef<HTMLDivElement>(null)
-  const railTimer = useRef(0)
+  const [tries, setTries] = useState(0)
+  const [place, setPlaceState] = useState(lastPlace)
+  const [view, setView] = useState<ShelfView>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'))
+  /** El cambio de lista lo has hecho tú aquí: el foco entra en la nueva. */
+  const grab = useRef(false)
 
   useEffect(() => {
     let alive = true
-    api.discover(q, scope, only ?? undefined).then(
-      (r) => {
-        if (!alive) return
-        setResult(r)
-        setError(null)
+    api.discoverAll().then(
+      (l) => {
+        lastList = l
+        if (alive) {
+          setList(l)
+          setError(null)
+        }
       },
       (err) => alive && setError(errMsg(err))
     )
     return () => {
       alive = false
     }
-  }, [q, scope, only])
+  }, [tries])
 
-  useEffect(() => () => window.clearTimeout(railTimer.current), [])
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 })
-  }, [only, q, scope])
-
-  const groups = result?.groups ?? []
-  const selected = only ? groups.find((g) => g.console === only) : undefined
-  useEffect(() => {
-    if (result && only && !selected) setOnly(null)
-  }, [result, only, selected])
-
-  const families = FAMILIES.map((f) => ({ ...f, groups: groups.filter((g) => consoleInfo(g.console).family === f.id) })).filter((f) => f.groups.length)
-
-  /** En el carril, pararse en una consola la abre (con un respiro, para poder pasar de largo; y solo si has llegado tú). */
-  const railFocus = (id: string | null) => {
-    window.clearTimeout(railTimer.current)
-    if (id !== only && userMoved()) railTimer.current = window.setTimeout(() => setOnly(id), 220)
+  const setPlace = (patch: Partial<Place>) => {
+    grab.current = true
+    setPlaceState((p) => (lastPlace = { ...p, ...patch }))
   }
 
+  const { tab } = place
+  const opened = tab === 'consoles' ? place.console : null
+  const onConsoles = tab === 'consoles' && !opened
+  const find = onConsoles ? '' : opened ? place.findIn : place.find
+
+  const consoles = useMemo(() => consolesOf(list ?? []), [list])
+  const games = useMemo(() => {
+    if (!list || onConsoles) return []
+    return searchList(opened ? gamesOf(list, opened) : list, find)
+  }, [list, onConsoles, opened, find])
+  // Las que ya tienes, por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
+  const mine = useMemo(() => new Map(state.games.map((g) => [repoLabel(g.entry).toLowerCase(), g.entry.id])), [state.games])
+
+  const flip = () => setPlace({ tab: tab === 'all' ? 'consoles' : 'all' })
+  const clear = () => setPlace(opened ? { findIn: '' } : { find: '' })
+  const leave = () => setPlace({ console: null, findIn: '' })
+  const toggleView = () => {
+    const next = view === 'grid' ? 'list' : 'grid'
+    localStorage.setItem(VIEW_KEY, next)
+    setView(next)
+  }
+  const retry = () => {
+    grab.current = true
+    setError(null)
+    setTries((n) => n + 1)
+  }
   const search = async () => {
-    const v = await bp.keyboard({ title: 'Buscar recomps', value: q, placeholder: 'Juego, proyecto o consola' })
-    if (v !== null) setQ(v.trim())
+    const v = await bp.keyboard({ title: opened ? `Buscar en ${consoleTitle(opened)}` : 'Buscar', value: find, placeholder: 'Juego o proyecto' })
+    if (v === null || v.trim() === find) return
+    // En la lista de consolas se buscan juegos: los resultados salen en «Todos los juegos».
+    setPlace(opened ? { findIn: v.trim() } : { tab: 'all', find: v.trim() })
   }
   const addByLink = async () => {
     const v = await bp.keyboard({ title: 'Enlace del repositorio (GitHub, Gitea o Forgejo)', value: '', placeholder: 'github.com/usuario/proyecto', kind: 'url' })
     if (v?.trim()) openAdd(v.trim())
   }
-  const activate = (it: DiscoverItem) => {
-    // Por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
-    const mine = state.games.find((g) => sameRepo(g.entry, it.entry))
-    if (mine) bp.openGame(mine.entry.id)
-    else openAdd(repoUrl(it.entry))
-  }
 
   const rootRef = useBindings<HTMLDivElement>({
+    a: { label: (el) => (el.closest('.bp-shelf') ? (onConsoles ? 'Abrir' : el.closest('.is-mine') ? 'Ficha' : 'Añadir') : null), run: () => false },
+    ...(find ? { b: { label: 'Quitar búsqueda', run: clear } } : opened ? { b: { label: 'Consolas', run: leave } } : {}),
+    x: { label: 'Añadir por enlace', run: () => void addByLink() },
     y: { label: 'Buscar', run: () => void search() },
-    x: { label: 'Añadir por enlace', run: () => void addByLink() }
-  })
-  const gridRef = useBindings<HTMLDivElement>({
-    a: {
-      label: (el) => (el.closest('[data-in-library]') ? 'Ver ficha' : el.closest('[data-repo]') ? 'Añadir' : null),
-      run: () => false
-    }
+    // Van junto a las dos secciones, arriba: en la leyenda sobran.
+    lt: { hidden: true, run: flip },
+    rt: { hidden: true, run: flip },
+    rs: { label: view === 'grid' ? 'Lista' : 'Cuadrícula', run: toggleView }
   })
 
-  const card = (it: DiscoverItem) => (
-    <button
-      key={`${it.entry.id}-${it.entry.repo}`}
-      type="button"
-      className="bp-card"
-      data-repo={it.entry.repo}
-      data-in-library={it.inLibrary ? '' : undefined}
-      aria-label={`${it.entry.name}${it.inLibrary ? ' (en tu biblioteca)' : ''}${it.entry.antivirus ? ', con aviso de antivirus' : ''}`}
-      onClick={() => activate(it)}
-    >
-      <span className="bp-card__cover">
-        <Cover entry={it.entry} />
-        {it.inLibrary && (
-          <span className="tile__badge tile__badge--play" title="En tu biblioteca">
-            <Check size={13} />
+  const consoleCell = (i: number): ShelfCell => {
+    const c = consoles[i]
+    return {
+      className: view === 'grid' ? 'bp-con' : 'bp-con bp-line',
+      label: `${c.name}, ${c.count === 1 ? '1 juego' : `${c.count} juegos`}`,
+      onClick: () => {
+        lastAt.delete(`${c.id}|`)
+        setPlace({ console: c.id, findIn: '' })
+      },
+      body: (
+        <>
+          <span className="bp-con__art">
+            <ConsoleIcon id={c.id} size={view === 'grid' ? 74 : 36} />
           </span>
-        )}
-        {it.entry.antivirus && <AntivirusBadge size={13} />}
-      </span>
-      <span className="bp-card__name">{it.entry.name}</span>
-      <span className="bp-card__meta">
-        {it.entry.antivirus && <span className="bp-card__av">Antivirus</span>}
-        {it.version && <span className="mono">{it.version}</span>}
-        {it.size && <span>{it.size}</span>}
-      </span>
-    </button>
-  )
+          <span className="bp-con__name">{c.name}</span>
+          {view === 'list' && <span className="bp-con__n">{c.count.toLocaleString('es-ES')}</span>}
+        </>
+      )
+    }
+  }
 
-  const row = (g: DiscoverGroup) => (
-    <section key={g.console} className="bp-disc__row" style={cssVars({ '--c': consoleInfo(g.console).color })}>
-      <header className="bp-disc__rowhead">
-        <h3>{titleOf(g.console)}</h3>
-        <span>{recomps(g.count)}</span>
-      </header>
-      <div className="bp-disc__strip" data-nav-center="" data-nav-group="">
-        {g.items.map(card)}
-        {g.count > g.items.length && (
-          <button type="button" className="bp-card bp-card--more" onClick={() => setOnly(g.console)}>
-            <span className="bp-card__cover">
-              <ChevronRight size={30} />
-              <span>Ver las {g.count.toLocaleString('es-ES')}</span>
+  const gameCell = (i: number): ShelfCell => {
+    const e = games[i]
+    const id = mine.get(repoLabel(e).toLowerCase())
+    const project = projectOf(e)
+    const c = consoleInfo(e.console)
+    const base = {
+      label: [e.name, project, c.name, id && 'en tu biblioteca', e.antivirus && 'con aviso de antivirus'].filter(Boolean).join(', '),
+      onClick: () => (id ? bp.openGame(id) : openAdd(repoUrl(e)))
+    }
+    if (view === 'list')
+      return {
+        ...base,
+        className: `bp-gline bp-line${id ? ' is-mine' : ''}`,
+        body: (
+          <>
+            <span className="bp-gline__art">
+              <LateCover entry={e} />
             </span>
-          </button>
-        )}
-      </div>
-    </section>
-  )
+            <span className="bp-gline__text">
+              <b>{e.name}</b>
+              {project && <small>{project}</small>}
+            </span>
+            {e.antivirus && <ShieldAlert size={22} className="bp-gline__av" />}
+            {id && <Check size={22} strokeWidth={2.6} className="bp-gline__mine" />}
+            {!opened && (
+              <span className="bp-gline__console">
+                {c.short}
+                <ConsoleIcon id={e.console} size={32} />
+              </span>
+            )}
+          </>
+        )
+      }
+    return {
+      ...base,
+      className: `bp-gcard${id ? ' is-mine' : ''}`,
+      body: (
+        <>
+          <span className="bp-gcard__art">
+            <LateCover entry={e} />
+            {!opened && (
+              <span className="bp-gcard__stamp">
+                <ConsoleIcon id={e.console} size={30} />
+              </span>
+            )}
+          </span>
+          {e.antivirus && <AntivirusBadge size={14} />}
+          {id && (
+            <span className="tile__badge tile__badge--play">
+              <Check size={14} strokeWidth={2.6} />
+            </span>
+          )}
+          <span className="bp-gcard__tip">
+            <b>{e.name}</b>
+            {project && <small>{project}</small>}
+          </span>
+        </>
+      )
+    }
+  }
+
+  const key = onConsoles ? 'consoles' : `${opened ?? ''}|${find}`
+  const count = onConsoles ? consoles.length : games.length
+  // La estantería lee `grab` al aparecer; después, un cambio que no hagas aquí ya no se lleva el foco.
+  useEffect(() => {
+    grab.current = false
+  }, [key, count > 0])
 
   return (
-    <div className="bp-disc" ref={rootRef}>
-      <nav className="bp-disc__rail" aria-label="Consolas" data-nav-group="" data-nav-entry="active">
-        <button
-          type="button"
-          className={!only ? 'bp-rail is-on' : 'bp-rail'}
-          aria-pressed={!only}
-          data-nav-default={!only ? '' : undefined}
-          onFocus={() => railFocus(null)}
-          onClick={() => setOnly(null)}
-        >
-          <span className="bp-rail__dot" />
-          <span className="bp-rail__name">Todas</span>
-          <span className="bp-rail__n">{result ? result.total.toLocaleString('es-ES') : '…'}</span>
-        </button>
-        {families.map((f) => (
-          <div key={f.id} className="bp-rail__family" role="group" aria-label={f.name}>
-            <span className="bp-rail__brand">{f.name}</span>
-            {f.groups.map((g) => {
-              const on = only === g.console
-              return (
-                <button
-                  key={g.console}
-                  type="button"
-                  className={on ? 'bp-rail is-on' : 'bp-rail'}
-                  style={cssVars({ '--c': consoleInfo(g.console).color })}
-                  aria-pressed={on}
-                  data-nav-default={on ? '' : undefined}
-                  aria-label={titleOf(g.console)}
-                  onFocus={() => railFocus(g.console)}
-                  onClick={() => setOnly(g.console)}
-                >
-                  <span className="bp-rail__dot" />
-                  <span className="bp-rail__name">{railName(g.console, f.name)}</span>
-                  <span className="bp-rail__n">{g.count.toLocaleString('es-ES')}</span>
-                </button>
-              )
-            })}
-          </div>
-        ))}
-      </nav>
-
-      <div className="bp-disc__main" ref={mainRef}>
-        <header className="bp-disc__head">
-          <div>
-            <h1>{selected ? titleOf(selected.console) : 'Todas las consolas'}</h1>
-            <p>
-              {result
-                ? q
-                  ? `${result.total.toLocaleString('es-ES')} resultados para «${q}»`
-                  : selected
-                    ? recomps(selected.count)
-                    : `${recomps(result.total)} para PC en GitHub · ${groups.length} consolas`
-                : 'Cargando catálogo…'}
-            </p>
-          </div>
-          <div className="bp-disc__tools">
-            <button type="button" className={q ? 'bp-search has-value' : 'bp-search'} onClick={() => void search()}>
-              <Search size={18} />
-              <span>{q || 'Buscar'}</span>
-              <Hint b="y" />
+    <div className="bp-disc" ref={rootRef} data-bp-keys="">
+      <header className="bp-disc__head">
+        <span className="bp-disc__where">
+          {opened && (
+            <button type="button" className="bp-disc__console" data-nav-skip="" aria-label={`${consoleTitle(opened)}: volver a las consolas`} onClick={leave}>
+              <ConsoleIcon id={opened} size={34} />
+              <span>{consoleTitle(opened)}</span>
             </button>
-            {q && (
-              <button type="button" className="btn btn--small btn--ghost" onClick={() => setQ('')}>
-                Quitar búsqueda
-              </button>
-            )}
-            <Seg
-              value={scope}
-              onChange={setScope}
-              options={[
-                { id: 'consoles', label: 'De consola' },
-                { id: 'all', label: 'También PC' }
-              ]}
-            />
-            <button type="button" className="btn btn--small" onClick={() => void addByLink()}>
-              <Link size={16} />
-              Pegar enlace
-              <Hint b="x" />
+          )}
+        </span>
+        <Tabs tab={tab} onPick={(t) => t !== tab && setPlace({ tab: t })} />
+        <span className="bp-disc__find">
+          {find && (
+            <button type="button" data-nav-skip="" aria-label="Quitar búsqueda" onClick={clear}>
+              <Search size={19} strokeWidth={2.4} />
+              <span>{find}</span>
             </button>
-          </div>
-        </header>
+          )}
+        </span>
+      </header>
 
-        {error && <div className="bp-empty">No he podido cargar el catálogo: {error}</div>}
-        {result && !result.total && <div className="bp-empty">Nada con «{q}». Si conoces el repositorio, añádelo con su enlace (X).</div>}
-
-        <div ref={gridRef}>
-          {selected ? (
-            <div className="bp-disc__grid" style={cssVars({ '--c': consoleInfo(selected.console).color })}>
-              {selected.items.map(card)}
-            </div>
-          ) : (
-            families.map((f) => f.groups.map(row))
+      {error && !list ? (
+        <div className="bp-disc__empty">
+          <p>No he podido cargar el catálogo: {error}</p>
+          <button type="button" className="btn" data-nav-default="" onClick={retry}>
+            Reintentar
+          </button>
+        </div>
+      ) : !list ? (
+        <div className="bp-disc__empty">
+          <LoaderCircle size={36} className="spin" />
+        </div>
+      ) : count ? (
+        <Shelf
+          key={key}
+          count={count}
+          view={view}
+          spec={onConsoles ? CONSOLES : GAMES}
+          label={onConsoles ? 'Consolas' : opened ? consoleTitle(opened) : 'Todos los juegos'}
+          start={lastAt.get(key) ?? 0}
+          grab={grab.current}
+          onActive={(i) => lastAt.set(key, i)}
+          cell={onConsoles ? consoleCell : gameCell}
+        />
+      ) : (
+        <div className="bp-disc__empty">
+          <p>{find ? `Nada con «${find}»` : 'El catálogo está vacío'}</p>
+          {find && (
+            <button type="button" className="btn" data-nav-default="" autoFocus onClick={clear}>
+              Quitar búsqueda
+            </button>
           )}
         </div>
-
-        <p className="bp-disc__note">
-          Catálogo de descubrimiento de RecompLauncher. El launcher descarga la recomp desde su GitHub; el juego base siempre lo pones tú.
-        </p>
-      </div>
+      )}
     </div>
   )
+}
+
+/** Las dos secciones, con los gatillos a los lados. El cursor no pasa por ellas: con el ratón se pulsan. */
+function Tabs({ tab, onPick }: { tab: Tab; onPick: (t: Tab) => void }) {
+  const { family, input } = useBpInput()
+  const kind = input === 'mouse' ? 'pad' : input
+  const one = (id: Tab, label: string) => (
+    <button type="button" role="tab" className="bp-disc__tab" aria-selected={tab === id} onClick={() => onPick(id)}>
+      {label}
+    </button>
+  )
+  return (
+    <div className="bp-disc__tabs" role="tablist" aria-label="Descubrir" data-nav-skip="">
+      <Glyph b="lt" family={family} input={kind} />
+      {one('all', 'Todos los juegos')}
+      {one('consoles', 'Por consola')}
+      <Glyph b="rt" family={family} input={kind} />
+    </div>
+  )
+}
+
+const seen = new Set<string>()
+
+/** La carátula, tras un respiro la primera vez: al pasar deprisa no se descargan las que ni llegas a ver. */
+function LateCover({ entry }: { entry: CatalogEntry }) {
+  const src = entry.art?.cover
+  const [go, setGo] = useState(() => !src || seen.has(src))
+  useEffect(() => {
+    if (go) return
+    const t = window.setTimeout(() => {
+      if (src) seen.add(src)
+      setGo(true)
+    }, 110)
+    return () => window.clearTimeout(t)
+  }, [go, src])
+  return go ? <Cover entry={entry} /> : null
 }

@@ -78,14 +78,14 @@ export function SettingsView() {
               <div className="row__label">Carpeta de recomps</div>
               <div className="path">{s.libraryDir}</div>
             </div>
-            <button type="button" className="btn btn--small" onClick={() => void pickLibrary()}>
+            <button type="button" className="btn btn--small" data-nav-default="" onClick={() => void pickLibrary()}>
               Cambiar
             </button>
           </div>
           <div className="row">
             <div className="row__main">
               <div className="row__label">Versiones preliminares</div>
-              <div className="row__sub">Ofrecer también las pre-releases de GitHub.</div>
+              <div className="row__sub only-desk">Ofrecer también las pre-releases de GitHub.</div>
             </div>
             <Toggle on={s.includePrereleases} onChange={(v) => void save({ includePrereleases: v })} label="Versiones preliminares" />
           </div>
@@ -99,14 +99,14 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Copias por juego en este PC</div>
-              <div className="row__sub">Se crea una al cerrar cada partida, antes de actualizar y antes de restaurar.</div>
+              <div className="row__sub only-desk">Se crea una al cerrar cada partida, antes de actualizar y antes de restaurar.</div>
             </div>
             <NumberField value={s.keepBackups} min={1} max={100} onCommit={(n) => void save({ keepBackups: n })} label="Copias por juego en este PC" />
           </div>
           <div className="row">
             <div className="row__main">
               <div className="row__label">Nombre de este PC</div>
-              <div className="row__sub">Aparece en las copias que subes a la nube.</div>
+              <div className="row__sub only-desk">Aparece en las copias que subes a la nube.</div>
             </div>
             <input
               className="input input--short"
@@ -168,7 +168,7 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">{mode === 'bigpicture' ? 'Estás en big picture' : 'Para la tele y el mando'}</div>
-              <div className="row__sub">
+              <div className="row__sub only-desk">
                 Todo el launcher a pantalla grande y con el mando. También se entra con el botón Vista o Guía del mando, y se sale desde la guía.
               </div>
             </div>
@@ -179,21 +179,21 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Abrir el launcher en big picture</div>
-              <div className="row__sub">Útil si el PC está conectado a la tele.</div>
+              <div className="row__sub only-desk">Útil si el PC está conectado a la tele.</div>
             </div>
             <Toggle on={bp.startIn} onChange={(v) => void save({ bigPicture: { startIn: v } })} label="Abrir el launcher en big picture" />
           </div>
           <div className="row">
             <div className="row__main">
               <div className="row__label">Pantalla completa</div>
-              <div className="row__sub">Al entrar en big picture. Al salir, la ventana vuelve como estaba.</div>
+              <div className="row__sub only-desk">Al entrar en big picture. Al salir, la ventana vuelve como estaba.</div>
             </div>
             <Toggle on={bp.fullscreen} onChange={(v) => void save({ bigPicture: { fullscreen: v } })} label="Pantalla completa en big picture" />
           </div>
           <div className="row">
             <div className="row__main">
               <div className="row__label">Sonidos</div>
-              <div className="row__sub">Un toque suave al moverte y al elegir.</div>
+              <div className="row__sub only-desk">Un toque suave al moverte y al elegir.</div>
             </div>
             <Toggle on={bp.sounds} onChange={(v) => void save({ bigPicture: { sounds: v } })} label="Sonidos de big picture" />
           </div>
@@ -299,7 +299,7 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Buscar versiones nuevas al abrir</div>
-              <div className="row__sub">
+              <div className={lu || checked ? 'row__sub' : 'row__sub only-desk'}>
                 {lu
                   ? `Hay una nueva: la ${lu.version}.`
                   : checked
@@ -312,7 +312,7 @@ export function SettingsView() {
           <div className="row">
             <div className="row__main">
               <div className="row__label">Versión del launcher</div>
-              <div className="row__sub">Se descarga desde aquí y se instala al reiniciar, sin tocar tus juegos ni tus partidas.</div>
+              <div className="row__sub only-desk">Se descarga desde aquí y se instala al reiniciar, sin tocar tus juegos ni tus partidas.</div>
             </div>
             {lu ? (
               <button type="button" className="btn btn--small" onClick={openLauncherUpdate}>
@@ -324,11 +324,11 @@ export function SettingsView() {
               </button>
             )}
           </div>
-          <p className="card__text">
+          <p className="card__text only-desk">
             Entiende el formato abierto <span className="mono">recomplauncher.json</span> de RecompLauncher, así que las recomps que lo incluyen se preparan,
             se configuran y guardan sus partidas sin pasos extra.
           </p>
-          <p className="card__text">Este launcher no descarga juegos: cada recomp necesita tu propia copia del juego original.</p>
+          <p className="card__text only-desk">Este launcher no descarga juegos: cada recomp necesita tu propia copia del juego original.</p>
         </section>
       </div>
     </div>

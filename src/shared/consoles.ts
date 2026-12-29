@@ -56,6 +56,7 @@ export const CONSOLES: Record<string, ConsoleInfo> = {
   arcade: { name: 'Arcade', short: 'Arcade', color: '#fbbf24', family: 'otras' },
   pce: { name: 'PC Engine', short: 'PC Engine', color: '#fb923c', family: 'otras' },
   cdi: { name: 'Philips CD-i', short: 'CD-i', color: '#a3a3a3', family: 'otras' },
+  atari2600: { name: 'Atari 2600', short: 'Atari 2600', color: '#e08e5a', family: 'otras' },
   amiga: { name: 'Amiga', short: 'Amiga', color: '#f472b6', family: 'otras' },
   other: { name: 'Otra consola', short: 'Recomp', color: '#9aa0c3', family: 'otras' },
   pc: { name: 'PC', short: 'PC', color: '#9aa0c3', family: 'pc' },
@@ -92,7 +93,8 @@ const ALIASES: Record<string, string> = {
   turbografx: 'pce',
   '32x': 's32x',
   gamegear: 'gg',
-  virtualboy: 'vb'
+  virtualboy: 'vb',
+  a2600: 'atari2600'
 }
 
 /** Identificador de consola a partir de lo que diga el catálogo («Xbox 360», «xbox360», «x360»...). */

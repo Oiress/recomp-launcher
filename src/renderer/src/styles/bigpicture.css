@@ -2,12 +2,13 @@
    Big picture · la interfaz para la tele y el mando
    El proceso principal ajusta el zoom para que el lienzo mida siempre 720 px de alto
    (1280×720 en 16:9). Se parece al menú HOME de la Switch con el tema negro básico: fondo gris
-   liso; arriba tu cuenta, la hora, la conexión y la batería; la fila de iconos con el nombre
-   del elegido encima; los botones redondos debajo y, tras una raya, el mando y sus botones.
-   Las demás pantallas son como sus aplicaciones: su icono y su nombre arriba, con una raya.
+   liso; arriba, siempre en el mismo sitio, los botones redondos de las secciones, en el centro,
+   con tu cuenta a un lado y la conexión, la batería y la hora al otro; en la biblioteca, la fila de
+   carátulas en el centro de la pantalla y, abajo, tras una raya, el mando y sus botones.
    Reglas de la casa:
-   - el foco se ve desde el sofá: el marco cian de la Switch, que va y viene en la fila y en los
+   - el foco se ve desde el sofá: el marco cian de la Switch, que va y viene en las carátulas y en los
      botones redondos, y en las listas un marco con la fila un poco más clara;
+   - ningún texto de relleno: si algo ya se ve en un icono, en una carátula o en la leyenda, no se escribe;
    - nada importante fuera del margen seguro (--bp-safe);
    - sin desenfoques en vivo (backdrop-filter): en teles y portátiles modestos cuestan
      fotogramas. Los paneles son opacos;
@@ -46,7 +47,7 @@
 }
 
 .bp {
-  --bp-top: 78px;
+  --bp-top: 92px;
   --bp-legend: 62px;
   --bp-safe: 48px;
   --bp-panel: rgba(var(--panel-rgb), 0.99);
@@ -54,11 +55,6 @@
   inset: 0;
   overflow: clip;
   font-size: 16px;
-}
-
-/* La portada, con más aire arriba (tu cuenta, como los usuarios de la Switch). */
-.bp[data-home] {
-  --bp-top: 92px;
 }
 
 /* Con el mando o el teclado, el puntero estorba. */
@@ -155,7 +151,7 @@
 
 /*
  * Detrás de todo, el fondo del juego elegido (Backdrop, en BigPicture.tsx). Encima, el gris de la Switch:
- * deja ver el juego arriba, alrededor de la fila, y se cierra abajo, donde van los botones y la leyenda.
+ * deja ver el juego alrededor de la fila y se cierra arriba y abajo, bajo la barra y la leyenda.
  */
 .bp-backdrop {
   position: absolute;
@@ -196,18 +192,20 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(var(--bg-rgb), 0.74) 0%,
-    rgba(var(--bg-rgb), 0.42) 15%,
-    rgba(var(--bg-rgb), 0.42) 50%,
-    rgba(var(--bg-rgb), 0.9) 66%,
-    var(--abyss) 80%
+    rgba(var(--bg-rgb), 0.9) 0%,
+    rgba(var(--bg-rgb), 0.74) 12%,
+    rgba(var(--bg-rgb), 0.4) 26%,
+    rgba(var(--bg-rgb), 0.4) 62%,
+    rgba(var(--bg-rgb), 0.86) 82%,
+    var(--abyss) 92%
   );
 }
 
 /* En la ficha y en «Completados», más apagado: encima va texto. */
 .bp-backdrop.is-dim::after {
   background:
-    linear-gradient(90deg, rgba(var(--bg-rgb), 0.95) 0%, rgba(var(--bg-rgb), 0.86) 34%, rgba(var(--bg-rgb), 0.7) 100%),
+    linear-gradient(180deg, rgba(var(--bg-rgb), 0.6) 0%, rgba(var(--bg-rgb), 0) 24%),
+    linear-gradient(90deg, rgba(var(--bg-rgb), 0.95) 0%, rgba(var(--bg-rgb), 0.88) 34%, rgba(var(--bg-rgb), 0.76) 100%),
     linear-gradient(0deg, var(--abyss) 0%, rgba(var(--bg-rgb), 0) 42%);
 }
 
@@ -219,47 +217,53 @@
   flex-direction: column;
 }
 
+/*
+ * La cabecera, igual en todas las pantallas: en el centro exacto, la barra de secciones; a los lados, tu
+ * cuenta y, con la hora, lo que esté pasando. El nombre de la sección sale debajo de su botón: el de la
+ * abierta o, con el cursor en la barra, el de la que tengas delante.
+ */
 .bp-top {
   position: relative;
   z-index: 2;
   flex: none;
   height: var(--bp-top);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
-  padding: 0 var(--bp-safe);
+  gap: 28px;
+  padding: 0 var(--bp-safe) 20px;
 }
 
-/* Fuera de la portada, la cabecera de la aplicación con una raya debajo, como en la Switch. */
-.bp-top:not(.is-home)::after {
-  content: '';
-  position: absolute;
-  left: calc(var(--bp-safe) - 16px);
-  right: calc(var(--bp-safe) - 16px);
-  bottom: 0;
-  height: 1px;
-  background: var(--line-2);
-}
-
-.bp-top__me {
+.bp-top__side {
   display: flex;
   align-items: center;
   gap: 16px;
   min-width: 0;
 }
 
+.bp-top__side--end {
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.bp-top__filter {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--haze);
+  white-space: nowrap;
+}
+
 /* Tu cuenta de GitHub, como los usuarios de la Switch arriba a la izquierda. */
 .bp-account {
   position: relative;
   flex: none;
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: var(--dusk-2);
   color: var(--haze);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
 }
 
 .bp-account img {
@@ -271,208 +275,189 @@
 
 .bp-account__warn {
   position: absolute;
-  right: 0;
-  bottom: 1px;
-  width: 14px;
-  height: 14px;
+  right: -1px;
+  bottom: 0;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   background: var(--amber);
   box-shadow: 0 0 0 3px var(--abyss);
 }
 
-.bp:not([data-input='mouse']) .bp-account:focus {
-  outline-width: 4px;
-  outline-offset: 4px;
-  animation: sw-cursor-outline 0.9s ease-in-out infinite alternate;
-}
-
-.bp[data-input='mouse'] .bp-account:hover {
-  box-shadow: 0 0 0 3px var(--sw-hi);
-}
-
-.bp-top__filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 14px 0 6px;
-  border-radius: 99px;
-  background: var(--dusk);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--haze);
-  white-space: nowrap;
-}
-
-/* La cabecera de cada pantalla: su icono (o el del juego) y su nombre, como las aplicaciones de la Switch. */
-.bp-head {
+.bp-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-width: 0;
+  gap: 16px;
 }
 
-/* Volver, solo con el ratón (con el mando es B). */
-.bp-head__back {
-  display: none;
+/* En la ficha de un juego, LB y RB son de sus pestañas: aquí se esconden sin mover los botones. */
+.bp-bar.is-quiet > .bp-glyph {
+  visibility: hidden;
+}
+
+/* Un círculo gris con el icono de su color, como los de la Switch; el de la sección abierta, entero de ese color. */
+.bp-sec {
+  position: relative;
   flex: none;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  margin-right: -4px;
-  border-radius: 50%;
-  color: var(--haze);
-}
-
-.bp[data-input='mouse'] .bp-head__back {
   display: grid;
-}
-
-.bp[data-input='mouse'] .bp-head__back:hover {
-  color: var(--moon);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.bp-head__icon {
-  flex: none;
+  place-items: center;
   width: 46px;
   height: 46px;
-  display: grid;
-  place-items: center;
   border-radius: 50%;
   background: var(--dusk-2);
   color: var(--tone, var(--moon));
 }
 
-.bp-head__art {
-  position: relative;
-  flex: none;
-  width: 42px;
-  height: 56px;
-  border-radius: 4px;
-  overflow: clip;
-  background: var(--dusk-2);
+.bp-sec[aria-current='page'] {
+  background: var(--tone);
+  color: #1c1c1c;
 }
 
-.bp-head__art .tile__fallback {
-  padding: 4px;
-  font-size: 8px;
+.bp-sec--library {
+  --tone: #b3a5ff;
 }
-
-.bp-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.bp-head__title {
-  margin: 0;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 26px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.bp-head__sub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  overflow: clip;
-  font-size: 13px;
-  color: var(--haze-2);
-  white-space: nowrap;
-}
-
-.bp-head__sub .console-pill {
-  flex: none;
-}
-
-.bp-head__sub .mono {
-  overflow: clip;
-  text-overflow: ellipsis;
-}
-
-/* El color de cada aplicación: el de su icono, dentro de un círculo gris (como en la Switch). */
-.bp-hb--discover,
-.bp-head__icon--discover {
+.bp-sec--discover {
   --tone: #34d6a2;
 }
-.bp-hb--done,
-.bp-head__icon--done {
+.bp-sec--completed {
   --tone: var(--gold);
 }
-.bp-hb--cloud,
-.bp-head__icon--cloud {
+.bp-sec--cloud {
   --tone: #55a8ff;
 }
-.bp-hb--remote,
-.bp-head__icon--remote {
+.bp-sec--remote {
   --tone: #96d65a;
 }
-.bp-hb--settings,
-.bp-head__icon--settings {
+.bp-sec--settings {
   --tone: #ffae3d;
 }
-.bp-hb--exit {
+
+/* Salir no es una sección: va un poco aparte. */
+.bp-sec--exit {
   --tone: #dcdcdc;
-}
-.bp-head__icon--library {
-  --tone: #ae9fff;
+  margin-left: 14px;
 }
 
-.bp-top__status {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-.bp-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  max-width: 240px;
-  padding: 0 14px 0 11px;
-  border-radius: 99px;
-  background: var(--dusk);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--haze);
+.bp-sec__label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  translate: -50% 0;
   white-space: nowrap;
-  overflow: clip;
-  text-overflow: ellipsis;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--moon);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.bp-chip--live {
-  color: var(--leaf);
-  background: rgba(91, 227, 160, 0.12);
+.bp-sec[aria-current='page'] .bp-sec__label {
+  opacity: 1;
 }
 
-.bp-chip--update {
-  color: #241a00;
-  background: var(--amber);
+.bp:not([data-input='mouse']) .bp-bar:focus-within .bp-sec:not(:focus) .bp-sec__label,
+.bp[data-input='mouse'] .bp-bar:has(.bp-sec:hover) .bp-sec:not(:hover) .bp-sec__label {
+  opacity: 0;
 }
 
-.bp[data-input='mouse'] .bp-chip:hover {
+.bp:not([data-input='mouse']) .bp-sec:focus .bp-sec__label,
+.bp[data-input='mouse'] .bp-sec:hover .bp-sec__label {
+  opacity: 1;
+  color: var(--sw-hi);
+}
+
+/* Lo que esté pasando: un juego abierto, tareas o una versión nueva del launcher. */
+.bp-now {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   background: var(--dusk-2);
   color: var(--moon);
 }
 
-.bp[data-input='mouse'] .bp-chip--update:hover {
-  background: #ffd06e;
+.bp-now--live {
+  color: var(--leaf);
+}
+
+.bp-now--live svg {
+  animation: bp-live 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes bp-live {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.bp-now--update {
   color: #241a00;
+  background: var(--amber);
+}
+
+/* El cursor de la Switch en los redondos. */
+:is(.bp-sec, .bp-account, .bp-now)::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 4px solid var(--sw-hi);
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bp:not([data-input='mouse']) :is(.bp-sec, .bp-account, .bp-now):focus {
+  outline: none;
+}
+
+.bp:not([data-input='mouse']) :is(.bp-sec, .bp-account, .bp-now):focus::after {
+  opacity: 1;
+  animation:
+    sw-cursor 0.9s ease-in-out infinite alternate,
+    sw-pop 0.16s var(--out);
+}
+
+.bp[data-input='mouse'] :is(.bp-sec, .bp-account, .bp-now):hover::after {
+  opacity: 0.5;
+}
+
+/* La conexión y la batería, junto a la hora. */
+.bp-net,
+.bp-battery {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--moon);
+  white-space: nowrap;
+}
+
+/* A pantalla completa cabe todo, también en 16:10 (la Steam Deck). En una ventana más estrecha, fuera lo que ya enseña Windows. */
+@media (max-width: 1100px) {
+  .bp-bar > .bp-glyph,
+  .bp-net,
+  .bp-battery {
+    display: none;
+  }
+}
+
+.bp-net.is-off {
+  color: var(--amber);
+}
+
+.bp-battery.is-low {
+  color: var(--coral);
 }
 
 /* La hora, como la de la Switch: grande y sin negrita. */
 .bp-clock {
+  flex: none;
   min-width: 60px;
   text-align: right;
   font-family: var(--font-display);
@@ -516,17 +501,14 @@
   padding: 18px var(--bp-safe) 40px;
 }
 
-/* El nombre de la sección ya va en la cabecera: de la página queda lo que explica. */
-.bp .bp-page .page__title {
+/* El nombre de la sección ya va arriba, y lo que explica se lee en el escritorio. */
+.bp .bp-page .page__head {
   display: none;
 }
 
-.bp .bp-page .page__head {
-  margin-top: 0;
-}
-
-.bp .bp-page .page__lead {
-  margin-top: 0;
+/* Las explicaciones que en la tele solo estorban (en el escritorio siguen). */
+.bp .only-desk {
+  display: none;
 }
 
 /* ------------------------------ leyenda de botones ------------------------------ */
@@ -689,6 +671,17 @@
 
 .bp-glyph--stick {
   font-size: 11px;
+}
+
+/* Pulsar el stick: el círculo del stick con otro alrededor. */
+.bp-glyph--press {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  background: #2b2e4a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 2px #2b2e4a, inset 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
 .bp-glyph--dpad {
@@ -865,7 +858,7 @@
 
 /* ------------------------------ listas: el marco de la Switch sobre la fila ------------------------------ */
 
-.bp:not([data-input='mouse']) :is(.bp-menu__item, .bp-gtab, .bp-rail, .bp-place, .bp-entry, .bp-guide__item, .bp-guide__game):focus {
+.bp:not([data-input='mouse']) :is(.bp-menu__item, .bp-gtab, .bp-line, .bp-place, .bp-entry, .bp-guide__item, .bp-guide__game):focus {
   outline: 3px solid var(--sw-hi);
   outline-offset: 1px;
   color: var(--moon);
@@ -876,7 +869,7 @@
   color: #ffb3bb;
 }
 
-.bp[data-input='mouse'] :is(.bp-menu__item, .bp-gtab, .bp-rail, .bp-place, .bp-entry, .bp-guide__item, .bp-guide__game):hover:not(:disabled) {
+.bp[data-input='mouse'] :is(.bp-menu__item, .bp-gtab, .bp-line, .bp-place, .bp-entry, .bp-guide__item, .bp-guide__game):hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
 }
 
@@ -955,22 +948,12 @@
 }
 
 .bp-osk__meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 24px;
   font-size: 13px;
   color: var(--haze-2);
 }
 
 .bp-osk__note {
   color: var(--amber);
-}
-
-.bp-osk__hints {
-  display: flex;
-  gap: 16px;
-  margin-left: auto;
 }
 
 .bp-osk__pad {
@@ -1103,7 +1086,7 @@
 
 .bp-files__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
@@ -1349,91 +1332,44 @@
   }
 }
 
+/* Quién eres y qué hora es. */
 .bp-guide__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 20px 22px 12px;
-}
-
-.bp-guide__brand {
-  font-family: var(--font-display);
-  font-weight: 650;
-  font-size: 20px;
-}
-
-.bp-guide__brand .wordmark__re {
-  color: var(--sw-hi);
-  background: none;
-  -webkit-text-fill-color: currentColor;
-}
-
-.bp-guide__brand small {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-  color: var(--haze-2);
-}
-
-.bp-guide__clock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 26px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.bp-guide__clock small {
-  margin-top: 5px;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--haze);
-}
-
-.bp-guide__clock small::first-letter {
-  text-transform: uppercase;
-}
-
-.bp-guide__account {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 16px 6px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
+  padding: 22px 24px 14px;
 }
 
-.bp-guide__account img {
-  width: 34px;
-  height: 34px;
+.bp-guide__head img {
+  flex: none;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
 }
 
-.bp-guide__account .chip__dot {
+.bp-guide__head .chip__dot {
   width: 10px;
   height: 10px;
-  margin: 0 12px;
+  margin: 0 6px;
 }
 
-.bp-guide__account > div {
-  display: flex;
-  flex-direction: column;
+.bp-guide__head b {
+  flex: 1;
   min-width: 0;
-  line-height: 1.25;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
 }
 
-.bp-guide__account b {
-  font-size: 14.5px;
-}
-
-.bp-guide__account small {
-  font-size: 12px;
-  color: var(--haze);
+.bp-guide__clock {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 25px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .bp-guide__scroll {
@@ -1443,21 +1379,21 @@
   padding: 4px 16px 16px;
 }
 
-.bp-guide__section {
-  margin-top: 14px;
+/* Entre un grupo y otro, una raya fina: casi ninguno necesita título. */
+.bp-guide__section + .bp-guide__section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .bp-guide__section h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 26px;
-  margin: 0 6px 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--haze-2);
+  min-height: 28px;
+  margin: 0 12px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--haze);
 }
 
 .bp-guide__clear {
@@ -1479,24 +1415,13 @@
 }
 
 .bp-guide__now-text {
-  display: flex;
-  flex-direction: column;
   flex: 1;
   min-width: 0;
-  line-height: 1.25;
-}
-
-.bp-guide__now-text b,
-.bp-guide__game b {
   overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 15px;
   font-weight: 600;
-}
-
-.bp-guide__now-text small {
-  font-size: 12px;
-  color: var(--leaf);
 }
 
 .bp-guide__task {
@@ -1572,30 +1497,26 @@
 
 .bp-guide__game > span,
 .bp-guide__item > span {
-  display: flex;
-  flex-direction: column;
   flex: 1;
   min-width: 0;
-  line-height: 1.25;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 
 .bp-guide__game small,
 .bp-guide__item small {
+  flex: none;
   font-weight: 500;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--haze-2);
 }
 
 .bp-guide__item > svg {
   flex: none;
   color: var(--haze);
-}
-
-.bp-guide__go {
-  flex: none;
-  color: var(--haze-2);
 }
 
 .bp-guide__item.is-update,
@@ -1652,49 +1573,41 @@
   box-shadow: inset 0 0 0 2px var(--sw-hi);
 }
 
-.bp-guide__empty {
-  margin: 0 6px;
-  font-size: 13.5px;
-  color: var(--haze-2);
-}
-
-.bp-guide__foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 22px 14px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--haze-2);
-}
-
-/* ------------------------------ portada ------------------------------ */
+/* ------------------------------ biblioteca ------------------------------ */
 
 .bp-home {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
 }
 
+/* La fila, en el centro de la pantalla entera (no del hueco entre la barra y la leyenda). */
 .bp-row {
-  flex: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50vh - var(--bp-top));
+  translate: 0 -50%;
 }
 
-/* El nombre del elegido, en cian encima de su icono (lo coloca Home.tsx, que lo sigue al desplazarse la fila). */
+/*
+ * El nombre del elegido, en un globo encima de su carátula: así se lee con cualquier fondo de juego. Es el
+ * mismo de Descubrir. Lo coloca Home.tsx, que lo sigue al desplazarse la fila.
+ */
 .bp-row__label {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
   display: inline-flex;
   align-items: baseline;
   gap: 14px;
-  max-width: calc(100% - 2 * var(--bp-safe));
-  height: 34px;
+  max-width: calc(100% - 2 * var(--bp-safe) + 16px);
+  height: 42px;
   margin: 0;
-  overflow: clip;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #171717;
+  line-height: 42px;
   white-space: nowrap;
-  /* Va sobre el fondo del juego: una sombra suave para que se lea aunque sea claro. */
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.55),
-    0 0 14px rgba(0, 0, 0, 0.4);
   transition: opacity 0.12s;
 }
 
@@ -1704,42 +1617,29 @@
   text-overflow: ellipsis;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 24px;
+  font-size: 22px;
   color: var(--sw-hi);
 }
 
-.bp-row__label .bp-status,
-.bp-row__done,
-.bp-row__av {
+.bp-row__label .bp-status {
   flex: none;
-  font-size: 14px;
+  font-size: 15px;
 }
 
-.bp-row__done,
-.bp-row__av {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 700;
-  color: var(--gold);
-}
-
-.bp-row__av {
-  color: #ff9aa5;
-}
-
-/* Como en la Switch, el nombre va con el cursor: si baja a los botones redondos, se va. */
+/* Como en la Switch, el nombre va con el cursor: si sube a la barra, se va. */
 .bp:not([data-input='mouse']) .bp-row:not(:focus-within) .bp-row__label {
   opacity: 0;
 }
 
+/* Si caben todas, en el centro; si no, la fila corre como la de la Switch. */
 .bp-strip {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  justify-content: safe center;
+  gap: 18px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 12px var(--bp-safe);
+  padding: 14px var(--bp-safe);
   scroll-padding: 0 var(--bp-safe);
   scrollbar-width: none;
 }
@@ -1752,8 +1652,8 @@
 .bp-tile {
   position: relative;
   flex: none;
-  width: 192px;
-  height: 256px;
+  width: 231px;
+  height: 308px;
   border-radius: 4px;
   background: var(--dusk-2);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -1767,8 +1667,7 @@
   overflow: clip;
 }
 
-.bp-art,
-.bp-card__cover img {
+.bp-art {
   display: block;
   width: 100%;
   height: 100%;
@@ -1880,79 +1779,6 @@
   box-shadow: inset 0 0 0 3px var(--line-2);
 }
 
-/* Los botones redondos de debajo, como los de la Switch: un círculo gris con el icono de color. */
-.bp-hbs {
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  margin-top: 36px;
-  padding: 0 var(--bp-safe);
-}
-
-.bp-hb {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 74px;
-}
-
-.bp-hb__disc {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  background: var(--dusk-2);
-  color: var(--tone, var(--moon));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.bp-hb__disc::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border: 4px solid var(--sw-hi);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Su nombre sale debajo, solo el del elegido. */
-.bp-hb__label {
-  position: absolute;
-  top: calc(100% + 14px);
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--sw-hi);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bp:not([data-input='mouse']) .bp-hb:focus {
-  outline: none;
-}
-
-.bp:not([data-input='mouse']) .bp-hb:focus .bp-hb__disc::after {
-  opacity: 1;
-  animation:
-    sw-cursor 0.9s ease-in-out infinite alternate,
-    sw-pop 0.16s var(--out);
-}
-
-.bp:not([data-input='mouse']) .bp-hb:focus .bp-hb__label,
-.bp[data-input='mouse'] .bp-hb:hover .bp-hb__label {
-  opacity: 1;
-}
-
-.bp[data-input='mouse'] .bp-hb:hover .bp-hb__disc {
-  background: rgba(var(--panel-hi-rgb), 1);
-}
-
 /* Abajo, donde la Switch no pone nada: el aviso del elegido o por qué la fila está vacía. */
 .bp-home__note {
   position: absolute;
@@ -1970,9 +1796,8 @@
 
 .bp-home__hint {
   margin: 0;
-  max-width: 70ch;
   text-align: center;
-  font-size: 15px;
+  font-size: 18px;
   color: var(--haze);
 }
 
@@ -2021,7 +1846,7 @@
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 36px;
-  padding: 18px var(--bp-safe) 10px;
+  padding: 10px var(--bp-safe) 10px;
   animation: bp-page-in 0.26s var(--out);
 }
 
@@ -2035,8 +1860,73 @@
 .bp-game__side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-height: 0;
+}
+
+/* Qué juego es: su carátula, su nombre y su consola. */
+.bp-game__id {
+  flex: none;
+  display: flex;
+  gap: 16px;
+}
+
+.bp-game__cover {
+  flex: none;
+  width: 90px;
+  height: 120px;
+  border-radius: 4px;
+  overflow: clip;
+  background: var(--dusk-2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.bp-game__cover .tile__fallback {
+  padding: 8px;
+  font-size: 13px;
+  color: #fff;
+}
+
+.bp-game__names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.bp-game__names h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: clip;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.bp-game__names small {
+  max-width: 100%;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--haze);
+}
+
+.bp-game__console {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--haze);
+}
+
+.bp-game__console svg {
+  color: var(--moon);
 }
 
 .bp-game__actions {
@@ -2082,24 +1972,11 @@
 }
 
 .bp-gtab > span {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 16px;
   line-height: 1.15;
-}
-
-.bp-gtab small {
-  margin-top: 2px;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--haze-2);
 }
 
 /* La pestaña abierta, como la sección elegida en los ajustes de la Switch: en cian y con su raya. */
@@ -2108,35 +1985,11 @@
   box-shadow: inset 4px 0 0 var(--sw-hi);
 }
 
-.bp-gtab.is-on small {
-  color: var(--haze);
-}
-
 .bp-game__body {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: clip;
-}
-
-.bp-game__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 8px 8px;
-}
-
-.bp-game__head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 22px;
-}
-
-.bp-game__tabhint {
-  display: flex;
-  gap: 6px;
 }
 
 .bp .bp-game__scroll {
@@ -2152,320 +2005,406 @@
 .bp-disc {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
-}
-
-.bp-disc__rail {
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 12px 24px var(--bp-safe);
-  scrollbar-width: none;
 }
 
-.bp-disc__rail::-webkit-scrollbar {
-  display: none;
-}
-
-.bp-rail__family {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bp-rail__brand {
-  margin: 14px 12px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--haze-2);
-}
-
-.bp-rail {
+/* Las dos secciones, en el centro como la barra; a un lado la consola abierta y al otro lo que has buscado. */
+.bp-disc__head {
+  flex: none;
+  height: 52px;
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 12px;
-  text-align: left;
+  gap: 28px;
+  padding: 0 var(--bp-safe);
+}
+
+.bp-disc__tabs {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.bp-disc__tab {
+  position: relative;
+  padding: 6px 2px 9px;
   font-family: var(--font-display);
   font-weight: 600;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--haze-2);
+  white-space: nowrap;
+}
+
+.bp-disc__tab[aria-selected='true'] {
+  color: var(--moon);
+}
+
+.bp-disc__tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sw-hi);
+}
+
+.bp[data-input='mouse'] .bp-disc__tab:hover {
+  color: var(--moon);
+}
+
+.bp-disc__where,
+.bp-disc__find {
+  display: flex;
+  min-width: 0;
+}
+
+.bp-disc__find {
+  justify-content: flex-end;
+}
+
+.bp-disc__where button,
+.bp-disc__find button {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--moon);
+}
+
+.bp-disc__find button {
+  gap: 9px;
+  font-size: 17px;
+}
+
+.bp-disc__where svg,
+.bp-disc__find svg {
+  flex: none;
+}
+
+.bp-disc__where button > span,
+.bp-disc__find button > span {
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-disc__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 40px;
+  font-size: 18px;
+  color: var(--haze);
+}
+
+.bp-disc__empty p {
+  margin: 0;
+}
+
+/* La estantería (Shelf.tsx): cada elemento va en su sitio, y solo están los que se ven. */
+.bp-shelf {
+  flex: 1;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding: 0 var(--bp-safe);
+}
+
+.bp-shelf__in {
+  position: relative;
+}
+
+.bp-cell {
+  position: absolute;
+  text-align: left;
+}
+
+/* Un juego en la cuadrícula: su carátula, con el sello de su consola. El nombre, solo el del elegido. */
+.bp-gcard {
+  border-radius: 4px;
+  background: var(--dusk);
+  /* Al subir, que quepa también su nombre. */
+  scroll-margin: 60px 24px 30px;
+}
+
+.bp-gcard__art {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: clip;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.bp-gcard__art > img,
+.bp-gline__art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bp-gcard__art .tile__fallback {
+  padding: 16px 14px 48px;
+  font-size: 18px;
+  color: #fff;
+}
+
+/* El sello: el icono de su consola, abajo a la izquierda, en la esquina. */
+.bp-gcard__stamp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border-radius: 0 10px 0 0;
+  color: #fff;
+  background: rgba(18, 18, 18, 0.9);
+}
+
+.bp .bp-gcard .tile__badge {
+  top: 8px;
+  right: 8px;
+  height: 28px;
+  min-width: 28px;
+  backdrop-filter: none;
+}
+
+.bp .bp-gcard .tile__badge--antivirus {
+  left: 8px;
+  right: auto;
+}
+
+/* El nombre del elegido, en un globo encima, como en «Todos los programas» de la Switch. */
+.bp-gcard__tip {
+  position: absolute;
+  bottom: calc(100% + 13px);
+  left: -7px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  width: max-content;
+  max-width: calc(var(--room) + 7px);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: #171717;
+  line-height: 36px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bp-gcard.is-right .bp-gcard__tip {
+  left: auto;
+  right: -7px;
+}
+
+.bp-gcard__tip b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--sw-hi);
+}
+
+.bp-gcard__tip small {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
   font-size: 14.5px;
   color: var(--haze);
 }
 
-.bp-rail__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c, var(--haze-2));
+/* El cursor, el mismo de la biblioteca. */
+:is(.bp-gcard, .bp-con:not(.bp-line))::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--sw-hi);
+  border-radius: 9px;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.bp-rail__name {
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.bp:not([data-input='mouse']) :is(.bp-gcard, .bp-con:not(.bp-line)):focus {
+  outline: none;
 }
 
-.bp-rail__n {
-  font-family: var(--font-mono);
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--haze-2);
+.bp:not([data-input='mouse']) .bp-gcard:focus,
+.bp[data-input='mouse'] .bp-gcard:hover {
+  z-index: 2;
 }
 
-.bp-rail.is-on {
-  color: var(--moon);
-  background: color-mix(in oklab, var(--c, var(--iris)) 20%, transparent);
+.bp:not([data-input='mouse']) :is(.bp-gcard, .bp-con:not(.bp-line)):focus::after,
+.bp[data-input='mouse'] :is(.bp-gcard, .bp-con:not(.bp-line)):hover::after {
+  opacity: 1;
+  animation:
+    sw-cursor 0.9s ease-in-out infinite alternate,
+    sw-pop 0.16s var(--out);
 }
 
-.bp-disc__main {
+.bp:not([data-input='mouse']) .bp-gcard:focus .bp-gcard__tip,
+.bp[data-input='mouse'] .bp-gcard:hover .bp-gcard__tip {
+  opacity: 1;
+}
+
+/* Una consola en la cuadrícula: su icono, grande, y su nombre debajo. */
+.bp-con:not(.bp-line) {
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  scroll-margin: 24px 24px 30px;
+}
+
+.bp-con:not(.bp-line) .bp-con__art {
+  flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding: 4px var(--bp-safe) 32px 20px;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--dusk);
 }
 
-.bp-disc__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px 16px;
-  margin-bottom: 8px;
-}
-
-.bp-disc__head h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 32px;
-  line-height: 1;
-}
-
-.bp-disc__head p {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--haze);
-}
-
-.bp-disc__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.bp-search {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 220px;
-  max-width: 340px;
-  height: 40px;
-  padding: 0 12px 0 14px;
-  border-radius: 99px;
-  background: rgba(var(--ink-rgb), 0.65);
-  border: 1px solid var(--line-2);
-  font-size: 14px;
-  color: var(--haze);
-}
-
-.bp-search > span:not(.bp-hint) {
+.bp-con:not(.bp-line) .bp-con__name {
+  flex: none;
+  height: 34px;
   overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 36px;
+  color: var(--haze);
 }
 
-.bp-search .bp-hint {
-  margin-left: auto;
-}
-
-.bp-search.has-value {
+.bp:not([data-input='mouse']) .bp-con:not(.bp-line):focus .bp-con__name {
   color: var(--moon);
-  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
-.bp-disc__row {
-  margin-top: 14px;
+/* En lista: una fila por juego o por consola, con una raya fina entre ellas. */
+.bp-line {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+  border-radius: 6px;
 }
 
-.bp-disc__rowhead {
+.bp-line::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.bp-gline__art {
+  flex: none;
+  width: 42px;
+  height: 56px;
+  border-radius: 3px;
+  overflow: clip;
+  background: var(--dusk);
+}
+
+.bp-gline__art .tile__fallback {
+  padding: 4px;
+  font-size: 8px;
+  color: #fff;
+}
+
+.bp-gline__text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 14px;
+  white-space: nowrap;
 }
 
-.bp-disc__rowhead h3 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
+.bp-gline__text b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 18px;
 }
 
-.bp-disc__rowhead h3::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c, var(--iris));
-}
-
-.bp-disc__rowhead span {
-  font-size: 13px;
+.bp-gline__text small {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  font-size: 15px;
   color: var(--haze-2);
 }
 
-.bp-disc__strip {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin: 0 -8px;
-  padding: 14px 8px 12px;
-  scrollbar-width: none;
-}
-
-.bp-disc__strip::-webkit-scrollbar {
-  display: none;
-}
-
-/* Al bajar de fila, que se vea también su título. */
-.bp-disc__strip .bp-card {
-  scroll-margin-top: 52px;
-}
-
-.bp-disc__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-  gap: 18px 14px;
-  padding: 10px 0;
-}
-
-.bp-card {
-  position: relative;
+.bp-gline__av {
   flex: none;
-  width: 116px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-radius: 12px;
-  text-align: left;
-  transform-origin: 50% 40%;
-  transition: transform 0.25s var(--spring);
+  color: #ff9aa5;
 }
 
-.bp-disc__grid .bp-card {
-  width: auto;
+.bp-gline__mine {
+  flex: none;
+  color: var(--leaf);
 }
 
-.bp-card__cover {
-  position: relative;
-  display: block;
-  aspect-ratio: 2 / 3;
-  border-radius: 12px;
-  overflow: clip;
-  background: var(--dusk-2);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  transition: box-shadow 0.2s;
-}
-
-.bp-card__name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: clip;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--moon);
-}
-
-.bp-card__meta {
-  display: flex;
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--haze-2);
-}
-
-.bp:not([data-input='mouse']) .bp-card:focus {
-  outline: none;
-  z-index: 1;
-  transform: scale(1.06);
-}
-
-.bp:not([data-input='mouse']) .bp-card:focus .bp-card__cover {
-  box-shadow:
-    0 0 0 3px var(--abyss),
-    0 0 0 7px var(--sw-hi),
-    0 14px 30px rgba(0, 0, 0, 0.5);
-}
-
-.bp[data-input='mouse'] .bp-card:hover {
-  z-index: 1;
-  transform: scale(1.04);
-}
-
-.bp-card--more .bp-card__cover {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 2px dashed var(--line-2);
-  box-shadow: none;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 14px;
-  text-align: center;
-  color: var(--haze);
-}
-
-.bp-empty {
-  margin: 14px 0;
-  padding: 26px;
-  border-radius: 20px;
-  background: var(--glass);
-  border: 1px solid var(--line);
-  text-align: center;
-  color: var(--haze);
-}
-
-.bp-disc__note {
-  max-width: 72ch;
-  margin: 28px 0 0;
-  font-size: 12.5px;
-  color: var(--haze-2);
-}
-
-/* ------------------------------ conexión y batería ------------------------------ */
-
-.bp-net,
-.bp-battery {
+.bp-gline__console {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 14px;
   font-size: 15px;
   font-weight: 600;
+  color: var(--haze);
+}
+
+.bp-gline__console svg {
   color: var(--moon);
-  white-space: nowrap;
 }
 
-.bp-net.is-off {
-  color: var(--amber);
+.bp-con.bp-line .bp-con__art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
 }
 
-.bp-battery.is-low {
-  color: var(--coral);
+.bp-con.bp-line .bp-con__name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 19px;
+}
+
+.bp-con__n {
+  flex: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--haze-2);
 }
 
 /* ------------------------------ completados ------------------------------ */
@@ -2478,9 +2417,17 @@
   flex-direction: column;
 }
 
-.bp-done__info {
+.bp-done__top {
   flex: none;
-  padding: 16px var(--bp-safe) 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 8px var(--bp-safe) 6px;
+}
+
+.bp-done__info {
+  min-width: 0;
   animation: fade-in 0.2s;
 }
 
@@ -2491,41 +2438,41 @@
   white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 26px;
-  line-height: 1.15;
+  font-size: 27px;
+  line-height: 1.2;
   color: var(--sw-hi);
-}
-
-.bp-done__when {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0 0;
-  font-size: 15px;
-}
-
-.bp-done__when svg {
-  flex: none;
-  color: var(--gold);
-}
-
-.bp-done__when span {
-  color: var(--haze-2);
 }
 
 .bp-done__facts {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
-  min-height: 24px;
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: var(--haze);
+  gap: 20px;
+  height: 28px;
+  margin: 6px 0 0;
+  font-size: 16px;
+  white-space: nowrap;
 }
 
-.bp-done__gone {
-  color: var(--haze-2);
+.bp-done__facts svg {
+  flex: none;
+}
+
+.bp-done__ach {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bp-done__ach.is-perfect {
+  color: var(--gold);
+}
+
+.bp-done__stats {
+  flex: none;
+  margin: 0;
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--haze);
 }
 
 .bp-done__scroll {
@@ -2539,18 +2486,12 @@
   margin-top: 12px;
 }
 
-/* El año en dorado, con una raya hasta cuántos terminaste ese año. */
+/* El año en dorado, con una raya hasta el borde. */
 .bp-done__yhead {
   display: flex;
   align-items: center;
   gap: 14px;
   margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--haze-2);
-}
-
-.bp-done__yhead b {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
@@ -2559,14 +2500,9 @@
 
 .bp-done__yhead::after {
   content: '';
-  order: 1;
   flex: 1;
   height: 1px;
   background: var(--line);
-}
-
-.bp-done__yhead span {
-  order: 2;
 }
 
 .bp-done__grid {
@@ -2603,21 +2539,6 @@
   filter: saturate(0.5) brightness(0.8);
 }
 
-.bp-dtile__date {
-  position: absolute;
-  left: 7px;
-  bottom: 7px;
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  background: rgba(20, 20, 20, 0.84);
-}
-
 .bp-dtile__seal {
   position: absolute;
   top: 7px;
@@ -2639,7 +2560,7 @@
   animation: holo 4s linear infinite;
 }
 
-/* El cursor, el mismo de la portada. */
+/* El cursor, el mismo de la biblioteca. */
 .bp-dtile::after {
   content: '';
   position: absolute;
@@ -2715,9 +2636,9 @@
   }
 }
 
-/* ---------- Aviso de antivirus en la portada (catalog/antivirus.md) ---------- */
+/* ---------- Aviso de antivirus en la biblioteca (catalog/antivirus.md) ---------- */
 
-/* Abajo, bajo los botones redondos: el motivo en dos líneas como mucho (entero, en la ficha). */
+/* Bajo la fila: el motivo en dos líneas como mucho (entero, en la ficha). */
 .bp-needs {
   display: flex;
   align-items: center;
@@ -2728,23 +2649,12 @@
   font-size: 14px;
 }
 
-.bp-needs > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .bp-needs__text {
+  min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: clip;
-}
-
-.bp-needs small {
-  font-size: 12.5px;
-  color: var(--haze);
 }
 
 .bp-needs > svg {
@@ -2756,7 +2666,7 @@
 }
 
 .bp-needs--antivirus {
-  background: rgba(255, 107, 122, 0.12);
+  background: rgba(64, 40, 44, 0.96);
   border: 1px solid rgba(255, 107, 122, 0.4);
   color: #ffdfe3;
 }
@@ -2774,19 +2684,4 @@
 .bp-needs__action {
   flex: none;
   margin-left: 6px;
-}
-
-.bp-card__av {
-  color: #ffc2c9;
-  font-weight: 700;
-}
-
-/* Con la etiqueta, la línea se parte entre una cosa y otra, no dentro de «219 MB». */
-.bp-card__meta:has(.bp-card__av) {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-
-.bp-card__meta:has(.bp-card__av) > span {
-  white-space: nowrap;
 }

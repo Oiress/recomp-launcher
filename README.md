@@ -51,17 +51,16 @@ Para la nube y para descargar sin límites hace falta tu cuenta de GitHub, de un
 
 Es el launcher entero a pantalla grande, para usarlo en la tele con el mando. Se parece al menú HOME de la Switch con su tema negro:
 
-- arriba, tu cuenta de GitHub, la hora y la conexión;
-- en medio, la fila de tus juegos, con sus carátulas (las mismas que en el escritorio) y el nombre del elegido encima en cian. Los que no tienes instalados salen apagados, con una nube;
-- debajo, los botones redondos: Descubrir, Completados, Nube, Android, Ajustes y Salir;
+- arriba, igual en todas las pantallas, la barra de secciones en el centro: Biblioteca, Descubrir, Completados, Nube, Android, Ajustes y Salir. A su izquierda, tu cuenta de GitHub; a su derecha, la conexión y la hora y, si hay un juego abierto, una tarea en marcha o una versión nueva, un botón que lo dice;
+- en el centro de la pantalla, la fila de tus juegos, con sus carátulas (las mismas que en el escritorio) y el nombre del elegido encima en cian. Los que no tienes instalados salen apagados, con una nube;
 - abajo, tras una raya, el mando y qué hace cada botón.
 
 Detrás, el fondo del juego en el que estás: cambia al moverte por la fila, y también en su ficha y en Completados.
 
-Cada pantalla se abre como una aplicación de la Switch, con su icono y su nombre arriba. B vuelve al inicio, al botón de donde saliste.
+LB y RB pasan de una sección a otra desde cualquier pantalla, y subiendo con la cruceta se llega a la barra. B vuelve a la biblioteca.
 
 - **Entrar.** Pulsa el botón Vista o Guía del mando, o ve a **Ajustes → Big picture**. Si el PC está conectado a la tele, activa «Abrir el launcher en big picture».
-- **Salir.** Con el botón redondo «Salir de big picture» o, desde la guía, con «Volver al escritorio».
+- **Salir.** Con el último botón de la barra, «Salir de big picture», o desde la guía, con «Volver al escritorio».
 
 Tiene todo lo del escritorio: instalar, preparar, versiones, partidas, mods, logros, Descubrir, Nube, Android y Ajustes. Abajo, una leyenda dice qué hace cada botón donde estás. Usa los dibujos de tu mando (Xbox, PlayStation o Nintendo) o, si usas el teclado, sus teclas.
 
@@ -69,11 +68,12 @@ Tiene todo lo del escritorio: instalar, preparar, versiones, partidas, mods, log
 | --- | --- | --- |
 | Cruceta o stick izquierdo | Flechas | Moverse |
 | Stick derecho | — | Desplazar los textos y las listas largas |
+| Pulsar el stick derecho (RS) | V | En Descubrir, cambiar entre cuadrícula y lista |
 | A | Intro o espacio | Aceptar |
 | B | Retroceso | Atrás |
 | X, Y | X, Y | Lo que diga la leyenda: la ficha, el filtro, buscar… |
 | LB, RB | Q, E | Cambiar de sección o, en la ficha de un juego, de pestaña |
-| LT, RT | Re Pág, Av Pág | Saltar una página en las listas largas |
+| LT, RT | Re Pág, Av Pág | En Descubrir, pasar de «Todos los juegos» a «Por consola»; en las demás pantallas, saltar una página en las listas largas |
 | Menú | M | Opciones del juego elegido |
 | Guía o Vista | Esc | La guía |
 
@@ -89,7 +89,14 @@ Para escribir sale un teclado en pantalla. Con el teclado del PC se escribe dire
 
 Pulsar A sobre un juego que no tienes abre su ficha: nada se descarga por accidente.
 
-**Completados.** El botón redondo del trofeo abre tus juegos terminados, por años, con el día en cada uno. Arriba sale el elegido: cuándo lo terminaste, cuánto le echaste y sus logros. A abre su ficha y Menú deja cambiar el día o quitarlo. Para marcar uno, en su menú de opciones: «Marcar como completado».
+**Descubrir.** Son dos secciones, y LT y RT pasan de una a otra:
+
+- «Todos los juegos»: el catálogo entero, con los más descargados primero. Cada carátula lleva abajo a la izquierda el dibujo de su consola;
+- «Por consola»: la lista de consolas. Al pulsar una salen sus juegos, y B vuelve a la lista.
+
+Las dos se ven en cuadrícula o en lista, y se cambia pulsando el stick derecho. Y busca, también dentro de una consola, y X añade una recomp por el enlace de su repositorio.
+
+**Completados.** El trofeo de la barra abre tus juegos terminados, por años. Arriba sale el elegido: cuándo lo terminaste, cuánto le echaste y sus logros. A abre su ficha y Menú deja cambiar el día o quitarlo. Para marcar uno, en su menú de opciones: «Marcar como completado».
 
 ## Jugar en Android
 

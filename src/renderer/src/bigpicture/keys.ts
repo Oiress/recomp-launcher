@@ -7,7 +7,7 @@ import type { Sound } from './sounds'
  * Sirven a la vez para actuar y para la leyenda de abajo («Ⓐ Jugar  ⓧ Ficha»).
  */
 
-export type Action = 'a' | 'b' | 'x' | 'y' | 'start' | 'lb' | 'rb' | 'lt' | 'rt'
+export type Action = 'a' | 'b' | 'x' | 'y' | 'start' | 'lb' | 'rb' | 'lt' | 'rt' | 'rs'
 
 export interface Binding {
   /** Lo que pone la leyenda; una función para lo que depende del elemento enfocado. */

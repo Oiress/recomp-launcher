@@ -6,6 +6,3 @@ export const isLinux = (): boolean => window.rl?.platform === 'linux'
  * la hay, la de Windows (que se abre con Proton). Para frases como «sin descarga para …».
  */
 export const downloadsFor = (): string => (isLinux() ? 'Linux ni Windows' : 'Windows')
-
-/** Dónde se abre una carpeta. */
-export const fileManager = (): string => (isLinux() ? 'tu gestor de archivos' : 'el Explorador de Windows')

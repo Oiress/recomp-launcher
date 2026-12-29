@@ -18,6 +18,7 @@ const KEYS: Record<GlyphName, string> = {
   rb: 'E',
   lt: 'RePág',
   rt: 'AvPág',
+  rs: 'V',
   dpad: '↑↓←→',
   'dpad-h': '←→',
   rstick: 'Rueda'
@@ -35,6 +36,9 @@ const SHOULDERS: Record<PadFamily, Record<'lb' | 'rb' | 'lt' | 'rt', string>> = 
   nintendo: { lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR' }
 }
 
+/** Pulsar el stick derecho. */
+const STICK: Record<PadFamily, string> = { xbox: 'RS', playstation: 'R3', nintendo: 'R' }
+
 /** El botón tal como lo ves en tu mando (o la tecla, si usas el teclado). */
 export function Glyph({ b, family, input }: { b: GlyphName; family: PadFamily; input: InputKind }) {
   if (input === 'keyboard') return <kbd className="bp-glyph bp-glyph--key">{KEYS[b]}</kbd>
@@ -47,6 +51,13 @@ export function Glyph({ b, family, input }: { b: GlyphName; family: PadFamily; i
   }
   if (b === 'lb' || b === 'rb' || b === 'lt' || b === 'rt') {
     return <span className={`bp-glyph bp-glyph--shoulder bp-glyph--${b}`}>{SHOULDERS[family][b]}</span>
+  }
+  if (b === 'rs') {
+    return (
+      <span className="bp-glyph bp-glyph--press" aria-label="Pulsar el stick derecho">
+        {STICK[family]}
+      </span>
+    )
   }
   if (b === 'start') {
     return (

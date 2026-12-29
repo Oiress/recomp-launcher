@@ -4,7 +4,7 @@ import { antivirusFor } from '@shared/antivirus'
 import { curatedRecomps } from '@shared/catalog'
 import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
 import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
-import type { AddPreview, CatalogEntry, CatalogFile, ReleaseInfo, RLInput } from '@shared/types'
+import type { AddPreview, CatalogEntry, CatalogFile, DiscoverEntry, ReleaseInfo, RLInput } from '@shared/types'
 import { isSetupExe } from './assetpick'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { ForgeError, repoFile, repoInfo, type RepoInfo } from './forge'
@@ -289,6 +289,38 @@ export async function discover(
     })
     .sort((x, y) => consoleRank(x.console) - consoleRank(y.console) || y.count - x.count)
   return { total: groups.reduce((n, g) => n + g.count, 0), groups }
+}
+
+/**
+ * Todas las recomps para Windows en una sola lista (Descubrir en big picture, que la agrupa y la busca por su cuenta):
+ * primero las de consola y detrás las de PC y móvil; en cada parte, de más a menos descargadas. De cada una va lo
+ * justo para pintarla y añadirla. Las que ha marcado un antivirus llevan su aviso, como en `discover`, y las del
+ * curado que el público no tiene van con `unlisted`: big picture las pone delante en su consola, igual que él.
+ */
+export async function discoverAll(): Promise<DiscoverEntry[]> {
+  const apps = await recompLauncherApps()
+  const curated = await curatedCatalog()
+  const rows: { entry: DiscoverEntry; downloads: number }[] = []
+  const listed = new Set<string>()
+  for (const a of apps) {
+    if (!a.repo || !a.systems?.includes('windows')) continue
+    listed.add(a.repo.toLowerCase())
+    rows.push({ entry: rlToEntry(a), downloads: a.downloads ?? 0 })
+  }
+  for (const e of curated.recomps) if (!listed.has(repoLabel(e).toLowerCase())) rows.push({ entry: { ...e, console: consoleId(e.console), unlisted: true }, downloads: 0 })
+  const last = (e: CatalogEntry): number => (consoleInfo(e.console).family === 'pc' ? 1 : 0)
+  rows.sort((x, y) => last(x.entry) - last(y.entry) || y.downloads - x.downloads)
+  return rows.map(({ entry: e }) => ({
+    id: e.id,
+    name: e.name,
+    project: e.project,
+    repo: e.repo,
+    ...(e.host ? { host: e.host } : {}),
+    console: e.console,
+    art: { cover: e.art?.cover, accent: e.art?.accent },
+    antivirus: antivirusFor(e, curated.antivirus),
+    ...(e.unlisted ? { unlisted: true } : {})
+  }))
 }
 
 /* ------------------ añadir un recomp desde GitHub, Gitea o Forgejo ------------------ */

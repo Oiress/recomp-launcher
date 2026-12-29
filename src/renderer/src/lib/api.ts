@@ -7,6 +7,7 @@ import type {
   CatalogEntry,
   CloudInfo,
   CloudSnapshot,
+  DiscoverEntry,
   FsListing,
   FsPlace,
   GameSettingRow,
@@ -154,6 +155,8 @@ export const api = {
   setToken: (token: string | null) => call<GithubStatus>('rl:setToken', token),
 
   discover: (q: string, scope: 'consoles' | 'all' = 'consoles', only?: string) => call<DiscoverResult>('rl:discover', q, scope, only ?? ''),
+  /** Todas, en una lista: lo justo de cada una para pintarla y añadirla (Descubrir en big picture). */
+  discoverAll: () => call<DiscoverEntry[]>('rl:discoverAll'),
   previewAdd: (url: string) => call<AddPreview>('rl:previewAdd', url),
   addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),
   removeEntry: (id: string) => call<void>('rl:removeEntry', id),

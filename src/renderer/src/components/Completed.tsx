@@ -47,31 +47,13 @@ export function completedWhen(key: string): string {
   return `el ${completedDate(key, true)}`
 }
 
-/** Cuánto hace, a lo grande: «hoy», «ayer», «hace 3 días», «hace 2 semanas», «hace 5 meses», «hace 2 años». */
-export function completedAgo(key: string): string {
-  const d = parseDay(key)
-  const t = parseDay(todayKey())
-  const dd = dayDate(key)
-  const td = dayDate(todayKey())
-  if (!d || !t || !dd || !td) return ''
-  const days = Math.round((td.getTime() - dd.getTime()) / 86_400_000)
-  if (days <= 0) return 'hoy'
-  if (days === 1) return 'ayer'
-  if (days < 14) return `hace ${days} días`
-  const months = (t.year - d.year) * 12 + (t.month - d.month) - (t.day < d.day ? 1 : 0)
-  if (months < 1) return `hace ${Math.floor(days / 7)} semanas`
-  if (months < 12) return months === 1 ? 'hace 1 mes' : `hace ${months} meses`
-  const years = Math.floor(months / 12)
-  return years === 1 ? 'hace 1 año' : `hace ${years} años`
-}
-
 /** El juego tal como se pinta: el de tu biblioteca si sigue en ella; si no, lo que se apuntó al marcarlo. */
 export function completedEntry(c: CompletedGame, game?: GameView): CatalogEntry {
   return game?.entry ?? { id: c.id, name: c.name, console: c.console, repo: c.repo ?? '', host: c.host, art: c.art }
 }
 
 /** Las cifras de la cabecera, en frases cortas. */
-export function statsLine(s: CompletedStats): string[] {
+function statsLine(s: CompletedStats): string[] {
   const out = [s.count === 1 ? '1 juego terminado' : `${s.count} juegos terminados`]
   if (s.seconds >= 3600) out.push(`${Math.round(s.seconds / 3600)} h para terminarlos`)
   if (s.consoles > 1) out.push(`de ${s.consoles} consolas`)
@@ -89,7 +71,7 @@ export function CompletedSeal({ perfect, className }: { perfect?: boolean; class
 }
 
 /** Lo que llevabas al terminarlo, en una línea: «en 23 h · 41 de 50 logros · versión 1.2.0». */
-export function completedFacts(c: CompletedGame, game?: GameView): string[] {
+function completedFacts(c: CompletedGame, game?: GameView): string[] {
   const out: string[] = []
   if (c.playSeconds && c.playSeconds >= 60) out.push(`en ${playTime(c.playSeconds)}`)
   const ach = completedAchievements(c, game?.extras?.achievements)

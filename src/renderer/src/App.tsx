@@ -517,7 +517,6 @@ export function App() {
           <BigPicture
             games={games}
             visible={visible}
-            installedCount={installedCount}
             selected={selected}
             onSelect={select}
             filter={filter}

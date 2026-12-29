@@ -118,6 +118,10 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - `src/main/inilines.ts`: leer y cambiar una clave de un INI o un TOML. Con un `settings.ini` como el de PokePark (un comentario detrás de cada valor y de algunas secciones): que lee el valor sin el comentario, que al cambiarlo el comentario se queda y que no repite secciones. Y que lo de los demás sigue igual: un `;` o un `#` sin espacio delante es parte del valor, y en TOML no cambia nada;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
+  - Lo de Descubrir en big picture que no depende de la página: `node --import ./tests/ts-resolve.mjs tests/bigpicture.mjs`.
+    - `bigpicture/shelfMath.ts`, las cuentas de la estantería: dónde va cada juego, en cuadrícula y en lista; que solo se pintan los que se ven y los de alrededor del foco, también con miles; dónde cae el foco tras el stick derecho, y que el elegido queda a la vista al cambiar de vista;
+    - `bigpicture/catalogList.ts`: buscar sin tildes ni mayúsculas, el orden de las consolas, las del catálogo curado que no están en el público, delante en su consola, y cuándo se enseña el nombre del proyecto;
+    - `lib/consoleArt.ts`: que cada consola de `consoles.ts` tiene su propio dibujo. Una consola nueva necesita el suyo.
   - `src/shared/completed.ts`, los juegos completados:
     - los días: `parseDay` (solo los que existen, sin hora), `daysInMonth` y `validCompletionDay` (de 1970 a hoy);
     - `mergeCompleted`: gana el que cambió más tarde, también una marca de quitado; lo que llega roto se ignora y el original no se toca;
@@ -152,6 +156,8 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   ```
   Llévala con `playwright-core` (`chromium.connectOverCDP`) y mira las capturas. Así no se toca el perfil del usuario.
   - **La nube, apagada en el perfil de prueba** (`cloud.enabled: false` y sin `repo` en su `settings.json`). La sesión de GitHub sale de `gh`, así que una prueba con la nube encendida subiría partidas y `data/library.json` al repositorio real del usuario.
+    - Apagada no basta: el botón «Activar con un repositorio privado» de Nube la enciende con esa sesión y sube al momento la biblioteca de prueba. Pasó el 2026-12-29, con un script que pulsaba A sin mirar en qué pantalla estaba.
+    - Por eso la app de prueba se arranca sin sesión, con GitHub CLI escondido (ver «El índice de releases, sin sesión de GitHub»), salvo que la prueba la necesite. Entonces, en Nube no se pulsa nada.
   - **La biblioteca, en una carpeta de prueba** (`libraryDir` en su `settings.json`). Sin ella, el perfil nuevo usa `D:\Games\Recomps` si existe `D:\Games` (`defaultLibraryDir`, en `paths.ts`), que puede ser la biblioteca de verdad del usuario: se instalaría encima de sus juegos.
   - **Las entradas de `fromLauncher`** solo salen si la versión de la app es la de su grupo o una más nueva. En la copia de prueba, sube la `version` de su `package.json`.
   - Cierra la app de prueba al acabar: abierta, sigue sincronizando. Cierra solo tus procesos, por su `--user-data-dir` en la línea de órdenes. Nunca todos los `electron.exe`: pueden ser la prueba de otra sesión.
@@ -179,7 +185,9 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - El mando se lee en cada fotograma. Si la ventana de prueba queda tapada por otras, Chromium le frena los fotogramas y el mando simulado pierde pulsaciones (el teclado no). Arráncala con `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling`.
     - Con `bigPicture.startIn: true` en el `settings.json` de prueba, la app arranca ya en big picture.
     - Si la página se cargó sin mando, big picture no lo lee hasta el aviso `gamepadconnected`. Tras sustituir `navigator.getGamepads`, lánzalo: `window.dispatchEvent(new Event('gamepadconnected'))`.
-    - En la ficha de un juego sin instalar, el foco empieza en «Instalar»: A lo descarga de verdad (a la biblioteca de prueba). Mira dónde está el foco antes de pulsar A.
+    - Tras pulsar y tras soltar cada botón, espera dos `requestAnimationFrame` de la página: con una espera fija, si la ventana va lenta la pulsación se pierde.
+    - En la ficha de un juego sin instalar, el foco empieza en «Instalar»: A lo descarga de verdad (a la biblioteca de prueba). No basta con saber dónde debería estar el foco: si una pantalla tarda o falla, la A cae en otra. Que el script mire antes lo que haría la A (la leyenda y el botón enfocado) y no la pulse si instala, actualiza, prepara o juega.
+    - Sin conexión, Descubrir no da error: enseña solo los juegos del catálogo curado. Para ver el error y «Reintentar», haz que falle `discoverAll` en el `out/main/index.js` de la copia de prueba.
 - **Juego falso para la preparación.** Una carpeta con su `recomplauncher.json` y un `recomplauncher.cmd` que imprime `progress <0..1> <texto>`. Hay que cubrir cuatro casos: el normal, una compilación larga, uno que pasa el testigo a otro programa y uno que falla.
   - Y al actualizar: se vuelve a preparar solo con la copia de la otra vez; si ya no está donde estaba, avisa y la ventana de preparar sale rellenada.
 - **Repositorios fuera de GitHub, con un Gitea falso** en 127.0.0.1 (el launcher solo usa http en este PC). Imita `/api/v1/repos/<o>/<r>`, `/releases?limit=N` (con `pre-release=false`), `/releases/tags/<tag>`, `/raw/<fichero>` y la descarga de los ficheros de la release.
@@ -286,7 +294,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `config.ts` e `inilines.ts`: los ajustes de cada juego, en su INI, TOML o JSON. `inilines.ts` lee y cambia una clave línea a línea, sin tocar comentarios, orden ni claves desconocidas; en un INI, un «;» con un espacio delante es un comentario, como en inih. No depende de Electron;
-  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Descubrir enseña el catálogo público de recomplauncher.com y, delante en su consola, los del curado que esa web no tiene. Al añadir un repositorio del curado (uno que quitaste), vuelve su entrada del catálogo. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
+  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Descubrir enseña el catálogo público de recomplauncher.com y, delante en su consola, los del curado que esa web no tiene. Al añadir un repositorio del curado (uno que quitaste), vuelve su entrada del catálogo. Big picture pide la lista entera de una vez (`discoverAll`), con lo justo de cada juego, y la busca y la agrupa él; las del curado que esa web no tiene van con `unlisted`. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `trophies.ts`: los trofeos de PlayStation que guarda el propio juego (Astro Bot), para las entradas con `trophies`.
     - La lista, los textos y los iconos salen del `trophy00.ucp` de la copia, también de los metadatos de un `.pkg` si no van cifrados. Lo conseguido, de sus `.txt` y `.stats.txt`.
@@ -356,17 +364,22 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar; `Completed.tsx`, los completados: la vitrina de la biblioteca, el sello de las carátulas, la ventana del día y la celebración (`lib/celebrate.ts`), con su estilo en `styles/completed.css`;
   - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
   - `bigpicture/`: big picture, la interfaz para la tele y el mando.
-    - `BigPicture.tsx`: el armazón. Lleva las secciones (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la fila, el de Completados o, más apagado, el de su ficha.
+    - `BigPicture.tsx`: el armazón. Lleva la sección abierta (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la fila, el de Completados o, más apagado, el de su ficha.
+    - `TopBar.tsx`: la barra de arriba, igual en todas las pantallas: tu cuenta, las secciones en el centro exacto, y la conexión, la batería y la hora. Si pasa algo, un solo botón con lo más importante (el juego abierto, una tarea o la versión nueva), porque en 16:10 (la Steam Deck) no cabe más; la guía lo enseña todo.
     - `nav.ts`: el foco.
       - Se mueve por la pantalla con las reglas de Android (`fit` y `beats`).
       - Cada capa devuelve el foco a donde estaba al cerrarse.
       - Cada grupo recuerda dónde estabas.
-      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada y las de cada año en Completados).
-    - `keys.ts`: lo que hace cada botón donde está el foco (`useBindings`). Sirve a la vez para actuar y para la leyenda.
+      - Si desaparece lo que lo tenía, se queda en el contenido (`data-nav-main`). Si ahí no hay nada porque está cargando, espera en la sección abierta de la barra y entra cuando lo haya.
+      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (la de la portada, las de cada año en Completados, las de Descubrir y la barra).
+      - Con `data-nav-speed`, el stick derecho desplaza más deprisa (las listas de Descubrir).
+    - `keys.ts`: lo que hace cada botón donde está el foco (`useBindings`). Sirve a la vez para actuar y para la leyenda. Con `data-bp-keys` en la raíz de una pantalla, sus botones valen también con el foco en la barra de arriba.
     - Pantallas:
-      - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de carátulas, las mismas que en el escritorio, con el nombre del elegido encima y los botones redondos debajo), y la pantalla de Completados;
+      - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de carátulas, las mismas que en el escritorio, centrada en la pantalla y con el nombre del elegido encima), y la pantalla de Completados;
       - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
-      - `Discover.tsx`: Descubrir;
+      - `Discover.tsx`: Descubrir. «Todos los juegos» y «Por consola» (LT y RT), en cuadrícula o en lista (pulsar el stick derecho). Se apoya en:
+        - `Shelf.tsx`, una estantería que solo pinta lo que se ve: son más de tres mil juegos. Sus cuentas, en `shelfMath.ts`;
+        - `catalogList.ts`: buscar y repartir por consolas;
       - `Guide.tsx`: la guía;
       - `Menu.tsx`: el menú de opciones;
       - `Keyboard.tsx`: el teclado en pantalla;
@@ -374,6 +387,8 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
     - `Glyph.tsx`: los botones de cada mando, o las teclas.
     - `sounds.ts`: los sonidos, sintetizados al momento.
     - Las vistas, las pestañas de la ficha y los diálogos de escritorio se usan dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando: un botón, no solo un `title` o un clic derecho.
+    - Los textos, los justos. Big picture esconde el título de cada vista (`.page__head`) y lo que lleve la clase `only-desk`: las explicaciones que solo hacen falta en el escritorio.
+  - `components/ConsoleIcon.tsx` y `lib/consoleArt.ts`: el dibujo de cada consola, en un solo color. Son dibujos nuestros, no logotipos.
   - `lib/gameActions.ts`: las acciones de un juego que piden confirmación (forzar cierre, desinstalar y quitar). Son las mismas en la ficha de escritorio y en big picture.
   - `lib/gamepad.ts`: lee el mando (repetición al mantener, sticks y tipo de mando).
   - `styles/bigpicture.css`: el estilo de big picture, como el menú HOME de la Switch con el tema negro. Va sobre un lienzo de 720 px, con margen de seguridad para la tele y el foco en el marco cian de la Switch.
@@ -505,7 +520,7 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
 - **Modo Deck**: la interfaz para el mando, como big picture en el PC (`src/android/src/deck/`).
   - Se enciende sola con un mando conectado (también el de una consola Android) o en una tele con Android TV. En Ajustes se pone «Siempre» o «Nunca».
   - Funciona como big picture: lo que hace cada botón sale de `useBindings`, y la leyenda también.
-  - Y se ve como él: el menú HOME de la Switch con el tema negro, con la fila de carátulas, los botones redondos debajo y, detrás, el fondo del juego elegido.
+  - Y se ve como él: el menú HOME de la Switch con el tema negro, con la fila de carátulas y, detrás, el fondo del juego elegido. Las secciones siguen en unos botones redondos debajo de la fila, no en una barra arriba como en el PC.
   - El foco se mueve con `lib/spatial.ts`, y lo que se escribe va con su teclado en pantalla (`deck/Keyboard.tsx`).
   - Ajustes, la nube y los diálogos son los de la interfaz táctil, dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando.
 

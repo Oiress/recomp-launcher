@@ -84,6 +84,12 @@ export interface CatalogEntry {
   addedAt?: string
 }
 
+/** Una recomp de la lista entera de Descubrir (big picture). */
+export interface DiscoverEntry extends CatalogEntry {
+  /** Está en el catálogo curado y no en el público: no se sabe cuánto se descarga. */
+  unlisted?: boolean
+}
+
 /** Dónde están los trofeos de un juego que los guarda con el almacén de AnyPS5. Solo se leen. */
 export interface TrophySpec {
   /**

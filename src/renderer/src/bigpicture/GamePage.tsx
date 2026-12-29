@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { History, Info, Puzzle, Save, SlidersHorizontal, Trophy, Wrench, type LucideIcon } from 'lucide-react'
+import { consoleInfo } from '@shared/consoles'
 import type { GameView } from '@shared/types'
 import { AntivirusNotice } from '../components/Antivirus'
 import { completedDate } from '../components/Completed'
+import { ConsoleIcon } from '../components/ConsoleIcon'
 import { ManageTab, SavesTab, SettingsTab } from '../components/GameSheet'
 import { AchievementsTab } from '../components/sheet/AchievementsTab'
 import { ModsTab } from '../components/sheet/ModsTab'
@@ -12,14 +14,14 @@ import { useAccent } from '../lib/art'
 import { useApp, type SheetTab } from '../lib/context'
 import { statusKind, statusText } from '../lib/gameActions'
 import { PrimaryAction } from '../views/Library'
-import { Hint } from './Glyph'
+import { projectOf } from './catalogList'
+import { GameArt } from './Home'
 import { useBindings } from './keys'
 import { focusEl } from './nav'
 
 interface TabInfo {
   id: SheetTab
   label: string
-  hint?: string
   Icon: LucideIcon
 }
 
@@ -29,30 +31,26 @@ export function gameTabs(game: GameView): TabInfo[] {
   const ex = game.extras
   if (!inst) {
     return [
-      { id: 'manage', label: 'Información', hint: 'Qué necesita y cómo instalarlo', Icon: Info },
-      { id: 'versions', label: 'Versiones', hint: game.latest ? `Última: ${game.latest.version}` : undefined, Icon: History }
+      { id: 'manage', label: 'Información', Icon: Info },
+      { id: 'versions', label: 'Versiones', Icon: History }
     ]
   }
   const ach = ex?.achievements
-  const mods = ex?.mods
-  // Con trofeos o logros del propio juego, sin la lista: los que llevas, si llevas alguno.
-  const achHint = (a: NonNullable<typeof ach>): string =>
-    a.ready ? `${a.unlocked} de ${a.total}` : !a.kind ? 'Aún no hay ninguno' : a.unlocked ? `${a.unlocked} ${a.unlocked === 1 ? 'conseguido' : 'conseguidos'}` : 'Aún sin la lista'
   return [
-    { id: 'saves', label: 'Partidas', hint: 'Copias en este PC y en tu nube', Icon: Save },
-    ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', hint: achHint(ach), Icon: Trophy }] : []),
-    ...(mods ? [{ id: 'mods' as const, label: 'Mods', hint: `${mods.enabled} de ${mods.installed} activos`, Icon: Puzzle }] : []),
-    { id: 'versions', label: 'Versiones', hint: inst.version ? `Tienes la ${inst.version}` : undefined, Icon: History },
-    { id: 'settings', label: 'Ajustes', hint: 'Del juego y de arranque', Icon: SlidersHorizontal },
-    { id: 'manage', label: 'Gestionar', hint: 'Carpetas, herramientas y quitar', Icon: Wrench }
+    { id: 'saves', label: 'Partidas', Icon: Save },
+    ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', Icon: Trophy }] : []),
+    ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods', Icon: Puzzle }] : []),
+    { id: 'versions', label: 'Versiones', Icon: History },
+    { id: 'settings', label: 'Ajustes', Icon: SlidersHorizontal },
+    { id: 'manage', label: 'Gestionar', Icon: Wrench }
   ]
 }
 
 /**
- * La ficha de un juego en big picture, como los ajustes de la Switch: arriba el juego (lo pone
- * la cabecera), a la izquierda cómo está, su botón principal y el menú de pestañas (moverse por
- * él ya cambia la pestaña); a la derecha la pestaña, que es la misma del escritorio. LB/RB pasan
- * de pestaña, B vuelve del contenido al menú y del menú a la portada.
+ * La ficha de un juego en big picture, como los ajustes de la Switch: a la izquierda el juego, su
+ * botón principal y el menú de pestañas (moverse por él ya cambia la pestaña); a la derecha la
+ * pestaña, que es la misma del escritorio. LB/RB pasan de pestaña, B vuelve del contenido al menú y
+ * del menú a donde estabas.
  */
 export function GamePage({
   game,
@@ -79,6 +77,7 @@ export function GamePage({
   const scrollRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<HTMLElement | null>(null)
   const e = game.entry
+  const project = projectOf(e)
   // Sin un botón principal que pulsar (jugando, con una tarea en marcha), el foco empieza en el menú.
   const startOnTabs = focusTab || !!task || game.running || game.status === 'busy' || game.status === 'running'
 
@@ -128,15 +127,29 @@ export function GamePage({
   }
 
   return (
-    <div className="bp-game" ref={rootRef} style={accent ? cssVars({ '--accent': accent }) : undefined} data-nav-main="">
+    <div className="bp-game" ref={rootRef} style={accent ? cssVars({ '--accent': accent }) : undefined} data-nav-main="" data-bp-keys="">
       <aside className="bp-game__side" ref={sideRef}>
-        <div className={`bp-status bp-status--${statusKind(game)}`}>{statusText(game, task)}</div>
-        {game.completed && (
-          <button type="button" className="done-pill bp-game__done" data-nav-skip="" onClick={() => openCompleted(e.id)}>
-            <Trophy size={13} strokeWidth={2.4} />
-            Completado el {completedDate(game.completed.at, true)}
-          </button>
-        )}
+        <header className="bp-game__id">
+          <span className="bp-game__cover">
+            <GameArt entry={e} />
+          </span>
+          <span className="bp-game__names">
+            <h1>{e.name}</h1>
+            {project && <small>{project}</small>}
+            <span className="bp-game__console">
+              <ConsoleIcon id={e.console} size={22} />
+              {consoleInfo(e.console).short}
+            </span>
+            {game.completed && (
+              <button type="button" className="done-pill bp-game__done" data-nav-skip="" aria-label={`Completado el ${completedDate(game.completed.at)}`} onClick={() => openCompleted(e.id)}>
+                <Trophy size={13} strokeWidth={2.4} />
+                {completedDate(game.completed.at, true)}
+              </button>
+            )}
+          </span>
+        </header>
+        {/* Cómo está lo dicen sus botones; en letra, solo por qué no se puede instalar. */}
+        {!game.installed && !task && !game.latest?.asset && <div className={`bp-status bp-status--${statusKind(game)}`}>{statusText(game)}</div>}
         <div className="bp-game__actions">
           <PrimaryAction game={game} task={task} />
         </div>
@@ -159,10 +172,7 @@ export function GamePage({
                 }}
               >
                 <t.Icon size={20} />
-                <span>
-                  {t.label}
-                  {t.hint && <small>{t.hint}</small>}
-                </span>
+                <span>{t.label}</span>
               </button>
             )
           })}
@@ -170,15 +180,6 @@ export function GamePage({
       </aside>
 
       <section className="bp-game__body" ref={bodyRef} aria-label={info.label} data-nav-group="" data-nav-entry="first">
-        <header className="bp-game__head">
-          <h2>{info.label}</h2>
-          {tabs.length > 1 && (
-            <span className="bp-game__tabhint">
-              <Hint b="lb" />
-              <Hint b="rb" />
-            </span>
-          )}
-        </header>
         <div className="bp-game__scroll sheet__body" ref={scrollRef} key={current}>
           {/* Arriba de cada pestaña, como en la ficha de escritorio. */}
           {e.antivirus && (

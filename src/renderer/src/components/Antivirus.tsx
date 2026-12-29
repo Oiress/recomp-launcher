@@ -10,7 +10,7 @@ import { useApp, type ConfirmOptions } from '../lib/context'
  *
  * - `hero`: en la portada de la biblioteca;
  * - `flat`: dentro de una ficha o de un diálogo;
- * - `bp`: en la portada de big picture, con el motivo en dos líneas como mucho (entero, en la ficha).
+ * - `bp`: en la biblioteca de big picture, solo el motivo, en dos líneas como mucho (entero, en la ficha).
  */
 export function AntivirusNotice({ flag, installed, variant = 'hero' }: { flag: AntivirusFlag; installed?: boolean; variant?: 'hero' | 'flat' | 'bp' }) {
   const { run } = useApp()
@@ -21,11 +21,8 @@ export function AntivirusNotice({ flag, installed, variant = 'hero' }: { flag: A
     return (
       <div className="bp-needs bp-needs--antivirus" role="note">
         <ShieldAlert size={18} />
-        <span>
-          <span className="bp-needs__text">
-            <b>Aviso de antivirus.</b> {flag.reason}
-          </span>
-          <small>Es un aviso, no un bloqueo: {decide}.</small>
+        <span className="bp-needs__text">
+          <b>Aviso de antivirus.</b> {flag.reason}
         </span>
         {open && (
           <button type="button" className="btn btn--small bp-needs__action" onClick={open}>

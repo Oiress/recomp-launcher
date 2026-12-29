@@ -180,13 +180,7 @@ export function FileBrowser({ req, onClose }: { req: BrowserRequest; onClose: (p
       <header className="bp-files__head">
         <div>
           <h2>{req.title}</h2>
-          <p>
-            {folderMode
-              ? 'Entra en la carpeta y elígela con X, o con el botón de abajo.'
-              : exts.length
-                ? `Archivo ${exts.map((e) => `.${e}`).join(', ')}. Solo se lee la carpeta: no se mueve ni se sube nada.`
-                : 'Elige un archivo. Solo se lee la carpeta: no se mueve ni se sube nada.'}
-          </p>
+          {!folderMode && exts.length > 0 && <p>{exts.map((e) => `.${e}`).join(', ')}</p>}
         </div>
         <button type="button" className="btn btn--ghost" onClick={() => onClose(null)}>
           Cancelar
@@ -232,18 +226,13 @@ export function FileBrowser({ req, onClose }: { req: BrowserRequest; onClose: (p
               Subir
             </button>
             <div className="bp-files__crumbs mono" title={dir ?? undefined}>
-              {dir ? crumbs.map((c, i) => <span key={`${i}-${c}`}>{c}</span>) : <span>Elige por dónde empezar</span>}
+              {dir && crumbs.map((c, i) => <span key={`${i}-${c}`}>{c}</span>)}
             </div>
             {loading && <LoaderCircle size={18} className="spin" />}
           </div>
 
           <div className="bp-files__list" ref={listRef} data-nav-center="y">
-            {!dir && (
-              <div className="bp-files__empty">
-                Empieza por una de las carpetas o unidades de la izquierda.
-                {!folderMode && exts.length > 0 && ' Lo normal es que tu copia del juego esté en Descargas o en la carpeta donde guardas tus juegos.'}
-              </div>
-            )}
+            {!dir && <div className="bp-files__empty">Elige una carpeta o una unidad.</div>}
             {dir && listing?.error && <div className="bp-files__empty is-bad">{listing.error}</div>}
             {dir && listing && !listing.error && !entries.length && (
               <div className="bp-files__empty">{folderMode ? 'No hay más carpetas dentro.' : hidden ? 'Aquí no hay archivos de ese tipo.' : 'Esta carpeta está vacía.'}</div>
@@ -252,14 +241,12 @@ export function FileBrowser({ req, onClose }: { req: BrowserRequest; onClose: (p
               entries.map((e) => (
                 <Entry key={e.path} entry={e} folderMode={folderMode} onOpen={() => (e.dir ? open(e.path) : choose(e.path))} />
               ))}
-            {dir && listing?.truncated && <div className="bp-files__empty">Hay más elementos de los que se enseñan. Busca dentro de una subcarpeta.</div>}
+            {dir && listing?.truncated && <div className="bp-files__empty">Hay más elementos de los que se enseñan.</div>}
           </div>
 
           <footer className="bp-files__foot">
             <span className="bp-files__count">
-              {dir && listing && !listing.error
-                ? `${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'}${hidden > 0 ? ` · ${hidden} ${folderMode ? (hidden === 1 ? 'archivo oculto' : 'archivos ocultos') : hidden === 1 ? 'de otro tipo oculto' : 'de otro tipo ocultos'}` : ''}`
-                : ''}
+              {dir && listing && !listing.error && hidden > 0 ? `${hidden} ${hidden === 1 ? 'archivo oculto' : 'archivos ocultos'}` : ''}
             </span>
             {!folderMode && exts.length > 0 && dir && (
               <button type="button" className="btn btn--small btn--ghost" onClick={() => setShowAll((v) => !v)}>

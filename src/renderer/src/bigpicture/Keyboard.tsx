@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { ArrowBigUp, ArrowBigUpDash, ChevronLeft, ChevronRight, ClipboardPaste, Delete, Eye, EyeOff } from 'lucide-react'
 import type { KeyboardRequest } from './context'
-import { Hint } from './Glyph'
 import { useBindings } from './keys'
 import { sound } from './sounds'
 
@@ -216,22 +215,9 @@ export function Keyboard({ req, onClose, handle }: { req: KeyboardRequest; onClo
             </span>
           )}
         </div>
-        <div className="bp-osk__meta">
-          {note ? <span className="bp-osk__note">{note}</span> : max !== Infinity ? <span>{`${text.value.length} de ${max}`}</span> : null}
-          <span className="bp-osk__hints">
-            <Hint b="x" keyLabel="Retroceso">
-              Borrar
-            </Hint>
-            {!numeric && (
-              <Hint b="y" keyLabel={null}>
-                Espacio
-              </Hint>
-            )}
-            <Hint b="start" keyLabel="Intro">
-              Aceptar
-            </Hint>
-          </span>
-        </div>
+        {(note || max !== Infinity) && (
+          <div className="bp-osk__meta">{note ? <span className="bp-osk__note">{note}</span> : `${text.value.length} de ${max}`}</div>
+        )}
       </div>
 
       {numeric ? (

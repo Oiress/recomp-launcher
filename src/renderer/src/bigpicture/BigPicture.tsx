@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import {
-  ArrowLeft,
-  BatteryCharging,
-  BatteryFull,
-  BatteryLow,
-  BatteryMedium,
   CalendarDays,
   CircleArrowUp,
   CircleStop,
@@ -15,29 +10,20 @@ import {
   Keyboard as KeyboardIcon,
   LayoutList,
   ListTree,
-  LoaderCircle,
   Play,
-  Power,
   Sparkles,
   Trash2,
   Trophy,
-  UserRound,
-  Wifi,
-  WifiOff,
   X
 } from 'lucide-react'
-import { completedStats } from '@shared/completed'
-import { forgeName, repoLabel } from '@shared/forge'
 import type { CatalogEntry, CompletedGame, GameView } from '@shared/types'
-import { sectionsFor, Toasts } from '../components/Chrome'
-import { completedDate, statsLine } from '../components/Completed'
-import { launcherUpdateLabel } from '../components/LauncherUpdate'
+import { Toasts } from '../components/Chrome'
+import { completedDate } from '../components/Completed'
 import { api, setPicker } from '../lib/api'
 import { artUrl } from '../lib/art'
 import { onCelebrate } from '../lib/celebrate'
 import { useApp, type SheetTab, type ViewId } from '../lib/context'
 import { bytes } from '../lib/format'
-import { ConsolePill } from '../components/ui'
 import { needsSetup, useGameActions } from '../lib/gameActions'
 import { usePadCount, type PadButton, type PadFamily, type PadPress } from '../lib/gamepad'
 import type { Toast } from '../lib/useLauncher'
@@ -51,13 +37,13 @@ import { FileBrowser } from './FileBrowser'
 import { GamePage, gameTabs } from './GamePage'
 import { Glyph, type GlyphName, type InputKind } from './Glyph'
 import { Guide, type ToastEntry } from './Guide'
-import { GameArt, Home, type HomeLink } from './Home'
+import { Home } from './Home'
 import { Keyboard, type KeyboardHandle } from './Keyboard'
 import { bindingLabel, findBinding, type Action } from './keys'
 import { Menu } from './Menu'
 import { FocusManager, focusEl, isNavigable, isTextField, type Dir } from './nav'
 import { setSoundsEnabled, sound, type Sound } from './sounds'
-import { fileManager } from '../lib/os'
+import { bpSections, TopBar, type SectionId } from './TopBar'
 import '../styles/bigpicture.css'
 
 /** Lo que App le pasa al mando y al teclado cuando se está en big picture. */
@@ -121,6 +107,7 @@ const KEYMAP: Record<string, Action | Dir | 'guide' | 'tab'> = {
   e: 'rb',
   PageUp: 'lt',
   PageDown: 'rt',
+  v: 'rs',
   Tab: 'tab'
 }
 
@@ -133,7 +120,8 @@ const ACTION_SOUND: Record<Action, Sound> = {
   lb: 'move',
   rb: 'move',
   lt: 'move',
-  rt: 'move'
+  rt: 'move',
+  rs: 'select'
 }
 
 function nextFrame(): Promise<void> {
@@ -167,7 +155,6 @@ function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectE
 export function BigPicture(props: {
   games: GameView[]
   visible: GameView[]
-  installedCount: number
   selected: GameView | null
   onSelect: (id: string) => void
   filter: ShelfFilter
@@ -187,8 +174,8 @@ export function BigPicture(props: {
   navRef: MutableRefObject<BigPictureNav | null>
 }) {
   const { view, setView, games, onSelect } = props
-  const { state, tasks, play, install, openSetup, openAdopt, openLauncherUpdate, openCompleted, confirm, run } = useApp()
-  const sections = sectionsFor(state.platform?.os)
+  const { state, tasks, play, install, openSetup, openAdopt, openCompleted, confirm, run } = useApp()
+  const sections = bpSections(state.platform?.os)
   const actions = useGameActions()
   const padCount = usePadCount()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -203,16 +190,12 @@ export function BigPicture(props: {
   const [history, setHistory] = useState<ToastEntry[]>([])
   const [input, setInputState] = useState<BpInput>({ family: 'xbox', input: 'pad' })
   const inputNow = useRef(input)
-  /** El próximo cambio de página lleva el foco a la página nueva (no cuando se recorre la fila de secciones). */
-  const navFocus = useRef(true)
   /** A dónde vuelve el foco al cerrar la ficha. */
   const returnEl = useRef<HTMLElement | null>(null)
   const seq = useRef(1)
-  /** Al volver a la portada, a qué botón redondo vuelve el foco (el de la pantalla de la que vienes). */
-  const returnSel = useRef<string | null>(null)
   const filterRef = useRef(props.filter)
   filterRef.current = props.filter
-  /** La vista de la fila antes de entrar en Completados: al salir, se vuelve a ella. */
+  /** Lo que enseñaba la biblioteca (todos o solo los instalados) antes de entrar en Completados: al salir, vuelve. */
   const lastShelf = useRef<ShelfFilter>(props.filter === 'completed' ? 'all' : props.filter)
   if (props.filter !== 'completed') lastShelf.current = props.filter
   const gameView = game ? games.find((g) => g.entry.id === game.id) : undefined
@@ -289,25 +272,16 @@ export function BigPicture(props: {
   // Al marcar un juego como completado, además del confeti, su sonido.
   useEffect(() => onCelebrate(() => sound('complete')), [])
 
-  const onDone = view === 'library' && props.filter === 'completed'
-  const pageKey = game ? `game:${game.id}` : onDone ? 'view:completed' : `view:${view}`
+  /** La sección en la que estás (Completados es una pantalla de la biblioteca, con su propio botón en la barra). */
+  const current: SectionId = view === 'library' && props.filter === 'completed' ? 'completed' : view
+  const pageKey = game ? `game:${game.id}` : `view:${current}`
   useLayoutEffect(() => {
     const fm = fmRef.current
-    if (!navFocus.current) {
-      navFocus.current = true
-      return
-    }
     if (!fm || !fm.layer().classList.contains('bp-main')) return
     const back = returnEl.current
     if (!game && back) {
       returnEl.current = null
       if (back.isConnected && isNavigable(back)) return focusEl(back)
-    }
-    const sel = returnSel.current
-    if (!game && sel) {
-      returnSel.current = null
-      const el = rootRef.current?.querySelector<HTMLElement>(sel)
-      if (el && isNavigable(el)) return focusEl(el)
     }
     fm.focusDefault()
     // Solo al cambiar de página.
@@ -316,22 +290,32 @@ export function BigPicture(props: {
 
   /* ---------------------------- navegación ---------------------------- */
 
+  const { setFilter } = props
   const goSection = useCallback(
-    (v: ViewId, focus = true) => {
-      if (!gameRef.current && v === view) return
-      navFocus.current = focus
+    (id: SectionId) => {
+      // La que ya está abierta: al contenido (o a lo que hay debajo de la ficha de un juego).
+      if (id === current) {
+        if (gameRef.current) setGame(null)
+        else fmRef.current?.focusDefault()
+        return
+      }
       returnEl.current = null
       setGame(null)
-      setView(v)
+      if (id === 'completed') {
+        setView('library')
+        setFilter('completed')
+      } else {
+        setView(id)
+        if (current === 'completed') setFilter(lastShelf.current)
+      }
     },
-    [view, setView]
+    [current, setView, setFilter]
   )
 
   const openGame = useCallback(
     (id: string, tab?: SheetTab) => {
       const fm = fmRef.current
       if (!gameRef.current && fm?.layer().classList.contains('bp-main')) returnEl.current = fm.focused()
-      navFocus.current = true
       setGame({ id, tab: tab ?? 'saves', focusTab: !!tab })
       onSelect(id)
     },
@@ -339,22 +323,13 @@ export function BigPicture(props: {
   )
 
   const closeGame = useCallback(() => {
-    if (!gameRef.current) return
-    navFocus.current = true
-    setGame(null)
+    if (gameRef.current) setGame(null)
   }, [])
 
-  // Completados es una pantalla de la biblioteca: al irte a otra sección, la biblioteca vuelve a la fila.
-  const { setFilter } = props
+  // Completados es una pantalla de la biblioteca: si te vas a otra sección por otro camino, la biblioteca vuelve a la fila.
   useEffect(() => {
     if (view !== 'library' && filterRef.current === 'completed') setFilter(lastShelf.current)
   }, [view, setFilter])
-
-  /** De Completados a la portada, con el foco en su botón redondo. */
-  const leaveDone = useCallback(() => {
-    returnSel.current = '.bp-hb[data-go="completed"]'
-    setFilter(lastShelf.current)
-  }, [setFilter])
 
   // El juego ya no está (lo has quitado): de vuelta a la sección.
   useEffect(() => {
@@ -402,19 +377,19 @@ export function BigPicture(props: {
         if (needsSetup(g)) items.push({ id: 'setup', label: 'Preparar', hint: 'Con tu copia del juego', icon: <Sparkles size={20} /> })
         else if (g.status === 'installed' || g.status === 'update-available') items.push({ id: 'play', label: 'Jugar', icon: <Play size={20} /> })
         if (g.status === 'update-available') items.push({ id: 'update', label: `Actualizar a ${g.latest?.version ?? 'la nueva'}`, icon: <CircleArrowUp size={20} /> })
-        if (!inst && g.latest?.asset) items.push({ id: 'install', label: 'Instalar', hint: `Descarga de ${bytes(g.latest.asset.size)} desde ${forgeName(g.entry)}`, icon: <Download size={20} /> })
+        if (!inst && g.latest?.asset) items.push({ id: 'install', label: 'Instalar', hint: bytes(g.latest.asset.size), icon: <Download size={20} /> })
         if (!inst) items.push({ id: 'adopt', label: 'Ya lo tengo en otra carpeta', icon: <FolderInput size={20} /> })
       }
-      if (g.completed) items.push({ id: 'done-date', label: 'Completado: cambiar el día', hint: `Lo terminaste el ${completedDate(g.completed.at)}`, icon: <CalendarDays size={20} /> })
-      else items.push({ id: 'mark', label: 'Marcar como completado', hint: 'Con el día de hoy; luego lo puedes cambiar', icon: <Trophy size={20} /> })
+      if (g.completed) items.push({ id: 'done-date', label: 'Cambiar el día en que lo completaste', hint: completedDate(g.completed.at), icon: <CalendarDays size={20} /> })
+      else items.push({ id: 'mark', label: 'Marcar como completado', icon: <Trophy size={20} /> })
       items.push({ id: 'page', label: 'Ficha del juego', icon: <LayoutList size={20} /> })
-      for (const tab of gameTabs(g)) items.push({ id: `tab:${tab.id}`, label: tab.label, hint: tab.hint, icon: <tab.Icon size={20} /> })
-      if (inst) items.push({ id: 'folder', label: 'Abrir la carpeta del juego', hint: `Se abre en ${fileManager()}`, icon: <FolderOpen size={20} /> })
+      for (const tab of gameTabs(g)) items.push({ id: `tab:${tab.id}`, label: tab.label, icon: <tab.Icon size={20} /> })
+      if (inst) items.push({ id: 'folder', label: 'Abrir la carpeta del juego', icon: <FolderOpen size={20} /> })
       if (g.completed) items.push({ id: 'unmark', label: 'Quitar de completados', icon: <Trophy size={20} />, danger: true })
       if (inst) items.push({ id: 'uninstall', label: 'Desinstalar', icon: <Trash2 size={20} />, danger: true, disabled: !!t || g.running })
       else items.push({ id: 'remove', label: 'Quitar de la biblioteca', icon: <Trash2 size={20} />, danger: true })
 
-      const pick = await menu({ title: g.entry.name, subtitle: inst ? `Versión ${inst.version ?? '?'}` : 'Sin instalar', items })
+      const pick = await menu({ title: g.entry.name, subtitle: inst?.version, items })
       if (!pick) return
       if (pick.startsWith('tab:')) return openGame(id, pick.slice(4) as SheetTab)
       switch (pick) {
@@ -457,9 +432,9 @@ export function BigPicture(props: {
       const g = games.find((x) => x.entry.id === c.id)
       const items: MenuItem[] = []
       if (g) items.push({ id: 'page', label: 'Ficha del juego', icon: <LayoutList size={20} /> })
-      items.push({ id: 'date', label: 'Cambiar el día', hint: `Lo terminaste el ${completedDate(c.at)}`, icon: <CalendarDays size={20} /> })
+      items.push({ id: 'date', label: 'Cambiar el día', hint: completedDate(c.at), icon: <CalendarDays size={20} /> })
       items.push({ id: 'unmark', label: 'Quitar de completados', icon: <Trophy size={20} />, danger: true })
-      const pick = await menu({ title: g?.entry.name ?? c.name, subtitle: g ? 'Completado' : 'Completado · ya no está en tu biblioteca', items })
+      const pick = await menu({ title: g?.entry.name ?? c.name, subtitle: g ? undefined : 'Ya no está en tu biblioteca', items })
       if (pick === 'page') openGame(c.id)
       else if (pick === 'date') openCompleted(c.id)
       else if (pick === 'unmark') void actions.unmarkCompleted({ id: c.id, name: g?.entry.name ?? c.name })
@@ -597,13 +572,8 @@ export function BigPicture(props: {
       closeGame()
       return sound('back')
     }
-    if (view === 'library' && filterRef.current === 'completed') {
-      leaveDone()
-      return sound('back')
-    }
-    if (view !== 'library') {
-      // Como al cerrar una aplicación de la Switch: de vuelta a la portada, en su botón redondo.
-      returnSel.current = `.bp-hb[data-go="${view}"]`
+    // Como al cerrar una aplicación de la Switch: de vuelta a tus juegos. También desde la barra de arriba.
+    if (current !== 'library' || fm.focused()?.closest('.bp-top')) {
       goSection('library')
       return sound('back')
     }
@@ -622,18 +592,30 @@ export function BigPicture(props: {
     const fm = fmRef.current
     if (!fm || !fm.layer().classList.contains('bp-main') || gameRef.current) return sound('bump')
     const ids = sections.map((s) => s.id)
-    const next = ids[(ids.indexOf(view) + d + ids.length) % ids.length]
     sound('move')
-    goSection(next)
+    goSection(ids[(ids.indexOf(current) + d + ids.length) % ids.length])
   }
 
-  const act = (action: Action) => {
+  /**
+   * Lo que hace un botón donde está el foco. Con el foco en la barra de arriba, los de la pantalla que hay
+   * debajo (`data-bp-keys`) siguen valiendo: en Descubrir, los gatillos, buscar o pulsar RS.
+   */
+  const bindingAt = (el: HTMLElement, action: Action, layer: HTMLElement): ReturnType<typeof findBinding> => {
+    const own = findBinding(el, action, layer)
+    if (own || action === 'a' || action === 'b' || !el.closest('.bp-top')) return own
+    const page = [...layer.querySelectorAll<HTMLElement>('[data-bp-keys]')].find((p) => !p.closest('[inert]'))
+    return page ? findBinding(page, action, page) : null
+  }
+
+  const act = (action: Action, repeat = false) => {
     const fm = fmRef.current
     if (!fm) return
     const layer = fm.layer()
     const el = fm.focused()
     const target = el ?? layer
-    const found = findBinding(target, action, layer)
+    const found = bindingAt(target, action, layer)
+    // Mantener un gatillo pasa páginas; si en esta pantalla hace otra cosa, la hace una vez.
+    if (found && repeat) return
     if (found) {
       if (!found.binding) return sound('bump')
       const r = found.binding.run(target)
@@ -667,9 +649,9 @@ export function BigPicture(props: {
   const onPad = (b: PadButton, info: PadPress) => {
     setInput('pad', info.family)
     if (b === 'home' || b === 'select') return toggleGuide()
-    if (b === 'ls' || b === 'rs') return
+    if (b === 'ls') return
     if (DIRS.has(b)) navigate(b as Dir)
-    else act(b as Action)
+    else act(b as Action, info.repeat)
     refreshLegendSoon()
   }
 
@@ -782,19 +764,14 @@ export function BigPicture(props: {
           if (layer.dataset.overlay) return 'Cerrar'
           if (layer.classList.contains('modal')) return 'Cancelar'
           if (gameRef.current) return 'Atrás'
-          return view !== 'library' || filterRef.current === 'completed' ? 'Inicio' : null
-        case 'lb':
-        case 'rb':
-          // En la portada no se enseña (como en la Switch, la portada solo dice lo de A): funciona igual.
-          if (view === 'library' && filterRef.current !== 'completed') return null
-          return layer.classList.contains('bp-main') && !gameRef.current ? 'Sección' : null
+          return current !== 'library' ? 'Biblioteca' : el?.closest('.bp-top') ? 'Volver' : null
         default:
           return null
       }
     }
     /** Lo que pone la leyenda para un botón y, si no es la de siempre, su tecla. */
     const pick = (a: Action): [string | null, string | null | undefined] => {
-      const f = findBinding(target, a, layer)
+      const f = bindingAt(target, a, layer)
       if (f) {
         if (!f.binding) return [null, undefined]
         const l = bindingLabel(f.binding, target)
@@ -806,7 +783,7 @@ export function BigPicture(props: {
       keys.some((k) => k !== undefined) ? { glyphs, label, keys } : { glyphs, label }
     const out: LegendItem[] = []
     if (el?.hasAttribute('data-nav-value')) out.push({ glyphs: ['dpad-h'], label: 'Cambiar' })
-    for (const a of ['a', 'b', 'x', 'y', 'start'] as const) {
+    for (const a of ['a', 'b', 'x', 'y', 'rs', 'start'] as const) {
       const [l, k] = pick(a)
       if (l) out.push(item([a], l, [k]))
     }
@@ -833,15 +810,6 @@ export function BigPicture(props: {
 
   /* ------------------------------ render ------------------------------ */
 
-  /** Los botones redondos de la portada, en el orden de la Switch: tienda, álbum… y apagar al final. */
-  const links: HomeLink[] = []
-  for (const s of sections) {
-    if (s.id === 'library') continue
-    links.push({ id: s.id, label: s.label, Icon: s.Icon, tone: s.id, run: () => goSection(s.id) })
-    if (s.id === 'discover') links.push({ id: 'completed', label: 'Completados', Icon: Trophy, tone: 'done', run: () => props.setFilter('completed') })
-  }
-  links.push({ id: 'exit', label: 'Salir de big picture', Icon: Power, tone: 'exit', run: props.onExit })
-
   const renderSection = () => {
     switch (view) {
       case 'library':
@@ -857,9 +825,8 @@ export function BigPicture(props: {
             onPrimary={onPrimary}
             onMenu={(g) => void onMenu(g)}
             onDoneMenu={(c) => void onDoneMenu(c)}
-            onLeaveDone={leaveDone}
+            onLeaveDone={() => goSection('library')}
             onPick={setDoneEntry}
-            links={links}
           />
         )
       case 'discover':
@@ -911,84 +878,6 @@ export function BigPicture(props: {
     }
   }
 
-  const running = state.games.find((g) => g.running)
-  const taskCount = Object.keys(tasks).length
-  const lu = state.launcherUpdate
-  const gh = state.github
-  const home = !game && view === 'library' && !onDone
-  const sec = sections.find((s) => s.id === view)
-  const glyphInput = input.input === 'mouse' ? 'pad' : input.input
-
-  /** Arriba a la izquierda: en la portada, tu cuenta (como los usuarios de la Switch); en lo demás, dónde estás. */
-  const head = () => {
-    if (home) {
-      return (
-        <span className="bp-top__me">
-          <button type="button" className="bp-account" onClick={() => goSection('cloud')} aria-label={gh.connected ? `Cuenta de GitHub: ${gh.login}` : 'Conectar GitHub'}>
-            {gh.connected && gh.avatarUrl ? <img src={artUrl(gh.avatarUrl)} alt="" draggable={false} /> : <UserRound size={28} />}
-            {!gh.connected && <span className="bp-account__warn" />}
-          </button>
-          {props.filter === 'installed' && (
-            <span className="bp-top__filter">
-              <Glyph b="y" family={input.family} input={glyphInput} />
-              Solo instalados · {props.installedCount}
-            </span>
-          )}
-        </span>
-      )
-    }
-    let body: ReactNode = null
-    if (gameView) {
-      const e = gameView.entry
-      body = (
-        <>
-          <span className="bp-head__art">
-            <GameArt entry={e} />
-          </span>
-          <span className="bp-head__text">
-            <h1 className="bp-head__title">{e.name}</h1>
-            <span className="bp-head__sub">
-              <ConsolePill id={e.console} />
-              <span className="mono">{repoLabel(e)}</span>
-            </span>
-          </span>
-        </>
-      )
-    } else if (onDone) {
-      const stats = completedStats(state.completed, (id) => games.find((g) => g.entry.id === id)?.extras?.achievements)
-      body = (
-        <>
-          <span className="bp-head__icon bp-head__icon--done">
-            <Trophy size={22} strokeWidth={2.3} />
-          </span>
-          <span className="bp-head__text">
-            <h1 className="bp-head__title">Completados</h1>
-            {state.completed.length > 0 && <span className="bp-head__sub">{statsLine(stats).join(' · ')}</span>}
-          </span>
-        </>
-      )
-    } else if (sec) {
-      body = (
-        <>
-          <span className={`bp-head__icon bp-head__icon--${sec.id}`}>
-            <sec.Icon size={22} strokeWidth={2.3} />
-          </span>
-          <span className="bp-head__text">
-            <h1 className="bp-head__title">{sec.label}</h1>
-          </span>
-        </>
-      )
-    }
-    return (
-      <span className="bp-head">
-        <button type="button" className="bp-head__back" data-nav-skip="" aria-label="Atrás" onClick={back}>
-          <ArrowLeft size={22} />
-        </button>
-        {body}
-      </span>
-    )
-  }
-
   return (
     <BpContext.Provider value={bpApi}>
       <BpInputContext.Provider value={input}>
@@ -996,7 +885,6 @@ export function BigPicture(props: {
           className="bp"
           ref={rootRef}
           data-input={input.input}
-          data-home={home ? '' : undefined}
           onClick={(e) => {
             const t = e.target as HTMLElement
             if (isTextField(t)) void openKeyboardFor(t)
@@ -1009,45 +897,23 @@ export function BigPicture(props: {
           }}
         >
           {/* Detrás de todo, el fondo del juego elegido: el de la fila o el de «Completados»; en su ficha, más apagado. */}
-          <Backdrop entry={game ? gameView?.entry : view === 'library' ? (onDone ? doneEntry : props.selected?.entry) : undefined} dim={!!game || onDone} />
+          <Backdrop entry={game ? gameView?.entry : current === 'library' ? props.selected?.entry : current === 'completed' ? doneEntry : undefined} dim={!!game || current === 'completed'} />
           <div className="bp-main">
-            <header className={home ? 'bp-top is-home' : 'bp-top'}>
-              {head()}
-              <div className="bp-top__status">
-                {running && (
-                  <button type="button" className="bp-chip bp-chip--live" onClick={toggleGuide}>
-                    <span className="playing__dot" />
-                    {running.entry.name}
-                  </button>
-                )}
-                {taskCount > 0 && (
-                  <button type="button" className="bp-chip" onClick={toggleGuide}>
-                    <LoaderCircle size={15} className="spin" />
-                    {taskCount === 1 ? '1 tarea' : `${taskCount} tareas`}
-                  </button>
-                )}
-                {lu && (
-                  <button type="button" className="bp-chip bp-chip--update" onClick={openLauncherUpdate}>
-                    <CircleArrowUp size={15} />
-                    {launcherUpdateLabel(lu)}
-                  </button>
-                )}
-                {/* En la portada, tu cuenta ya va arriba a la izquierda, como los usuarios de la Switch. */}
-                {!home && (
-                  <button type="button" className="bp-chip" onClick={() => goSection('cloud')} aria-label={gh.connected ? `Cuenta de GitHub: ${gh.login}` : 'Conectar GitHub'}>
-                    {gh.connected && gh.avatarUrl ? <img className="chip__avatar" src={artUrl(gh.avatarUrl)} alt="" /> : <span className={gh.connected ? 'chip__dot chip__dot--ok' : 'chip__dot chip__dot--warn'} />}
-                    {gh.connected ? gh.login : 'GitHub'}
-                  </button>
-                )}
-                <Net />
-                <Battery />
-                <Clock />
-              </div>
-            </header>
+            <TopBar
+              sections={sections}
+              current={current}
+              onPick={goSection}
+              onExit={props.onExit}
+              inGame={!!game}
+              filtered={current === 'library' && props.filter === 'installed'}
+              running={state.games.find((g) => g.running)}
+              tasks={Object.keys(tasks).length}
+              onGuide={toggleGuide}
+            />
 
             <div className="bp-stage">
               {/* Bajo la ficha, la sección sigue montada (conserva su estado y su scroll) pero sin foco ni clics. */}
-              <div className={game ? 'bp-section is-hidden' : 'bp-section'} key={view} inert={!!game} data-nav-main="">
+              <div className={game ? 'bp-section is-hidden' : 'bp-section'} key={current} inert={!!game} data-nav-main="">
                 {renderSection()}
               </div>
               {game && gameView && (
@@ -1161,73 +1027,6 @@ function Legend({
   )
 }
 
-interface BatteryInfo {
-  level: number
-  charging: boolean
-  addEventListener: (type: string, fn: () => void) => void
-  removeEventListener: (type: string, fn: () => void) => void
-}
-
-/**
- * La batería, como en la Switch, en portátiles y consolas portátiles (la Steam Deck, por ejemplo).
- * En un PC de sobremesa Chromium dice «cargando, al 100 %» y no se enseña.
- */
-function Battery() {
-  const [b, setB] = useState<{ level: number; charging: boolean } | null>(null)
-  useEffect(() => {
-    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryInfo> }
-    if (!nav.getBattery) return
-    let alive = true
-    let bat: BatteryInfo | null = null
-    const read = () => bat && alive && setB({ level: bat.level, charging: bat.charging })
-    void nav.getBattery().then((x) => {
-      bat = x
-      read()
-      for (const ev of ['levelchange', 'chargingchange']) x.addEventListener(ev, read)
-    })
-    return () => {
-      alive = false
-      for (const ev of ['levelchange', 'chargingchange']) bat?.removeEventListener(ev, read)
-    }
-  }, [])
-  if (!b || (b.charging && b.level >= 0.995)) return null
-  const pct = Math.round(b.level * 100)
-  const Icon = b.charging ? BatteryCharging : pct <= 20 ? BatteryLow : pct <= 60 ? BatteryMedium : BatteryFull
-  return (
-    <span className={pct <= 20 && !b.charging ? 'bp-battery is-low' : 'bp-battery'} title={b.charging ? `Cargando: ${pct} %` : `Batería: ${pct} %`}>
-      <Icon size={20} />
-      {pct} %
-    </span>
-  )
-}
-
-/** La conexión, como la de la Switch junto a la hora; sin ella, además, se dice. */
-function Net() {
-  const [on, setOn] = useState(() => navigator.onLine)
-  useEffect(() => {
-    const up = () => setOn(true)
-    const down = () => setOn(false)
-    window.addEventListener('online', up)
-    window.addEventListener('offline', down)
-    return () => {
-      window.removeEventListener('online', up)
-      window.removeEventListener('offline', down)
-    }
-  }, [])
-  if (on)
-    return (
-      <span className="bp-net" title="Con conexión a internet">
-        <Wifi size={21} strokeWidth={2.2} />
-      </span>
-    )
-  return (
-    <span className="bp-net is-off" title="Sin conexión a internet">
-      <WifiOff size={20} />
-      Sin conexión
-    </span>
-  )
-}
-
 /**
  * El fondo del juego elegido: su imagen de fondo o, si no tiene, su carátula difuminada. Al cambiar de
  * juego, el nuevo aparece encima del anterior (sin pasar por el gris). Espera a que te pares en uno: al
@@ -1266,13 +1065,4 @@ function Backdrop({ entry, dim }: { entry?: CatalogEntry; dim: boolean }) {
       ))}
     </div>
   )
-}
-
-function Clock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 15000)
-    return () => window.clearInterval(t)
-  }, [])
-  return <span className="bp-clock">{now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
 }
