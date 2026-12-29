@@ -1,3 +1,4 @@
+import { dayDate, todayKey } from '@shared/completed'
 import { CONSOLES } from '@shared/consoles'
 
 export { consoleInfo, type ConsoleInfo } from '@shared/consoles'
@@ -59,6 +60,22 @@ export function ago(iso?: string): string {
   if (d < 30) return d === 1 ? 'ayer' : `hace ${d} días`
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+/** De un día sin hora («2026-12-03»): «hoy», «ayer», «hace 3 días» o «3 dic 2026». */
+export function daysAgo(key?: string): string {
+  const d = key ? dayDate(key) : undefined
+  const today = dayDate(todayKey())
+  if (!d || !today) return ''
+  const n = Math.round((today.getTime() - d.getTime()) / 86_400_000)
+  if (n <= 0) return 'hoy'
+  if (n === 1) return 'ayer'
+  if (n < 30) return `hace ${n} días`
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+const compact = new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 })
+/** «2,7 M», «12,3 mil», «950». */
+export const shortNumber = (n: number): string => compact.format(n)
 
 export function dateTime(iso?: string): string {
   if (!iso) return '—'

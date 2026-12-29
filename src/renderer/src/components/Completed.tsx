@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { CalendarDays, Clock3, Crown, Trophy } from 'lucide-react'
 import {
   completedAchievements,
@@ -9,8 +9,7 @@ import {
   daysInMonth,
   isPerfect,
   parseDay,
-  todayKey,
-  type CompletedStats
+  todayKey
 } from '@shared/completed'
 import type { CatalogEntry, CompletedGame, GameView } from '@shared/types'
 import { api } from '../lib/api'
@@ -52,15 +51,6 @@ export function completedEntry(c: CompletedGame, game?: GameView): CatalogEntry 
   return game?.entry ?? { id: c.id, name: c.name, console: c.console, repo: c.repo ?? '', host: c.host, art: c.art }
 }
 
-/** Las cifras de la cabecera, en frases cortas. */
-function statsLine(s: CompletedStats): string[] {
-  const out = [s.count === 1 ? '1 juego terminado' : `${s.count} juegos terminados`]
-  if (s.seconds >= 3600) out.push(`${Math.round(s.seconds / 3600)} h para terminarlos`)
-  if (s.consoles > 1) out.push(`de ${s.consoles} consolas`)
-  if (s.perfect) out.push(s.perfect === 1 ? '1 con todos los logros' : `${s.perfect} con todos los logros`)
-  return out
-}
-
 /** El sello dorado de completado, en las carátulas. Con todos los logros, corona. */
 export function CompletedSeal({ perfect, className }: { perfect?: boolean; className?: string }) {
   return (
@@ -81,34 +71,13 @@ function completedFacts(c: CompletedGame, game?: GameView): string[] {
   return out
 }
 
-/** En la ficha, si lo has terminado: el día, lo que llevabas y «Cambiar» (el día, o quitarlo). */
-export function CompletedRow({ game }: { game: GameView }) {
-  const { openCompleted } = useApp()
-  const done = game.completed
-  if (!done) return null
-  const facts = completedFacts(done, game)
-  const perfect = isPerfect(completedAchievements(done, game.extras?.achievements))
-  return (
-    <div className={perfect ? 'done-row is-perfect' : 'done-row'}>
-      <CompletedSeal perfect={perfect} className="done-row__seal" />
-      <span className="done-row__text">
-        <b>Completado el {completedDate(done.at)}</b>
-        {facts.length > 0 && <small>Lo terminaste {facts.join(' · ')}</small>}
-      </span>
-      <button type="button" className="btn btn--small" onClick={() => openCompleted(game.entry.id)}>
-        Cambiar
-      </button>
-    </div>
-  )
-}
-
 /* ------------------------------ la pared ------------------------------ */
 
 /**
  * La sección «Completados» de la biblioteca (escritorio): una cabecera con tus cifras y, por años, las
  * carátulas con su sello. Un juego que sigue en tu biblioteca abre su ficha; uno que ya no, su apunte.
  */
-export function CompletedWall({ games, head }: { games: GameView[]; head: ReactNode }) {
+export function CompletedWall({ games }: { games: GameView[] }) {
   const { state, openSheet, openCompleted } = useApp()
   const list = state.completed
   const byId = new Map(games.map((g) => [g.entry.id, g]))
@@ -117,14 +86,13 @@ export function CompletedWall({ games, head }: { games: GameView[]; head: ReactN
   return (
     <div className="done">
       <div className="done__scroll">
-        {head}
         <header className="done__hero">
           <span className="done__medal" aria-hidden="true">
             <Trophy size={34} strokeWidth={2.2} />
           </span>
           <div className="done__intro">
             <h1>Completados</h1>
-            <p>{list.length ? statsLine(stats).join(' · ') : 'Los juegos que terminas, para volver a verlos cuando quieras.'}</p>
+            {!list.length && <p>Los juegos que terminas, para volver a verlos cuando quieras.</p>}
           </div>
           {list.length > 0 && (
             <dl className="done__stats">
@@ -151,8 +119,8 @@ export function CompletedWall({ games, head }: { games: GameView[]; head: ReactN
           <div className="done__empty">
             <Trophy size={28} />
             <p>
-              Aún no has marcado ningún juego. Cuando termines uno, pulsa el trofeo de su portada o «Marcar como completado» en su ficha. Se queda
-              aquí aunque luego lo desinstales.
+              Aún no has marcado ningún juego. Cuando termines uno, pulsa el trofeo de su ficha. Se queda aquí aunque luego lo
+              desinstales.
             </p>
           </div>
         ) : (

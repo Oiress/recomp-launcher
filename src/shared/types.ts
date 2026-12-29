@@ -84,10 +84,16 @@ export interface CatalogEntry {
   addedAt?: string
 }
 
-/** Una recomp de la lista entera de Descubrir (big picture). */
+/** Una recomp de la lista entera de Descubrir. */
 export interface DiscoverEntry extends CatalogEntry {
   /** Está en el catálogo curado y no en el público: no se sabe cuánto se descarga. */
   unlisted?: boolean
+  downloads?: number
+  /** El día de su primera versión («2024-05-10»), si se sabe. */
+  since?: string
+  version?: string
+  /** El tamaño de la descarga, ya escrito («28 MB»). */
+  size?: string
 }
 
 /** Dónde están los trofeos de un juego que los guarda con el almacén de AnyPS5. Solo se leen. */

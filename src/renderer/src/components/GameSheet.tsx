@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CircleAlert,
   CircleArrowUp,
@@ -7,111 +7,143 @@ import {
   CloudUpload,
   Cpu,
   Disc3,
-  Download,
   ExternalLink,
-  FolderInput,
   FolderOpen,
   FolderSearch,
   History,
+  Info,
   LayoutGrid,
   MonitorDown,
+  Puzzle,
   RefreshCw,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
   Wrench,
-  X
+  type LucideIcon
 } from 'lucide-react'
-import { forgeName, repoLabel, repoUrl } from '@shared/forge'
+import { forgeName, repoUrl } from '@shared/forge'
 import { versionGap, versionGapText } from '@shared/savesync'
 import type { BackupInfo, CloudSnapshot, GameSettingRow, GameView, RLAction, RLInput, ShortcutPlace, SyncVerdict } from '@shared/types'
 import { api, type SaveTargetInfo } from '../lib/api'
-import { artUrl } from '../lib/art'
 import { errMsg, useApp, type SheetTab } from '../lib/context'
 import { needsSetup, useGameActions } from '../lib/gameActions'
-import { ago, bytes, consoleInfo, dateTime, reasonLabel } from '../lib/format'
-import { AntivirusNotice } from './Antivirus'
-import { CompletedRow } from './Completed'
+import { ago, bytes, dateTime, reasonLabel } from '../lib/format'
+import { toSectionTop } from '../lib/sectionTop'
 import { AchievementsTab } from './sheet/AchievementsTab'
 import { ModsTab } from './sheet/ModsTab'
 import { VersionsTab } from './sheet/VersionsTab'
-import { Seg, Stepper, Toggle, VerdictLine } from './ui'
+import { Stepper, Toggle, VerdictLine } from './ui'
 
-export function GameSheet({ game, tab, onTab, onClose }: { game: GameView; tab: SheetTab; onTab: (t: SheetTab) => void; onClose: () => void }) {
-  const { openCompleted } = useApp()
-  const actions = useGameActions()
-  const e = game.entry
-  const installed = !!game.installed
-  const icon = artUrl(e.art?.icon ?? e.art?.cover)
+interface TabInfo {
+  id: SheetTab
+  label: string
+  Icon: LucideIcon
+}
+
+/** Las secciones de la ficha de un juego: las mismas en el escritorio y en big picture. */
+export function gameTabs(game: GameView): TabInfo[] {
+  const inst = game.installed
   const ex = game.extras
-  const tabs: { id: SheetTab; label: string }[] = installed
-    ? [
-        { id: 'saves', label: 'Partidas' },
-        ...(ex?.achievements ? [{ id: 'achievements' as const, label: ex.achievements.kind === 'trophies' ? 'Trofeos' : 'Logros' }] : []),
-        ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods' }] : []),
-        { id: 'versions', label: 'Versiones' },
-        { id: 'settings', label: 'Ajustes' },
-        { id: 'manage', label: 'Gestionar' }
-      ]
-    : [
-        { id: 'manage', label: 'Información' },
-        { id: 'versions', label: 'Versiones' }
-      ]
-  const current: SheetTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
+  if (!inst) {
+    return [
+      { id: 'manage', label: 'Información', Icon: Info },
+      { id: 'versions', label: 'Versiones', Icon: History }
+    ]
+  }
+  const ach = ex?.achievements
+  return [
+    { id: 'saves', label: 'Partidas', Icon: Save },
+    ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', Icon: Trophy }] : []),
+    ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods', Icon: Puzzle }] : []),
+    { id: 'versions', label: 'Versiones', Icon: History },
+    { id: 'settings', label: 'Ajustes', Icon: SlidersHorizontal },
+    { id: 'manage', label: 'Gestionar', Icon: Wrench }
+  ]
+}
+
+/** El contenido de una sección. */
+export function SectionBody({ game, tab, onTab }: { game: GameView; tab: SheetTab; onTab: (t: SheetTab) => void }) {
+  switch (tab) {
+    case 'saves':
+      return <SavesTab game={game} />
+    case 'achievements':
+      return <AchievementsTab game={game} onMods={() => onTab('mods')} />
+    case 'mods':
+      return <ModsTab game={game} />
+    case 'versions':
+      return <VersionsTab game={game} />
+    case 'settings':
+      return <SettingsTab game={game} />
+    case 'manage':
+      return <ManageTab game={game} onVersions={() => onTab('versions')} />
+  }
+}
+
+/** Cuándo se abrió la última ficha, para saber si estás recorriendo la lista deprisa. */
+let openedAt = 0
+const QUICK = 350
+
+/**
+ * Las secciones de la ficha en el escritorio, dentro de la página del juego: sus pestañas, que se quedan arriba al
+ * bajar, y la sección elegida. Al recorrer la lista deprisa con las flechas no se cargan (leen tus partidas y
+ * preguntan a GitHub) hasta que te paras en un juego.
+ */
+export function GameSections({ game, tab, jump, onTab }: { game: GameView; tab?: SheetTab; jump?: number; onTab: (t: SheetTab) => void }) {
+  const tabs = gameTabs(game)
+  const current = tabs.find((t) => t.id === tab)?.id ?? tabs[0].id
+  const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const [settled, setSettled] = useState(() => performance.now() - openedAt > QUICK)
   useEffect(() => {
-    body.current?.scrollTo({ top: 0 })
-  }, [current])
+    openedAt = performance.now()
+  }, [])
+  useEffect(() => {
+    if (settled) return
+    const t = window.setTimeout(() => setSettled(true), 220)
+    return () => window.clearTimeout(t)
+  }, [settled])
+
+  // Otra sección empieza arriba, sin mover la página si aún se ve la portada.
+  useLayoutEffect(() => toSectionTop(body.current), [current])
+  // Has venido a una sección concreta (desde Nube, por ejemplo): a la vista.
+  useLayoutEffect(() => {
+    const page = root.current?.closest('.gp')
+    if (jump && page && root.current) page.scrollTop = root.current.offsetTop
+  }, [jump])
+
+  const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>) => {
+    const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
+    if (!d) return
+    ev.preventDefault()
+    const i = tabs.findIndex((t) => t.id === current)
+    const next = tabs[(i + d + tabs.length) % tabs.length]
+    onTab(next.id)
+    ev.currentTarget.querySelector<HTMLElement>(`[data-tab="${next.id}"]`)?.focus({ preventScroll: true })
+  }
 
   return (
-    <>
-      <div className="scrim" onMouseDown={onClose} />
-      <aside className="sheet" aria-label={`Detalles de ${e.name}`}>
-        <header className="sheet__head">
-          {icon && <img className="sheet__icon" src={icon} alt="" />}
-          <div className="sheet__title">
-            <h2>{e.name}</h2>
-            <p>
-              {consoleInfo(e.console).name} · <span className="mono">{repoLabel(e)}</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            className={game.completed ? 'icon-btn is-done' : 'icon-btn'}
-            aria-label={game.completed ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
-            title={game.completed ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
-            onClick={() => (game.completed ? openCompleted(e.id) : void actions.markCompleted(game))}
-          >
-            <Trophy size={18} />
-          </button>
-          <button type="button" className="icon-btn" aria-label="Cerrar" title="Cerrar" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
-        <CompletedRow game={game} />
-        {/* Encima de las pestañas: se ve en todas. */}
-        {e.antivirus && (
-          <div className="sheet__alert">
-            <AntivirusNotice flag={e.antivirus} installed={installed} variant="flat" />
-          </div>
-        )}
-        {tabs.length > 1 && (
-          <div className="sheet__tabs">
-            <Seg value={current} options={tabs} onChange={onTab} />
-          </div>
-        )}
-        <div className="sheet__body" ref={body}>
-          {current === 'saves' && <SavesTab game={game} />}
-          {current === 'achievements' && <AchievementsTab game={game} onMods={() => onTab('mods')} />}
-          {current === 'mods' && <ModsTab game={game} />}
-          {current === 'versions' && <VersionsTab game={game} />}
-          {current === 'settings' && <SettingsTab game={game} />}
-          {current === 'manage' && <ManageTab game={game} onVersions={() => onTab('versions')} />}
+    <div className="sheet" ref={root}>
+      <div className="sheet__bar">
+        <div className="sheet__tabs" role="tablist" aria-label="Secciones" onKeyDown={onKeyDown}>
+          {tabs.map((t) => {
+            const on = t.id === current
+            return (
+              <button key={t.id} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} data-tab={t.id} className={on ? 'sheet__tab is-on' : 'sheet__tab'} onClick={() => onTab(t.id)}>
+                <t.Icon size={17} strokeWidth={2.2} />
+                {t.label}
+              </button>
+            )
+          })}
         </div>
-      </aside>
-    </>
+      </div>
+      <div className="sheet__body" role="tabpanel" aria-label={tabs.find((t) => t.id === current)?.label} ref={body} key={current}>
+        {settled && <SectionBody game={game} tab={current} onTab={onTab} />}
+      </div>
+    </div>
   )
 }
 
@@ -556,7 +588,7 @@ function folderLabel(f: string): string {
 }
 
 export function ManageTab({ game, onVersions }: { game: GameView; onVersions: () => void }) {
-  const { state, run, notify, confirm, install, openSetup, openAdopt, play, tasks } = useApp()
+  const { state, run, notify, confirm, install, openSetup, play, tasks } = useApp()
   const actions = useGameActions()
   const e = game.entry
   const inst = game.installed
@@ -690,42 +722,33 @@ export function ManageTab({ game, onVersions }: { game: GameView; onVersions: ()
             )}
           </div>
         </div>
-        <div className="btn-row">
-          {!inst && latest?.asset && (
-            <button type="button" className="btn btn--small" disabled={busy} onClick={() => void install(e.id)}>
-              <Download size={15} />
-              Instalar
+        {/* Sin instalar, «Instalar» y «Ya lo tengo» están siempre a la vista, junto al nombre del juego. */}
+        {inst && (
+          <div className="btn-row">
+            {game.status === 'update-available' && (
+              <button type="button" className="btn btn--small btn--update" disabled={busy} onClick={() => void install(e.id)}>
+                <CircleArrowUp size={15} />
+                Actualizar a {latest?.version}
+              </button>
+            )}
+            {!inst.adopted && latest?.asset && game.status !== 'update-available' && (
+              <button type="button" className="btn btn--small" disabled={busy} onClick={() => void reinstall()}>
+                <RefreshCw size={15} />
+                Volver a descargar
+              </button>
+            )}
+            {canPrepare && (
+              <button type="button" className="btn btn--small" disabled={busy} onClick={() => openSetup(e.id)}>
+                <Sparkles size={15} />
+                Preparar de nuevo
+              </button>
+            )}
+            <button type="button" className="btn btn--small btn--ghost" onClick={onVersions}>
+              <History size={15} />
+              Todas las versiones
             </button>
-          )}
-          {!inst && (
-            <button type="button" className="btn btn--small" disabled={busy} onClick={() => openAdopt(e.id)}>
-              <FolderInput size={15} />
-              Ya lo tengo en otra carpeta
-            </button>
-          )}
-          {inst && game.status === 'update-available' && (
-            <button type="button" className="btn btn--small btn--update" disabled={busy} onClick={() => void install(e.id)}>
-              <CircleArrowUp size={15} />
-              Actualizar a {latest?.version}
-            </button>
-          )}
-          {inst && !inst.adopted && latest?.asset && game.status !== 'update-available' && (
-            <button type="button" className="btn btn--small" disabled={busy} onClick={() => void reinstall()}>
-              <RefreshCw size={15} />
-              Volver a descargar
-            </button>
-          )}
-          {canPrepare && (
-            <button type="button" className="btn btn--small" disabled={busy} onClick={() => openSetup(e.id)}>
-              <Sparkles size={15} />
-              Preparar de nuevo
-            </button>
-          )}
-          <button type="button" className="btn btn--small btn--ghost" onClick={onVersions}>
-            <History size={15} />
-            Todas las versiones
-          </button>
-        </div>
+          </div>
+        )}
       </section>
 
       {inst && (

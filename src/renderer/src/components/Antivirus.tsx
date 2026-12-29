@@ -8,16 +8,14 @@ import { useApp, type ConfirmOptions } from '../lib/context'
  * verlo. Solo avisa: instalarla, o seguir usándola, lo decide el usuario. «Ver el aviso» es un botón para
  * que también se llegue con el mando.
  *
- * - `hero`: en la portada de la biblioteca;
- * - `flat`: dentro de una ficha o de un diálogo;
- * - `bp`: en la biblioteca de big picture, solo el motivo, en dos líneas como mucho (entero, en la ficha).
+ * Con `brief` (en la biblioteca de big picture), solo el motivo, en dos líneas como mucho: entero está en la ficha.
  */
-export function AntivirusNotice({ flag, installed, variant = 'hero' }: { flag: AntivirusFlag; installed?: boolean; variant?: 'hero' | 'flat' | 'bp' }) {
+export function AntivirusNotice({ flag, installed, brief }: { flag: AntivirusFlag; installed?: boolean; brief?: boolean }) {
   const { run } = useApp()
   const decide = installed ? 'decides tú si la sigues usando' : 'decides tú si la instalas'
   const url = flag.url
   const open = url ? () => void run(() => api.openUrl(url)) : undefined
-  if (variant === 'bp')
+  if (brief)
     return (
       <div className="bp-needs bp-needs--antivirus" role="note">
         <ShieldAlert size={18} />
@@ -32,7 +30,7 @@ export function AntivirusNotice({ flag, installed, variant = 'hero' }: { flag: A
       </div>
     )
   return (
-    <div className={`needs needs--antivirus${variant === 'flat' ? ' needs--flat' : ''}`} role="note">
+    <div className="needs needs--flat needs--antivirus" role="note">
       <ShieldAlert size={18} />
       <div>
         <span className="needs__text">

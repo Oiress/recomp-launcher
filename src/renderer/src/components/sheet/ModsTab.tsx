@@ -19,6 +19,7 @@ import type { GameView, HubMod, HubView, InstalledMod, ModSetting, ModSettingVal
 import { api } from '../../lib/api'
 import { errMsg, useApp } from '../../lib/context'
 import { ago, bytes } from '../../lib/format'
+import { toSectionTop } from '../../lib/sectionTop'
 import { ProgressPill, Seg, Stepper, Toggle } from '../ui'
 
 type Pane = 'installed' | 'explore'
@@ -94,7 +95,7 @@ export function ModsTab({ game }: { game: GameView }) {
   // Al pasar de Instalados a Explorar (o al revés), la lista empieza arriba.
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    top.current?.closest('.sheet__body')?.scrollTo({ top: 0 })
+    toSectionTop(top.current)
   }, [pane])
 
   // Al terminar una descarga, las dos listas cambian.

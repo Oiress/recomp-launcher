@@ -1,0 +1,773 @@
+/* =========================================================================
+   La biblioteca del escritorio: a la izquierda, tus juegos; a la derecha, la
+   página del que has elegido. Lo vistoso es el propio juego: su arte va detrás
+   de la página y también dentro de su fila.
+   ========================================================================= */
+
+.library {
+  --side: 300px;
+  /* Lo que ocupa la portada de un juego. */
+  --head: clamp(190px, 41vh, 460px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--side) minmax(0, 1fr);
+  /* Quien se desplaza es la página; su arte, que va detrás, la sigue. */
+  timeline-scope: --gp;
+}
+
+/* ------------------------------ el arte del juego ------------------------------ */
+
+.lib-art {
+  position: absolute;
+  inset: calc(var(--topbar) * -1) 0 0 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: art-away linear both;
+  animation-timeline: --gp;
+  animation-range: 0 440px;
+}
+
+@keyframes art-away {
+  to {
+    opacity: 0.16;
+    transform: translateY(-80px);
+  }
+}
+
+/* Entra un poco por debajo de la barra de juegos, que lo deja ver como un cristal. */
+.lib-art__img {
+  position: absolute;
+  inset: 0 0 auto calc(var(--side) - 110px);
+  height: min(76vh, 820px);
+  opacity: 0;
+  transition: opacity 700ms var(--out);
+  mask-image: linear-gradient(to bottom, #000 38%, transparent 96%), linear-gradient(to right, transparent, #000 130px);
+  mask-composite: intersect;
+}
+
+.lib-art__img.is-ready {
+  opacity: 0.95;
+}
+
+.lib-art__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.lib-art__img.is-blur img {
+  filter: blur(38px) saturate(1.35);
+  transform: scale(1.2);
+}
+
+/* Arriba, para que se lea la barra de la ventana; abajo, desde el renglón de la consola, donde acaba la portada. */
+.lib-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(var(--ink-rgb), 0.72), transparent 120px),
+    linear-gradient(to bottom, transparent calc(var(--head) * 0.55), rgba(var(--ink-rgb), 0.6) calc(var(--head) + 8px), rgba(var(--ink-rgb), 0.78) calc(var(--head) + 220px));
+}
+
+/* ------------------------------ la barra de juegos ------------------------------ */
+
+/* Llega hasta arriba del todo, por detrás de la barra de la ventana. */
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: calc(var(--topbar) * -1);
+  padding-top: calc(var(--topbar) + 8px);
+  background: linear-gradient(to bottom, rgba(var(--ink-rgb), 0.5), rgba(var(--ink-rgb), 0.74) 40%);
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(28px) saturate(140%);
+}
+
+.side__top {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+
+.side__search {
+  width: 100%;
+  height: 38px;
+  padding: 0 5px 0 13px;
+}
+
+.side__search .input {
+  height: 34px;
+}
+
+.side__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--haze);
+}
+
+.side__clear:hover {
+  color: var(--moon);
+  background: var(--glass-2);
+}
+
+.side .seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Lo que has terminado: el oro es de los trofeos. */
+.side__done {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 40px;
+  padding: 0 14px 0 13px;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--gold-hi);
+  background: linear-gradient(100deg, rgba(255, 200, 87, 0.17), rgba(255, 200, 87, 0.04) 80%);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 87, 0.2);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.side__done:hover {
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 87, 0.5);
+}
+
+.side__done.is-on {
+  color: var(--gold-ink);
+  background: linear-gradient(120deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
+  box-shadow: 0 8px 26px -6px var(--gold-glow);
+}
+
+.side__done span {
+  margin-left: auto;
+}
+
+.side__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 16px 10px;
+  scrollbar-gutter: stable;
+  mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 18px), transparent);
+}
+
+.side__group {
+  margin: 0;
+  padding: 10px 8px 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--haze);
+}
+
+.side__group span {
+  color: var(--haze-2);
+}
+
+section + section > .side__group {
+  padding-top: 20px;
+}
+
+.side__none {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 14px 10px;
+  color: var(--haze);
+  overflow-wrap: anywhere;
+}
+
+.side__add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 22px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--haze);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.side__add:hover {
+  color: var(--moon);
+  background: var(--glass);
+}
+
+.side__add:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ------------------------------ un juego en la barra ------------------------------ */
+
+.grow {
+  position: relative;
+  isolation: isolate;
+  /* Que no se quede debajo de los bordes difuminados de la lista. */
+  scroll-margin: 14px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 14px;
+  text-align: left;
+  transition: background 0.18s;
+}
+
+.grow--slim {
+  min-height: 46px;
+}
+
+.grow:hover {
+  background: var(--glass-2);
+}
+
+.grow:focus-visible {
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.grow__cover {
+  position: relative;
+  flex: none;
+  width: 40px;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--dusk-2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.grow--slim .grow__cover {
+  width: 27px;
+  margin-left: 6px;
+  border-radius: 6px;
+}
+
+.grow__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Si su carátula no se puede cargar, a este tamaño basta con el color: el nombre va al lado. */
+.grow__cover .tile__fallback {
+  font-size: 0;
+}
+
+.library .blank {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c) 78%, var(--dusk-2)), color-mix(in oklab, var(--c) 26%, var(--dusk-2)));
+}
+
+.grow.is-missing .grow__cover {
+  filter: saturate(0.45) brightness(0.72);
+}
+
+.grow__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.grow__text b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.18;
+}
+
+.grow--slim .grow__text b {
+  -webkit-line-clamp: 1;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.grow.is-missing:not(.is-current) .grow__text b {
+  color: #b9bddf;
+}
+
+.grow__text small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--haze);
+}
+
+.grow__text small span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grow .console-icon {
+  flex: none;
+  color: var(--haze);
+}
+
+.grow__state {
+  font-weight: 600;
+}
+
+.grow__state--running {
+  color: var(--leaf);
+}
+
+.grow__state--setup {
+  color: var(--lagoon);
+}
+
+.grow__state--update {
+  color: var(--amber);
+}
+
+.grow__state--task {
+  color: var(--moon);
+}
+
+.grow__av {
+  flex: none;
+  display: grid;
+  color: var(--coral);
+}
+
+.grow__seal {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.grow__progress {
+  position: absolute;
+  left: 58px;
+  right: 12px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.grow__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s linear;
+}
+
+.grow__progress .is-indeterminate {
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
+
+/* El elegido: su arte entra por la derecha y lo enmarca la luz de su color. */
+.grow.is-current {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 30%, rgb(var(--ink-rgb))), rgba(var(--ink-rgb), 0.7));
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent-glow),
+    0 10px 28px -10px var(--accent-glow);
+}
+
+.grow__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0.6;
+  mask-image: linear-gradient(to right, transparent 26%, #000);
+  animation: fade-in 0.45s var(--out);
+}
+
+.grow__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+.grow.is-current .grow__text,
+.grow.is-current > .console-icon {
+  color: var(--moon);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.grow.is-current .grow__text small,
+.grow.is-current .grow__text small .console-icon {
+  color: #dfe2fa;
+}
+
+.grow.is-current .grow__state--running {
+  color: var(--leaf);
+}
+
+.grow.is-current .grow__state--setup {
+  color: color-mix(in oklab, var(--lagoon) 70%, white);
+}
+
+.grow.is-current .grow__state--update {
+  color: var(--amber);
+}
+
+.grow.is-current .console-icon {
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8));
+}
+
+/* ------------------------------ la página del juego ------------------------------ */
+
+.gp {
+  --pad: clamp(26px, 3.6vw, 56px);
+  /* Lo ancho que puede llegar a ser lo que se lee: la barra de jugar, los avisos y las secciones acaban a la vez. */
+  --col: 1180px;
+  position: relative;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 0 var(--pad);
+  scroll-timeline: --gp block;
+  animation: gp-in 0.42s var(--out);
+}
+
+@keyframes gp-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.gp--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+}
+
+.gp--empty p {
+  margin: 0 0 8px;
+  color: var(--haze);
+}
+
+.gp__head {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  min-height: var(--head);
+  padding: 20px 0 22px;
+}
+
+.gp__cover {
+  position: relative;
+  flex: none;
+  width: clamp(126px, 21vh, 200px);
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--dusk-2);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+.gp__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gp__cover .tile__fallback {
+  padding: 16px 14px 48px;
+  font-size: 19px;
+}
+
+.gp__id {
+  min-width: 0;
+}
+
+.gp__logo {
+  margin: 0;
+}
+
+.gp__logo img {
+  display: block;
+  max-width: min(440px, 100%);
+  max-height: clamp(76px, 18vh, 168px);
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.6));
+}
+
+.gp__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: clamp(34px, 4vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+}
+
+.gp__from {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 16px 0 0;
+  color: #cfd2ee;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.gp__console {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--moon);
+}
+
+/* El botón de jugar y, a su lado, lo que llevas del juego. Es él, y no .gp, quien se mide: un contenedor de estos que
+   además se desplaza vuelve arriba del todo al cambiar lo que lleva dentro (al pasar de una sección a otra). */
+.gp__bar {
+  container: gp-bar / inline-size;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  max-width: var(--col);
+  padding: 11px;
+  border-radius: 39px;
+  background: rgba(var(--ink-rgb), 0.56);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+.gp__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gp__facts {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gp__facts p {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--haze);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+  border-radius: 12px;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fact small {
+  font-size: 12px;
+  color: var(--haze);
+}
+
+.fact b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15.5px;
+}
+
+.fact__version {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.fact {
+  transition: background 0.2s;
+}
+
+button.fact:hover {
+  background: var(--glass-2);
+}
+
+.fact--update svg {
+  color: var(--amber);
+}
+
+.fact--warn svg {
+  color: var(--coral);
+}
+
+.gp__tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  padding-right: 5px;
+}
+
+/* Lo has terminado: el trofeo lleva el día. */
+.gp__tools .is-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 17px 0 14px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+/* Si no caben al lado, los datos van en su propio renglón. */
+@container gp-bar (max-width: 880px) {
+  .gp__facts {
+    order: 1;
+    flex-basis: 100%;
+    padding-left: 5px;
+  }
+}
+
+.gp > .needs {
+  max-width: var(--col);
+  margin-top: 14px;
+}
+
+/* ------------------------------ las secciones ------------------------------ */
+
+.sheet {
+  margin-top: 16px;
+}
+
+/* Se quedan arriba al bajar, y entonces llevan su propio fondo. */
+.sheet__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 calc(var(--pad) * -1);
+  container-type: scroll-state;
+}
+
+.sheet__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 calc(var(--pad) - 14px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+@container scroll-state(stuck: top) {
+  .sheet__tabs {
+    background: rgba(var(--ink-rgb), 0.84);
+    backdrop-filter: blur(22px);
+  }
+}
+
+.sheet__tab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--haze);
+  transition: color 0.2s;
+}
+
+.sheet__tab:hover {
+  color: var(--moon);
+}
+
+.sheet__tab:focus-visible {
+  outline-offset: -6px;
+}
+
+.sheet__tab.is-on {
+  color: var(--moon);
+}
+
+.sheet__tab.is-on svg {
+  color: color-mix(in oklab, var(--accent) 80%, white);
+}
+
+.sheet__tab.is-on::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+/* Tan alta como la página: así, al cambiar a una sección corta, las pestañas no se mueven de su sitio. */
+.sheet > .sheet__body {
+  max-width: var(--col);
+  min-height: calc(100vh - var(--topbar) - 50px);
+  padding: 20px 0 56px;
+  user-select: text;
+}
+
+@media (max-width: 1260px) {
+  .library {
+    --side: 272px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes art-away {
+    to {
+      opacity: 0.16;
+    }
+  }
+}

@@ -271,7 +271,7 @@ function GamesHome({
         {!games.length ? (
           <p className="bp-home__hint">{total ? 'Ningún juego instalado' : 'Tu biblioteca está vacía'}</p>
         ) : selected?.entry.antivirus && !onAdd ? (
-          <AntivirusNotice key={selected.entry.id} flag={selected.entry.antivirus} installed={!!selected.installed} variant="bp" />
+          <AntivirusNotice key={selected.entry.id} flag={selected.entry.antivirus} installed={!!selected.installed} brief />
         ) : null}
       </div>
     </div>

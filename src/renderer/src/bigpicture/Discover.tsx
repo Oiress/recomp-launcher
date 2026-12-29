@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, LoaderCircle, Search, ShieldAlert } from 'lucide-react'
 import { consoleInfo } from '@shared/consoles'
 import { repoLabel, repoUrl } from '@shared/forge'
-import type { CatalogEntry, DiscoverEntry } from '@shared/types'
 import { AntivirusBadge } from '../components/Antivirus'
 import { ConsoleIcon } from '../components/ConsoleIcon'
-import { Cover } from '../components/ui'
-import { api } from '../lib/api'
-import { errMsg, useApp } from '../lib/context'
+import { LateCover } from '../components/ui'
+import { useApp } from '../lib/context'
+import { useDiscoverList } from '../lib/useDiscoverList'
 import { consolesOf, consoleTitle, gamesOf, projectOf, searchList } from './catalogList'
 import { useBp, useBpInput } from './context'
 import { Glyph } from './Glyph'
@@ -38,8 +37,7 @@ const CONSOLES: ShelfSpec = {
 
 const VIEW_KEY = 'rl:bp-discover-view'
 
-// Mientras el launcher siga abierto, al volver a Descubrir estás donde lo dejaste, y sin esperar a la lista.
-let lastList: DiscoverEntry[] | null = null
+// Mientras el launcher siga abierto, al volver a Descubrir estás donde lo dejaste.
 let lastPlace: Place = { tab: 'all', console: null, find: '', findIn: '' }
 const lastAt = new Map<string, number>()
 
@@ -51,30 +49,11 @@ const lastAt = new Map<string, number>()
 export function BpDiscover() {
   const { state, openAdd } = useApp()
   const bp = useBp()
-  const [list, setList] = useState(lastList)
-  const [error, setError] = useState<string | null>(null)
-  const [tries, setTries] = useState(0)
+  const { list, error, retry: reload } = useDiscoverList()
   const [place, setPlaceState] = useState(lastPlace)
   const [view, setView] = useState<ShelfView>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'))
   /** El cambio de lista lo has hecho tú aquí: el foco entra en la nueva. */
   const grab = useRef(false)
-
-  useEffect(() => {
-    let alive = true
-    api.discoverAll().then(
-      (l) => {
-        lastList = l
-        if (alive) {
-          setList(l)
-          setError(null)
-        }
-      },
-      (err) => alive && setError(errMsg(err))
-    )
-    return () => {
-      alive = false
-    }
-  }, [tries])
 
   const setPlace = (patch: Partial<Place>) => {
     grab.current = true
@@ -104,8 +83,7 @@ export function BpDiscover() {
   }
   const retry = () => {
     grab.current = true
-    setError(null)
-    setTries((n) => n + 1)
+    reload()
   }
   const search = async () => {
     const v = await bp.keyboard({ title: opened ? `Buscar en ${consoleTitle(opened)}` : 'Buscar', value: find, placeholder: 'Juego o proyecto' })
@@ -294,21 +272,4 @@ function Tabs({ tab, onPick }: { tab: Tab; onPick: (t: Tab) => void }) {
       <Glyph b="rt" family={family} input={kind} />
     </div>
   )
-}
-
-const seen = new Set<string>()
-
-/** La carátula, tras un respiro la primera vez: al pasar deprisa no se descargan las que ni llegas a ver. */
-function LateCover({ entry }: { entry: CatalogEntry }) {
-  const src = entry.art?.cover
-  const [go, setGo] = useState(() => !src || seen.has(src))
-  useEffect(() => {
-    if (go) return
-    const t = window.setTimeout(() => {
-      if (src) seen.add(src)
-      setGo(true)
-    }, 110)
-    return () => window.clearTimeout(t)
-  }, [go, src])
-  return go ? <Cover entry={entry} /> : null
 }

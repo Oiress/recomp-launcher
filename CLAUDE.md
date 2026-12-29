@@ -122,6 +122,10 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - `bigpicture/shelfMath.ts`, las cuentas de la estantería: dónde va cada juego, en cuadrícula y en lista; que solo se pintan los que se ven y los de alrededor del foco, también con miles; dónde cae el foco tras el stick derecho, y que el elegido queda a la vista al cambiar de vista;
     - `bigpicture/catalogList.ts`: buscar sin tildes ni mayúsculas, el orden de las consolas, las del catálogo curado que no están en el público, delante en su consola, y cuándo se enseña el nombre del proyecto;
     - `lib/consoleArt.ts`: que cada consola de `consoles.ts` tiene su propio dibujo. Una consola nueva necesita el suyo.
+  - Lo de la biblioteca y Descubrir en el escritorio que no depende de la página: `node --import ./tests/ts-resolve.mjs tests/escritorio.mjs`.
+    - `lib/libraryList.ts`: el orden de los juegos y los dos grupos de la barra lateral, con el filtro y la búsqueda;
+    - `bigpicture/catalogList.ts`: ordenar por descargas, por novedad y de la A a la Z (lo que no se sabe, al final; con miles, están todos y en su sitio), y que cada juego del catálogo curado se encuentra por su nombre;
+    - `lib/format.ts`: los días (`daysAgo`) y las cifras cortas (`shortNumber`).
   - `src/shared/completed.ts`, los juegos completados:
     - los días: `parseDay` (solo los que existen, sin hora), `daysInMonth` y `validCompletionDay` (de 1970 a hoy);
     - `mergeCompleted`: gana el que cambió más tarde, también una marca de quitado; lo que llega roto se ignora y el original no se toca;
@@ -186,8 +190,21 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - Con `bigPicture.startIn: true` en el `settings.json` de prueba, la app arranca ya en big picture.
     - Si la página se cargó sin mando, big picture no lo lee hasta el aviso `gamepadconnected`. Tras sustituir `navigator.getGamepads`, lánzalo: `window.dispatchEvent(new Event('gamepadconnected'))`.
     - Tras pulsar y tras soltar cada botón, espera dos `requestAnimationFrame` de la página: con una espera fija, si la ventana va lenta la pulsación se pierde.
+    - Pulsa, espera y suelta en una sola llamada a la página. Con una llamada para cada cosa, si el PC va cargado el botón queda pulsado más de 380 ms y salta la repetición: una pulsación cuenta como dos.
     - En la ficha de un juego sin instalar, el foco empieza en «Instalar»: A lo descarga de verdad (a la biblioteca de prueba). No basta con saber dónde debería estar el foco: si una pantalla tarda o falla, la A cae en otra. Que el script mire antes lo que haría la A (la leyenda y el botón enfocado) y no la pulse si instala, actualiza, prepara o juega.
     - Sin conexión, Descubrir no da error: enseña solo los juegos del catálogo curado. Para ver el error y «Reintentar», haz que falle `discoverAll` en el `out/main/index.js` de la copia de prueba.
+  - **El escritorio, sin que ninguna pulsación haga nada de verdad.** Arranca la app de prueba también con `--inspect=127.0.0.1:<puerto>` y, en su proceso principal, cambia los manejadores de `ipcMain._invokeHandlers`:
+    - los que instalan, lanzan, borran, abren o salen a internet (`rl:play`, `rl:install`, `rl:openFolder`, `rl:previewAdd`…), por uno que solo apunta la llamada. Así se comprueba qué hace cada botón, tecla y botón del mando;
+    - `rl:getState`, para añadir a lo que contesta lo que haga falta ver: un juego abierto, logros y mods, ninguno instalado, la biblioteca vacía;
+    - las tareas y los avisos se mandan a la ventana con `webContents.send('rl:event', …)`.
+
+    Hay que cubrir:
+    - la lista con las flechas, Ctrl+F, el filtro y el doble clic; de la lista a la ficha y vuelta, con teclado y con mando;
+    - todas las secciones con todos sus botones, y que al cambiar de una a otra la página no salta;
+    - las ventanas: el foco entra en ellas, Escape las cierra y el foco vuelve a donde estaba;
+    - Descubrir: cada orden, una consola, la búsqueda sin resultados, un enlace, el error y «Reintentar», y volver a donde lo dejaste;
+    - el fondo, que es siempre el del juego elegido, también al pasar a otro y volver enseguida (con pausas de 60 a 800 ms). En big picture, igual;
+    - ventanas de 1080×680 (la más pequeña) a 3440×1440: las secciones siguen en el centro y nada se sale ni se pisa.
 - **Juego falso para la preparación.** Una carpeta con su `recomplauncher.json` y un `recomplauncher.cmd` que imprime `progress <0..1> <texto>`. Hay que cubrir cuatro casos: el normal, una compilación larga, uno que pasa el testigo a otro programa y uno que falla.
   - Y al actualizar: se vuelve a preparar solo con la copia de la otra vez; si ya no está donde estaba, avisa y la ventana de preparar sale rellenada.
 - **Repositorios fuera de GitHub, con un Gitea falso** en 127.0.0.1 (el launcher solo usa http en este PC). Imita `/api/v1/repos/<o>/<r>`, `/releases?limit=N` (con `pre-release=false`), `/releases/tags/<tag>`, `/raw/<fichero>` y la descarga de los ficheros de la release.
@@ -211,7 +228,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 - **Avisos de antivirus, con un repositorio falso.** Nunca se pulsa «Instalar» en una recomp marcada de verdad, ni se abre su vista previa al añadirla: esa vista lee la cabecera de su `setup.exe`.
   - En el `catalog/catalog.json` de la copia de prueba, apunta en `antivirus` un repositorio del Gitea falso y otro de verdad.
   - El falso cubre la pregunta antes de instalar (cancelar no descarga nada; «Instalar igualmente» sí), la de Versiones y la vista previa al añadirlo.
-  - Con el de verdad solo se mira: la marca en la carátula, la portada, la ficha y Descubrir, también en big picture.
+  - Con el de verdad solo se mira: la marca en la lista de la biblioteca, la ficha y Descubrir, también en big picture.
   - Si el aviso le llega al falso cuando ya está instalado, sale una vez al abrir y no vuelve tras reiniciar. Si se instaló aceptando la pregunta, no sale.
   - Lo ya visto se guarda en el `localStorage`. Cierra la app de prueba con `rl:quit`, como «Salir»: si se mata el proceso, Chromium pierde lo último que se guardó y el aviso se repite.
 - **Logros del propio juego, con un Phantom Tracks de mentira.** Una carpeta con `portable.txt`, un `PhantomTracks.exe` que no es un programa y su `achievements.txt` en `data\games\ph\saves`; en el `library.json` del perfil de prueba, su `tag`. Sin `portable.txt` leería los de `%APPDATA%\PhantomTracks`, que pueden ser los de verdad. Nunca se pulsa «Jugar».
@@ -294,7 +311,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
   - `build.ts` y `proctree.ts`: compilación y procesos;
   - `manifest.ts`: el formato `recomplauncher.json`;
   - `config.ts` e `inilines.ts`: los ajustes de cada juego, en su INI, TOML o JSON. `inilines.ts` lee y cambia una clave línea a línea, sin tocar comentarios, orden ni claves desconocidas; en un INI, un «;» con un espacio delante es un comentario, como en inih. No depende de Electron;
-  - `catalog.ts`: catálogo curado, Descubrir agrupado por consola y añadir un repositorio. Descubrir enseña el catálogo público de recomplauncher.com y, delante en su consola, los del curado que esa web no tiene. Al añadir un repositorio del curado (uno que quitaste), vuelve su entrada del catálogo. Big picture pide la lista entera de una vez (`discoverAll`), con lo justo de cada juego, y la busca y la agrupa él; las del curado que esa web no tiene van con `unlisted`. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
+  - `catalog.ts`: catálogo curado, la lista de Descubrir y añadir un repositorio. Descubrir enseña el catálogo público de recomplauncher.com y los del curado que esa web no tiene. Al añadir un repositorio del curado (uno que quitaste), vuelve su entrada del catálogo. La lista va entera de una vez (`discoverAll`), con lo justo de cada juego (también sus descargas y el día de su primera versión), y cada interfaz la busca, la reparte y la ordena. Las del curado que esa web no tiene van con `unlisted`: no se sabe cuánto se descargan, y el día de su primera versión sale del índice de releases. Al leer el catálogo pone a cada entrada su aviso de antivirus, si lo tiene; también en Descubrir y al añadir. Un repositorio que añadiste desde Descubrir y que luego entra en el catálogo curado, con el mismo id, se ve con la entrada del catálogo (`allEntries`). Las de `fromLauncher` entran solo desde la versión de su grupo (`curatedCatalog`);
   - `releases.ts`, `cloud.ts`, `modtopia.ts`, `achievements.ts`;
   - `trophies.ts`: los trofeos de PlayStation que guarda el propio juego (Astro Bot), para las entradas con `trophies`.
     - La lista, los textos y los iconos salen del `trophy00.ucp` de la copia, también de los metadatos de un `.pkg` si no van cifrados. Lo conseguido, de sus `.txt` y `.stats.txt`.
@@ -360,8 +377,20 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
     - Al juntar gana el cambio más nuevo. Quitar uno deja una marca (`removed`), para que no vuelva con una copia vieja.
     - Siguen ahí aunque se quite el juego de la biblioteca.
 - `src/renderer/src/`:
-  - vistas: Biblioteca, la portada estilo Switch; Descubrir; Nube; Android (`Remote.tsx`); Ajustes;
-  - componentes: `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar; `Completed.tsx`, los completados: la vitrina de la biblioteca, el sello de las carátulas, la ventana del día y la celebración (`lib/celebrate.ts`), con su estilo en `styles/completed.css`;
+  - `App.tsx`: el armazón. Lleva la vista, el juego elegido, la sección abierta de su ficha y las ventanas, y en el escritorio atiende al teclado y al mando. La cruceta hace lo mismo que las flechas donde está el foco; si nadie las usa, pasa al control siguiente;
+  - vistas del escritorio:
+    - `Library.tsx`: la biblioteca, al estilo de Steam. A la izquierda, tus juegos (`Sidebar`), con su buscador, el filtro Todos/Instalados y «Completados»; el elegido lleva su propio arte de fondo. A la derecha, su página (`GamePage`): la portada, la barra de jugar con sus datos, el aviso de antivirus y las secciones de su ficha. Detrás, su imagen, que se apaga al bajar. Su estilo, en `styles/library.css`. La lista, en `lib/libraryList.ts`;
+      - las consultas de contenedor (`container-type`) no van en `.gp`, que es quien se desplaza: Chromium la devuelve arriba del todo cuando cambia lo de dentro;
+    - `Discover.tsx`: Descubrir. Arriba, la barra de consolas, que se desplaza con la rueda o con las flechas; debajo, sus juegos en una cuadrícula que solo pinta los que se ven, con las cuentas de `shelfMath.ts`. Se ordena por descargas, por novedad (el día de la primera versión) o de la A a la Z. El mismo campo busca y añade un enlace. Mientras el launcher siga abierto, recuerda dónde estabas. Su estilo, en `styles/discover.css`;
+    - Nube, Android (`Remote.tsx`) y Ajustes;
+  - componentes:
+    - `Chrome.tsx`: la barra de arriba del escritorio, con las secciones en el centro exacto. Si no caben, los botones de los lados se quedan en su icono;
+    - `GameSheet.tsx`: las secciones de la ficha. `gameTabs` dice cuáles tiene cada juego; `GameSections` las pone en la página del escritorio, y big picture usa las mismas en su menú. Al recorrer la lista deprisa no se cargan hasta que te paras;
+    - `PrimaryAction.tsx`: el botón principal de un juego (Jugar, Preparar, Instalar…) o su progreso, el mismo en las dos interfaces;
+    - `ui.tsx`: las piezas comunes. `Modal` se queda con el foco mientras está abierta y lo devuelve a donde estaba (en big picture lo hace `nav.ts`);
+    - `BuildProgress.tsx` es la barra de compilación; `Antivirus.tsx`, el aviso de antivirus, la marca de las carátulas y la pregunta antes de instalar; `Completed.tsx`, los completados: la vitrina de la biblioteca, el sello de las carátulas, la ventana del día y la celebración (`lib/celebrate.ts`), con su estilo en `styles/completed.css`;
+  - `lib/useDiscoverList.ts`: la lista de Descubrir para las dos interfaces. Se pide una vez y se guarda mientras el launcher siga abierto;
+  - `lib/useBackdrop.ts`: la imagen de fondo del juego elegido, con su fundido, también para las dos;
   - `lib/useRemote.ts`: al empezar una sesión de Moonlight entra en Big Picture y abre el juego pedido; al acabar, sale.
   - `bigpicture/`: big picture, la interfaz para la tele y el mando.
     - `BigPicture.tsx`: el armazón. Lleva la sección abierta (con LB/RB), la leyenda de botones y las capas, y atiende al mando, al teclado y al ratón. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la fila, el de Completados o, más apagado, el de su ficha.
@@ -379,7 +408,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
       - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
       - `Discover.tsx`: Descubrir. «Todos los juegos» y «Por consola» (LT y RT), en cuadrícula o en lista (pulsar el stick derecho). Se apoya en:
         - `Shelf.tsx`, una estantería que solo pinta lo que se ve: son más de tres mil juegos. Sus cuentas, en `shelfMath.ts`;
-        - `catalogList.ts`: buscar y repartir por consolas;
+        - `catalogList.ts`: buscar, repartir por consolas y ordenar. También la usa el escritorio;
       - `Guide.tsx`: la guía;
       - `Menu.tsx`: el menú de opciones;
       - `Keyboard.tsx`: el teclado en pantalla;

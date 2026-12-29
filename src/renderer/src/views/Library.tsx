@@ -1,130 +1,419 @@
-import { useEffect, useRef, useState } from 'react'
-import { CircleArrowUp, CircleStop, Disc3, Download, FolderInput, FolderOpen, LoaderCircle, PanelRightOpen, Play, Plus, Puzzle, Sparkles, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CircleArrowUp, Compass, Crown, Disc3, FolderOpen, Plus, Search, ShieldAlert, Trophy, TriangleAlert, X } from 'lucide-react'
 import { completedAchievements, isPerfect } from '@shared/completed'
+import { consoleInfo } from '@shared/consoles'
 import { forgeName, repoLabel } from '@shared/forge'
 import type { CatalogEntry, GameView, TaskState } from '@shared/types'
+import { projectOf } from '../bigpicture/catalogList'
+import { AntivirusNotice } from '../components/Antivirus'
+import { CompletedSeal, CompletedWall, completedWhen } from '../components/Completed'
+import { ConsoleIcon } from '../components/ConsoleIcon'
+import { GameSections } from '../components/GameSheet'
+import { PrimaryAction } from '../components/PrimaryAction'
+import { Cover, cssVars, Seg } from '../components/ui'
 import { api } from '../lib/api'
 import { artUrl } from '../lib/art'
-import { useApp } from '../lib/context'
-import { needsSetup, useGameActions } from '../lib/gameActions'
+import { useApp, type SheetTab } from '../lib/context'
 import { ago, bytes, playTime } from '../lib/format'
-import { AntivirusBadge, AntivirusNotice } from '../components/Antivirus'
-import { CompletedSeal, CompletedWall, completedWhen } from '../components/Completed'
-import { ConsolePill, Cover, ProgressPill, Seg } from '../components/ui'
+import { needsSetup, useGameActions } from '../lib/gameActions'
+import { sideGroups, type ListFilter } from '../lib/libraryList'
 import { downloadsFor } from '../lib/os'
+import { useBackdrop } from '../lib/useBackdrop'
+import { searchInDiscover } from './Discover'
+import '../styles/library.css'
 
-export type ShelfFilter = 'all' | 'installed' | 'completed'
+/** Lo que enseña la biblioteca: todos, los instalados o los que has terminado. */
+export type ShelfFilter = ListFilter | 'completed'
 
-/** Las vistas de la biblioteca: todos, los instalados y los que has terminado. */
-export const SHELF_FILTERS: { id: ShelfFilter; label: string }[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'installed', label: 'Instalados' },
-  { id: 'completed', label: 'Completados' }
-]
+/** La sección abierta en la ficha de un juego. `jump` cambia cada vez que se pide ir a ella desde otro sitio. */
+export interface OpenTab {
+  id: string
+  tab: SheetTab
+  jump?: number
+}
 
+/**
+ * La biblioteca del escritorio: a la izquierda, tus juegos; a la derecha, el que has elegido (su portada, el botón
+ * de jugar, el aviso de antivirus si lo tiene y las secciones de su ficha) o los que has completado.
+ */
 export function LibraryView({
   games,
-  all,
-  total,
-  installedCount,
   selected,
   onSelect,
   onActivate,
   filter,
-  setFilter
+  listFilter,
+  onListFilter,
+  onCompleted,
+  tab,
+  onTab
 }: {
   games: GameView[]
-  /** Toda la biblioteca (`games` es lo que deja ver el filtro). */
-  all: GameView[]
-  total: number
-  installedCount: number
   selected: GameView | null
   onSelect: (id: string) => void
   onActivate: (g: GameView) => void
   filter: ShelfFilter
-  setFilter: (f: ShelfFilter) => void
+  listFilter: ListFilter
+  onListFilter: (f: ListFilter) => void
+  onCompleted: () => void
+  tab: OpenTab | null
+  onTab: (id: string, tab: SheetTab) => void
 }) {
-  const { tasks } = useApp()
-  if (filter === 'completed') {
-    return (
-      <div className="library library--done">
-        <CompletedWall games={all} head={<ShelfHead total={total} installedCount={installedCount} filter={filter} setFilter={setFilter} />} />
-      </div>
-    )
-  }
+  const { tasks, goTo } = useApp()
+  const onWall = filter === 'completed'
+  const { layers, loaded } = useBackdrop(onWall ? undefined : selected?.entry)
+  const id = selected?.entry.id
+  const open = tab && tab.id === id ? tab : undefined
   return (
     <div className="library">
-      {selected && <Backdrop key={selected.entry.id} entry={selected.entry} />}
-      <section className="hero" aria-live="polite">
-        {selected ? (
-          <Hero key={selected.entry.id} game={selected} task={tasks[selected.entry.id]} />
-        ) : (
-          <div className="hero__body">
-            <h1 className="hero__title">Tu biblioteca está vacía</h1>
-            <p className="hero__desc">Añade recompilaciones desde Descubrir o pegando el enlace de su repositorio (GitHub, Gitea o Forgejo).</p>
+      <div className="lib-art" aria-hidden="true">
+        {layers.map((l) => (
+          <div key={l.id} className={`lib-art__img${l.blur ? ' is-blur' : ''}${l.ready ? ' is-ready' : ''}`}>
+            <img src={l.src} alt="" draggable={false} onLoad={() => loaded(l.id)} onError={() => loaded(l.id)} />
           </div>
-        )}
-      </section>
-      <Shelf
+        ))}
+      </div>
+      <Sidebar
         games={games}
-        total={total}
-        installedCount={installedCount}
-        selectedId={selected?.entry.id}
+        selectedId={id}
+        onWall={onWall}
+        filter={listFilter}
+        onFilter={onListFilter}
         onSelect={onSelect}
         onActivate={onActivate}
-        filter={filter}
-        setFilter={setFilter}
+        onCompleted={onCompleted}
       />
+      {onWall ? (
+        <CompletedWall games={games} />
+      ) : selected ? (
+        <GamePage key={id} game={selected} task={tasks[selected.entry.id]} tab={open} onTab={(t) => onTab(selected.entry.id, t)} />
+      ) : (
+        <section className="gp gp--empty">
+          <h1 className="gp__title">Tu biblioteca está vacía</h1>
+          <p>Añade recompilaciones desde Descubrir o pegando allí el enlace de su repositorio.</p>
+          <button type="button" className="btn btn--primary" onClick={() => goTo('discover')}>
+            <Compass size={20} />
+            Ir a Descubrir
+          </button>
+        </section>
+      )}
     </div>
   )
 }
 
-function Backdrop({ entry }: { entry: CatalogEntry }) {
-  const hero = artUrl(entry.art?.hero)
-  const src = hero ?? artUrl(entry.art?.cover)
-  const [ready, setReady] = useState(false)
-  if (!src) return null
+/* ------------------------------ la barra lateral ------------------------------ */
+
+function Sidebar({
+  games,
+  selectedId,
+  onWall,
+  filter,
+  onFilter,
+  onSelect,
+  onActivate,
+  onCompleted
+}: {
+  games: GameView[]
+  selectedId?: string
+  /** Se están viendo los completados, no un juego. */
+  onWall: boolean
+  filter: ListFilter
+  onFilter: (f: ListFilter) => void
+  onSelect: (id: string) => void
+  onActivate: (g: GameView) => void
+  onCompleted: () => void
+}) {
+  const { state, tasks, goTo } = useApp()
+  const [q, setQ] = useState('')
+  const listRef = useRef<HTMLDivElement>(null)
+  const { installed, rest } = useMemo(() => sideGroups(games, filter, q), [games, filter, q])
+  const shown = [...installed, ...rest]
+  const searching = !!q.trim()
+  // Se entra en la lista por el juego abierto; si el filtro lo esconde, por el primero.
+  const entry = shown.find((g) => g.entry.id === selectedId) ?? shown[0]
+  const rowOf = (id: string) => listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
+
+  useEffect(() => {
+    if (selectedId && !searching) rowOf(selectedId)?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId, filter, searching])
+
+  const toFirst = () => {
+    if (!shown[0]) return
+    onSelect(shown[0].entry.id)
+    rowOf(shown[0].entry.id)?.focus()
+  }
+  const inDiscover = () => {
+    searchInDiscover(q.trim())
+    goTo('discover')
+  }
+
+  const group = (title: string, list: GameView[], heading: boolean): ReactNode =>
+    list.length > 0 && (
+      <section aria-label={title}>
+        {heading && (
+          <h2 className="side__group">
+            {title} <span>{list.length}</span>
+          </h2>
+        )}
+        {list.map((g) => (
+          <GameRow
+            key={g.entry.id}
+            game={g}
+            task={tasks[g.entry.id]}
+            current={!onWall && g.entry.id === selectedId}
+            entry={g === entry}
+            onSelect={() => onSelect(g.entry.id)}
+            onActivate={() => onActivate(g)}
+          />
+        ))}
+      </section>
+    )
+
   return (
-    <div className="backdrop" aria-hidden="true">
-      <div className={`backdrop__img${hero ? '' : ' backdrop__img--blur'}${ready ? ' is-ready' : ''}`}>
-        <img src={src} alt="" draggable={false} onLoad={() => setReady(true)} />
+    <aside className="side" aria-label="Tus juegos">
+      <div className="side__top">
+        <label className="search side__search">
+          <Search size={16} />
+          <input
+            className="input"
+            value={q}
+            placeholder="Buscar"
+            aria-label="Buscar en tu biblioteca"
+            title="Ctrl+F"
+            spellCheck={false}
+            data-search=""
+            onChange={(ev) => setQ(ev.target.value)}
+            onKeyDown={(ev) => {
+              if (ev.key === 'Escape') {
+                ev.stopPropagation()
+                if (q) setQ('')
+                else ev.currentTarget.blur()
+              } else if (ev.key === 'Enter' || ev.key === 'ArrowDown') {
+                ev.preventDefault()
+                toFirst()
+              }
+            }}
+          />
+          {q && (
+            <button type="button" className="side__clear" aria-label="Quitar búsqueda" title="Quitar búsqueda" onClick={() => setQ('')}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+        <Seg
+          value={filter}
+          onChange={onFilter}
+          options={[
+            { id: 'all', label: 'Todos' },
+            { id: 'installed', label: 'Instalados' }
+          ]}
+        />
+        <button type="button" className={onWall ? 'side__done is-on' : 'side__done'} aria-current={onWall ? 'true' : undefined} onClick={onCompleted}>
+          <Trophy size={17} strokeWidth={2.2} />
+          Completados
+          {state.completed.length > 0 && <span>{state.completed.length}</span>}
+        </button>
       </div>
-    </div>
+
+      <div className="side__list" ref={listRef}>
+        {group('Instalados', installed, rest.length > 0)}
+        {group('Sin instalar', rest, installed.length > 0)}
+        {!shown.length &&
+          (searching ? (
+            <div className="side__none">
+              Nada con «{q.trim()}».
+              <button type="button" className="btn btn--small" onClick={inDiscover}>
+                <Compass size={15} />
+                Buscar en Descubrir
+              </button>
+            </div>
+          ) : (
+            <div className="side__none">{games.length ? 'Aún no has instalado ninguno.' : 'Aquí irán tus juegos.'}</div>
+          ))}
+      </div>
+
+      <button type="button" className="side__add" onClick={() => goTo('discover')}>
+        <Plus size={18} />
+        Añadir recomp
+      </button>
+    </aside>
   )
 }
 
-function Hero({ game, task }: { game: GameView; task?: TaskState }) {
-  const { openSheet, openCompleted, run } = useApp()
+/** Sin carátula, el hueco va del color de la consola: el nombre ya está al lado. */
+const blankColor = (e: CatalogEntry) => cssVars({ '--c': e.art?.accent ?? consoleInfo(e.console).color })
+
+/** Lo que hay que saber de un juego sin abrirlo, si hay algo: qué se está haciendo, que falta prepararlo… */
+function rowState(game: GameView, task?: TaskState): { kind: string; text: string } | null {
+  if (task) return { kind: 'task', text: task.progress != null ? `${task.label} · ${Math.round(task.progress * 100)} %` : task.label }
+  if (game.running) return { kind: 'running', text: 'Jugando ahora' }
+  if (needsSetup(game)) return { kind: 'setup', text: 'Falta prepararlo' }
+  if (game.status === 'update-available') return { kind: 'update', text: `Nueva versión ${game.latest?.version ?? ''}` }
+  return null
+}
+
+/** Un juego en la barra. El elegido lleva su propio arte de fondo y la luz de su color. */
+function GameRow({
+  game,
+  task,
+  current,
+  entry,
+  onSelect,
+  onActivate
+}: {
+  game: GameView
+  task?: TaskState
+  current: boolean
+  entry: boolean
+  onSelect: () => void
+  onActivate: () => void
+}) {
+  const e = game.entry
+  const st = rowState(game, task)
+  const tall = !!game.installed || !!st
+  const console = consoleInfo(e.console)
+  const art = current ? artUrl(e.art?.hero ?? e.art?.cover) : undefined
+  return (
+    <button
+      type="button"
+      className={`grow${tall ? '' : ' grow--slim'}${game.installed ? '' : ' is-missing'}${current ? ' is-current' : ''}`}
+      data-id={e.id}
+      title={e.name}
+      tabIndex={entry ? 0 : -1}
+      aria-current={current ? 'true' : undefined}
+      onClick={onSelect}
+      onDoubleClick={onActivate}
+    >
+      {art && (
+        <span className="grow__art" aria-hidden="true">
+          <img src={art} alt="" draggable={false} />
+        </span>
+      )}
+      {e.art?.cover ? (
+        <span className="grow__cover">
+          <Cover entry={e} />
+        </span>
+      ) : (
+        <span className="grow__cover blank" style={blankColor(e)} />
+      )}
+      <span className="grow__text">
+        <b>{e.name}</b>
+        {tall && (
+          <small>
+            <ConsoleIcon id={e.console} size={15} title={console.name} />
+            {st ? <span className={`grow__state grow__state--${st.kind}`}>{st.text}</span> : <span>{console.short}</span>}
+          </small>
+        )}
+      </span>
+      {e.antivirus && (
+        <span className="grow__av" title="Aviso de antivirus" role="img" aria-label="Aviso de antivirus">
+          <ShieldAlert size={16} strokeWidth={2.2} />
+        </span>
+      )}
+      {game.completed && <CompletedSeal className="grow__seal" perfect={isPerfect(completedAchievements(game.completed, game.extras?.achievements))} />}
+      {!tall && <ConsoleIcon id={e.console} size={18} title={console.name} />}
+      {task && (
+        <span className="grow__progress">
+          <span className={task.progress == null ? 'is-indeterminate' : undefined} style={{ width: `${Math.round((task.progress ?? 0.35) * 100)}%` }} />
+        </span>
+      )}
+    </button>
+  )
+}
+
+/* ------------------------------ la página del juego ------------------------------ */
+
+function GamePage({ game, task, tab, onTab }: { game: GameView; task?: TaskState; tab?: OpenTab; onTab: (t: SheetTab) => void }) {
+  const { openCompleted, run } = useApp()
   const actions = useGameActions()
   const e = game.entry
-  const done = game.completed
   const inst = game.installed
+  const project = projectOf(e)
   const logo = artUrl(e.art?.logo)
   const [logoFailed, setLogoFailed] = useState(false)
-  const needsGame = (!inst || needsSetup(game)) && !!e.requires
-
+  const done = game.completed
   return (
-    <div className="hero__body">
-      <div className="hero__eyebrow">
-        <ConsolePill id={e.console} />
-        {e.project && e.project !== e.name && <span>{e.project}</span>}
-        <span className="mono">{repoLabel(e)}</span>
-        {done && (
-          <button type="button" className="done-pill" onClick={() => openCompleted(e.id)} title="El día que lo terminaste">
-            <Trophy size={13} strokeWidth={2.4} />
-            Completado {completedWhen(done.at)}
-          </button>
-        )}
+    <section className="gp" aria-label={e.name}>
+      <header className="gp__head">
+        {/* Sin imagen de fondo propia, la portada es su carátula, con el icono de su consola. */}
+        {!e.art?.hero &&
+          (e.art?.cover ? (
+            <span className="gp__cover">
+              <Cover entry={e} />
+              <span className="stamp">
+                <ConsoleIcon id={e.console} size={26} />
+              </span>
+            </span>
+          ) : (
+            <span className="gp__cover blank" style={blankColor(e)}>
+              <ConsoleIcon id={e.console} size={88} />
+            </span>
+          ))}
+        <div className="gp__id">
+          {logo && !logoFailed ? (
+            <h1 className="gp__logo">
+              <img src={logo} alt={e.name} draggable={false} onError={() => setLogoFailed(true)} />
+            </h1>
+          ) : (
+            <h1 className="gp__title">{e.name}</h1>
+          )}
+          <p className="gp__from">
+            <span className="gp__console">
+              <ConsoleIcon id={e.console} size={26} />
+              {consoleInfo(e.console).name}
+            </span>
+            {/* El repositorio entero, al pasar por encima (y en los enlaces de la ficha). */}
+            {project ? <span title={repoLabel(e)}>{project}</span> : <span className="mono">{repoLabel(e)}</span>}
+          </p>
+        </div>
+      </header>
+
+      <div
+        className="gp__bar"
+        onKeyDown={(ev) => {
+          const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
+          if (!d) return
+          const all = [...ev.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])')]
+          const next = all[all.indexOf(document.activeElement as HTMLElement) + d]
+          // En el primero, la izquierda no se gasta aquí: vuelve a la lista (App).
+          if (!next && d < 0) return
+          ev.preventDefault()
+          next?.focus()
+        }}
+      >
+        <div className="gp__actions">
+          <PrimaryAction game={game} task={task} />
+        </div>
+        <Facts game={game} onTab={onTab} />
+        <div className="gp__tools">
+          {inst && (
+            <button
+              type="button"
+              className="icon-btn"
+              title="Abrir la carpeta del juego"
+              aria-label="Abrir la carpeta del juego"
+              onClick={() => void run(() => api.openFolder(e.id, 'install'))}
+            >
+              <FolderOpen size={20} />
+            </button>
+          )}
+          {done ? (
+            <button type="button" className="icon-btn is-done" title="Completado: cambiar el día o quitarlo" aria-label={`Completado ${completedWhen(done.at)}`} onClick={() => openCompleted(e.id)}>
+              {isPerfect(completedAchievements(done, game.extras?.achievements)) ? <Crown size={19} /> : <Trophy size={19} />}
+              {completedWhen(done.at).replace(/^el /, '')}
+            </button>
+          ) : (
+            <button type="button" className="icon-btn" title="Marcar como completado" aria-label="Marcar como completado" onClick={() => void actions.markCompleted(game)}>
+              <Trophy size={20} />
+            </button>
+          )}
+        </div>
       </div>
-      {logo && !logoFailed ? (
-        <img className="hero__logo" src={logo} alt={e.name} draggable={false} onError={() => setLogoFailed(true)} />
-      ) : (
-        <h1 className="hero__title">{e.name}</h1>
-      )}
-      {e.description && <p className="hero__desc">{e.description}</p>}
+
       {e.antivirus && <AntivirusNotice flag={e.antivirus} installed={!!inst} />}
-      {needsGame && (
-        <div className="needs">
+      {/* Sin instalar, lo dice «Información», que es la sección que se abre. */}
+      {inst && needsSetup(game) && e.requires && (
+        <div className="needs needs--flat">
           <Disc3 size={18} />
           <div>
             <span className="needs__text">{e.requires}</span>
@@ -132,318 +421,75 @@ function Hero({ game, task }: { game: GameView; task?: TaskState }) {
           </div>
         </div>
       )}
-      <div className="hero__actions">
-        <PrimaryAction game={game} task={task} />
-        <button type="button" className="icon-btn" title="Detalles, partidas y ajustes" aria-label="Detalles" onClick={() => openSheet(e.id)}>
-          <PanelRightOpen size={20} />
-        </button>
-        {inst && (
-          <button
-            type="button"
-            className="icon-btn"
-            title="Abrir la carpeta del juego"
-            aria-label="Abrir la carpeta del juego"
-            onClick={() => void run(() => api.openFolder(e.id, 'install'))}
-          >
-            <FolderOpen size={20} />
-          </button>
-        )}
-        <button
-          type="button"
-          className={done ? 'icon-btn is-done' : 'icon-btn'}
-          title={done ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
-          aria-label={done ? 'Completado: cambiar el día o quitarlo' : 'Marcar como completado'}
-          onClick={() => (done ? openCompleted(e.id) : void actions.markCompleted(game))}
-        >
-          <Trophy size={20} />
-        </button>
-      </div>
-      <HeroMeta game={game} />
-    </div>
-  )
-}
 
-function HeroMeta({ game }: { game: GameView }) {
-  const { openSheet } = useApp()
-  const inst = game.installed
-  const latest = game.latest
-  if (inst) {
-    const ach = game.extras?.achievements
-    const mods = game.extras?.mods
-    const modsNote = mods && (mods.updates ? `${mods.updates} con versión nueva` : mods.pending ? `${mods.pending} sin permitir` : '')
-    return (
-      <div className="hero__meta">
-        <span>
-          Versión <b className="mono">{inst.version ?? '?'}</b>
-        </span>
-        {inst.playSeconds ? (
-          <span>
-            Has jugado <b>{playTime(inst.playSeconds)}</b>
-          </span>
-        ) : (
-          <span>Sin jugar todavía</span>
-        )}
-        {inst.lastPlayed && (
-          <span>
-            Última partida <b>{ago(inst.lastPlayed)}</b>
-          </span>
-        )}
-        {ach?.ready && (
-          <button
-            type="button"
-            className="meta-chip"
-            title={ach.kind === 'trophies' ? 'Ver tus trofeos' : 'Ver tus logros'}
-            onClick={() => openSheet(game.entry.id, 'achievements')}
-          >
-            <Trophy size={14} />
-            <b>{ach.unlocked}</b>
-            <span>
-              de {ach.total} {ach.kind === 'trophies' ? 'trofeos' : 'logros'}
-            </span>
-          </button>
-        )}
-        {mods && (
-          <button type="button" className="meta-chip" title={modsNote ? `Mods: ${modsNote}` : 'Ver tus mods'} onClick={() => openSheet(game.entry.id, 'mods')}>
-            <Puzzle size={14} />
-            <b>{mods.enabled}</b>
-            <span>
-              {mods.installed !== mods.enabled ? `de ${mods.installed} ` : ''}
-              {mods.installed === 1 ? 'mod' : 'mods'}
-            </span>
-            {modsNote && <span className={mods.updates ? 'meta-chip__dot meta-chip__dot--update' : 'meta-chip__dot'} />}
-          </button>
-        )}
-      </div>
-    )
-  }
-  if (!latest) {
-    return <div className="hero__meta">{game.releaseChecked ? <span>No hay versiones para {downloadsFor()} publicadas en {forgeName(game.entry)}.</span> : <span>Consultando {forgeName(game.entry)}…</span>}</div>
-  }
-  return (
-    <div className="hero__meta">
-      <span>
-        Última versión <b className="mono">{latest.version}</b> · {ago(latest.publishedAt)}
-      </span>
-      {latest.asset ? (
-        <span>
-          Descarga de <b>{bytes(latest.asset.size)}</b>
-        </span>
-      ) : (
-        <span>Sin descarga para {downloadsFor()}</span>
-      )}
-    </div>
-  )
-}
-
-/** El botón principal de un juego (Jugar, Preparar, Instalar…) o su progreso. También lo usa big picture. */
-export function PrimaryAction({ game, task }: { game: GameView; task?: TaskState }) {
-  const { play, install, openSetup, openAdopt, run } = useApp()
-  const actions = useGameActions()
-  const e = game.entry
-  const forceClose = () => actions.forceClose(game)
-  if (task)
-    return (
-      <ProgressPill
-        task={task}
-        onCancel={task.cancellable ? () => void run(() => api.cancel(e.id)) : undefined}
-        onOpen={task.kind === 'prepare' ? () => openSetup(e.id) : undefined}
-      />
-    )
-  if (game.running) {
-    return (
-      <>
-        <div className="playing" role="status">
-          <span className="playing__dot" />
-          Jugando ahora
-        </div>
-        <button type="button" className="btn" onClick={() => void forceClose()} title="Cerrar el juego aunque no responda">
-          <CircleStop size={18} />
-          Forzar cierre
-        </button>
-      </>
-    )
-  }
-  switch (game.status) {
-    case 'needs-setup':
-      return (
-        <button type="button" className="btn btn--primary" onClick={() => openSetup(e.id)}>
-          <Sparkles size={20} />
-          Preparar
-        </button>
-      )
-    case 'installed':
-      return (
-        <button type="button" className="btn btn--primary" onClick={() => void play(e.id)}>
-          <Play size={20} fill="currentColor" />
-          Jugar
-        </button>
-      )
-    case 'update-available':
-      return (
-        <>
-          {needsSetup(game) ? (
-            <button type="button" className="btn btn--primary" onClick={() => openSetup(e.id)}>
-              <Sparkles size={20} />
-              Preparar
-            </button>
-          ) : (
-            <button type="button" className="btn btn--primary" onClick={() => void play(e.id)}>
-              <Play size={20} fill="currentColor" />
-              Jugar
-            </button>
-          )}
-          <button type="button" className="btn btn--update" onClick={() => void install(e.id)}>
-            <CircleArrowUp size={18} />
-            Actualizar a {game.latest?.version}
-          </button>
-        </>
-      )
-    case 'busy':
-    case 'running':
-      return (
-        <button type="button" className="btn btn--primary" disabled>
-          <LoaderCircle size={20} className="spin" />
-          Un momento…
-        </button>
-      )
-    default:
-      return (
-        <>
-          <button type="button" className="btn btn--primary" disabled={!game.latest?.asset} onClick={() => void install(e.id)}>
-            <Download size={20} />
-            Instalar
-          </button>
-          <button type="button" className="btn" onClick={() => openAdopt(e.id)} title="Usar una carpeta donde ya lo tienes">
-            <FolderInput size={18} />
-            Ya lo tengo
-          </button>
-        </>
-      )
-  }
-}
-
-function Shelf({
-  games,
-  total,
-  installedCount,
-  selectedId,
-  onSelect,
-  onActivate,
-  filter,
-  setFilter
-}: {
-  games: GameView[]
-  total: number
-  installedCount: number
-  selectedId?: string
-  onSelect: (id: string) => void
-  onActivate: (g: GameView) => void
-  filter: ShelfFilter
-  setFilter: (f: ShelfFilter) => void
-}) {
-  const { tasks, goTo } = useApp()
-  const track = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!selectedId) return
-    const el = track.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selectedId)}"]`)
-    el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-  }, [selectedId])
-
-  return (
-    <section className="shelf" aria-label="Juegos">
-      <ShelfHead total={total} installedCount={installedCount} filter={filter} setFilter={setFilter} />
-      <div className="shelf__track" ref={track}>
-        {games.map((g) => (
-          <Tile
-            key={g.entry.id}
-            game={g}
-            task={tasks[g.entry.id]}
-            selected={g.entry.id === selectedId}
-            onSelect={() => onSelect(g.entry.id)}
-            onActivate={() => onActivate(g)}
-          />
-        ))}
-        <button type="button" className="tile tile--add" onClick={() => goTo('discover')}>
-          <span className="tile__frame">
-            <span>
-              <Plus size={26} />
-              Añadir recomp
-            </span>
-          </span>
-        </button>
-      </div>
+      <GameSections game={game} tab={tab?.tab} jump={tab?.jump} onTab={onTab} />
     </section>
   )
 }
 
-function ShelfHead({
-  total,
-  installedCount,
-  filter,
-  setFilter
-}: {
-  total: number
-  installedCount: number
-  filter: ShelfFilter
-  setFilter: (f: ShelfFilter) => void
-}) {
-  return (
-    <div className="shelf__head">
-      <span className="shelf__title">Biblioteca</span>
-      <span className="shelf__count">
-        {installedCount} instalados · {total} en total
-      </span>
-      <div className="shelf__filters">
-        <Seg value={filter} onChange={setFilter} options={SHELF_FILTERS} />
-      </div>
-    </div>
+/** Un dato del juego. Si lleva a algún sitio, es un botón. */
+function Fact({ label, title, onClick, className, children }: { label: string; title?: string; onClick?: () => void; className?: string; children: ReactNode }) {
+  const cls = className ? `fact ${className}` : 'fact'
+  const body = (
+    <>
+      <small>{label}</small>
+      <b>{children}</b>
+    </>
+  )
+  return onClick ? (
+    <button type="button" className={cls} title={title} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <span className={cls} title={title}>
+      {body}
+    </span>
   )
 }
 
-function Tile({
-  game,
-  task,
-  selected,
-  onSelect,
-  onActivate
-}: {
-  game: GameView
-  task?: TaskState
-  selected: boolean
-  onSelect: () => void
-  onActivate: () => void
-}) {
-  const e = game.entry
-  let badge = null
-  if (game.running) badge = <span className="tile__badge tile__badge--play" title="Jugando"><Play size={11} fill="currentColor" /></span>
-  else if (needsSetup(game)) badge = <span className="tile__badge tile__badge--setup" title="Falta prepararlo"><Sparkles size={12} /></span>
-  else if (game.status === 'update-available') badge = <span className="tile__badge tile__badge--update" title="Actualización disponible"><CircleArrowUp size={13} /></span>
-
-  const pct = task?.progress != null ? Math.round(task.progress * 100) : null
-  return (
-    <button
-      type="button"
-      className={`tile${selected ? ' is-selected' : ''}${game.installed ? '' : ' is-missing'}`}
-      data-id={e.id}
-      title={e.name}
-      aria-label={e.name}
-      aria-pressed={selected}
-      onClick={onSelect}
-      onFocus={onSelect}
-      onDoubleClick={onActivate}
-    >
-      <span className="tile__frame">
-        <Cover entry={e} className="tile__img" />
-        {task && (
-          <span className="tile__progress">
-            <span style={{ width: `${pct ?? 35}%` }} />
-          </span>
+/** Los datos junto al botón de jugar: lo que llevas jugado o, sin instalar, lo que se descargaría. */
+function Facts({ game, onTab }: { game: GameView; onTab: (t: SheetTab) => void }) {
+  const inst = game.installed
+  const latest = game.latest
+  const ach = game.extras?.achievements
+  const mods = game.extras?.mods
+  if (inst) {
+    const modsNote = mods && (mods.updates ? `${mods.updates} con versión nueva` : mods.pending ? `${mods.pending} sin permitir` : '')
+    return (
+      <div className="gp__facts">
+        <Fact label="Tiempo jugado">{inst.playSeconds ? playTime(inst.playSeconds) : 'Sin jugar'}</Fact>
+        {inst.lastPlayed && <Fact label="Última partida">{ago(inst.lastPlayed)}</Fact>}
+        <Fact label="Versión" title={`Versión ${inst.version ?? '?'}: ver todas`} onClick={() => onTab('versions')}>
+          <span className="fact__version">{inst.version ?? '?'}</span>
+        </Fact>
+        {ach?.ready && (
+          <Fact label={ach.kind === 'trophies' ? 'Trofeos' : 'Logros'} title={ach.kind === 'trophies' ? 'Ver tus trofeos' : 'Ver tus logros'} onClick={() => onTab('achievements')}>
+            {ach.unlocked} de {ach.total}
+          </Fact>
         )}
-      </span>
-      {e.antivirus && <AntivirusBadge />}
-      {badge}
-      {game.completed && <CompletedSeal className="tile__seal" perfect={isPerfect(completedAchievements(game.completed, game.extras?.achievements))} />}
-    </button>
+        {mods && (
+          <Fact label="Mods" className={mods.updates ? 'fact--update' : modsNote ? 'fact--warn' : undefined} title={modsNote ? `Mods: ${modsNote}` : 'Ver tus mods'} onClick={() => onTab('mods')}>
+            {mods.enabled}
+            {mods.installed !== mods.enabled && ` de ${mods.installed}`}
+            {modsNote && (mods.updates ? <CircleArrowUp size={15} strokeWidth={2.4} aria-label={modsNote} /> : <TriangleAlert size={15} strokeWidth={2.4} aria-label={modsNote} />)}
+          </Fact>
+        )}
+      </div>
+    )
+  }
+  if (!latest)
+    return (
+      <div className="gp__facts">
+        <p>{game.releaseChecked ? `No hay versiones para ${downloadsFor()} publicadas en ${forgeName(game.entry)}.` : `Consultando ${forgeName(game.entry)}…`}</p>
+      </div>
+    )
+  return (
+    <div className="gp__facts">
+      <Fact label="Última versión" title={`Versión ${latest.version}: ver todas`} onClick={() => onTab('versions')}>
+        <span className="fact__version">{latest.version}</span>
+      </Fact>
+      <Fact label="Publicada">{ago(latest.publishedAt)}</Fact>
+      {latest.asset ? <Fact label="Descarga">{bytes(latest.asset.size)}</Fact> : <p>Sin descarga para {downloadsFor()}</p>}
+    </div>
   )
 }

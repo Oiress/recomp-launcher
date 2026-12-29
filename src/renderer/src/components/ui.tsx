@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Cloud, CloudDownload, CloudUpload, ListTree, TriangleAlert, X } from 'lucide-react'
 import type { CatalogEntry, SyncVerdict, TaskState } from '@shared/types'
 import { artUrl } from '../lib/art'
@@ -6,7 +6,28 @@ import { bytes, consoleInfo, speed } from '../lib/format'
 
 export const cssVars = (vars: Record<string, string>): CSSProperties => vars as CSSProperties
 
+/** Lo que tenía el foco antes de abrirse la primera ventana: al cerrar la última, vuelve ahí. */
+let behind: Element | null = null
+
 export function Modal({ children, onClose, wide, labelledBy }: { children: ReactNode; onClose: () => void; wide?: boolean; labelledBy?: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  // Al pintarse por primera vez: después, el `autoFocus` de dentro ya se lo ha llevado.
+  useState(() => {
+    if (!document.activeElement?.closest('.modal')) behind = document.activeElement
+  })
+  // El foco, dentro de la ventana: si se quedara en el buscador de detrás, lo que tecleas (y Escape) iría allí. En
+  // big picture lo lleva nav.ts.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || el.closest('.app--bp')) return
+    if (!el.contains(document.activeElement)) {
+      el.tabIndex = -1
+      el.focus()
+    }
+    return () => {
+      if (behind instanceof HTMLElement && behind.isConnected) behind.focus({ preventScroll: true })
+    }
+  }, [])
   return (
     <div
       className="modal-layer"
@@ -14,7 +35,7 @@ export function Modal({ children, onClose, wide, labelledBy }: { children: React
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className={wide ? 'modal modal--wide' : 'modal'} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+      <div className={wide ? 'modal modal--wide' : 'modal'} role="dialog" aria-modal="true" aria-labelledby={labelledBy} ref={box}>
         {children}
       </div>
     </div>
@@ -87,9 +108,9 @@ export function Stepper({
   )
 }
 
-export function Seg<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="seg" role="tablist">
+    <div className="seg" role="tablist" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={o.id === value} className={o.id === value ? 'is-on' : ''} onClick={() => onChange(o.id)}>
           {o.label}
@@ -137,6 +158,23 @@ export function Cover({ entry, className }: { entry: CatalogEntry; className?: s
     )
   }
   return <img className={className} src={src} alt="" draggable={false} loading="lazy" onError={() => setFailed(true)} />
+}
+
+const seen = new Set<string>()
+
+/** La carátula, tras un respiro la primera vez: al pasar deprisa por miles no se descargan las que ni llegas a ver. */
+export function LateCover({ entry }: { entry: CatalogEntry }) {
+  const src = entry.art?.cover
+  const [go, setGo] = useState(() => !src || seen.has(src))
+  useEffect(() => {
+    if (go) return
+    const t = window.setTimeout(() => {
+      if (src) seen.add(src)
+      setGo(true)
+    }, 110)
+    return () => window.clearTimeout(t)
+  }, [go, src])
+  return go ? <Cover entry={entry} /> : null
 }
 
 export function ConsolePill({ id }: { id: string }) {

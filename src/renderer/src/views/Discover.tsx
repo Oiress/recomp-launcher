@@ -1,236 +1,448 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Link, Plus, Search } from 'lucide-react'
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, Download, LayoutGrid, LoaderCircle, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { consoleInfo, FAMILIES } from '@shared/consoles'
-import { repoLabel, repoUrl } from '@shared/forge'
-import { api, type DiscoverGroup, type DiscoverItem, type DiscoverResult } from '../lib/api'
-import { errMsg, useApp } from '../lib/context'
+import { parseRepoInput, repoLabel, repoUrl } from '@shared/forge'
+import type { DiscoverEntry } from '@shared/types'
+import { consolesOf, consoleTitle, isConsoleGame, projectOf, searchList, sortList, type DiscoverOrder } from '../bigpicture/catalogList'
+import { cellAt, cellsToRender, shelfLayout, type ShelfSpec } from '../bigpicture/shelfMath'
 import { AntivirusBadge } from '../components/Antivirus'
-import { Cover, cssVars, Seg } from '../components/ui'
+import { ConsoleIcon } from '../components/ConsoleIcon'
+import { cssVars, LateCover, Seg, Toggle } from '../components/ui'
+import { api } from '../lib/api'
+import { useApp } from '../lib/context'
+import { daysAgo, shortNumber } from '../lib/format'
+import { useDiscoverList } from '../lib/useDiscoverList'
+import '../styles/discover.css'
 
-type Scope = 'consoles' | 'all'
+const ORDERS: { id: DiscoverOrder; label: string }[] = [
+  { id: 'downloads', label: 'Descargas' },
+  { id: 'new', label: 'Novedad' },
+  { id: 'name', label: 'A-Z' }
+]
+const ORDER_KEY = 'rl:discover-order'
+const PC_KEY = 'rl:discover-pc'
 
-const recomps = (n: number): string => (n === 1 ? '1 recomp' : `${n.toLocaleString('es-ES')} recomps`)
-/** En Descubrir, las que el catálogo no asigna a ninguna consola van juntas como «Sin clasificar». */
-const titleOf = (id: string): string => (id === 'other' ? 'Sin clasificar' : consoleInfo(id).name)
-const chipOf = (id: string): string => (id === 'other' ? 'Sin clasificar' : consoleInfo(id).short)
+/** Las medidas de la cuadrícula: la carátula y, debajo, el nombre (dos líneas) y el proyecto. */
+const GRID: ShelfSpec = {
+  grid: { min: 158, gapX: 20, gapY: 22, ratio: 4 / 3, under: 68, top: 8, bottom: 12 },
+  list: { row: 1, top: 0, bottom: 0 }
+}
 
+// Mientras el launcher siga abierto, al volver a Descubrir estás donde lo dejaste.
+interface Place {
+  q: string
+  console: string | null
+  /** Hasta dónde habías bajado, en qué juego estabas y en qué lista. */
+  key: string
+  top: number
+  at: number
+}
+let last: Place = { q: '', console: null, key: '', top: 0, at: 0 }
+
+/** Deja puesta una búsqueda en todas las consolas (desde la biblioteca, si allí no está). */
+export function searchInDiscover(q: string): void {
+  last = { q, console: null, key: '', top: 0, at: 0 }
+}
+
+const games = (n: number): string => (n === 1 ? '1 juego' : `${n.toLocaleString('es-ES')} juegos`)
+
+/**
+ * Descubrir en el escritorio: arriba, la barra de consolas; debajo, todos sus juegos en una cuadrícula, por
+ * descargas, por novedad o de la A a la Z. El mismo campo busca y, si pegas el enlace de un repositorio, lo añade.
+ */
 export function DiscoverView() {
-  const { openAdd, goTo, run } = useApp()
-  const [q, setQ] = useState('')
-  const [scope, setScope] = useState<Scope>('consoles')
-  const [only, setOnly] = useState<string | null>(null)
-  const [url, setUrl] = useState('')
-  const [result, setResult] = useState<DiscoverResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const indexRef = useRef<HTMLElement>(null)
+  const { state, openAdd, goTo, run } = useApp()
+  const { list, error, retry } = useDiscoverList()
+  const [q, setQ] = useState(last.q)
+  const [only, setOnly] = useState(last.console)
+  const [pc, setPc] = useState(() => localStorage.getItem(PC_KEY) === '1')
+  const [order, setOrder] = useState<DiscoverOrder>(() => ORDERS.find((o) => o.id === localStorage.getItem(ORDER_KEY))?.id ?? 'downloads')
+  const query = useDeferredValue(q)
+  last.q = q
+  last.console = only
 
-  useEffect(() => {
-    let alive = true
-    const t = window.setTimeout(
-      () => {
-        api.discover(q, scope, only ?? undefined).then(
-          (r) => {
-            if (!alive) return
-            setResult(r)
-            setError(null)
-          },
-          (err) => {
-            if (alive) setError(errMsg(err))
-          }
-        )
-      },
-      q ? 260 : 0
-    )
-    return () => {
-      alive = false
-      window.clearTimeout(t)
-    }
-  }, [q, scope, only])
+  const link = useMemo(() => parseRepoInput(query), [query])
+  const consoles = useMemo(() => consolesOf(list ?? []), [list])
+  const shown = useMemo(() => {
+    const inPlace = (list ?? []).filter((e) => (only ? e.console === only : pc || isConsoleGame(e)))
+    const found = searchList(inPlace, query)
+    // Un enlace pegado: si el catálogo ya lo tiene, sale el primero, sea de la consola que sea.
+    const known = link ? (list ?? []).filter((e) => repoLabel(e).toLowerCase() === repoLabel(link).toLowerCase()) : []
+    return [...known, ...sortList(found, order).filter((e) => !known.includes(e))]
+  }, [list, only, pc, query, link, order])
+  // Las que ya tienes, por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
+  const mine = useMemo(() => new Set(state.games.map((g) => repoLabel(g.entry).toLowerCase())), [state.games])
+  /** Lo que hay con esa búsqueda fuera de lo que se está viendo. */
+  const elsewhere = list && !shown.length && query.trim() ? searchList(list, query).length : 0
 
-  const groups = result?.groups ?? []
-  const selected = only ? groups.find((g) => g.console === only) : undefined
-  // La búsqueda o el alcance pueden dejar sin nada a la consola elegida: entonces, todas.
-  useEffect(() => {
-    if (result && only && !selected) setOnly(null)
-  }, [result, only, selected])
-
-  const pick = (id: string | null): void => {
-    setOnly(id)
-    indexRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const pickOrder = (o: DiscoverOrder) => {
+    localStorage.setItem(ORDER_KEY, o)
+    setOrder(o)
   }
-
-  const families = FAMILIES.map((f) => ({ ...f, groups: groups.filter((g) => consoleInfo(g.console).family === f.id) })).filter(
-    (f) => f.groups.length
-  )
-
-  const card = (it: DiscoverItem) => (
-    <button
-      key={`${it.entry.id}-${it.entry.host ?? ''}${it.entry.repo}`}
-      type="button"
-      className="disc-card"
-      onClick={() => (it.inLibrary ? goTo('library', repoLabel(it.entry)) : openAdd(repoUrl(it.entry)))}
-      title={`${it.inLibrary ? 'Ya está en tu biblioteca' : `Añadir ${it.entry.name}`}${it.entry.antivirus ? ' · Aviso de antivirus' : ''}`}
-    >
-      <span className="disc-card__cover">
-        <Cover entry={it.entry} />
-        {it.inLibrary && (
-          <span className="tile__badge tile__badge--play" title="En tu biblioteca">
-            <Check size={12} />
-          </span>
-        )}
-        {it.entry.antivirus && <AntivirusBadge />}
-      </span>
-      <span className="disc-card__name">{it.entry.name}</span>
-      <span className="disc-card__meta">
-        {it.entry.antivirus && <span className="tag tag--bad">Antivirus</span>}
-        {it.version && (
-          <span className="mono disc-card__version" title={it.version}>
-            {it.version}
-          </span>
-        )}
-        {it.size && <span className="disc-card__size">{it.size}</span>}
-      </span>
+  const togglePc = (on: boolean) => {
+    localStorage.setItem(PC_KEY, on ? '1' : '0')
+    setPc(on)
+  }
+  const everywhere = () => {
+    setOnly(null)
+    if (!searchList(list ?? [], query).some(isConsoleGame)) togglePc(true)
+  }
+  const add = link && (
+    <button type="submit" className="btn btn--small btn--accent">
+      <Plus size={16} />
+      Añadir
     </button>
   )
 
-  const sectionHead = (g: DiscoverGroup, level: 'h2' | 'h3') => {
-    const Title = level
-    return (
-      <>
-        <Title className="disc-section__title">{titleOf(g.console)}</Title>
-        <span className="shelf__count">{recomps(g.count)}</span>
-      </>
-    )
+  const card = (e: DiscoverEntry): { title: string; onClick: () => void; body: ReactNode } => {
+    const have = mine.has(repoLabel(e).toLowerCase())
+    const project = projectOf(e)
+    const when = daysAgo(e.since)
+    const downloads = e.downloads !== undefined ? `${e.downloads.toLocaleString('es-ES')} descargas` : undefined
+    return {
+      title: [
+        have ? `${e.name}: ya está en tu biblioteca` : `Añadir ${e.name}`,
+        [e.version && `Versión ${e.version}`, e.size, downloads].filter(Boolean).join(' · '),
+        when && `Primera versión: ${when}`,
+        e.antivirus && 'Aviso de antivirus'
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      onClick: () => (have ? goTo('library', repoLabel(e)) : openAdd(repoUrl(e))),
+      body: (
+        <>
+          <span className="dcard__cover">
+            <LateCover entry={e} />
+            <span className="stamp">
+              <ConsoleIcon id={e.console} size={24} title={consoleTitle(e.console)} />
+            </span>
+            {e.antivirus && <AntivirusBadge />}
+            {have && (
+              <span className="tile__badge tile__badge--play" title="En tu biblioteca">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            )}
+          </span>
+          <span className="dcard__name">{e.name}</span>
+          <span className="dcard__meta">
+            {project && <span className="dcard__project">{project}</span>}
+            {order === 'new'
+              ? when && <span className="dcard__n">{when}</span>
+              : e.downloads !== undefined && (
+                  <span className="dcard__n">
+                    <Download size={12} strokeWidth={2.4} aria-label="Descargas" />
+                    {shortNumber(e.downloads)}
+                  </span>
+                )}
+          </span>
+        </>
+      )
+    }
+  }
+
+  const key = `${only ?? ''}|${pc}|${order}|${query.trim()}`
+  return (
+    <div className="disc">
+      <ConsoleBar consoles={consoles} only={only} onPick={setOnly} />
+
+      <form
+        className="disc__tools"
+        onSubmit={(ev) => {
+          ev.preventDefault()
+          if (parseRepoInput(q)) openAdd(q.trim())
+        }}
+      >
+        <label className="search disc__search">
+          <Search size={16} />
+          <input
+            className="input"
+            value={q}
+            placeholder="Busca un juego o pega el enlace de su repositorio"
+            aria-label="Buscar un juego o pegar el enlace de un repositorio (GitHub, Gitea o Forgejo)"
+            title="Ctrl+F"
+            spellCheck={false}
+            data-search=""
+            onChange={(ev) => setQ(ev.target.value)}
+            onKeyDown={(ev) => {
+              if (ev.key !== 'Escape') return
+              ev.stopPropagation()
+              if (q) setQ('')
+              else ev.currentTarget.blur()
+            }}
+          />
+          {(query.trim() || only) && list && <span className="disc__count">{games(shown.length)}</span>}
+          {q && (
+            <button type="button" className="side__clear" aria-label="Quitar búsqueda" title="Quitar búsqueda" onClick={() => setQ('')}>
+              <X size={14} />
+            </button>
+          )}
+        </label>
+        {add}
+        <div className="disc__end">
+          {!only && (
+            <span className="disc__pc">
+              También PC y móvil
+              <Toggle on={pc} onChange={togglePc} label="También juegos de PC y móvil" />
+            </span>
+          )}
+          <Seg value={order} onChange={pickOrder} options={ORDERS} label="Ordenar por" />
+        </div>
+      </form>
+
+      {!list ? (
+        <div className="disc__empty">
+          {error ? (
+            <>
+              <p>No he podido cargar el catálogo: {error}</p>
+              <button type="button" className="btn" onClick={retry}>
+                <RefreshCw size={17} />
+                Reintentar
+              </button>
+            </>
+          ) : (
+            <LoaderCircle size={32} className="spin" aria-label="Cargando el catálogo" />
+          )}
+        </div>
+      ) : shown.length ? (
+        <GameGrid key={key} id={key} list={shown} card={card}>
+          <p className="hint disc__from">
+            Catálogo:{' '}
+            <button type="button" className="link" onClick={() => void run(() => api.openUrl('https://recomplauncher.com'))}>
+              RecompLauncher
+            </button>
+          </p>
+        </GameGrid>
+      ) : (
+        <div className="disc__empty">
+          <p>{link ? `${repoLabel(link)} no está en el catálogo, pero puedes añadirlo.` : `Nada con «${query.trim()}»${only ? ` en ${consoleTitle(only)}` : ''}.`}</p>
+          {link ? (
+            <button type="button" className="btn btn--primary" onClick={() => openAdd(q.trim())}>
+              <Plus size={20} />
+              Añadir
+            </button>
+          ) : (
+            elsewhere > 0 && (
+              <button type="button" className="btn" onClick={everywhere}>
+                {elsewhere === 1 ? 'Ver el que hay' : `Ver los ${elsewhere.toLocaleString('es-ES')} que hay`} {only ? 'en otras consolas' : 'en PC y móvil'}
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ------------------------------ la barra de consolas ------------------------------ */
+
+/**
+ * Las consolas en una tira que se desplaza: con la rueda del ratón, con las flechas de los lados o con las del
+ * teclado. Van por marcas, como en el resto de la app.
+ */
+function ConsoleBar({ consoles, only, onPick }: { consoles: { id: string; count: number }[]; only: string | null; onPick: (id: string | null) => void }) {
+  const strip = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ left: false, right: false })
+  const ready = consoles.length > 0
+
+  useLayoutEffect(() => {
+    const el = strip.current
+    if (!el) return
+    const look = () => {
+      const left = el.scrollLeft > 2
+      const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 2
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }))
+    }
+    look()
+    const ro = new ResizeObserver(look)
+    ro.observe(el)
+    // La rueda desplaza la tira. Con React el aviso es pasivo y no se podría parar el de la página.
+    const wheel = (ev: WheelEvent) => {
+      if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return
+      ev.preventDefault()
+      el.scrollLeft += ev.deltaY
+    }
+    el.addEventListener('scroll', look, { passive: true })
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', look)
+      el.removeEventListener('wheel', wheel)
+    }
+  }, [ready])
+
+  // Al volver a Descubrir, la elegida puede estar fuera de la vista.
+  useLayoutEffect(() => {
+    strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    // Solo al aparecer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+
+  const page = (d: number) => {
+    const el = strip.current
+    el?.scrollBy({ left: d * el.clientWidth * 0.8, behavior: 'smooth' })
+  }
+  const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>) => {
+    if (ev.key === 'ArrowDown') {
+      const cell = document.querySelector<HTMLElement>('.dgrid [tabindex="0"]')
+      if (!cell) return
+      ev.preventDefault()
+      cell.focus()
+      return
+    }
+    const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
+    if (!d) return
+    ev.preventDefault()
+    const all = [...ev.currentTarget.querySelectorAll<HTMLElement>('button')]
+    const next = all[all.indexOf(document.activeElement as HTMLElement) + d]
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }
+
+  const item = (id: string | null, label: string, title: string, icon: ReactNode, color?: string) => (
+    <button
+      key={id ?? 'all'}
+      type="button"
+      className="conbar__item"
+      style={color ? cssVars({ '--c': color }) : undefined}
+      title={title}
+      aria-pressed={only === id}
+      tabIndex={only === id ? 0 : -1}
+      onClick={() => onPick(id)}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  )
+  const families = FAMILIES.map((f) => ({ ...f, list: consoles.filter((c) => consoleInfo(c.id).family === f.id) })).filter((f) => f.list.length)
+
+  return (
+    <div className={`conbar${more.left ? ' has-left' : ''}${more.right ? ' has-right' : ''}`}>
+      <div className="conbar__strip" ref={strip} role="group" aria-label="Consolas" onKeyDown={onKeyDown}>
+        {item(null, 'Todas', 'Todas las consolas', <LayoutGrid size={26} strokeWidth={1.9} />)}
+        {families.map((f) => (
+          <div key={f.id} className="conbar__family" role="group" aria-label={f.name}>
+            {f.list.map(({ id, count }) => {
+              const c = consoleInfo(id)
+              return item(id, id === 'other' ? 'Sin clasificar' : c.short, `${consoleTitle(id)} · ${games(count)}`, <ConsoleIcon id={id} size={30} />, c.color)
+            })}
+          </div>
+        ))}
+      </div>
+      <button type="button" className="conbar__more conbar__more--left" aria-label="Consolas anteriores" tabIndex={-1} onClick={() => page(-1)}>
+        <ChevronLeft size={20} />
+      </button>
+      <button type="button" className="conbar__more conbar__more--right" aria-label="Más consolas" tabIndex={-1} onClick={() => page(1)}>
+        <ChevronRight size={20} />
+      </button>
+    </div>
+  )
+}
+
+/* ------------------------------ la cuadrícula ------------------------------ */
+
+/**
+ * La cuadrícula de juegos. Son miles: solo se pintan los que se ven y los de alrededor del foco (las cuentas, en
+ * bigpicture/shelfMath.ts). Con las flechas se pasa de uno a otro.
+ */
+function GameGrid({ id, list, card, children }: { id: string; list: DiscoverEntry[]; card: (e: DiscoverEntry) => { title: string; onClick: () => void; body: ReactNode }; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [top, setTop] = useState(0)
+  const [picked, setPicked] = useState(() => (last.key === id ? last.at : 0))
+  // Al ponerse al día por detrás, la lista puede llegar más corta.
+  const active = Math.min(picked, list.length - 1)
+  const setActive = (i: number) => {
+    last.at = i
+    setPicked(i)
+  }
+  const goTo = useRef<number | null>(null)
+  const l = useMemo(() => shelfLayout('grid', size.w, list.length, GRID), [size.w, list.length])
+
+  useLayoutEffect(() => {
+    const b = box.current
+    const i = inner.current
+    if (!b || !i) return
+    const read = () => setSize((s) => (s.w === i.clientWidth && s.h === b.clientHeight ? s : { w: i.clientWidth, h: b.clientHeight }))
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(b)
+    return () => ro.disconnect()
+  }, [])
+
+  const ready = size.w > 0
+  // La misma lista que la última vez: donde la dejaste. Otra: arriba.
+  useLayoutEffect(() => {
+    if (!ready || !box.current) return
+    if (last.key === id) box.current.scrollTop = last.top
+    else last.at = 0
+    last.key = id
+    last.top = box.current.scrollTop
+    setTop(last.top)
+    // Solo al aparecer (cada lista es otra cuadrícula).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+
+  const onScroll = () => {
+    const y = box.current?.scrollTop ?? 0
+    last.top = y
+    // Se vuelve a pintar al pasar de fila, no con cada píxel (se pintan dos de más por cada lado).
+    if (Math.floor(y / l.stepY) !== Math.floor(top / l.stepY)) setTop(y)
+  }
+
+  useLayoutEffect(() => {
+    if (goTo.current === null) return
+    goTo.current = null
+    const el = box.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [active])
+
+  const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>) => {
+    const i = Number((ev.target as HTMLElement).dataset.i ?? -1)
+    if (i < 0 || ev.ctrlKey || ev.altKey) return
+    const end = list.length - 1
+    const page = Math.max(1, Math.floor(size.h / l.stepY)) * l.cols
+    const to: Record<string, number> = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - l.cols, ArrowDown: i + l.cols, PageUp: i - page, PageDown: i + page, Home: 0, End: end }
+    if (to[ev.key] === undefined) return
+    ev.preventDefault()
+    if (ev.key === 'ArrowUp' && i < l.cols) {
+      // Por encima de la primera fila está la barra de consolas.
+      document.querySelector<HTMLElement>('.conbar [aria-pressed="true"]')?.focus()
+      return
+    }
+    const n = Math.min(end, Math.max(0, to[ev.key]))
+    if (n === i) return
+    goTo.current = n
+    setActive(n)
   }
 
   return (
-    <div className="page">
-      <div className="page__head">
-        <div>
-          <h1 className="page__title">Descubrir</h1>
-          <p className="page__lead">Recompilaciones para PC publicadas en GitHub, Gitea o Forgejo, ordenadas por consola. Añade las que quieras a tu biblioteca; el juego base siempre lo pones tú.</p>
-        </div>
+    <div className="dgrid" ref={box} onScroll={onScroll} onKeyDown={onKeyDown}>
+      <div className="dgrid__in" ref={inner} style={{ height: l.height }}>
+        {ready &&
+          cellsToRender(l, top, size.h, active).map((i) => {
+            const e = list[i]
+            const at = cellAt(i, l)
+            const c = card(e)
+            return (
+              <button
+                key={`${e.host ?? ''}/${e.repo}/${e.id}`}
+                type="button"
+                className="dcard"
+                style={{ left: at.left, top: at.top, width: l.cellW, height: l.cellH }}
+                data-i={i}
+                tabIndex={i === active ? 0 : -1}
+                title={c.title}
+                onFocus={() => setActive(i)}
+                onClick={c.onClick}
+              >
+                {c.body}
+              </button>
+            )
+          })}
       </div>
-
-      <form
-        className="add-bar"
-        onSubmit={(ev) => {
-          ev.preventDefault()
-          if (url.trim()) openAdd(url.trim())
-        }}
-      >
-        <Link size={18} />
-        <input
-          className="input"
-          placeholder="¿Has encontrado otra? Pega el enlace de su repositorio (GitHub, Gitea o Forgejo)"
-          value={url}
-          onChange={(ev) => setUrl(ev.target.value)}
-          spellCheck={false}
-        />
-        <button type="submit" className="btn btn--small" disabled={!url.trim()}>
-          <Plus size={16} />
-          Añadir
-        </button>
-      </form>
-
-      <div className="discover-tools">
-        <label className="search">
-          <Search size={16} />
-          <input className="input" placeholder="Buscar por juego, proyecto o consola" value={q} onChange={(ev) => setQ(ev.target.value)} spellCheck={false} />
-        </label>
-        {result && (
-          <span className="shelf__count">
-            {q ? `${result.total.toLocaleString('es-ES')} resultados` : `${recomps(result.total)} · ${groups.length} consolas`}
-          </span>
-        )}
-        <div className="discover-tools__end">
-          <Seg
-            value={scope}
-            onChange={setScope}
-            options={[
-              { id: 'consoles', label: 'Juegos de consola' },
-              { id: 'all', label: 'Todo, también PC' }
-            ]}
-          />
-        </div>
-      </div>
-
-      {error && <div className="empty">No he podido cargar el catálogo: {error}</div>}
-      {!result && !error && <div className="empty">Cargando catálogo…</div>}
-      {result && !result.total && <div className="empty">Nada con «{q}». Si conoces el repositorio, pégalo arriba.</div>}
-
-      {result && result.total > 0 && (
-        <nav className="console-index" aria-label="Consolas" ref={indexRef}>
-          <button type="button" className={`console-chip console-chip--all${!only ? ' is-on' : ''}`} aria-pressed={!only} onClick={() => pick(null)}>
-            Todas
-            <span className="console-chip__n">{result.total.toLocaleString('es-ES')}</span>
-          </button>
-          {families.map((f) => (
-            <div key={f.id} className="console-index__family" role="group" aria-label={f.name}>
-              <span className="console-index__brand">{f.name}</span>
-              {f.groups.map((g) => {
-                const c = consoleInfo(g.console)
-                const on = only === g.console
-                return (
-                  <button
-                    key={g.console}
-                    type="button"
-                    className={`console-chip${on ? ' is-on' : ''}`}
-                    style={cssVars({ '--c': c.color })}
-                    aria-pressed={on}
-                    title={titleOf(g.console)}
-                    onClick={() => pick(on ? null : g.console)}
-                  >
-                    {chipOf(g.console)}
-                    <span className="console-chip__n">{g.count.toLocaleString('es-ES')}</span>
-                  </button>
-                )
-              })}
-            </div>
-          ))}
-        </nav>
-      )}
-
-      {selected ? (
-        <section className="disc-section" style={cssVars({ '--c': consoleInfo(selected.console).color })}>
-          <header className="disc-section__head">
-            <button type="button" className="disc-section__back" onClick={() => pick(null)}>
-              <ArrowLeft size={15} />
-              Todas las consolas
-            </button>
-          </header>
-          <header className="disc-section__head">{sectionHead(selected, 'h2')}</header>
-          <div className="discover-grid">{selected.items.map(card)}</div>
-        </section>
-      ) : (
-        families.map((f) => (
-          <Fragment key={f.id}>
-            <h2 className="disc-family">{f.name}</h2>
-            {f.groups.map((g) => (
-              <section key={g.console} className="disc-section" style={cssVars({ '--c': consoleInfo(g.console).color })}>
-                <header className="disc-section__head">
-                  {sectionHead(g, 'h3')}
-                  {g.count > g.items.length && (
-                    <button type="button" className="disc-section__more" onClick={() => pick(g.console)}>
-                      Ver las {g.count.toLocaleString('es-ES')}
-                      <ChevronRight size={15} />
-                    </button>
-                  )}
-                </header>
-                <div className="disc-row">{g.items.map(card)}</div>
-              </section>
-            ))}
-          </Fragment>
-        ))
-      )}
-
-      <p className="hint">
-        Catálogo de descubrimiento:{' '}
-        <button type="button" className="link" onClick={() => void run(() => api.openUrl('https://recomplauncher.com'))}>
-          RecompLauncher
-        </button>
-        . Las recomps que añades se guardan en tu biblioteca y se sincronizan con tu nube si la tienes activada.
-      </p>
+      {children}
     </div>
   )
 }

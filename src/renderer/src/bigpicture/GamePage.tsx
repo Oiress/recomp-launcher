@@ -1,50 +1,20 @@
 import { useEffect, useRef } from 'react'
-import { History, Info, Puzzle, Save, SlidersHorizontal, Trophy, Wrench, type LucideIcon } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { consoleInfo } from '@shared/consoles'
 import type { GameView } from '@shared/types'
 import { AntivirusNotice } from '../components/Antivirus'
 import { completedDate } from '../components/Completed'
 import { ConsoleIcon } from '../components/ConsoleIcon'
-import { ManageTab, SavesTab, SettingsTab } from '../components/GameSheet'
-import { AchievementsTab } from '../components/sheet/AchievementsTab'
-import { ModsTab } from '../components/sheet/ModsTab'
-import { VersionsTab } from '../components/sheet/VersionsTab'
+import { gameTabs, SectionBody } from '../components/GameSheet'
+import { PrimaryAction } from '../components/PrimaryAction'
 import { cssVars } from '../components/ui'
 import { useAccent } from '../lib/art'
 import { useApp, type SheetTab } from '../lib/context'
 import { statusKind, statusText } from '../lib/gameActions'
-import { PrimaryAction } from '../views/Library'
 import { projectOf } from './catalogList'
 import { GameArt } from './Home'
 import { useBindings } from './keys'
 import { focusEl } from './nav'
-
-interface TabInfo {
-  id: SheetTab
-  label: string
-  Icon: LucideIcon
-}
-
-/** Las pestañas de la ficha: las mismas que en el escritorio. */
-export function gameTabs(game: GameView): TabInfo[] {
-  const inst = game.installed
-  const ex = game.extras
-  if (!inst) {
-    return [
-      { id: 'manage', label: 'Información', Icon: Info },
-      { id: 'versions', label: 'Versiones', Icon: History }
-    ]
-  }
-  const ach = ex?.achievements
-  return [
-    { id: 'saves', label: 'Partidas', Icon: Save },
-    ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', Icon: Trophy }] : []),
-    ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods', Icon: Puzzle }] : []),
-    { id: 'versions', label: 'Versiones', Icon: History },
-    { id: 'settings', label: 'Ajustes', Icon: SlidersHorizontal },
-    { id: 'manage', label: 'Gestionar', Icon: Wrench }
-  ]
-}
 
 /**
  * La ficha de un juego en big picture, como los ajustes de la Switch: a la izquierda el juego, su
@@ -184,15 +154,10 @@ export function GamePage({
           {/* Arriba de cada pestaña, como en la ficha de escritorio. */}
           {e.antivirus && (
             <div className="sheet__alert sheet__alert--inline">
-              <AntivirusNotice flag={e.antivirus} installed={!!game.installed} variant="flat" />
+              <AntivirusNotice flag={e.antivirus} installed={!!game.installed} />
             </div>
           )}
-          {current === 'saves' && <SavesTab game={game} />}
-          {current === 'achievements' && <AchievementsTab game={game} onMods={() => onTab('mods')} />}
-          {current === 'mods' && <ModsTab game={game} />}
-          {current === 'versions' && <VersionsTab game={game} />}
-          {current === 'settings' && <SettingsTab game={game} />}
-          {current === 'manage' && <ManageTab game={game} onVersions={() => onTab('versions')} />}
+          <SectionBody game={game} tab={current} onTab={onTab} />
         </div>
       </section>
     </div>

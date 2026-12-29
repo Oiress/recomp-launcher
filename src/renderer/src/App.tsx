@@ -3,11 +3,10 @@ import { repoLabel } from '@shared/forge'
 import type { GameView, SyncVerdict } from '@shared/types'
 import { BigPicture, type BigPictureInput, type BigPictureNav } from './bigpicture/BigPicture'
 import { antivirusConfirm, antivirusSeen, markAntivirusSeen } from './components/Antivirus'
-import { Ambient, Dock, Toasts, TopBar } from './components/Chrome'
+import { Ambient, Toasts, TopBar } from './components/Chrome'
 import { Celebration, CompletedDialog } from './components/Completed'
 import { AddDialog, AdoptDialog, CloudChoiceDialog, ConfirmDialog, PickExeDialog, SetupDialog } from './components/Dialogs'
 import { LauncherUpdateDialog } from './components/LauncherUpdate'
-import { GameSheet } from './components/GameSheet'
 import { cssVars } from './components/ui'
 import { api } from './lib/api'
 import { useAccent } from './lib/art'
@@ -17,17 +16,17 @@ import {
   type BigPictureSource,
   type ConfirmOptions,
   type ConfirmResult,
-  type SheetTab,
   type UiMode,
   type ViewId
 } from './lib/context'
 import { needsSetup } from './lib/gameActions'
 import { useGamepad, type PadButton, type PadPress } from './lib/gamepad'
+import { sortGames, type ListFilter } from './lib/libraryList'
 import { useRemoteSession } from './lib/useRemote'
 import { useAction, useLauncher } from './lib/useLauncher'
 import { CloudView } from './views/Cloud'
 import { DiscoverView } from './views/Discover'
-import { LibraryView, type ShelfFilter } from './views/Library'
+import { LibraryView, type OpenTab, type ShelfFilter } from './views/Library'
 import { RemoteView } from './views/Remote'
 import { SettingsView } from './views/Settings'
 
@@ -43,24 +42,14 @@ type Dialog =
 
 const VIEWS: ViewId[] = ['library', 'discover', 'cloud', 'remote', 'settings']
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/** La cruceta del mando, en el escritorio, hace lo mismo que estas teclas. */
+const ARROWS: Partial<Record<PadButton, string>> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
 
-function lastActivity(g: GameView): string {
-  return g.installed?.lastPlayed ?? g.installed?.installedAt ?? ''
-}
-
-/** Instalados primero (lo último jugado delante); después el resto por nombre. */
-function sortGames(games: GameView[]): GameView[] {
-  return [...games].sort((a, b) => {
-    const ia = a.installed ? 0 : 1
-    const ib = b.installed ? 0 : 1
-    if (ia !== ib) return ia - ib
-    if (a.installed && b.installed) {
-      const la = lastActivity(a)
-      const lb = lastActivity(b)
-      if (la !== lb) return lb.localeCompare(la)
-    }
-    return a.entry.name.localeCompare(b.entry.name, 'es')
-  })
+const rowsOfList = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.side__list .grow')]
+/** El foco, al juego abierto en la lista (o al primero, si el filtro lo esconde). */
+const focusRow = (): void => {
+  const rows = rowsOfList()
+  ;(rows.find((r) => r.tabIndex === 0) ?? rows[0])?.focus()
 }
 
 export function App() {
@@ -72,7 +61,11 @@ export function App() {
     const f = localStorage.getItem('rl:filter')
     return f === 'installed' || f === 'completed' ? f : 'all'
   })
-  const [sheet, setSheet] = useState<{ id: string; tab: SheetTab } | null>(null)
+  /** El filtro de la lista del escritorio: sigue siendo el mismo mientras miras los completados. */
+  const [listFilter, setListFilter] = useState<ListFilter>(filter === 'completed' ? 'all' : filter)
+  /** La sección abierta en la ficha del escritorio. Al cambiar de juego vuelve a la primera. */
+  const [openTab, setOpenTab] = useState<OpenTab | null>(null)
+  const jumpSeq = useRef(0)
   const [dialog, setDialogState] = useState<Dialog | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [mode, setMode] = useState<UiMode>('desktop')
@@ -96,8 +89,10 @@ export function App() {
     }
     return games
   }, [games, filter, state])
-  const installedCount = useMemo(() => games.filter((g) => g.installed).length, [games])
-  const selected = visible.find((g) => g.entry.id === selectedId) ?? visible[0] ?? null
+  // Big picture recorre lo que deja ver el filtro. En el escritorio, el juego abierto sigue abierto aunque el filtro
+  // lo quite de la lista (al desinstalarlo con «Instalados», por ejemplo).
+  const selected =
+    (mode === 'desktop' ? games : visible).find((g) => g.entry.id === selectedId) ?? visible[0] ?? (mode === 'desktop' ? games[0] : undefined) ?? null
 
   /* ------------------------------ acento ------------------------------ */
 
@@ -114,7 +109,6 @@ export function App() {
       else if (source === 'user') bpSource.current = 'user'
       if (cur === 'bigpicture') return
       modeRef.current = 'bigpicture'
-      setSheet(null)
       setMode('bigpicture')
     } else {
       if (cur === 'desktop') return
@@ -185,8 +179,18 @@ export function App() {
 
   const changeFilter = useCallback((f: ShelfFilter) => {
     setFilter(f)
+    if (f !== 'completed') setListFilter(f)
     localStorage.setItem('rl:filter', f)
   }, [])
+
+  /** Abre un juego en la biblioteca del escritorio (si estabas en los completados, sales de ellos). */
+  const openGame = useCallback(
+    (id: string) => {
+      select(id)
+      if (filter === 'completed') changeFilter(listFilter)
+    },
+    [select, filter, listFilter, changeFilter]
+  )
 
   const play = useCallback(
     async (id: string, cloudChoice?: 'cloud' | 'local', action?: string) => {
@@ -233,7 +237,6 @@ export function App() {
 
   const goTo = useCallback(
     (v: ViewId, sel?: string) => {
-      setSheet(null)
       bpNav.current?.closeGame()
       setView(v)
       if (!sel) return
@@ -241,9 +244,12 @@ export function App() {
       // Desde Descubrir se llega por el repositorio, con su servidor delante si no está en GitHub: el mismo nombre en otro servidor es otro juego.
       const g = (state?.games ?? []).find((x) => x.entry.id === sel || repoLabel(x.entry).toLowerCase() === needle)
       select(g?.entry.id ?? sel)
-      if ((filter === 'installed' && !g?.installed) || (filter === 'completed' && !g?.completed)) changeFilter('all')
+      if (modeRef.current === 'bigpicture') {
+        if ((filter === 'installed' && !g?.installed) || (filter === 'completed' && !g?.completed)) changeFilter('all')
+      } else if (listFilter === 'installed' && !g?.installed) changeFilter('all')
+      else if (filter === 'completed') changeFilter(listFilter)
     },
-    [state, select, filter, changeFilter]
+    [state, select, filter, listFilter, changeFilter]
   )
 
   const ctx = useMemo<AppCtx | null>(
@@ -259,10 +265,11 @@ export function App() {
             install,
             openSetup: (id) => setDialog({ kind: 'setup', id }),
             openAdopt: (id) => setDialog({ kind: 'adopt', id }),
-            // En big picture, la ficha es su página del juego.
+            // La ficha es la página del juego: en big picture, la suya; en el escritorio, en la biblioteca.
             openSheet: (id, tab) => {
-              if (modeRef.current === 'bigpicture') bpNav.current?.openGame(id, tab)
-              else setSheet({ id, tab: tab ?? 'saves' })
+              if (modeRef.current === 'bigpicture') return bpNav.current?.openGame(id, tab)
+              goTo('library', id)
+              if (tab) setOpenTab({ id, tab, jump: ++jumpSeq.current })
             },
             openAdd: (initial) => setDialog({ kind: 'add', initial }),
             openLauncherUpdate: () => setDialog({ kind: 'launcher-update' }),
@@ -325,13 +332,14 @@ export function App() {
     else if (g.status === 'not-installed' && g.latest?.asset) void install(id)
   }
 
+  /** El juego de encima o de debajo en la lista, tal como se ve (con su filtro y su búsqueda). */
   const move = (d: number) => {
-    if (!visible.length) return
-    const idx = Math.max(0, visible.findIndex((g) => g.entry.id === selected?.entry.id))
-    const next = visible[Math.min(visible.length - 1, Math.max(0, idx + d))]
-    if (!next) return
-    select(next.entry.id)
-    document.querySelector<HTMLElement>(`.tile[data-id="${CSS.escape(next.entry.id)}"]`)?.focus({ preventScroll: true })
+    const rows = rowsOfList()
+    const i = rows.findIndex((r) => r.dataset.id === (filter === 'completed' ? (document.activeElement as HTMLElement | null)?.dataset.id : selected?.entry.id))
+    const next = rows[i < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, i + d))]
+    if (!next?.dataset.id) return
+    openGame(next.dataset.id)
+    next.focus({ preventScroll: true })
   }
 
   const back = (): boolean => {
@@ -339,27 +347,26 @@ export function App() {
       closeDialog()
       return true
     }
-    if (sheet) {
-      setSheet(null)
-      return true
-    }
     if (view !== 'library') {
       setView('library')
+      return true
+    }
+    // De los completados, al juego que tenías abierto.
+    if (filter === 'completed') {
+      changeFilter(listFilter)
       return true
     }
     return false
   }
 
   const cycleView = (d: number) => {
-    setSheet(null)
     // Jugar desde Android solo está hecho para Windows.
     const views = state?.platform?.os === 'linux' ? VIEWS.filter((x) => x !== 'remote') : VIEWS
     setView((v) => views[(views.indexOf(v) + d + views.length) % views.length])
   }
 
   const moveFocus = (d: number) => {
-    const root =
-      document.querySelector<HTMLElement>('.modal') ?? document.querySelector<HTMLElement>('.sheet') ?? document.querySelector<HTMLElement>('.view')
+    const root = document.querySelector<HTMLElement>('.modal') ?? document.activeElement?.closest<HTMLElement>('.gp') ?? document.querySelector<HTMLElement>('.view')
     if (!root) return
     const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
     if (!items.length) return
@@ -370,65 +377,89 @@ export function App() {
   }
 
   const onKey = (ev: KeyboardEvent) => {
-    const t = ev.target as HTMLElement | null
+    // Ya la ha usado quien tiene el foco: unas pestañas, la cuadrícula de Descubrir, un selector…
+    if (ev.defaultPrevented) return
+    const t = ev.target instanceof HTMLElement ? ev.target : null
     const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
     if (ev.key === 'Escape') {
       if (back()) ev.preventDefault()
+      // En la ficha, como B en el mando: a la lista. Desde un campo de texto no, que al salir de él se guarda.
+      else if (!typing && t?.closest('.gp')) focusRow()
       return
     }
-    // En «Completados», las flechas mueven el foco por la pared, como en el resto de la app.
-    if (typing || dialog || sheet || view !== 'library' || filter === 'completed') return
-    if (ev.key === 'ArrowRight') {
+    if (ev.ctrlKey && !ev.altKey && ev.key.toLowerCase() === 'f') {
+      const box = dialog ? null : document.querySelector<HTMLInputElement>('.view [data-search]')
+      if (!box) return
       ev.preventDefault()
-      move(1)
-    } else if (ev.key === 'ArrowLeft') {
+      box.focus()
+      box.select()
+      return
+    }
+    if (typing || dialog || view !== 'library' || ev.ctrlKey || ev.altKey || ev.metaKey) return
+    const onRow = !!t?.classList.contains('grow')
+    // Con los completados delante y sin el foco en la lista, las flechas son de su pared.
+    const inList = onRow || (filter !== 'completed' && (!t || t === document.body))
+    if (inList && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
       ev.preventDefault()
-      move(-1)
-    } else if (ev.key === 'Enter' && (t === document.body || (t?.classList.contains('tile') && !t.classList.contains('tile--add')))) {
+      move(ev.key === 'ArrowDown' ? 1 : -1)
+    } else if (inList && ev.key === 'ArrowRight') {
       ev.preventDefault()
-      primary(selected)
+      document.querySelector<HTMLElement>('.gp__bar button:not([disabled]), .done button')?.focus()
+    } else if (ev.key === 'ArrowLeft' && t?.closest('.gp__bar')) {
+      ev.preventDefault()
+      focusRow()
+    } else if (inList && ev.key === 'Enter' && !ev.repeat) {
+      ev.preventDefault()
+      // La fila con el foco puede no ser la del juego abierto (si el filtro lo esconde): entonces, lo abre.
+      const id = onRow ? t?.dataset.id : selected?.entry.id
+      if (id && (id !== selected?.entry.id || filter === 'completed')) openGame(id)
+      else primary(selected)
     }
   }
 
   const onPad = (b: PadButton) => {
-    const overlay = !!dialog || !!sheet
-    const inLibrary = !overlay && view === 'library' && filter !== 'completed'
+    const el = document.activeElement instanceof HTMLElement ? document.activeElement : document.body
+    const inGame = !dialog && !!el.closest('.gp')
+    const tabs = [...document.querySelectorAll<HTMLElement>('.sheet__tabs [role="tab"]')]
+    const tabAt = tabs.findIndex((x) => x.getAttribute('aria-selected') === 'true')
     switch (b) {
       case 'b':
-        back()
+        // De la ficha, a la lista; de ahí, atrás.
+        if (inGame) focusRow()
+        else back()
         break
       case 'lb':
-      case 'rb':
-        if (!overlay) cycleView(b === 'lb' ? -1 : 1)
-        else if (sheet && !dialog) {
-          // En la ficha del juego, LB/RB pasan de pestaña.
-          const btns = [...document.querySelectorAll<HTMLElement>('.sheet__tabs .seg button')]
-          const i = btns.findIndex((x) => x.classList.contains('is-on'))
-          if (btns.length) btns[(i + (b === 'lb' ? -1 : 1) + btns.length) % btns.length].click()
+      case 'rb': {
+        const d = b === 'lb' ? -1 : 1
+        if (dialog) break
+        // Con el foco en la ficha, LB/RB pasan de sección; si no, de vista.
+        if (!inGame) cycleView(d)
+        else if (tabs.length) {
+          const next = tabs[(tabAt + d + tabs.length) % tabs.length]
+          next.click()
+          next.focus({ preventScroll: true })
         }
         break
-      case 'left':
-      case 'right':
-        if (inLibrary) move(b === 'left' ? -1 : 1)
-        else moveFocus(b === 'left' ? -1 : 1)
-        break
+      }
       case 'up':
-        if (inLibrary) document.querySelector<HTMLElement>('.hero__actions button:not([disabled])')?.focus()
-        else moveFocus(-1)
-        break
       case 'down':
-        if (inLibrary && selected) document.querySelector<HTMLElement>(`.tile[data-id="${CSS.escape(selected.entry.id)}"]`)?.focus({ preventScroll: true })
-        else moveFocus(1)
-        break
-      case 'a': {
-        const el = document.activeElement as HTMLElement | null
-        const focused = el && el !== document.body ? el : null
-        if (inLibrary && (!focused || focused.classList.contains('tile'))) primary(selected)
-        else focused?.click()
+      case 'left':
+      case 'right': {
+        // Como si pulsaras la flecha donde está el foco; si nadie la usa, al control siguiente o al anterior.
+        const used = !el.dispatchEvent(new KeyboardEvent('keydown', { key: ARROWS[b], bubbles: true, cancelable: true }))
+        if (!used) moveFocus(b === 'left' || b === 'up' ? -1 : 1)
         break
       }
+      case 'a':
+        if (!dialog && view === 'library' && (el === document.body || el.classList.contains('grow')))
+          el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        else if (el !== document.body) el.click()
+        break
       case 'y':
-        if (!dialog && view === 'library' && selected) setSheet((s) => (s ? null : { id: selected.entry.id, tab: 'saves' }))
+        // De la lista a las secciones de la ficha, y al revés.
+        if (dialog || view !== 'library') break
+        if (inGame) focusRow()
+        else tabs[tabAt]?.focus()
         break
       default:
         break
@@ -471,8 +502,6 @@ export function App() {
       </div>
     )
   }
-
-  const sheetGame = sheet ? games.find((g) => g.entry.id === sheet.id) : undefined
 
   const renderDialog = () => {
     if (!dialog) return null
@@ -547,6 +576,8 @@ export function App() {
         <Ambient />
         <TopBar
           state={state}
+          view={view}
+          onView={setView}
           refreshing={refreshing}
           onRefresh={() => void refresh()}
           onAccount={() => goTo('cloud')}
@@ -556,15 +587,16 @@ export function App() {
         <main className="view" key={view}>
           {view === 'library' && (
             <LibraryView
-              games={visible}
-              all={games}
-              total={games.length}
-              installedCount={installedCount}
+              games={games}
               selected={selected}
-              onSelect={select}
+              onSelect={openGame}
               onActivate={primary}
               filter={filter}
-              setFilter={changeFilter}
+              listFilter={listFilter}
+              onListFilter={(f) => (filter === 'completed' ? setListFilter(f) : changeFilter(f))}
+              onCompleted={() => changeFilter('completed')}
+              tab={openTab}
+              onTab={(id, tab) => setOpenTab({ id, tab })}
             />
           )}
           {view === 'discover' && <DiscoverView />}
@@ -572,17 +604,6 @@ export function App() {
           {view === 'remote' && <RemoteView />}
           {view === 'settings' && <SettingsView />}
         </main>
-        <Dock
-          view={view}
-          os={state.platform?.os}
-          onChange={(v) => {
-            setSheet(null)
-            setView(v)
-          }}
-        />
-        {sheet && sheetGame && (
-          <GameSheet game={sheetGame} tab={sheet.tab} onTab={(tab) => setSheet({ id: sheet.id, tab })} onClose={() => setSheet(null)} />
-        )}
         {dialogNode}
         <Toasts toasts={toasts} onDismiss={dismissToast} />
         <Celebration />

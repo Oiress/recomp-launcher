@@ -8,7 +8,7 @@ import type { AppState, CatalogEntry, CloudSnapshot, CompletedGame, GameStatus, 
 import { setOpenAtLogin, startupStatus, syncTray } from './background'
 import { setBigPicture, setFullScreen } from './bigpicture'
 import { listDir, places } from './browse'
-import { addUserEntry, allEntries, curatedCatalog, discover, discoverAll, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
+import { addUserEntry, allEntries, curatedCatalog, discoverAll, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
 import { cloudInfo, connectCloud, disconnectCloud, listCloud, pullLibrary, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
 import { readGameSettings, writeGameSetting } from './config'
 import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
@@ -492,10 +492,7 @@ export function registerIpc(): void {
   })
 
   /* catálogo */
-  handle('rl:discover', (q: string, scope?: 'consoles' | 'all', only?: string) =>
-    discover(q ?? '', scope === 'all' ? 'all' : 'consoles', typeof only === 'string' && only ? only : undefined, (id) => releases.get(id))
-  )
-  handle('rl:discoverAll', () => discoverAll())
+  handle('rl:discoverAll', () => discoverAll((id) => releases.get(id)))
   handle('rl:previewAdd', (url: string) => previewAdd(url))
   handle('rl:addEntry', async (entry: CatalogEntry) => {
     await addUserEntry(entry)

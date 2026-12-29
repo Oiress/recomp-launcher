@@ -662,7 +662,7 @@ export function AddDialog({ initial, onClose }: { initial?: string; onClose: () 
               </dd>
             </dl>
             {draft.description && <p className="preview__desc">{draft.description}</p>}
-            {preview.entry.antivirus && <AntivirusNotice flag={preview.entry.antivirus} variant="flat" />}
+            {preview.entry.antivirus && <AntivirusNotice flag={preview.entry.antivirus} />}
             {preview.warning && (
               <div className="status-line status-line--warn">
                 <TriangleAlert size={17} />

@@ -2,8 +2,9 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { antivirusFor } from '@shared/antivirus'
 import { curatedRecomps } from '@shared/catalog'
-import { consoleId, consoleInfo, consoleRank } from '@shared/consoles'
+import { consoleId, consoleInfo } from '@shared/consoles'
 import { isGithub, parseRepoInput, repoLabel, sameRepo } from '@shared/forge'
+import { indexedRepo } from '@shared/releaseindex'
 import type { AddPreview, CatalogEntry, CatalogFile, DiscoverEntry, ReleaseInfo, RLInput } from '@shared/types'
 import { isSetupExe } from './assetpick'
 import { installerMessage, isInstaller, releaseExeKind } from './exekind'
@@ -12,6 +13,7 @@ import { api, getToken, USER_AGENT } from './github'
 import { normalizeManifest } from './manifest'
 import { paths } from './paths'
 import { isLinux } from './platform'
+import { releaseIndex } from './releaseindex'
 import { latestRelease } from './releases'
 import { launcherRepo, store } from './store'
 import { errorMessage, readJson, writeJson } from './util'
@@ -128,16 +130,25 @@ interface RLApp {
   downloads?: number
   genre?: string
   size?: string
+  /** El día de su primera versión («2024-05-10»). */
+  first?: string
 }
 
 const RL_BASE = 'https://recomplauncher.com'
-let rlApps: { apps: RLApp[]; at: number } | null = null
+/** Sube al guardar algo más de cada una: la copia de una versión anterior del launcher no lo lleva, y solo vale sin conexión. */
+const RL_CACHE = 2
+interface RLCache {
+  apps: RLApp[]
+  at: number
+  format?: number
+}
+let rlApps: RLCache | null = null
 
 export async function recompLauncherApps(): Promise<RLApp[]> {
   if (rlApps && Date.now() - rlApps.at < 6 * 3600_000) return rlApps.apps
   const file = join(paths.cache(), 'recomplauncher-catalog.json')
-  const cached = await readJson<{ apps: RLApp[]; at: number } | null>(file, null)
-  if (cached && Date.now() - cached.at < 24 * 3600_000) {
+  const cached = await readJson<RLCache | null>(file, null)
+  if (cached?.format === RL_CACHE && Date.now() - cached.at < 24 * 3600_000) {
     rlApps = cached
     return cached.apps
   }
@@ -162,9 +173,10 @@ export async function recompLauncherApps(): Promise<RLApp[]> {
       stars: a.stars,
       downloads: a.downloads,
       genre: a.genre,
-      size: a.size
+      size: a.size,
+      first: a.first
     }))
-    rlApps = { apps, at: Date.now() }
+    rlApps = { apps, at: Date.now(), format: RL_CACHE }
     await writeJson(file, rlApps)
     return apps
   } catch {
@@ -193,33 +205,6 @@ function rlToEntry(a: RLApp): CatalogEntry {
   }
 }
 
-export interface DiscoverItem {
-  entry: CatalogEntry
-  version?: string
-  stars?: number
-  downloads?: number
-  size?: string
-  inLibrary: boolean
-}
-
-export interface DiscoverGroup {
-  console: string
-  /** Cuántas hay de esta consola (con la búsqueda y el alcance elegidos). */
-  count: number
-  /** Las del catálogo curado que el público no tiene y las más descargadas (todas si es la consola elegida; ninguna si se eligió otra). */
-  items: DiscoverItem[]
-}
-
-export interface DiscoverResult {
-  total: number
-  groups: DiscoverGroup[]
-}
-
-export type DiscoverScope = 'consoles' | 'all'
-
-/** Cuántas se enseñan en la fila de cada consola. */
-const PER_ROW = 14
-
 /** El tamaño, como lo escribe el catálogo público: «573 KB», «28 MB», «1.2 GB». */
 function sizeText(n: number): string {
   if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`
@@ -227,90 +212,54 @@ function sizeText(n: number): string {
 }
 
 /**
- * Recomps para Windows, agrupadas por consola (en el orden de `@shared/consoles`): las del catálogo público, de más
- * a menos descargadas, y delante las del curado que el público no tiene (sin sus descargas, al final de la fila no
- * se verían). `latestOf` da la última versión conocida de una del curado.
+ * Cuándo salió la primera versión de una del curado que el catálogo público no tiene, según el índice de releases (si
+ * las tiene todas). Son muy pocas: sin conexión no se las espera.
  */
-export async function discover(
-  query: string,
-  scope: DiscoverScope = 'consoles',
-  only?: string,
-  latestOf: (id: string) => ReleaseInfo | undefined = () => undefined
-): Promise<DiscoverResult> {
-  const apps = await recompLauncherApps()
-  const curated = await curatedCatalog()
-  // Por servidor y nombre: el mismo «usuario/proyecto» en otro servidor es otro proyecto.
-  const have = new Set((await allEntries()).map((e) => repoLabel(e).toLowerCase()))
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const matches = (c: string, names: string): boolean => {
-    const info = consoleInfo(c)
-    if (scope === 'consoles' && info.family === 'pc') return false
-    const text = `${names} ${c} ${info.name} ${info.short}`.toLowerCase()
-    return words.every((w) => text.includes(w))
+async function firstReleases(): Promise<(e: CatalogEntry) => string | undefined> {
+  const late = new Promise<null>((done) => setTimeout(() => done(null), 2000))
+  const index = await Promise.race([releaseIndex(), late]).catch(() => null)
+  return (e) => {
+    const r = isGithub(e) ? indexedRepo(index, e.repo) : undefined
+    if (!r?.complete) return undefined
+    const days = r.releases.map((x) => (x.published_at ?? x.created_at).slice(0, 10)).sort()
+    return days[0]
   }
-  const byConsole = new Map<string, { own: CatalogEntry[]; apps: RLApp[] }>()
-  const groupOf = (c: string): { own: CatalogEntry[]; apps: RLApp[] } => {
-    let g = byConsole.get(c)
-    if (!g) byConsole.set(c, (g = { own: [], apps: [] }))
-    return g
-  }
-  const listed = new Set<string>()
-  for (const a of apps) {
-    if (!a.repo || !a.systems?.includes('windows')) continue
-    listed.add(a.repo.toLowerCase())
-    const c = consoleId(a.origin)
-    if (matches(c, `${a.name} ${a.game ?? ''} ${a.repo}`)) groupOf(c).apps.push(a)
-  }
-  for (const e of curated.recomps) {
-    const c = consoleId(e.console)
-    if (!listed.has(repoLabel(e).toLowerCase()) && matches(c, `${e.project ?? ''} ${e.name} ${repoLabel(e)}`)) groupOf(c).own.push(e)
-  }
-  // Las que ha marcado un antivirus se enseñan igual, con su aviso (catalog/antivirus.md).
-  const toItem = (entry: CatalogEntry, more: Omit<DiscoverItem, 'entry' | 'inLibrary'>): DiscoverItem => ({
-    entry: { ...entry, antivirus: antivirusFor(entry, curated.antivirus) },
-    ...more,
-    inLibrary: have.has(repoLabel(entry).toLowerCase())
-  })
-  const ownItem = (e: CatalogEntry): DiscoverItem => {
-    const last = latestOf(e.id)
-    // «suite-v0.2.2» → «0.2.2»: el nombre de la serie no cabe en la tarjeta.
-    const version = last?.version.replace(/^[a-z]+-v(?=\d)/i, '')
-    return toItem(e, { version, size: last?.asset?.size ? sizeText(last.asset.size) : undefined })
-  }
-  const appItem = (a: RLApp): DiscoverItem =>
-    toItem(rlToEntry(a), { version: a.version, stars: a.stars, downloads: a.downloads, size: a.size })
-  const groups = [...byConsole]
-    .map(([c, g]) => {
-      g.apps.sort((x, y) => (y.downloads ?? 0) - (x.downloads ?? 0))
-      const count = g.own.length + g.apps.length
-      const take = only ? (c === only ? count : 0) : PER_ROW
-      const own = g.own.slice(0, take)
-      return { console: c, count, items: [...own.map(ownItem), ...g.apps.slice(0, take - own.length).map(appItem)] }
-    })
-    .sort((x, y) => consoleRank(x.console) - consoleRank(y.console) || y.count - x.count)
-  return { total: groups.reduce((n, g) => n + g.count, 0), groups }
 }
 
 /**
- * Todas las recomps para Windows en una sola lista (Descubrir en big picture, que la agrupa y la busca por su cuenta):
- * primero las de consola y detrás las de PC y móvil; en cada parte, de más a menos descargadas. De cada una va lo
- * justo para pintarla y añadirla. Las que ha marcado un antivirus llevan su aviso, como en `discover`, y las del
- * curado que el público no tiene van con `unlisted`: big picture las pone delante en su consola, igual que él.
+ * Todas las recomps para Windows en una sola lista, de la que parten los dos Descubrir (el de escritorio y el de big
+ * picture, que buscan, filtran y ordenan por su cuenta): primero las de consola y detrás las de PC y móvil; en cada
+ * parte, de más a menos descargadas. De cada una va lo justo para pintarla, ordenarla y añadirla. Las que ha marcado un
+ * antivirus se enseñan igual, con su aviso (catalog/antivirus.md). Las del curado que el público no tiene van con
+ * `unlisted`: no se sabe cuánto se descargan. Su versión la da `latestOf`, si ya se conoce.
  */
-export async function discoverAll(): Promise<DiscoverEntry[]> {
+export async function discoverAll(latestOf: (id: string) => ReleaseInfo | undefined = () => undefined): Promise<DiscoverEntry[]> {
   const apps = await recompLauncherApps()
   const curated = await curatedCatalog()
-  const rows: { entry: DiscoverEntry; downloads: number }[] = []
+  const rows: DiscoverEntry[] = []
   const listed = new Set<string>()
   for (const a of apps) {
     if (!a.repo || !a.systems?.includes('windows')) continue
     listed.add(a.repo.toLowerCase())
-    rows.push({ entry: rlToEntry(a), downloads: a.downloads ?? 0 })
+    rows.push({ ...rlToEntry(a), downloads: a.downloads, since: a.first, version: a.version, size: a.size })
   }
-  for (const e of curated.recomps) if (!listed.has(repoLabel(e).toLowerCase())) rows.push({ entry: { ...e, console: consoleId(e.console), unlisted: true }, downloads: 0 })
+  const own = curated.recomps.filter((e) => !listed.has(repoLabel(e).toLowerCase()))
+  const firstOf = own.length ? await firstReleases() : () => undefined
+  for (const e of own) {
+    const last = latestOf(e.id)
+    rows.push({
+      ...e,
+      console: consoleId(e.console),
+      unlisted: true,
+      since: firstOf(e),
+      // «suite-v0.2.2» → «0.2.2»: el nombre de la serie no cabe en la tarjeta.
+      version: last?.version.replace(/^[a-z]+-v(?=\d)/i, ''),
+      size: last?.asset?.size ? sizeText(last.asset.size) : undefined
+    })
+  }
   const last = (e: CatalogEntry): number => (consoleInfo(e.console).family === 'pc' ? 1 : 0)
-  rows.sort((x, y) => last(x.entry) - last(y.entry) || y.downloads - x.downloads)
-  return rows.map(({ entry: e }) => ({
+  rows.sort((x, y) => last(x) - last(y) || (y.downloads ?? 0) - (x.downloads ?? 0))
+  return rows.map((e) => ({
     id: e.id,
     name: e.name,
     project: e.project,
@@ -319,6 +268,10 @@ export async function discoverAll(): Promise<DiscoverEntry[]> {
     console: e.console,
     art: { cover: e.art?.cover, accent: e.art?.accent },
     antivirus: antivirusFor(e, curated.antivirus),
+    downloads: e.downloads,
+    since: e.since,
+    version: e.version,
+    size: e.size,
     ...(e.unlisted ? { unlisted: true } : {})
   }))
 }

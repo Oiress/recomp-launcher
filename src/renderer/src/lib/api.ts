@@ -51,26 +51,6 @@ export interface DetectResult {
   message?: string
 }
 
-export interface DiscoverItem {
-  entry: CatalogEntry
-  version?: string
-  stars?: number
-  downloads?: number
-  size?: string
-  inLibrary: boolean
-}
-
-export interface DiscoverGroup {
-  console: string
-  count: number
-  items: DiscoverItem[]
-}
-
-export interface DiscoverResult {
-  total: number
-  groups: DiscoverGroup[]
-}
-
 export interface SaveTargetInfo {
   spec: string
   path: string
@@ -154,8 +134,7 @@ export const api = {
   githubLogin: () => call<void>('rl:githubLogin'),
   setToken: (token: string | null) => call<GithubStatus>('rl:setToken', token),
 
-  discover: (q: string, scope: 'consoles' | 'all' = 'consoles', only?: string) => call<DiscoverResult>('rl:discover', q, scope, only ?? ''),
-  /** Todas, en una lista: lo justo de cada una para pintarla y añadirla (Descubrir en big picture). */
+  /** Las recomps de Descubrir, todas en una lista: lo justo de cada una para pintarla, ordenarla y añadirla. */
   discoverAll: () => call<DiscoverEntry[]>('rl:discoverAll'),
   previewAdd: (url: string) => call<AddPreview>('rl:previewAdd', url),
   addEntry: (entry: CatalogEntry) => call<void>('rl:addEntry', entry),

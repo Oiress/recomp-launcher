@@ -6,11 +6,13 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 
 ## Qué hace
 
-- **Biblioteca estilo consola**, inspirada en iiSU: carátulas, portada con el arte del juego y un color de acento que cambia con cada juego. Se maneja con ratón, teclado (`←` `→` `Enter` `Esc`) o mando (cruceta, A jugar, B atrás, Y detalles, LB/RB cambiar de sección o, con la ficha de un juego abierta, de pestaña).
+- **Biblioteca**: a la izquierda, tus juegos, todos o solo los instalados, con su carátula, su consola y lo que tienen pendiente. A la derecha, el que elijas: su portada, el botón de jugar, el aviso de antivirus si lo tiene y sus secciones (partidas, logros, mods, versiones, ajustes y gestionar). Los colores cambian con cada juego.
+  - Con el teclado: `↑` `↓` para elegir juego, `Enter` para jugar, `→` para ir a sus botones, `Ctrl+F` para buscar y `Esc` para volver.
+  - Con el mando: la cruceta para moverte, A para jugar, Y para ir a las secciones de la ficha y B para volver. LB y RB cambian de vista o, dentro de la ficha, de sección.
 - **Big Picture**, para jugar en la tele con el mando, con el aspecto del menú HOME de la Switch y su tema negro. Todo el launcher se usa sin ratón, y abajo una leyenda dice qué hace cada botón, con los de tu mando o con las teclas. Ver [Big Picture](#big-picture).
 - **Juegos completados**: marca los que terminas, con el día (luego lo puedes cambiar). La biblioteca tiene una sección «Completados», una vitrina por años con lo que te llevó cada uno, su consola y si sacaste todos los logros. Viajan con tu biblioteca a la nube, y se quedan aunque quites el juego.
 - **Instala y actualiza desde GitHub, Gitea o Forgejo**: elige el fichero de Windows de la última release, comprueba su SHA-256 y copia tus partidas antes de actualizar. El SHA-256 es el que publica GitHub o el de la lista de sumas de la release; si el proyecto firma esa lista, como Longshot, también comprueba la firma, y sin ella no instala nada.
-- **Avisos de antivirus**: si algún antivirus ha marcado una recomp, el launcher lo dice en su portada, en su ficha, en Descubrir y antes de instalarla, con el motivo y el enlace a la prueba. Es un aviso, no un bloqueo: decides tú. La lista y sus pruebas están en [catalog/antivirus.md](catalog/antivirus.md).
+- **Avisos de antivirus**: si algún antivirus ha marcado una recomp, el launcher lo dice en tu biblioteca, en su ficha, en Descubrir y antes de instalarla, con el motivo y el enlace a la prueba. Es un aviso, no un bloqueo: decides tú. La lista y sus pruebas están en [catalog/antivirus.md](catalog/antivirus.md).
 - **Tu copia del juego se elige una vez**: al actualizar, la recomp se vuelve a preparar sola con la copia que elegiste la otra vez. Solo te la pide de nuevo si ya no está donde estaba.
 - **Entiende `recomplauncher.json`**, el formato abierto de RecompLauncher: preparación con tu dump, qué programa abrir, dónde se guardan las partidas, carpetas útiles y ajustes del juego (se editan desde el panel del juego).
 - **Versiones**: lista todas las releases de la recomp con sus novedades y deja instalar cualquiera, más nueva o anterior (copia tus partidas antes).
@@ -21,7 +23,7 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
 - **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC. Si la partida es de otra versión del juego, te lo dice antes de restaurarla.
 - **Partida compartida con la app para Android** en los juegos que están en los dos: la misma nube vale para el PC y el móvil (ver [App para Android](#app-para-android)).
-- **Descubrir**: busca en el catálogo público de RecompLauncher y entre los juegos revisados que no están en él, o pega el enlace de cualquier repositorio que encuentres: de GitHub, o de un servidor Gitea o Forgejo (Codeberg, git.magicbean.dev…). A esos servidores no se les manda tu cuenta de GitHub.
+- **Descubrir**: el catálogo público de RecompLauncher y los juegos revisados que no están en él, en una cuadrícula de carátulas con el icono de su consola. Una barra con todas las consolas los filtra, y se ordenan por descargas, por novedad o de la A a la Z. El buscador también admite el enlace de cualquier repositorio que encuentres: de GitHub, o de un servidor Gitea o Forgejo (Codeberg, git.magicbean.dev…). A esos servidores no se les manda tu cuenta de GitHub.
 - **Jugar en Android**, por tu red local y sin pasar por internet: en el PC, [Sunshine]; en el móvil, la tableta o la tele, [Moonlight]. El launcher deja Sunshine listo, pone tus juegos en Moonlight con su portada y empareja el Android con un PIN. Al abrir una sesión, el launcher entra en Big Picture.
 - **Se actualiza solo**: al abrir, y luego cada 6 horas, mira si hay una versión nueva del launcher. Si la hay, avisa arriba con sus novedades. La descarga, la comprueba con su SHA-256 y la instala al reiniciar.
 
@@ -214,7 +216,7 @@ Para publicar una versión hace falta GitHub CLI con tu sesión iniciada:
 
 ## Añadir recomps
 
-- Desde la app: **Descubrir → pega el repositorio** (`github.com/usuario/proyecto`). Lo que añades se guarda en tu biblioteca y, con la nube activada, se sincroniza entre PCs.
+- Desde la app: **Descubrir → pega el enlace en el buscador** (`github.com/usuario/proyecto`). Lo que añades se guarda en tu biblioteca y, con la nube activada, se sincroniza entre PCs.
 - En el catálogo incluido: `catalog/catalog.json`.
   - Va dentro de cada versión del launcher.
   - Al arrancar, la app trae además el más reciente de este repositorio, sin esperar a la siguiente versión y sin necesidad de cuenta de GitHub.
