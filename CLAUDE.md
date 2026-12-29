@@ -50,6 +50,12 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
    - `console`, con un id de `src/shared/consoles.ts`;
    - `trophies` si el juego guarda trofeos de PlayStation en sus ficheros, como Astro Bot: `lists`, dónde buscar el `trophy00.ucp` de la copia (vale el primero que exista; una ruta que pasa por un `.pkg` se busca en los metadatos del paquete), y `progress`, la carpeta de sus `.txt`. Un launcher que no lo conoce no lo mira y solo no enseña los trofeos: no hace falta `fromLauncher`;
+   - `achievements` si el juego guarda sus propios logros en un fichero de texto, como Phantom Tracks. Tampoco hace falta `fromLauncher`. Lleva `note`, lo que conviene saber de ellos, y `sets`, una lista por juego que los tenga:
+     - `folder`, una de las `folders` de su manifiesto, y dentro de ella `unlocked`, el fichero de lo conseguido (líneas `<id>=<segundos desde 1970>`), e `icons`, los que tenga el jugador (`<número>.png`);
+     - `list` y `texts`: el fichero del código del juego con la lista, el de sus textos en español, y qué es cada valor de sus filas (`fields`). El launcher los lee de su repositorio, en la etiqueta de la versión instalada; si ahí no están, en el commit `ref`, donde se comprobaron;
+     - `groups`: cómo se llama en español cada grupo.
+
+     Los nombres y las descripciones de los logros nunca se copian al catálogo: son del proyecto, con su licencia;
    - `linux`, si la versión para Linux necesita algo distinto (ver «El catálogo en Linux»);
    - si algún antivirus lo ha marcado, su aviso en la lista `antivirus` del catálogo (ver «Límites que no se cruzan»).
 
@@ -103,6 +109,12 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
     - los metadatos de un `.pkg` de PS5: con nombres y sin ellos, cifrado, de PS4 y con la cabecera mal;
     - dónde se busca la lista (`findTrophyList`): una ruta directa, por dentro de un `.pkg`, un `.zar` (no se abre) y lo que no existe;
     - los ticks (contra la cuenta de .NET), los `.txt` y `.stats.txt` (rotos, varios usuarios), los ocultos, los progresivos y la caché.
+  - `src/main/ownachievements.ts`, los logros que guarda el propio juego: `node --import ./tests/ts-resolve.mjs tests/logros.mjs`. Con un juego inventado, nunca con la lista de uno de verdad, y sin salir a internet:
+    - las filas del código (`cRows`): comentarios, textos partidos, escapes y llaves con otra cosa dentro;
+    - la lista y sus textos: ids o números repetidos, un texto de menos, un fichero con otra forma;
+    - de dónde se lee: la versión instalada, el commit comprobado, un corte a medias y el plazo;
+    - lo conseguido, los iconos, la caché (rota, de otra versión, a medias) y el resumen de la biblioteca, que no espera a internet;
+    - las entradas del catálogo con `achievements`.
   - `src/main/inilines.ts`: leer y cambiar una clave de un INI o un TOML. Con un `settings.ini` como el de PokePark (un comentario detrás de cada valor y de algunas secciones): que lee el valor sin el comentario, que al cambiarlo el comentario se queda y que no repite secciones. Y que lo de los demás sigue igual: un `;` o un `#` sin espacio delante es parte del valor, y en TOML no cambia nada;
   - `src/main/assetpick.ts` y `src/main/exekind.ts`: qué fichero de la release se elige y qué es un `setup.exe` (`classifyExe` se prueba con ejecutables hechos a mano; `releaseExeKind`, con releases reales). `releasesOfEntry` (el `releaseTag`), con las releases reales de un repositorio con nocturna (Savage Wind) y de uno con dos juegos (TriAevum, Phantom Tracks).
   - `src/renderer/src/bigpicture/nav.ts`: `fit` y `beats`, a dónde va el foco con cada dirección. Se prueban con cajas medidas en la app.
@@ -194,6 +206,11 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
   - Con el de verdad solo se mira: la marca en la carátula, la portada, la ficha y Descubrir, también en big picture.
   - Si el aviso le llega al falso cuando ya está instalado, sale una vez al abrir y no vuelve tras reiniciar. Si se instaló aceptando la pregunta, no sale.
   - Lo ya visto se guarda en el `localStorage`. Cierra la app de prueba con `rl:quit`, como «Salir»: si se mata el proceso, Chromium pierde lo último que se guardó y el aviso se repite.
+- **Logros del propio juego, con un Phantom Tracks de mentira.** Una carpeta con `portable.txt`, un `PhantomTracks.exe` que no es un programa y su `achievements.txt` en `data\games\ph\saves`; en el `library.json` del perfil de prueba, su `tag`. Sin `portable.txt` leería los de `%APPDATA%\PhantomTracks`, que pueden ser los de verdad. Nunca se pulsa «Jugar».
+  - La lista se lee de su repositorio público.
+  - Los fallos de red, con un juego en el Gitea falso, que contesta `/raw/<fichero>?ref=<etiqueta>`: sin la lista, la pestaña dice cuántos llevas y por qué falta, y «Volver a leer» la trae cuando vuelve.
+  - Al volver a abrir, la lista sale de `cache\achievements` del perfil, sin pedir nada.
+  - En big picture, las listas de logros se recorren con el stick derecho, no con la cruceta: el mando falso necesita `axes[3]`.
 - **Jugar en Android, con un Sunshine falso.** Nunca contra el Sunshine de verdad del usuario sin preguntarle: le cambiaría la configuración y las apps de Moonlight.
   - `src/main/remotecore.ts` y `src/main/sunshine.ts` se prueban con Node contra un servidor en 127.0.0.1 que imite la API de Sunshine:
     - Basic auth; sin usuario, 307 a `/welcome`, y `POST /api/password` funciona sin auth;
@@ -275,6 +292,10 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
     - La lista, los textos y los iconos salen del `trophy00.ucp` de la copia, también de los metadatos de un `.pkg` si no van cifrados. Lo conseguido, de sus `.txt` y `.stats.txt`.
     - `mods.ts` los usa en lugar de Community Achievements, y la pestaña de logros pasa a llamarse «Trofeos», con el grado de cada uno.
     - No depende de Electron: los iconos se achican en `mods.ts`, con `nativeImage`;
+  - `ownachievements.ts`: los logros que el propio juego guarda en un fichero de texto (Phantom Tracks), para las entradas con `achievements`. Solo lee.
+    - La lista está en el código del juego, que es público. Se baja sin tu sesión, de la versión instalada, y queda en `cache\achievements` del perfil. Con otra versión del juego se vuelve a leer; sin conexión, vale la que había.
+    - La biblioteca no espera a esa descarga: la pide mientras tanto y se pone al día al llegar.
+    - Tampoco depende de Electron: los iconos se achican en `mods.ts`, como los de los trofeos;
   - `releaseindex.ts`: el índice de releases en el PC (ver `src/shared/releaseindex.ts`).
     - Sin sesión de GitHub, las versiones de los juegos del catálogo y las del launcher salen de él, sin gastar las 60 consultas por hora. Con sesión se pregunta a la API como siempre, y al índice si no contesta.
     - Al instalar, en Versiones (por las notas) y con «Buscar ahora» se pregunta a GitHub: el índice puede ir horas por detrás (ver la tarea, en `scripts/release-index.mjs`).

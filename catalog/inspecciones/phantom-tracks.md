@@ -109,8 +109,15 @@
 - **67 logros sin conexión, solo en Phantom Hourglass**: los del conjunto 14323 de RetroAchievements ([S] `games/ph/README.md` L41; `games/ph/frontend/src/achievements.cpp` L82 y L376).
   - Están hechos para la ROM de EE. UU.: el código lee la memoria de esa versión del juego (`achievements.cpp` L21). Con una ROM europea no los apaga, pero el proyecto no dice si ahí funcionan, y no está probado.
   - Lo conseguido queda en `games\ph\saves\achievements.txt`: una cabecera con `#` y líneas `id=fecha` (segundos desde 1970). Va con las partidas a las copias y a la nube.
-  - Los nombres y las descripciones solo están en el código del juego. El juego los enseña en su menú, en «Trophies».
-- **El launcher aún no los lee** (ver «Qué falta»).
+  - Los nombres y las descripciones solo están en el código del juego, que los enseña en su menú, en «Trophies»: `games/ph/frontend/src/achievements.cpp` (id, nombre, descripción, puntos y grupo; 534 puntos en total) y, desde la `suite-v0.2.0`, `achievements_es.hpp`, en español y en el mismo orden. La lista es la misma en la 0.1.0, la 0.2.3 y la 0.2.4, y los textos en español, de la 0.2.0 a la 0.2.4.
+  - **Iconos:** el juego no los trae. Con tu clave de RetroAchievements los baja él («Trophies» → «Icons & reset») a `games\ph\trophy-icons\<número>.png` ([S] `engine/frontend/src/trophy_icons.hpp`).
+  - Lo que llevas de los que van por pasos («6 de 20») no lo guarda en ningún fichero: solo se ve dentro del juego.
+- **Spirit Tracks aún no tiene:** sus menús dicen «Coming soon» ([S] `games/st/frontend/src/st_game.cpp`, `suite-v0.2.4`).
+- **El launcher los enseña en la pestaña «Logros»** ([L] `src/main/ownachievements.ts`), con el campo `achievements` de la entrada:
+  - los que llevas y cuándo los conseguiste, de `achievements.txt`, también en la copia portátil y en Linux;
+  - los nombres en español, los puntos y el grupo, del código del juego. Los lee de su repositorio, en la etiqueta de la versión instalada, y los guarda en su caché. En el catálogo solo va dónde están, nunca los textos: son del proyecto, que es GPL-3.0;
+  - los iconos, si ya los tienes. El launcher no los baja.
+- **Cuando Spirit Tracks los tenga,** basta con añadir su lista (otro elemento de `sets`) a la entrada, si guarda igual lo conseguido.
 
 ## Extras
 
@@ -135,7 +142,7 @@
 
 - **Sí va en la lista `antivirus`** (2026-12-28). Las pruebas, en `catalog/antivirus.md`:
   - issue #264 (2026-12-18): BitDefender marcó el programa de Windows como `Gen:Variant.Lazy.759997`. El autor dice que es un falso positivo;
-  - VirusTotal, el 2026-12-28: el de la 0.2.2, 1 de 68 (Trapmine).
+  - VirusTotal: el de la 0.2.2, 1 de 68 (Trapmine, el 2026-12-28), y el de la 0.2.4, 1 de 69 (también Trapmine, el 2026-12-29). El AppImage de la 0.2.4 sale limpio, 0 de 65.
 - El programa no va firmado: puede salir SmartScreen la primera vez ([S] `games/st/README.md` L197).
 
 ## Prueba en una copia aislada (paso 6)
@@ -152,11 +159,14 @@ Hecha el 2026-12-28 con el launcher de `main` y los cambios de abajo, un perfil 
 - **Partidas:** al cerrar, la copia lleva las partidas y los estados de los dos juegos, sin ficheros a medias. Restaurar los devuelve.
 - **Portátil:** ajustes, partidas y `shared.ini` van a `data\`, no pide preparar otra vez y actualizar no toca esa carpeta.
 - **Actualizar** de la 0.2.1 a la 0.2.2: no vuelve a preparar.
-- **Sin probar:** compilar y jugar de verdad, que necesitan tu ROM; y Linux.
+- **Logros** (2026-12-28, con la entrada de verdad y la lista leída de su repositorio): con una carpeta portátil de mentira, sin su programa. Salen los 67 en español, con los conseguidos, su fecha, sus puntos y sus iconos, en la biblioteca, la ficha y big picture. Al volver a abrir no se pide la lista otra vez, y el Phantom Tracks de este PC no se ha tocado.
+- **Sin probar:** compilar, jugar y conseguir un logro de verdad, que necesitan tu ROM; y Linux.
 
 ## Qué hace ya el launcher y qué falta
 
-Ya lo hace, con la entrada del catálogo: instalar, actualizar, preparar con tu ROM, jugar, abrir cada juego directamente, copiar y restaurar las partidas con sus estados, los 31 ajustes y el aviso de antivirus.
+Ya lo hace, con la entrada del catálogo: instalar, actualizar, preparar con tu ROM, jugar, abrir cada juego directamente, copiar y restaurar las partidas con sus estados, los 31 ajustes, los logros de Phantom Hourglass y el aviso de antivirus.
+
+Los logros salen desde la 0.7.4. Una versión anterior no lee el campo `achievements`, y la ficha no tiene esa pestaña: por eso la entrada sigue en `recomps`.
 
 Cambios en el launcher al añadirlo (hacen falta en la versión que se publique; la entrada funciona también con la 0.7.1):
 
@@ -166,7 +176,6 @@ Cambios en el launcher al añadirlo (hacen falta en la versión que se publique;
 
 Falta:
 
-- **Los logros de Phantom Hourglass en el launcher** (prioridad media): leer `achievements.txt`, que es fácil, y una lista con los 67 nombres. Motivo: `src/main/achievements.ts` solo lee Community Achievements, y los nombres habría que sacarlos del código del juego.
 - **Compartir la partida con la app de Android** (prioridad media). La app ya está en el catálogo de Android, con su informe en [android/phantom-tracks.md](android/phantom-tracks.md). Motivo: guarda en sus datos privados y el launcher no llega, así que no hay `crossSave`. A mano se puede pasar el `.sav`.
 - **El tiempo que queda, por fases** (prioridad baja): la barra vuelve a 0 en cada fase y el cálculo sale largo (81 s cuando quedaban 43). Motivo: es una función general del launcher.
 - **No volver a pedir la ROM si ya usabas Phantom Tracks por tu cuenta** (prioridad baja): el launcher pide preparar una vez, y el programa vuelve a compilar.
@@ -187,7 +196,7 @@ Falta:
 ## Fuentes
 
 - Releases: https://github.com/dguillot-gh/phantom-tracks/releases · `node scripts/inspect-repo.mjs dguillot-gh/phantom-tracks` (también con `--linux` y `--android`).
-- Código (https://github.com/dguillot-gh/phantom-tracks/tree/suite-v0.2.2): `README.md`, `suite/README.md`, `games/ph/README.md`, `games/st/README.md`, `docs/CONTROLS.md`, `engine/launcher/pc_suite_main.cpp`, `engine/frontend/src/` (`suite_paths.hpp`, `suite_settings.hpp`, `pc_updater.cpp`, `game_compile.cpp`, `pc_optimizer.cpp`), `games/ph/frontend/src/achievements.cpp` y `.github/workflows/`.
+- Código (https://github.com/dguillot-gh/phantom-tracks/tree/suite-v0.2.2): `README.md`, `suite/README.md`, `games/ph/README.md`, `games/st/README.md`, `docs/CONTROLS.md`, `engine/launcher/pc_suite_main.cpp`, `engine/frontend/src/` (`suite_paths.hpp`, `suite_settings.hpp`, `pc_updater.cpp`, `game_compile.cpp`, `pc_optimizer.cpp`), `games/ph/frontend/src/achievements.cpp` y `.github/workflows/`. Para los logros, también `achievements_es.hpp` y `engine/frontend/src/trophy_icons.hpp`, en la `suite-v0.2.3` y la `suite-v0.2.4`.
 - Issues: https://github.com/dguillot-gh/phantom-tracks/issues (#9, #180, #264, #280, #471, #476 y #488), consultados el 2026-12-28.
 - VirusTotal, por el SHA-256 del programa de Windows, el 2026-12-28. El AppImage no está en VirusTotal.
-- Launcher: `src/main/manifest.ts`, `manifestmerge.ts`, `launcher.ts`, `build.ts`, `config.ts`, `inilines.ts`, `assetpick.ts`, `catalog.ts` y `achievements.ts`.
+- Launcher: `src/main/manifest.ts`, `manifestmerge.ts`, `launcher.ts`, `build.ts`, `config.ts`, `inilines.ts`, `assetpick.ts`, `catalog.ts`, `achievements.ts` y `ownachievements.ts`.

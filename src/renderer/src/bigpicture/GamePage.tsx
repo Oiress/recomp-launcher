@@ -35,9 +35,9 @@ export function gameTabs(game: GameView): TabInfo[] {
   }
   const ach = ex?.achievements
   const mods = ex?.mods
-  // Con trofeos, sin la lista (aún sin preparar el juego): los que llevas, si llevas alguno.
+  // Con trofeos o logros del propio juego, sin la lista: los que llevas, si llevas alguno.
   const achHint = (a: NonNullable<typeof ach>): string =>
-    a.ready ? `${a.unlocked} de ${a.total}` : a.kind !== 'trophies' ? 'Aún no hay ninguno' : a.unlocked ? `${a.unlocked} conseguidos` : 'Aún sin la lista'
+    a.ready ? `${a.unlocked} de ${a.total}` : !a.kind ? 'Aún no hay ninguno' : a.unlocked ? `${a.unlocked} ${a.unlocked === 1 ? 'conseguido' : 'conseguidos'}` : 'Aún sin la lista'
   return [
     { id: 'saves', label: 'Partidas', hint: 'Copias en este PC y en tu nube', Icon: Save },
     ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', hint: achHint(ach), Icon: Trophy }] : []),

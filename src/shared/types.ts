@@ -74,6 +74,11 @@ export interface CatalogEntry {
    * la lista y lo conseguido. Sale del apartado «Logros» de su informe en catalog/inspecciones.
    */
   trophies?: TrophySpec
+  /**
+   * Logros que el propio juego guarda en un fichero de texto (Phantom Tracks): dónde está lo conseguido y dónde la
+   * lista. Sale del apartado «Logros» de su informe en catalog/inspecciones.
+   */
+  achievements?: AchievementSpec
   /** De dónde viene la entrada. */
   source?: 'builtin' | 'user'
   addedAt?: string
@@ -91,6 +96,44 @@ export interface TrophySpec {
   progress: string
   /** La etiqueta del servicio de trofeos: el final de esos `.txt`. Sin ella, 0. */
   label?: number
+}
+
+/** Los logros que un juego guarda por su cuenta. Solo se leen. */
+export interface AchievementSpec {
+  /** Una lista por juego: un proyecto puede traer varios. */
+  sets: AchievementSet[]
+  /** Lo que conviene saber de ellos (de qué juego son, con qué copia van). Se enseña en la ficha. */
+  note?: string
+}
+
+export interface AchievementSet {
+  /** El juego del que son. */
+  label?: string
+  /** La carpeta donde el juego guarda sus cosas: una de las `folders` de su manifiesto. */
+  folder: string
+  /** Dentro de esa carpeta, el fichero de lo conseguido: una línea «<id>=<segundos desde 1970>» por logro. */
+  unlocked: string
+  /** Dentro de esa carpeta, los iconos que tenga el jugador: `<número>.png`. El launcher no los descarga. */
+  icons?: string
+  /**
+   * La lista, que solo está en el código del juego. El launcher la lee de su repositorio, de la etiqueta de la versión
+   * instalada. Aquí solo va dónde está, nunca sus textos: son del proyecto, con su licencia.
+   */
+  list: AchievementRows
+  /** Los nombres y las descripciones en español, en el mismo orden que la lista. */
+  texts?: AchievementRows
+  /** El commit donde se comprobó: de ahí se leen si en la versión instalada no están. */
+  ref?: string
+  /** Cómo se llama en español cada grupo de la lista. */
+  groups?: Record<string, string>
+}
+
+/** Una tabla del código (C o C++) del juego: una fila por logro, como `{1, "id", "Nombre", "Descripción"}`. */
+export interface AchievementRows {
+  /** El fichero, desde la raíz del repositorio. */
+  file: string
+  /** Qué es cada valor de la fila, en orden. «-»: uno que no hace falta. */
+  fields: ('number' | 'id' | 'name' | 'detail' | 'points' | 'group' | '-')[]
 }
 
 /** Cómo se juega un juego del catálogo en Linux. */
@@ -528,10 +571,10 @@ export interface GameView {
 
 export interface GameExtras {
   /**
-   * ready=false: la recomp admite logros, pero aún no hay ninguno registrado (falta el mod o jugar con él) o, con
-   * trofeos, aún no se encuentra su lista. kind «trophies»: son trofeos de PlayStation.
+   * ready=false: la recomp admite logros, pero aún no hay ninguno registrado (falta el mod o jugar con él) o, si
+   * lleva `kind`, aún no se tiene su lista.
    */
-  achievements?: { unlocked: number; total: number; ready: boolean; kind?: 'trophies' }
+  achievements?: { unlocked: number; total: number; ready: boolean; kind?: AchievementsKind }
   /** pending: mods con código que aún no has permitido. */
   mods?: { system: 'modtopia'; installed: number; enabled: number; pending: number; updates: number }
 }
@@ -539,6 +582,9 @@ export interface GameExtras {
 /* ------------------------------------------------------------------ */
 /* Logros                                                               */
 /* ------------------------------------------------------------------ */
+
+/** «trophies»: trofeos de PlayStation, con su grado. «own»: los que guarda el propio juego. Sin él, los de un mod. */
+export type AchievementsKind = 'trophies' | 'own'
 
 export interface Achievement {
   id: string
@@ -555,6 +601,12 @@ export interface Achievement {
   icon?: string
   /** Trofeos: su grado. */
   grade?: TrophyGrade
+  /** Lo que vale, si el juego les da puntos. */
+  points?: number
+  /** Su grupo en el juego («Jefes», «Minijuegos»). */
+  group?: string
+  /** De qué juego es, si el proyecto trae varios con logros. */
+  game?: string
 }
 
 export type TrophyGrade = 'platinum' | 'gold' | 'silver' | 'bronze'
@@ -562,10 +614,11 @@ export type TrophyGrade = 'platinum' | 'gold' | 'silver' | 'bronze'
 export interface AchievementsView {
   /** De dónde salen (p. ej. «Community Achievements»). */
   source: string
-  /** «trophies»: trofeos de PlayStation, con su grado. Sin él, logros. */
-  kind?: 'trophies'
+  kind?: AchievementsKind
   /** Lo que conviene saber de la lista; sin ella (`total` 0), por qué no está. */
   notice?: string
+  /** Lo que conviene saber siempre: de qué juego son, con qué copia van. */
+  note?: string
   /** Perfil del juego cuyos logros se muestran. */
   profile?: string
   profiles: string[]

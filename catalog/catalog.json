@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "recomps": [
     {
       "id": "recompia",
@@ -4845,6 +4845,31 @@
         "hero": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/scene_st.png",
         "icon": "https://raw.githubusercontent.com/dguillot-gh/phantom-tracks/a90f300a7a051ca76ade36a528835ab7d92f4cdf/suite/frontend/res/icon.png"
       },
+      "achievements": {
+        "note": "Son los de Phantom Hourglass: Spirit Tracks aún no tiene. Están hechos para la ROM de EE. UU.; con la europea, el proyecto no dice si se consiguen.",
+        "sets": [
+          {
+            "label": "Phantom Hourglass",
+            "folder": "data",
+            "unlocked": "games/ph/saves/achievements.txt",
+            "icons": "games/ph/trophy-icons",
+            "list": {
+              "file": "games/ph/frontend/src/achievements.cpp",
+              "fields": ["number", "id", "name", "detail", "points", "group", "-"]
+            },
+            "texts": {"file": "games/ph/frontend/src/achievements_es.hpp", "fields": ["name", "detail"]},
+            "ref": "0a147a203cfb891b511b6bd991d48c91206caa31",
+            "groups": {
+              "Story": "Historia",
+              "Items": "Objetos",
+              "Bosses": "Jefes",
+              "Collectibles": "Coleccionables",
+              "Minigames": "Minijuegos",
+              "Endgame": "Final"
+            }
+          }
+        ]
+      },
       "manifest": {
         "inputs": [
           {
@@ -6270,7 +6295,7 @@
     {
       "repo": "dguillot-gh/phantom-tracks",
       "name": "Phantom Tracks",
-      "reason": "BitDefender marcó el programa de Windows como Gen:Variant.Lazy.759997 (issue #264, 2026-12-18). En VirusTotal, el de la v0.2.2 lo marca Trapmine, 1 de 68 antivirus (2026-12-28). El autor dice que es un falso positivo, porque el programa compila el juego en tu PC.",
+      "reason": "BitDefender marcó el programa de Windows como Gen:Variant.Lazy.759997 (issue #264, 2026-12-18). En VirusTotal, el de la v0.2.4 lo marca Trapmine, 1 de 69 antivirus (2026-12-29). El autor dice que es un falso positivo, porque el programa compila el juego en tu PC.",
       "url": "https://github.com/dguillot-gh/phantom-tracks/issues/264",
       "date": "2026-12-28"
     }

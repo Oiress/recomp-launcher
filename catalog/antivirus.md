@@ -259,7 +259,7 @@ Revisado al añadir Astro Bot (AstroHybrid) al catálogo de PC, y otra vez el 20
 
 ## Avisos del 2026-12-28
 
-Revisado al añadir Phantom Tracks al catálogo de PC.
+Revisado al añadir Phantom Tracks al catálogo de PC, y otra vez el 2026-12-29.
 
 ### Zelda: Phantom Hourglass y Spirit Tracks · Phantom Tracks (`dguillot-gh/phantom-tracks`), en el catálogo
 
@@ -270,6 +270,11 @@ Revisado al añadir Phantom Tracks al catálogo de PC.
 - En VirusTotal, mirado el 2026-12-28, el `PhantomTracks.exe` de la `suite-v0.2.2` lo marca Trapmine, como
   `Malicious.high.ml.score`: 1 de 68.
   [Ver el análisis](https://www.virustotal.com/gui/file/508e4f4df8a5a1123385526e1180e8c1994ac19d1aa1baffb9954f54a5cb35b3/detection).
-- El AppImage de Linux no está en VirusTotal.
+- El 2026-12-29, el de la `suite-v0.2.4` sigue igual: solo lo marca Trapmine, con el mismo nombre, 1 de 69.
+  [Ver el análisis](https://www.virustotal.com/gui/file/11540059ab369bef4405c9633c32286437c75bb026243665a453f592cb38c874/detection).
+  El de la `suite-v0.2.3` no está en VirusTotal.
+  - El motivo del aviso habla ya de la 0.2.4, pero su fecha sigue siendo la del 28: es la misma marca, y con otra fecha
+    se lo volvería a contar a quien ya la vio.
+- El AppImage de Linux de la `suite-v0.2.4` sale limpio, 0 de 65 (2026-12-29). El de la `suite-v0.2.2` no estaba.
 - Es el único issue que nombra un antivirus.
 - El programa marcado no se ha descargado ni ejecutado para comprobarlo.

@@ -3051,6 +3051,12 @@ h2.disc-section__title {
   font-weight: 600;
 }
 
+/* Los del propio juego: su grupo y sus puntos. */
+.ach__about {
+  color: var(--haze);
+  white-space: nowrap;
+}
+
 .rarity {
   padding: 1px 7px;
   border-radius: 99px;
@@ -3128,6 +3134,11 @@ h2.disc-section__title {
   padding: 2px 9px 2px 7px;
   font-size: 12px;
   font-weight: 500;
+}
+
+/* Los grupos de logros van sin icono. */
+.trophy-case__grades .grade--group {
+  padding-left: 9px;
 }
 
 .ach-empty {

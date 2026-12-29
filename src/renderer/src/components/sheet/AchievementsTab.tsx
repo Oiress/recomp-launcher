@@ -7,7 +7,7 @@ import { ago, dateTime } from '../../lib/format'
 import { Seg, Stepper } from '../ui'
 
 type Filter = 'all' | 'unlocked' | 'locked'
-type Sort = 'list' | 'recent' | 'rare' | 'grade'
+type Sort = 'list' | 'recent' | 'rare' | 'grade' | 'points'
 
 /** Los trofeos de PlayStation, del más valioso al que menos. */
 const GRADES: TrophyGrade[] = ['platinum', 'gold', 'silver', 'bronze']
@@ -37,8 +37,10 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
   const busy = !!tasks[id]
   const summary = game.extras?.achievements
   const stamp = `${summary?.unlocked}/${summary?.total}|${game.installed?.lastPlayed ?? ''}`
-  // Trofeos de PlayStation (con su grado) o logros.
-  const trophies = (view?.kind ?? summary?.kind) === 'trophies'
+  // Trofeos de PlayStation (con su grado), los logros que guarda el propio juego (con su grupo y sus puntos) o los de un mod.
+  const kind = view?.kind ?? summary?.kind
+  const trophies = kind === 'trophies'
+  const own = kind === 'own'
   const noun = trophies ? 'trofeos' : 'logros'
 
   const load = useCallback(() => {
@@ -76,21 +78,23 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
     if (!view) return []
     const needle = q.trim().toLowerCase()
     let list = view.items.filter((a) => (filter === 'all' ? true : filter === 'unlocked' ? a.unlocked : !a.unlocked))
-    if (needle) list = list.filter((a) => a.name.toLowerCase().includes(needle) || a.description.toLowerCase().includes(needle))
+    if (needle) list = list.filter((a) => [a.name, a.description, a.group, a.game].some((t) => t?.toLowerCase().includes(needle)))
     if (sort === 'recent') {
       list = [...list].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''))
     } else if (sort === 'rare') {
       list = [...list].sort((a, b) => (a.rarity ?? 101) - (b.rarity ?? 101))
     } else if (sort === 'grade') {
       list = [...list].sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade))
+    } else if (sort === 'points') {
+      list = [...list].sort((a, b) => (b.points ?? 0) - (a.points ?? 0))
     }
     return list
   }, [view, filter, sort, q])
 
   if (view === undefined) return <div className="empty">Cargando {noun}…</div>
 
-  // Trofeos sin su lista: lo que llevas y por qué falta (o, si no se han podido leer, el motivo).
-  if (trophies && (view === null || view.total === 0)) {
+  // Trofeos o logros del propio juego sin su lista: lo que llevas y por qué falta (o, si no se han podido leer, el motivo).
+  if (kind && (view === null || view.total === 0)) {
     return (
       <section className="section">
         {error && (
@@ -101,14 +105,16 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
         )}
         <div className="ach-empty">
           <Trophy size={34} />
-          <h3>{view ? 'La lista de trofeos aún no está' : `Trofeos de ${game.entry.name}`}</h3>
+          <h3>{view ? `La lista de ${noun} aún no está` : `${trophies ? 'Trofeos' : 'Logros'} de ${game.entry.name}`}</h3>
           {view?.notice && <p>{view.notice}</p>}
           {!!view?.unlocked && (
             <p>
-              Llevas <b>{view.unlocked}</b> {view.unlocked === 1 ? 'trofeo conseguido' : 'trofeos conseguidos'}, guardados en la carpeta del juego.
+              Llevas <b>{view.unlocked}</b>{' '}
+              {view.unlocked === 1 ? `${trophies ? 'trofeo' : 'logro'} conseguido, guardado` : `${noun} conseguidos, guardados`}{' '}
+              {trophies ? 'en la carpeta del juego.' : 'con los datos del juego.'}
             </p>
           )}
-          {!view && <p>Salen de tu copia del juego y de lo que guarda el juego al conseguir cada uno.</p>}
+          {!view && <p>{trophies ? 'Salen de tu copia del juego y de lo que guarda el juego al conseguir cada uno.' : 'Los guarda el propio juego al conseguir cada uno.'}</p>}
           <div className="btn-row btn-row--center">
             <button type="button" className="btn btn--small" onClick={load}>
               <RefreshCw size={15} />
@@ -176,6 +182,17 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
         return { g, total: all.length, unlocked: all.filter((a) => a.unlocked).length }
       }).filter((x) => x.total > 0)
     : []
+  // Los del propio juego: cuántos llevas de cada grupo («3/17 historia · 1/8 jefes…») y cuántos puntos.
+  const groups = own
+    ? [...new Set(view.items.map((a) => a.group))]
+        .filter((g): g is string => !!g)
+        .map((g) => {
+          const all = view.items.filter((a) => a.group === g)
+          return { g, total: all.length, unlocked: all.filter((a) => a.unlocked).length }
+        })
+    : []
+  const sum = (list: Achievement[]): number => list.reduce((n, a) => n + (a.points ?? 0), 0)
+  const points = { total: sum(view.items), unlocked: sum(view.items.filter((a) => a.unlocked)) }
 
   return (
     <>
@@ -200,6 +217,11 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
               <span>
                 <b>{Math.round(share * 100)} %</b> conseguido
               </span>
+              {points.total > 0 && (
+                <span>
+                  <b>{points.unlocked}</b> de {points.total} puntos
+                </span>
+              )}
               {recent[0] && (
                 <span>
                   Último: <b>{recent[0].name}</b> · {ago(recent[0].unlockedAt)}
@@ -217,6 +239,15 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
                   <span key={x.g} className={`grade grade--${x.g}`} title={`${GRADE_LABEL[x.g]}: ${x.unlocked} de ${x.total}`}>
                     <Trophy size={12} strokeWidth={2.4} />
                     <b>{x.unlocked}</b>/{x.total} {GRADE_LABEL[x.g].toLowerCase()}
+                  </span>
+                ))}
+              </div>
+            )}
+            {groups.length > 1 && (
+              <div className="trophy-case__grades">
+                {groups.map((x) => (
+                  <span key={x.g} className="grade grade--group" title={`${x.g}: ${x.unlocked} de ${x.total}`}>
+                    <b>{x.unlocked}</b>/{x.total} {x.g.toLowerCase()}
                   </span>
                 ))}
               </div>
@@ -245,6 +276,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
             Volver a leer
           </button>
         </p>
+        {view.note && <p className="hint">{view.note}</p>}
         {view.profiles.length > 1 && (
           <div className="row">
             <div className="row__main">
@@ -285,8 +317,14 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
             options={[
               { id: 'list', label: 'Como en el juego' },
               { id: 'recent', label: 'Recientes' },
-              // Los trofeos no saben cuánta gente los tiene; tienen su grado.
-              trophies ? { id: 'grade', label: 'Por grado' } : { id: 'rare', label: 'Más raros' }
+              // Solo los de un mod saben cuánta gente los tiene. Los trofeos tienen su grado, y los del propio juego, sus puntos.
+              ...(trophies
+                ? [{ id: 'grade' as const, label: 'Por grado' }]
+                : !own
+                  ? [{ id: 'rare' as const, label: 'Más raros' }]
+                  : points.total
+                    ? [{ id: 'points' as const, label: 'Por puntos' }]
+                    : [])
             ]}
           />
         </div>
@@ -310,6 +348,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
 function AchievementRow({ a }: { a: Achievement }) {
   const tier = rarityTier(a.rarity)
   const partial = !a.unlocked && a.total !== undefined && a.total > 1 && a.progress !== undefined
+  const about = [a.game, a.group, a.points === undefined ? '' : `${a.points} ${a.points === 1 ? 'punto' : 'puntos'}`].filter(Boolean).join(' · ')
   return (
     <li className={a.unlocked ? 'ach is-unlocked' : 'ach'} data-grade={a.grade}>
       <span className="ach__icon">
@@ -351,6 +390,7 @@ function AchievementRow({ a }: { a: Achievement }) {
             {GRADE_LABEL[a.grade]}
           </span>
         )}
+        {about && <span className="ach__about">{about}</span>}
       </div>
     </li>
   )

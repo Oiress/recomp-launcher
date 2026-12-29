@@ -1,4 +1,4 @@
-import { forgeOrigin, isGithub, type RepoRef } from '@shared/forge'
+import { forgeName, forgeOrigin, isGithub, type RepoRef } from '@shared/forge'
 import { api, fetchRaw, USER_AGENT } from './github'
 import { errorMessage } from './util'
 
@@ -67,6 +67,21 @@ export async function repoInfo(r: RepoRef): Promise<RepoInfo> {
   if (isGithub(r)) return api<RepoInfo>(`/repos/${r.repo}`, { useCache: true })
   const g = await giteaApi<RepoInfo & { stars_count?: number }>(r.host!, `/repos/${r.repo}`)
   return { ...g, stargazers_count: g.stargazers_count ?? g.stars_count ?? 0 }
+}
+
+/**
+ * Un fichero de texto del repositorio en una etiqueta o un commit, sin tu sesión y sin caché. Null si ahí no está; si
+ * no se puede leer, lanza un error.
+ */
+export async function repoFileAt(r: RepoRef, ref: string, file: string, signal?: AbortSignal): Promise<string | null> {
+  const path = (p: string): string => p.split('/').map(encodeURIComponent).join('/')
+  const url = isGithub(r)
+    ? `https://raw.githubusercontent.com/${r.repo}/${path(ref)}/${path(file)}`
+    : `${forgeOrigin(r.host!)}/api/v1/repos/${r.repo}/raw/${path(file)}?ref=${encodeURIComponent(ref)}`
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal })
+  if (res.status === 404) return null
+  if (!res.ok) throw new ForgeError(`${forgeName(r)} respondió ${res.status}`, res.status)
+  return res.text()
 }
 
 /** Un fichero de texto de la rama principal del repositorio, o null si no lo tiene. */

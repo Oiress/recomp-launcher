@@ -5,6 +5,13 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
 
 ## Próxima versión
 
+### En el PC
+
+- **Los logros de Phantom Hourglass, en el launcher.** La ficha de Phantom Tracks tiene una pestaña «Logros» con los
+  67, en español: los que llevas, cuándo conseguiste cada uno, su grupo y sus puntos. También salen en la biblioteca y
+  en big picture. Lo conseguido sale de lo que guarda el juego, y la lista, de su repositorio: la primera vez hace
+  falta internet. Los iconos salen si ya los tienes en el juego. Spirit Tracks todavía no tiene logros.
+
 ### App para Android
 
 - **Nuevo en el catálogo: Zelda: Phantom Hourglass y Spirit Tracks** (Phantom Tracks), los dos juegos de DS en una
