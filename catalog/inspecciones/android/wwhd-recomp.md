@@ -207,12 +207,12 @@ Qué copia el launcher a GitHub, con su servicio de partidas de `Android/data`. 
 - **Lo que se queda en la parte del móvil** (`saves-android-wwhd-recomp`): lo del randomizer, lo de los perfiles de mods y, de `states/`, lo que no es un `.wwstate` suelto (las imágenes `slotN.png`, los `.cfg`, `autosave/` y `randomizer-<sha>/`).
 - **Hace falta el servicio de partidas de `Android/data`**: emparejar una vez con la depuración inalámbrica (Ajustes → «Partidas de Android/data»).
 - **Con el juego cerrado del todo** (Settings → Quit Game). En segundo plano sigue vivo, y al guardar pondría encima su partida de antes.
-- **En `fromApp`, desde la 0.7.7.** La ficha entera sigue en `games`, para no quitársela a nadie, y en `fromApp` va su id solo con `crossSave`: la app nueva lo suma a la ficha, y las viejas no lo ven. Con `crossSave` en `games`:
+- **En `fromApp`, desde la 0.7.9.** La ficha entera sigue en `games`, para no quitársela a nadie, y en `fromApp` va su id solo con `crossSave`: la app nueva lo suma a la ficha, y las viejas no lo ven. Con `crossSave` en `games`:
   - las apps de la 0.5.0 a la 0.6.0 enseñarían un error en la ficha, porque solo saben compartir lo de `{storage}`;
-  - las de la 0.6.1 a la 0.7.6 compartirían, pero no podrían poner la partida principal de las copias hechas antes, que está en la parte del móvil.
-- **Las copias de antes de compartir** siguen en «Copias» → «Solo del móvil». Al elegir una, la 0.7.7 pone también la partida principal ([L] `beforeSharing` y `oldPart`, en `src/android/src/lib/savegroups.ts`).
+  - las de la 0.6.1 a la 0.7.8 compartirían, pero no podrían poner la partida principal de las copias hechas antes, que está en la parte del móvil.
+- **Las copias de antes de compartir** siguen en «Copias» → «Solo del móvil». Al elegir una, la 0.7.9 pone también la partida principal ([L] `beforeSharing` y `oldPart`, en `src/android/src/lib/savegroups.ts`).
 - **Lo que lee el jugador** (`note`): «La partida, los logros y los estados guardados pasan tal cual entre el PC y el móvil (los estados, solo con la misma región del juego). Hace falta el acceso a Android/data (Ajustes → «Partidas de Android/data»). Abre el juego una vez en el móvil antes de la primera copia, y cambia de partida con el juego cerrado del todo (Settings → Quit Game). No se comparten los ajustes ni las partidas del randomizer y de los mods. Si en el PC elegiste otra carpeta («Save folder»), esa partida no se comparte.»
-- **Probado** (2026-12-29) en el navegador, con un GitHub falso y ficheros inventados: poner la copia del PC, subir la del móvil, lo de los perfiles de mods en la parte del móvil, reinstalar, conflictos y pasar desde la 0.7.6 y la 0.6.1. Las copias del móvil las pone también el código del launcher de PC, en Windows y en Linux. **Sin probar en un móvil**, ni restaurar antes de abrir el juego por primera vez (por eso la nota lo pide).
+- **Probado** (2026-12-29) en el navegador, con un GitHub falso y ficheros inventados: poner la copia del PC, subir la del móvil, lo de los perfiles de mods en la parte del móvil, reinstalar, conflictos y pasar desde la 0.7.8, la 0.7.6 y la 0.6.1. Las copias del móvil las pone también el código del launcher de PC, en Windows y en Linux. **Sin probar en un móvil**, ni restaurar antes de abrir el juego por primera vez (por eso la nota lo pide).
 
 ## Mods
 
@@ -304,7 +304,7 @@ Con la primera versión de la app Android:
 - **Abrir**: el arranque normal entra en `SetupActivity`. Abre el juego si está listo, y la instalación si no.
 - **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub, también la de los perfiles de mods. Si falta, ofrece subirla antes. Si no hay copia, recuerda «Exportar partida».
 - **Copiar las partidas** a GitHub, con las del randomizer, las de los perfiles de mods, los estados y los logros, desde la 0.6.1.
-- **Compartir con el PC** la partida, los logros y los estados que se pueden compartir, desde la 0.7.7.
+- **Compartir con el PC** la partida, los logros y los estados que se pueden compartir, desde la 0.7.9.
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:

@@ -128,9 +128,9 @@ for (const e of all) {
 {
   const at = (v) => curatedAndroidGames(catalog, v).find((e) => e.id === 'wwhd-recomp')
   const since = catalog.fromApp.find((g) => g.games.some((e) => e.id === 'wwhd-recomp')).version
-  const old = at('0.7.6')
+  const old = at('0.7.8')
   const now = at(since)
-  check(atLeast(since, '0.7.7'), 'se comparte desde la primera app que sabe qué hacer con las copias de antes', since)
+  check(atLeast(since, '0.7.9'), 'se comparte desde la primera app que sabe qué hacer con las copias de antes', since)
   check(!!old.name && !old.crossSave && !pcGroup(old), 'una app de antes lo sigue viendo, sin compartir')
   check(now.name === old.name && now.repo === old.repo && !!now.crossSave.note, 'una nueva, con la ficha entera')
 

@@ -158,7 +158,7 @@
 
 ### Partida compartida con Android
 
-**Se comparte desde la app 0.7.7**: la entrada de Android lleva `crossSave`.
+**Se comparte desde la app 0.7.9**: la entrada de Android lleva `crossSave`.
 
 - **En el móvil.** La partida está en `Android/data/org.wwhdrecomp.wwhd/files/save` (`{data}`), con la misma forma que `data\save` del PC (`android/app/src/main/java/org/wwhdrecomp/wwhd/SaveFiles.java` L16–31). Lo de `data\user\` está en `{data}/config/wwhd` (`runtime/src/main.cpp` L527–532).
   - Este launcher llega ahí con su servicio de partidas de `Android/data` (depuración inalámbrica). Detalles en [A], «Partidas compartidas con el PC».
@@ -640,7 +640,7 @@
      "date": "2026-12-10"
    }
    ```
-3. **Partida compartida en la entrada de Android** (`wwhd-recomp`, en `catalog/android.json`): `crossSave` con las posiciones 0, 3 y 4, en `fromApp`, desde la 0.7.7 (ver «Partida compartida con Android»). El motivo de que vaya en `fromApp` está en [A].
+3. **Partida compartida en la entrada de Android** (`wwhd-recomp`, en `catalog/android.json`): `crossSave` con las posiciones 0, 3 y 4, en `fromApp`, desde la 0.7.9 (ver «Partida compartida con Android»). El motivo de que vaya en `fromApp` está en [A].
 
 ## Prueba en una copia aislada (paso 6)
 
@@ -680,7 +680,7 @@ Con la entrada del catálogo (probada en parte; ver el paso 6):
 - **Preparar** con una imagen y sus claves, un `.wua` o una carpeta. La clave común se pide una vez para todos los juegos de Wii U. Los errores salen traducidos y con el campo que falla señalado.
 - **Volver a preparar al actualizar**, sin pedir la copia.
 - **Copias** de la partida, los ajustes, los controles, los logros y los estados que se pueden compartir.
-- **Partida compartida con el móvil**, con los logros y los estados que se pueden compartir, desde la app 0.7.7.
+- **Partida compartida con el móvil**, con los logros y los estados que se pueden compartir, desde la app 0.7.9.
 - **Ajustes:** pantalla completa, pantalla del GamePad, resolución, fotogramas, sincronización, FXAA, anisotrópico, oclusión, escalado, idioma y registro.
 - **Carpetas** de partidas, estados, mods, capturas, configuración y registros, y la acción «Ventana de preparación del juego».
 - **Aviso de antivirus.**
