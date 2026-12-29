@@ -1,17 +1,19 @@
 // El modo Deck: la app para el mando, en la tele o en una consola Android, como big picture en el PC: se
-// parece al menú HOME de la Switch con el tema negro básico. La portada con la fila de carátulas de tus
-// juegos, el fondo del elegido detrás, y los botones redondos de cada sección; las demás pantallas, con
-// su cabecera, como las aplicaciones de la Switch. Secciones con LB/RB, la ficha con un menú a la
-// izquierda, una leyenda con los botones de tu mando, sonidos y un teclado en pantalla. También se
-// maneja con el mando de la tele (cruceta, OK y atrás) y con el dedo.
+// parece al menú HOME de la Switch con el tema negro básico. Arriba, en el centro y en todas las pantallas,
+// la barra de secciones (LB y RB); debajo, la portada con la fila de carátulas en el centro de la pantalla
+// y el fondo del juego elegido detrás, Descubrir, Ajustes o la ficha de un juego, con su menú a la
+// izquierda; y abajo, una leyenda con los botones de tu mando. Tiene sonidos y un teclado en pantalla.
+// También se maneja con el mando de la tele (cruceta, OK y atrás) y con el dedo.
 //
 // MainActivity convierte los botones del mando en teclas: A = Intro, B = Escape, X = F2, Y = F3,
-// LB/RB = RePág/AvPág, Start = F10 y Select = F9. Cada pieza declara qué hace cada botón donde está el
-// foco (useBindings, como en big picture); lo que nadie declara hace lo de siempre.
+// LB/RB = RePág/AvPág, LT/RT = F7/F8, pulsar el stick derecho = F6, Start = F10 y Select = F9. Cada pieza
+// declara qué hace cada botón donde está el foco (useBindings, como en big picture); lo que nadie declara
+// hace lo de siempre. Dónde está el foco lo cuida focus.ts.
 import '../styles/deck.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { App as CapApp } from '@capacitor/app'
 import type { AndroidEntry } from '@shared/android'
+import { consoleTitle } from '@renderer/bigpicture/catalogList'
 import { bindingLabel, findBinding, type Action } from '@renderer/bigpicture/keys'
 import { setSoundsEnabled, sound, type Sound } from '@renderer/bigpicture/sounds'
 import { Icon, Toast } from '../components/ui'
@@ -19,22 +21,47 @@ import { entryById, useApp } from '../lib/app'
 import { goBack } from '../lib/back'
 import { isNative } from '../lib/native'
 import { TABS, type Tab } from '../lib/nav'
-import { focusEl, focusFirst, move, topLayer, type Dir } from '../lib/spatial'
+import { focusEl, move, topLayer, type Dir } from '../lib/spatial'
 import { usePlayer } from '../views/Cloud'
+import { AddRepo } from '../views/Discover'
 import { Settings } from '../views/Settings'
+import { getBrowse, openedIn, setBrowse } from './browse'
 import { DeckDiscover } from './Discover'
+import { useKeeper } from './focus'
 import { DeckGame } from './GamePage'
 import { Glyph, Hint, type GlyphName } from './Glyph'
-import { AppHead, Clock } from './Head'
-import { DeckHome, type HomeLink } from './Home'
-import { DeckKeyboard } from './Keyboard'
-import { DeckMenu, leaveDeck } from './Menu'
+import { DeckHome } from './Home'
+import { DeckKeyboard, writeIn, type Writing } from './Keyboard'
+import { DeckMenu } from './Menu'
 import { DeckCtx, familyOf } from './pad'
+import { TopBar } from './TopBar'
 
 const ARROWS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 /** La tecla que manda MainActivity por cada botón. */
-const KEYS: Record<string, Action> = { Enter: 'a', Escape: 'b', F2: 'x', F3: 'y', PageUp: 'lb', PageDown: 'rb', F10: 'start' }
-const SOUND: Partial<Record<Action, Sound>> = { a: 'select', b: 'back', x: 'select', y: 'select', lb: 'move', rb: 'move', start: 'open' }
+const KEYS: Record<string, Action> = {
+  Enter: 'a',
+  Escape: 'b',
+  F2: 'x',
+  F3: 'y',
+  PageUp: 'lb',
+  PageDown: 'rb',
+  F6: 'rs',
+  F7: 'lt',
+  F8: 'rt',
+  F10: 'start'
+}
+const SOUND: Record<Action, Sound> = {
+  a: 'select',
+  b: 'back',
+  x: 'select',
+  y: 'select',
+  lb: 'move',
+  rb: 'move',
+  lt: 'move',
+  rt: 'move',
+  rs: 'select',
+  start: 'open'
+}
 
 type Field = HTMLInputElement | HTMLTextAreaElement
 
@@ -45,6 +72,17 @@ function isField(el: Element | null): el is Field {
 
 function isControl(el: Element | null): boolean {
   return !!el && (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement || el instanceof HTMLSelectElement || isField(el))
+}
+
+/**
+ * Lo que hace un botón con el foco en `el`. En la barra de arriba, o sin foco (con el dedo), valen también los
+ * botones de la pantalla que hay debajo (`data-bp-keys`), menos Ⓐ y Ⓑ.
+ */
+function bindingAt(el: HTMLElement | null, action: Action, layer: HTMLElement | null) {
+  const own = findBinding(el ?? layer, action, layer)
+  if (own || layer || action === 'a' || action === 'b' || (el && !el.closest('.dk-top'))) return own
+  const page = [...document.querySelectorAll<HTMLElement>('.deck [data-bp-keys]')].find((p) => !p.closest('[inert]'))
+  return page ? findBinding(page, action, page) : null
 }
 
 /** El contenedor con scroll de un elemento. */
@@ -76,6 +114,17 @@ function readOn(el: HTMLElement, dir: Dir): boolean {
   return false
 }
 
+/** Debajo del último botón puede quedar algo por leer: la cruceta sigue bajando hasta el final. */
+function readRest(el: HTMLElement, dir: Dir): boolean {
+  const box = dir === 'down' ? scroller(el) : null
+  const left = box ? box.scrollHeight - box.clientHeight - box.scrollTop : 0
+  if (!box || left < 4) return false
+  // Si la pantalla aún está bajando hasta ese botón, primero que llegue.
+  if (el.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom)
+    box.scrollBy({ top: Math.min(left, Math.round(box.clientHeight * 0.6)), behavior: 'smooth' })
+  return true
+}
+
 /** Al chocar con el borde, lo enfocado da un golpecito hacia ese lado (deck.css). */
 function bump(el: HTMLElement, dir: Dir): void {
   const cls = `dk-bump-${dir}`
@@ -89,9 +138,12 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   const s = useApp()
   const root = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
-  const search = useRef<HTMLInputElement>(null)
+  const keeper = useKeeper(root)
   const [menu, setMenu] = useState(false)
-  const [osk, setOsk] = useState<Field | null>(null)
+  /** El teclado en pantalla y, si escribe en un campo, cuál. */
+  const [osk, setOsk] = useState<{ writing: Writing; field?: Field } | null>(null)
+  /** Añadir un repositorio, desde Descubrir. */
+  const [adding, setAdding] = useState(false)
   /** El juego elegido en la portada: su fondo va detrás. */
   const [homeSel, setHomeSel] = useState<string | null>(null)
   const player = usePlayer()
@@ -102,18 +154,23 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   useEffect(() => setSoundsEnabled(s.settings.deckSounds), [s.settings.deckSounds])
 
   // Con el mando, el foco se ve desde el principio.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const html = document.documentElement
     html.dataset.deck = ''
     html.dataset.input = 'keys'
-    if (!document.querySelector('[data-layer]'))
-      requestAnimationFrame(() => {
-        if (main.current) focusFirst(main.current)
-      })
     return () => {
       delete html.dataset.deck
     }
   }, [])
+
+  // El foco entra en lo que se abre; al cerrar la ficha de un juego, vuelve a donde estaba.
+  const was = useRef<{ tab?: Tab; game?: string | null }>({})
+  useLayoutEffect(() => {
+    const before = was.current
+    was.current = { tab, game }
+    if (before.tab !== tab) main.current?.scrollTo({ top: 0 })
+    keeper.enter(before.tab === tab && !!before.game && !game)
+  }, [keeper, tab, game])
 
   // Los campos de texto se escriben con el teclado en pantalla: que no salga el de Android.
   useEffect(() => {
@@ -129,14 +186,14 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
     return () => mo.disconnect()
   }, [])
 
-
+  /** Ir a una sección: si había una ficha abierta, se cierra. A la que ya está, el foco vuelve a ella. */
   const switchTab = useCallback(
     (t: Tab) => {
+      if (t === tab && !game) return keeper.enter(true)
+      onGame(null)
       onTab(t)
-      main.current?.scrollTo({ top: 0 })
-      requestAnimationFrame(() => requestAnimationFrame(() => main.current && focusFirst(main.current)))
     },
-    [onTab]
+    [keeper, tab, game, onGame, onTab]
   )
 
   const openGame = useCallback(
@@ -147,25 +204,37 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
     [onGame]
   )
 
+  /** Buscar: dentro de la consola que tengas abierta y, si no, en «Todos los juegos» de Descubrir. */
   const openSearch = useCallback(() => {
-    if (tab !== 'discover') switchTab('discover')
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const f = search.current
-        if (f && focusEl(f)) setOsk(f)
-      })
-    )
-  }, [tab, switchTab])
+    const b = getBrowse()
+    const here = tab === 'discover' && !game ? openedIn(b) : null
+    const value = here ? b.findIn : tab === 'discover' && b.tab === 'all' ? b.find : ''
+    setOsk({
+      writing: {
+        value,
+        placeholder: here ? `Buscar en ${consoleTitle(here)}` : 'Juego, proyecto o consola',
+        ok: 'Buscar',
+        onDone: (text) => {
+          if (text === null) return
+          const q = text.trim()
+          setBrowse(here ? { findIn: q } : { tab: 'all', find: q })
+          if (tab !== 'discover' || game) switchTab('discover')
+        }
+      }
+    })
+  }, [tab, game, switchTab])
 
-  /** Atrás: lo último que se abrió; si no hay nada, a la portada. false si ya estabas en ella. */
+  /** Atrás: lo último que se abrió; si no hay nada, a la portada, y en ella, de la barra a los juegos. Si no, false. */
   const back = useCallback((): boolean => {
     if (goBack()) return true
     if (tab !== 'library') {
       switchTab('library')
       return true
     }
-    return false
-  }, [tab, switchTab])
+    if (document.documentElement.dataset.input !== 'keys' || !document.activeElement?.closest('.dk-top')) return false
+    keeper.enter(true)
+    return true
+  }, [keeper, tab, switchTab])
 
   useEffect(() => {
     if (!isNative) return
@@ -180,28 +249,26 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
   useEffect(() => {
     const go = (e: Event) => {
       const t = (e as CustomEvent<string>).detail
-      if (t !== 'library' && t !== 'discover' && t !== 'settings') return
-      onGame(null)
-      switchTab(t)
+      if (t === 'library' || t === 'discover' || t === 'settings') switchTab(t)
     }
     window.addEventListener('rl-nav', go)
     return () => window.removeEventListener('rl-nav', go)
-  }, [onGame, switchTab])
+  }, [switchTab])
 
   // Lo que cambia en cada render, para el manejador de teclas (que se pone una vez).
-  const live = useRef({ tab, back, switchTab, openSearch })
-  live.current = { tab, back, switchTab, openSearch }
+  const live = useRef({ tab, game, back, switchTab, openSearch })
+  live.current = { tab, game, back, switchTab, openSearch }
 
   useEffect(() => {
-    const fallback = (action: Action, e: KeyboardEvent, focused: HTMLElement | null, inLayer: boolean) => {
+    const fallback = (action: Action, e: KeyboardEvent, focused: HTMLElement | null, inLayer: boolean, quiet: boolean) => {
       const L = live.current
       switch (action) {
         case 'a':
           if (isField(focused)) {
             e.preventDefault()
             sound('open')
-            setOsk(focused)
-          } else if (focused && isControl(focused)) sound('select') // Intro pulsa el botón (lo normal).
+            setOsk({ writing: writeIn(focused), field: focused })
+          } else if (focused && isControl(focused) && !quiet) sound('select') // Intro pulsa el botón (lo normal).
           return
         case 'b':
           e.preventDefault()
@@ -239,18 +306,27 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
       const layer = topLayer()
       const inLayer = layer !== document.body
       const active = document.activeElement as HTMLElement | null
-      const focused = active && active !== document.body && layer.contains(active) ? active : null
+      const focused = active && active !== document.body && layer.contains(active) && !active.closest('[inert]') ? active : null
       const dir = ARROWS[e.key]
       if (dir) {
         e.preventDefault()
+        // Tras tocar la pantalla no hay nada enfocado: la primera tecla lo pone donde estaba.
         if (!focused) {
-          const box = inLayer ? layer : main.current
-          if (box && focusFirst(box)) sound('move')
+          if (keeper.recover()) sound('move')
+          return
+        }
+        // De la barra se baja a donde estabas, no a lo que quede debajo.
+        if (dir === 'down' && focused.closest('.dk-top')) {
+          keeper.enter(true)
+          sound('move')
           return
         }
         if (readOn(focused, dir)) return
-        if (move(dir)) sound('move')
-        else {
+        if (move(dir)) {
+          sound('move')
+          // Al subir a la barra, la pantalla vuelve al principio: se ve lo que hay encima del primer botón.
+          if (dir === 'up' && document.activeElement?.closest('.dk-top')) scroller(focused)?.scrollTo({ top: 0, behavior: 'smooth' })
+        } else if (!readRest(focused, dir)) {
           sound('bump')
           bump(focused, dir)
         }
@@ -258,7 +334,7 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
       }
       if (e.key === 'F9') {
         e.preventDefault()
-        if (!inLayer && live.current.tab !== 'library') {
+        if (!inLayer && (live.current.tab !== 'library' || live.current.game)) {
           sound('move')
           live.current.switchTab('library')
         }
@@ -272,83 +348,63 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
         return
       }
       // Tras tocar la pantalla, el foco puede quedarse detrás de un diálogo: el primer botón del mando
-      // lo lleva dentro, y no pulsa lo de detrás. B sigue cerrándolo.
-      if (inLayer && !focused && action !== 'b') {
+      // lo lleva dentro, y no pulsa lo de detrás. B sigue cerrándolo. Fuera de él, Ⓐ hace lo mismo.
+      if (!focused && (inLayer ? action !== 'b' : action === 'a')) {
         e.preventDefault()
-        if (focusFirst(layer)) sound('move')
+        if (keeper.recover()) sound('move')
         return
       }
-      const from = focused ?? (inLayer ? layer : main.current)
-      const found = findBinding(from, action, inLayer ? layer : null)
+      const found = bindingAt(focused, action, inLayer ? layer : null)
       if (found) {
-        e.preventDefault()
         const b = found.binding
-        if (!b) return
-        if (b.run(focused ?? found.owner) !== false) {
-          const snd = b.sound === undefined ? SOUND[action] : b.sound
+        if (!b || b.run(focused ?? found.owner) !== false) {
+          e.preventDefault()
+          const snd = b && (b.sound === undefined ? SOUND[action] : b.sound)
           if (snd) sound(snd)
           return
         }
       }
-      fallback(action, e, focused, inLayer)
+      fallback(action, e, focused, inLayer, found?.binding?.sound === null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [keeper])
 
-  const closeOsk = (target: Field) => {
+  const closeOsk = (text: string | null) => {
+    if (!osk) return
     setOsk(null)
-    requestAnimationFrame(() => {
-      if (document.contains(target)) focusEl(target)
-    })
+    osk.writing.onDone?.(text)
+    const { field } = osk
+    if (field)
+      requestAnimationFrame(() => {
+        if (document.contains(field)) focusEl(field)
+      })
   }
 
-  const jobs = Object.keys(s.jobs).length
-  const home = tab === 'library'
-  const sec = TABS.find((t) => t.id === tab)
-  /** Los botones redondos de la portada, como los de la Switch: cada sección y, al final, salir. */
-  const links: HomeLink[] = [
-    ...TABS.filter((t) => t.id !== 'library').map((t) => ({ id: t.id, label: t.label, icon: t.icon, run: () => switchTab(t.id) })),
-    { id: 'touch', label: 'Usar la interfaz táctil', icon: 'phone', run: leaveDeck }
-  ]
   // Detrás de todo, el fondo del juego: en la ficha, el suyo; en la portada, el del elegido. Las demás
   // pantallas, en gris.
-  const backdrop = game ? entryById(s, game) : home && homeSel ? entryById(s, homeSel) : undefined
+  const backdrop = game ? entryById(s, game) : tab === 'library' && homeSel ? entryById(s, homeSel) : undefined
   return (
     <DeckCtx.Provider value={true}>
-      <div className={remote ? 'deck is-remote' : 'deck'} ref={root} data-home={home ? '' : undefined} data-game={game ? '' : undefined}>
+      <div className={remote ? 'deck is-remote' : 'deck'} ref={root} data-game={game ? '' : undefined}>
         <Backdrop entry={backdrop} dim={!!game} />
-        {/* Arriba, fuera de la portada, la cabecera de la pantalla (como las aplicaciones de la Switch). */}
-        <header className={home ? 'dk-top is-home' : 'dk-top'} inert={game || menu ? true : undefined}>
-          {!home && sec && (
-            <AppHead
-              icon={sec.icon}
-              tone={sec.id}
-              title={sec.label}
-              onBack={() => {
-                if (back()) sound('back')
-              }}
-            />
-          )}
-          <div className="dk-top__right">
-            {jobs > 0 && (
-              <span className="dk-jobs" title="Instalaciones en marcha">
-                <Icon name="download" size={16} /> {jobs}
-              </span>
-            )}
-            <button type="button" className="dk-menubtn" aria-label="Menú" onClick={() => setMenu(true)}>
-              {remote ? <Icon name="gamepad" size={18} /> : <Glyph b="start" family={family} />}
-              <span className="dk-menubtn__label">Menú</span>
-            </button>
-            <Clock />
-          </div>
-        </header>
+        <TopBar
+          tab={tab}
+          family={family}
+          remote={remote}
+          inGame={!!game}
+          covered={menu}
+          jobs={Object.keys(s.jobs).length}
+          onTab={switchTab}
+          onBack={() => {
+            if (back()) sound('back')
+          }}
+          onMenu={() => setMenu(true)}
+        />
 
-        <main className="dk-main" ref={main} inert={game || menu ? true : undefined}>
-          {tab === 'library' && (
-            <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} links={links} player={player} onSelected={setHomeSel} />
-          )}
-          {tab === 'discover' && <DeckDiscover onOpen={openGame} searchRef={search} />}
+        <main className="dk-main" ref={main} data-nav-main="" inert={game || menu ? true : undefined}>
+          {tab === 'library' && <DeckHome onOpen={openGame} onDiscover={() => switchTab('discover')} player={player} onSelected={setHomeSel} />}
+          {tab === 'discover' && <DeckDiscover family={family} remote={remote} onOpen={openGame} onAdd={() => setAdding(true)} />}
           {tab === 'settings' && (
             <div className="dk-settings">
               <Settings />
@@ -356,25 +412,34 @@ export function Deck({ tab, onTab, game, onGame }: { tab: Tab; onTab: (t: Tab) =
           )}
         </main>
 
-        {game && <DeckGame id={game} onClose={() => onGame(null)} />}
+        {game && <DeckGame key={game} id={game} covered={menu} onClose={() => onGame(null)} />}
         {menu && (
           <DeckMenu
-            tab={tab}
+            discover={tab === 'discover' && !game}
             onClose={() => setMenu(false)}
-            onTab={(t) => {
-              setMenu(false)
-              switchTab(t)
-            }}
             onSearch={() => {
               setMenu(false)
               openSearch()
             }}
+            onAdd={() => {
+              setMenu(false)
+              setAdding(true)
+            }}
+          />
+        )}
+        {adding && (
+          <AddRepo
+            onClose={() => setAdding(false)}
+            onAdded={(id) => {
+              setAdding(false)
+              openGame(id)
+            }}
           />
         )}
         {player.dialog}
-        {osk && <DeckKeyboard target={osk} onClose={() => closeOsk(osk)} />}
+        {osk && <DeckKeyboard writing={osk.writing} onClose={closeOsk} />}
 
-        <Legend family={family} remote={remote} tab={tab} pads={s.pads.length} />
+        <Legend family={family} remote={remote} atHome={tab === 'library' && !game} pads={s.pads.length} />
         {s.toast && <Toast text={s.toast.text} id={s.toast.id} />}
       </div>
     </DeckCtx.Provider>
@@ -439,7 +504,7 @@ function Backdrop({ entry, dim }: { entry?: AndroidEntry; dim: boolean }) {
  * Abajo, tras la raya, como en la Switch: a la izquierda el mando y a la derecha lo que hace cada
  * botón donde está el foco.
  */
-function Legend({ family, remote, tab, pads }: { family: ReturnType<typeof familyOf>; remote: boolean; tab: Tab; pads: number }) {
+function Legend({ family, remote, atHome, pads }: { family: ReturnType<typeof familyOf>; remote: boolean; atHome: boolean; pads: number }) {
   const [, setTick] = useState(0)
   // La leyenda sigue al foco (y se repasa tras cada botón: lo que hace puede cambiar sin moverlo).
   useEffect(() => {
@@ -461,18 +526,15 @@ function Legend({ family, remote, tab, pads }: { family: ReturnType<typeof famil
   const inLayer = layer !== document.body
   const active = document.activeElement as HTMLElement | null
   const focused = active && active !== document.body && layer.contains(active) ? active : null
-  const from = focused ?? (inLayer ? layer : null)
   const label = (action: Action): string | null => {
-    const found = from ? findBinding(from, action, inLayer ? layer : null) : null
+    const found = bindingAt(focused, action, inLayer ? layer : null)
     if (found) return found.binding ? bindingLabel(found.binding, focused ?? found.owner) : null
+    // LB y RB, si cambian de sección, ya están en la barra.
     switch (action) {
       case 'a':
         return isField(focused) ? 'Escribir' : isControl(focused) ? 'Elegir' : null
       case 'b':
-        return inLayer || tab !== 'library' ? 'Atrás' : null
-      case 'lb':
-      case 'rb':
-        return inLayer ? null : 'Secciones'
+        return inLayer || !atHome || focused?.closest('.dk-top') ? 'Atrás' : null
       case 'y':
         return inLayer ? null : 'Buscar'
       case 'start':
@@ -506,20 +568,17 @@ function Legend({ family, remote, tab, pads }: { family: ReturnType<typeof famil
       </footer>
     )
   }
+  const rs = label('rs')
   const x = label('x')
   const y = label('y')
   const lb = label('lb')
-  const rb = label('rb')
   const start = label('start')
-  if (lb && lb === rb) items.push({ glyphs: ['lb', 'rb'], text: lb })
-  else {
-    if (lb) items.push({ glyphs: ['lb'], text: lb })
-    if (rb) items.push({ glyphs: ['rb'], text: rb })
-  }
+  if (lb) items.push({ glyphs: ['lb', 'rb'], text: lb })
   if (start) items.push({ glyphs: ['start'], text: start })
   if (y) items.push({ glyphs: ['y'], text: y })
-  // Con el móvil de pie no cabe todo en una fila: arriba va lo de siempre (secciones, menú y buscar) y
-  // abajo lo que hace el foco. El corte solo se ve de pie (deck.css).
+  if (rs) items.push({ glyphs: ['rs'], text: rs })
+  // Con el móvil de pie no cabe todo en una fila: arriba va lo de la pantalla y abajo lo que hace el foco.
+  // El corte solo se ve de pie (deck.css).
   const split = items.length
   if (x) items.push({ glyphs: ['x'], text: x })
   if (b) items.push({ glyphs: ['b'], text: b })

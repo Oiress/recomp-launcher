@@ -69,7 +69,11 @@ const PATHS: Record<string, ReactNode> = {
   cloud: <path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5 3.75 3.75 0 0 1-.4 7.5Z" />,
   monitor: <path d="M4.5 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 20h6M12 16v4" />,
   save: <path d="M5.5 4h10.2L20 8.3v10.2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4ZM8 4v4.5h7V4M8 20v-6h8v6" />,
-  box: <path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4ZM4 7.5l8 4 8-4M12 11.5v9" />
+  box: <path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4ZM4 7.5l8 4 8-4M12 11.5v9" />,
+  menu: <path d="M5 7h14M5 12h14M5 17h14" />,
+  list: <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  filter: <path d="M4 5.5h16l-6.3 7.4v5l-3.4 1.6v-6.6Z" />,
+  nophone: <path d="M8.6 2.7h5.9a2.4 2.4 0 0 1 2.4 2.4v8.1M16.9 18v.9a2.4 2.4 0 0 1-2.4 2.4h-5a2.4 2.4 0 0 1-2.4-2.4V8.2M3.8 4.9l16.4 16.4" />
 }
 
 export type IconName = keyof typeof PATHS

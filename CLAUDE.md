@@ -377,7 +377,7 @@ El AppImage de Linux no lo hace `npm run release`. Al publicarse la release, la 
     - Pantallas:
       - `Home.tsx`: la portada, como el menú HOME de la Switch (la fila de carátulas, las mismas que en el escritorio, centrada en la pantalla y con el nombre del elegido encima), y la pantalla de Completados;
       - `GamePage.tsx`: la ficha, con un menú a la izquierda como el de Xbox;
-      - `Discover.tsx`: Descubrir. «Todos los juegos» y «Por consola» (LT y RT), en cuadrícula o en lista (pulsar el stick derecho). Se apoya en:
+      - `Discover.tsx`: Descubrir. «Todos los juegos» y «Por consola» (LT y RT), en cuadrícula o en lista (pulsar el stick derecho). Se apoya en dos piezas que usa también el modo Deck de la app Android:
         - `Shelf.tsx`, una estantería que solo pinta lo que se ve: son más de tres mil juegos. Sus cuentas, en `shelfMath.ts`;
         - `catalogList.ts`: buscar y repartir por consolas;
       - `Guide.tsx`: la guía;
@@ -483,7 +483,12 @@ Es otra app, hecha con Capacitor: la interfaz está en `src/android` (React con 
 
 - los tipos (`src/shared/android.ts` y `consoles.ts`), `format.ts`, `markdown.tsx` y el catálogo;
 - el formato de las copias de partidas (`src/shared/savesync.ts`);
-- de big picture, `keys.ts`, `sounds.ts` y `padFamily` (`lib/gamepad.ts`).
+- de big picture, lo que no depende del escritorio:
+  - `keys.ts`, `sounds.ts` y `padFamily` (`lib/gamepad.ts`);
+  - la estantería (`Shelf.tsx` y `shelfMath.ts`) y `catalogList.ts`;
+  - los dibujos de las consolas (`components/ConsoleIcon.tsx` y `lib/consoleArt.ts`).
+
+Un fichero de `src/renderer` que use la app se importa con `@renderer/` y se apunta en `tsconfig.android.json`. Si cambias uno, prueba las dos.
 
 No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx` y Sunshine): eso lo hace la de escritorio, retransmitiendo desde el PC.
 
@@ -520,9 +525,15 @@ No tiene que ver con jugar en Android por la red local (`remote.ts`, `Remote.tsx
 - **Modo Deck**: la interfaz para el mando, como big picture en el PC (`src/android/src/deck/`).
   - Se enciende sola con un mando conectado (también el de una consola Android) o en una tele con Android TV. En Ajustes se pone «Siempre» o «Nunca».
   - Funciona como big picture: lo que hace cada botón sale de `useBindings`, y la leyenda también.
-  - Y se ve como él: el menú HOME de la Switch con el tema negro, con la fila de carátulas y, detrás, el fondo del juego elegido. Las secciones siguen en unos botones redondos debajo de la fila, no en una barra arriba como en el PC.
-  - El foco se mueve con `lib/spatial.ts`, y lo que se escribe va con su teclado en pantalla (`deck/Keyboard.tsx`).
-  - Ajustes, la nube y los diálogos son los de la interfaz táctil, dentro tal cual. Lo que se añada ahí tiene que poder usarse con el mando.
+  - Y se ve como él: el menú HOME de la Switch con el tema negro.
+    - La barra de secciones está fija en el centro de arriba, en todas las pantallas, con LB y RB. En la ficha de un juego, LB y RB son de sus pestañas.
+    - La fila de carátulas va centrada en la pantalla y, detrás, el fondo del juego elegido.
+    - Descubrir tiene dos secciones, «Todos los juegos» y «Por consola» (LT y RT), en cuadrícula o en lista (pulsar el stick derecho). Los del catálogo del launcher van delante, y en «Todos los juegos» cada carátula lleva el dibujo de su consola.
+    - En Descubrir, Y busca (dentro de la consola, si hay una abierta), X añade un repositorio y los filtros están en el menú de Start.
+  - Lo que tiene su botón en el mando se alcanza también sin él: en la tele, sin mando, se usa con el mando a distancia (solo cruceta, OK y atrás), y siempre se puede tocar la pantalla. Lo que no cabe en la barra está en el menú, que se abre también desde ella.
+  - El foco se mueve con `lib/spatial.ts` y lo cuida `deck/focus.ts`, para que no se pierda. Lo que se escribe va con su teclado en pantalla (`deck/Keyboard.tsx`).
+  - Ajustes, la nube y los diálogos son los de la interfaz táctil. Lo que se añada ahí tiene que poder usarse con el mando. Un campo que se envía con Intro no lo hace en modo Deck: ahí Intro es A, que abre el teclado en pantalla.
+  - Los textos, los justos. Las explicaciones que en modo Deck sobran se esconden ahí con `useContext(DeckCtx)` (`deck/pad.ts`), y en la interfaz táctil siguen.
 
 ### Cada juego del catálogo Android se inspecciona a fondo
 
@@ -611,12 +622,20 @@ Es la misma regla que en el escritorio, con estos cambios:
   - la descarga es simulada y la instalación se confirma con `confirm`;
   - lo instalado se guarda en `localStorage`;
   - recomplauncher.com va por el proxy `/rlcom` de Vite.
-  - Hay que probar con tamaño de móvil (375×812) y de consola apaisada (854×480).
-  - El mando se prueba con las teclas que manda `MainActivity` por cada botón: flechas, Intro (A), Escape (B), F2 (X), F3 (Y), RePág y AvPág (LB y RB), F10 (Start) y F9 (Select).
+  - Hay que probar con tamaño de móvil (375×812) y de consola apaisada (854×480) y, en modo Deck, también de tele (1280×720).
+  - El mando se prueba con las teclas que manda `MainActivity` por cada botón: flechas, Intro (A), Escape (B), F2 (X), F3 (Y), RePág y AvPág (LB y RB), F7 y F8 (LT y RT), F6 (pulsar el stick derecho), F10 (Start) y F9 (Select). Que el mando las mande solo se ve en un móvil.
   - **Modo Deck.** Para que se encienda solo, se simula un mando:
     - se pone en `localStorage` `rl-mock-pads`, con la lista (`[{"id":1,"name":"Xbox Wireless Controller","vendor":1118,"product":2835}]`);
     - y luego `window.dispatchEvent(new Event('rl-mock-pads'))`.
-  - **El modo Deck, también de pie** (375×812): con un mando por Bluetooth se juega con el móvil de pie. Ahí la leyenda va en dos filas y la ficha en una columna; A en una pestaña entra en su apartado.
+    - Sin mando y con `rl-mock-tv` a `1`, es una tele con su mando a distancia: solo flechas, Intro y Escape.
+    - Hay que cubrir, solo con el mando:
+      - que el foco no se pierde: al cambiar de sección, también varias veces seguidas; al volver de una ficha, de una consola o del menú, que cae donde estaba; y cuando desaparece lo que lo tenía («Instalar», «Iniciar sesión»);
+      - que lo enfocado siempre se ve: al volver de jugar, el juego pasa a ser el primero de la fila;
+      - LT, RT, RS, X e Y con el foco en la barra de arriba;
+      - sin juegos instalados, instalando uno, con versión nueva y con uno que no va en el móvil.
+    - Va bien pulsar botones al azar unos segundos, mirando `document.activeElement` en cada fotograma. Que se salte A en «Usar la interfaz táctil», «Nunca» y lo que abre enlaces, y que cierre los `confirm`.
+    - La interfaz táctil no tiene que cambiar por algo del modo Deck: se comparan sus capturas de antes y de después, sin animaciones ni imágenes de fuera. Entre dos pasadas iguales ya cambian algunos píxeles, en 1 o 2 niveles de 255.
+  - **El modo Deck, también de pie** (375×812): con un mando por Bluetooth se juega con el móvil de pie. Ahí la leyenda va en dos filas, la ficha en una columna (A en una pestaña entra en su apartado) y, en la lista de Descubrir, el proyecto va debajo del nombre.
   - **Partidas compartidas, contra un GitHub falso** en 127.0.0.1.
     - `rl-dev-github` en `localStorage` (`http://127.0.0.1:<puerto>`) lleva allí el inicio de sesión, la API y las subidas. Solo vale en `npm run android:dev`; en el móvil, nunca.
     - Con `npm run android:dev`, la CSP deja pasar `http://127.0.0.1:*`. En el APK, no.
@@ -644,6 +663,7 @@ Es la misma regla que en el escritorio, con estos cambios:
     - Las consultas a `api.github.com` se cortan con Playwright (`context.route`), contestando 403 con `x-ratelimit-remaining: 0`: así no se gasta el cupo de la conexión.
     - Hay que cubrir: sin token, las releases salen del índice sin consultar la API; al pedirlas a mano (`force`) se pregunta a GitHub, y si no contesta, el índice; un repositorio que no está en él, a GitHub; al volver a abrir, solo el estado; y un índice de hace 10 horas o de 23 se usa, pero uno de hace más de 24, no.
 - **Pruebas de Kotlin**, en `android/app/src/test/` (`gradlew testDebugUnitTest`).
+  - `PadTriggers`: los gatillos como botón, como eje y de las dos maneras a la vez, llegue antes uno u otro. Cada vez que se aprieta uno cuenta una sola pulsación, aunque el dedo tiemble, y rozarlo no cuenta.
   - `SaveFiles`:
     - que solo valen el almacenamiento compartido y, con el servicio, `Android/data/<paquete>/files` (nunca `Android/obb`);
     - que cuenta los ficheros como el PC, también `auto` y `match`;
@@ -677,9 +697,15 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `Cloud`: la nube de partidas. Sus tarjetas de Ajustes (la nube y «Partidas de Android/data»), «Tu partida» en la ficha (`SaveCard`) y la pregunta antes de jugar (`usePlayer`);
   - `deck/`: el modo Deck.
     - `Deck.tsx`: el armazón. Lleva las secciones (con LB y RB), la leyenda y las capas, y atiende al mando. Detrás de todo pone el fondo del juego elegido (`Backdrop`): el de la portada o, más apagado, el de su ficha;
-    - `Head.tsx`: la cabecera de cada pantalla, como las aplicaciones de la Switch (su icono o la carátula del juego, su nombre y la hora);
+    - `TopBar.tsx`: la barra de arriba, igual en todas las pantallas: las secciones en el centro, el menú y la hora a la derecha y, si hay instalaciones en marcha, cuántas;
+    - `focus.ts`: quien guarda el foco.
+      - Al abrir algo entra en ello, y al cerrarlo vuelve a donde estaba.
+      - Si la pantalla aún está cargando, espera en la barra y entra cuando haya dónde.
+      - Si desaparece lo que lo tenía, va a lo que haya en su sitio: su misma fila o su misma tarjeta;
     - `Home.tsx`, `GamePage.tsx` y `Discover.tsx`: las pantallas;
-    - `Menu.tsx`, `Keyboard.tsx` (el teclado en pantalla) y `Glyph.tsx` (los botones de cada mando);
+    - `browse.ts`: dónde estás en Descubrir (la sección, la consola, lo que buscas y el filtro). Lo comparten la pantalla, el menú y buscar;
+    - `Menu.tsx`: el menú de Start. En Descubrir lleva los filtros, la vista y añadir un repositorio;
+    - `Keyboard.tsx` (el teclado en pantalla) y `Glyph.tsx` (los botones de cada mando);
     - `pad.ts`: cuándo va el modo Deck y qué mando hay;
   - `components/ui.tsx`;
   - `styles/`: `android.css` y `deck.css`;
@@ -698,11 +724,16 @@ Es la misma regla que en el escritorio, con estos cambios:
     - `catalog.ts`;
     - `apkpick.ts`: qué APK de la release se descarga;
     - `self.ts`: la propia app;
-    - `spatial.ts`: el foco con la cruceta. Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada); con `data-nav-entry`, al volver a una fila desde fuera, el foco va al elegido (`data-nav-active`);
+    - `spatial.ts`: el foco con la cruceta.
+      - Con `data-nav-wall="x"`, izquierda y derecha no salen de esa fila (las de la portada y la barra); con `"y"`, subir y bajar no salen de esa columna (las dos de la ficha).
+      - Con `data-nav-entry`, al volver a una fila desde fuera, el foco va al elegido (`data-nav-active`).
+      - Lo que lleva `data-nav-main`, el contenido, se recorre entero antes de subir a la barra.
+      - Por lo que lleva `data-nav-skip` no pasa: ya tiene su botón en el mando;
     - `back.ts`: atrás;
     - `store.ts`: Preferences y cachés.
 - `android/app/src/main/java/io/github/oiress/recomplauncher/`:
   - `MainActivity.kt`: convierte el mando en teclas;
+  - `PadTriggers.kt`: LT y RT. Unos mandos los mandan como botones, otros como ejes y muchos de las dos maneras a la vez: los junta para que no se repitan. No depende de Android;
   - `RecompNativePlugin.kt`;
   - `SaveFiles.kt`: lee, copia y restaura las partidas de otras apps, en el almacenamiento compartido y (en el servicio) en `Android/data`;
   - `AdbAccess.kt`: el acceso a `Android/data`. La clave, emparejar, arrancar y parar el servicio;

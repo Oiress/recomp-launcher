@@ -178,7 +178,7 @@ export function GameInfo({ entry, s }: { entry: AndroidEntry; s: State }) {
               ))}
             </ol>
           ) : null}
-          <p className="fine">El launcher nunca descarga los ficheros del juego: salen siempre de tu propia copia.</p>
+          {!deck && <p className="fine">El launcher nunca descarga los ficheros del juego: salen siempre de tu propia copia.</p>}
         </Section>
       )}
 

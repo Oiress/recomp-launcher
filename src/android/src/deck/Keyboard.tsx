@@ -1,5 +1,6 @@
-// Teclado en pantalla del modo Deck: escribir con el mando en un campo de texto (buscar, pegar un enlace…).
-// Escribe en el campo según se teclea. Ⓧ espacio, Ⓨ borrar, Start aceptar y Ⓑ cerrar.
+// Teclado en pantalla del modo Deck: escribir con el mando en un campo de texto (pegar un enlace…), que
+// cambia según se teclea, o dar un texto al aceptar (buscar). Ⓧ espacio, Ⓨ borrar, Start aceptar y Ⓑ
+// cerrar. Con un teclado de verdad se escribe directamente.
 import { useEffect, useRef, useState } from 'react'
 import { useBindings } from '@renderer/bigpicture/keys'
 import { sound } from '@renderer/bigpicture/sounds'
@@ -15,20 +16,40 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): vo
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+/** Lo que se escribe, y qué se hace con ello. */
+export interface Writing {
+  value: string
+  placeholder: string
+  /** Una contraseña o un token: no se enseña. */
+  secret?: boolean
+  /** Lo que hace aceptar, si hace algo más («Buscar»). */
+  ok?: string
+  /** Con cada tecla. */
+  onType?: (text: string) => void
+  /** Al cerrarlo: el texto si se ha aceptado; si no, null. */
+  onDone?: (text: string | null) => void
+}
+
+/** Escribir en un campo de la página. */
+export function writeIn(el: HTMLInputElement | HTMLTextAreaElement): Writing {
+  return { value: el.value, placeholder: el.placeholder, secret: el instanceof HTMLInputElement && el.type === 'password', onType: (v) => setValue(el, v) }
+}
+
 /** Lo último que se ha escrito, si no cabe entero. */
 function shown(text: string): string {
   return text.length > 44 ? `…${text.slice(-43)}` : text
 }
 
-export function DeckKeyboard({ target, onClose }: { target: HTMLInputElement | HTMLTextAreaElement; onClose: (accepted: boolean) => void }) {
+export function DeckKeyboard({ writing, onClose }: { writing: Writing; onClose: (text: string | null) => void }) {
   const [shift, setShift] = useState(false)
-  const [text, setText] = useState(target.value)
+  const [text, setText] = useState(writing.value)
   const box = useRef<HTMLDivElement>(null)
-  useBack(() => onClose(false))
+  const ok = writing.ok ?? 'Aceptar'
+  useBack(() => onClose(null))
 
   const write = (v: string) => {
     setText(v)
-    setValue(target, v)
+    writing.onType?.(v)
   }
   const type = (ch: string) => {
     sound('key')
@@ -45,29 +66,42 @@ export function DeckKeyboard({ target, onClose }: { target: HTMLInputElement | H
     a: { label: 'Escribir', run: (el) => el instanceof HTMLButtonElement && el.click(), sound: null },
     x: { label: 'Espacio', run: () => type(' '), sound: null },
     y: { label: 'Borrar', run: erase, sound: null },
-    start: { label: 'Aceptar', run: () => onClose(true) },
-    b: { label: 'Cerrar', run: () => onClose(false) }
+    start: { label: ok, run: () => onClose(text) },
+    b: { label: 'Cerrar', run: () => onClose(null) }
   })
+
+  const live = useRef({ type, erase })
+  live.current = { type, erase }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.key === 'Backspace') live.current.erase()
+      else if (e.key.length === 1) live.current.type(e.key)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     requestAnimationFrame(() => box.current && focusFirst(box.current))
   }, [])
 
-  const password = target instanceof HTMLInputElement && target.type === 'password'
   return (
     <div
       className="dk-osk-backdrop"
       data-layer
       ref={ref}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose(false)
+        if (e.target === e.currentTarget) onClose(null)
       }}
     >
       <div className="dk-osk" ref={box} role="dialog" aria-label="Teclado">
         <div className="dk-osk__text" aria-live="polite">
-          {shown(password ? '•'.repeat(text.length) : text)}
+          {shown(writing.secret ? '•'.repeat(text.length) : text)}
           <span className="dk-osk__caret" />
-          {!text && <span className="dk-osk__ph">{target.placeholder}</span>}
+          {!text && <span className="dk-osk__ph">{writing.placeholder}</span>}
         </div>
         {ROWS.map((row, i) => (
           <div className="dk-osk__row" key={row}>
@@ -95,8 +129,8 @@ export function DeckKeyboard({ target, onClose }: { target: HTMLInputElement | H
           <button type="button" className="dk-key dk-key--wide" onClick={erase} aria-label="Borrar">
             ⌫
           </button>
-          <button type="button" className="dk-key dk-key--ok" onClick={() => onClose(true)}>
-            Aceptar
+          <button type="button" className="dk-key dk-key--ok" onClick={() => onClose(text)}>
+            {ok}
           </button>
         </div>
       </div>

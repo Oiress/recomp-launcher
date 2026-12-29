@@ -362,7 +362,7 @@ export function crossVerdict(s: State, entry: AndroidEntry): Verdict {
   }
 }
 
-const TONE_ICON: Record<Tone, IconName> = { ok: 'check', warn: 'alert', cloud: 'download', bad: 'close', idle: 'info' }
+export const TONE_ICON: Record<Tone, IconName> = { ok: 'check', warn: 'alert', cloud: 'download', bad: 'close', idle: 'info' }
 
 function Tile({ icon, title, v }: { icon: IconName; title: string; v: Verdict }) {
   return (

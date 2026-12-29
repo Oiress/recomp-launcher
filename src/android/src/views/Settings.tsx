@@ -1,6 +1,6 @@
 // Ajustes: el móvil, el modo Deck, el permiso de instalar, el token de GitHub (opcional, cifrado), la nube
 // de partidas, las versiones preliminares, los catálogos, el espacio y la versión del propio launcher.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { androidVersion } from '@shared/android'
 import { bytes } from '@renderer/lib/format'
 import { Icon, Spinner, type IconName } from '../components/ui'
@@ -17,13 +17,15 @@ import { GhError, repoInfo, setToken } from '../lib/github'
 import { install } from '../lib/installer'
 import { errorText, openUrl, RecompNative } from '../lib/native'
 import { isNewer, SELF, SELF_PACKAGE } from '../lib/self'
-import { deckOn } from '../deck/pad'
+import { DeckCtx, deckOn } from '../deck/pad'
 import type { Settings as SettingsData } from '../lib/app'
 import { AccessCard, CloudCard } from './Cloud'
 import { JobPanel } from './Game'
 
 export function Settings() {
   const s = useApp()
+  /** En el modo Deck, solo los textos que ayudan a decidir. */
+  const deck = useContext(DeckCtx)
   const d = s.device
   const total = allEntries(s).length
   const curated = s.curated.length
@@ -62,7 +64,7 @@ export function Settings() {
       <Card icon="shield" title="Instalar juegos">
         {d?.canInstall ? (
           <p className="ok">
-            <Icon name="check" size={18} /> El launcher puede instalar juegos. Android te enseña siempre su diálogo y decides tú.
+            <Icon name="check" size={18} /> El launcher puede instalar juegos.{!deck && ' Android te enseña siempre su diálogo y decides tú.'}
           </p>
         ) : (
           <p>Android pide que le des permiso al launcher, una sola vez, para instalar los APK que descarga («Instalar apps desconocidas»).</p>
@@ -103,11 +105,13 @@ export function Settings() {
       </Card>
 
       <Card icon="compass" title="Catálogo">
-        <p>
-          {curated} {curated === 1 ? 'juego revisado' : 'juegos revisados'} a fondo
-          {s.curatedUpdated ? ` (al ${dayDate(s.curatedUpdated)})` : ''} y {total - curated} más del catálogo público y de los que
-          has añadido.
-        </p>
+        {!deck && (
+          <p>
+            {curated} {curated === 1 ? 'juego revisado' : 'juegos revisados'} a fondo
+            {s.curatedUpdated ? ` (al ${dayDate(s.curatedUpdated)})` : ''} y {total - curated} más del catálogo público y de los que
+            has añadido.
+          </p>
+        )}
         <div className="buttons">
           <button type="button" className="btn btn--ghost" onClick={() => void run('catalog', refreshCatalogs)} disabled={busy === 'catalog'}>
             {busy === 'catalog' ? <Spinner /> : <Icon name="refresh" />} Actualizar los catálogos
@@ -116,7 +120,7 @@ export function Settings() {
       </Card>
 
       <Card icon="box" title="Espacio">
-        <p>Los APK se borran solos al instalarse. Si se quedó alguna descarga a medias, aquí se libera.</p>
+        {!deck && <p>Los APK se borran solos al instalarse. Si se quedó alguna descarga a medias, aquí se libera.</p>}
         <div className="buttons">
           <button
             type="button"
@@ -140,6 +144,8 @@ export function Settings() {
 }
 
 function TokenCard({ hasToken }: { hasToken: boolean }) {
+  /** En modo Deck, Ⓐ en el campo (Intro) abre el teclado en pantalla: no lo guarda. */
+  const deck = useContext(DeckCtx)
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -188,7 +194,7 @@ function TokenCard({ hasToken }: { hasToken: boolean }) {
             placeholder="Pega aquí tu token"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void save()}
+            onKeyDown={(e) => e.key === 'Enter' && !deck && void save()}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -267,14 +273,17 @@ const DECK_MODES: { id: SettingsData['deck']; label: string }[] = [
 /** Cuándo va el modo Deck (la interfaz para el mando) y sus sonidos. */
 function DeckModeCard() {
   const s = useApp()
+  const deck = useContext(DeckCtx)
   const mode = s.settings.deck
   const pads = s.pads.map((p) => p.name).join(', ')
   return (
     <Card icon="gamepad" title="Modo Deck">
-      <p>
-        La interfaz para jugar con mando: carátulas en grande, LB y RB para cambiar de sección y los botones de tu mando en pantalla.
-        {mode === 'auto' && ' En automático se enciende al conectar un mando, y siempre en una tele.'}
-      </p>
+      {(!deck || mode === 'auto') && (
+        <p>
+          {!deck && 'La interfaz para jugar con mando: carátulas en grande, LB y RB para cambiar de sección y los botones de tu mando en pantalla.'}
+          {mode === 'auto' && ' En automático se enciende al conectar un mando, y siempre en una tele.'}
+        </p>
+      )}
       <div className="choice" role="radiogroup" aria-label="Cuándo se usa">
         {DECK_MODES.map((o) => (
           <button
@@ -289,13 +298,15 @@ function DeckModeCard() {
           </button>
         ))}
       </div>
-      <p className="fine">
-        {pads ? `Mando conectado: ${pads}.` : s.device?.tv ? 'Estás en una tele con Android TV.' : 'Ahora no hay ningún mando conectado.'}{' '}
-        {deckOn(s) ? 'El modo Deck está encendido.' : 'Ahora estás en la interfaz táctil.'}
-      </p>
+      {!deck && (
+        <p className="fine">
+          {pads ? `Mando conectado: ${pads}.` : s.device?.tv ? 'Estás en una tele con Android TV.' : 'Ahora no hay ningún mando conectado.'}{' '}
+          {deckOn(s) ? 'El modo Deck está encendido.' : 'Ahora estás en la interfaz táctil.'}
+        </p>
+      )}
       <Toggle
         label="Sonidos"
-        hint="Un toque al moverte y al elegir, como en las consolas."
+        hint={deck ? undefined : 'Un toque al moverte y al elegir, como en las consolas.'}
         on={s.settings.deckSounds}
         onChange={(v) => setSettings({ deckSounds: v })}
       />

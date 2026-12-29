@@ -18,6 +18,9 @@ const SHOULDERS: Record<PadFamily, Record<'lb' | 'rb' | 'lt' | 'rt', string>> = 
   nintendo: { lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR' }
 }
 
+/** El stick derecho, que también es un botón: cada marca lo llama a su manera. */
+const STICK: Record<PadFamily, string> = { xbox: 'RS', playstation: 'R3', nintendo: 'R' }
+
 export function Glyph({ b, family }: { b: GlyphName; family: PadFamily }) {
   if (b === 'a' || b === 'b' || b === 'x' || b === 'y')
     return (
@@ -26,6 +29,12 @@ export function Glyph({ b, family }: { b: GlyphName; family: PadFamily }) {
       </span>
     )
   if (b === 'lb' || b === 'rb' || b === 'lt' || b === 'rt') return <span className="dk-glyph dk-glyph--shoulder">{SHOULDERS[family][b]}</span>
+  if (b === 'rs')
+    return (
+      <span className="dk-glyph dk-glyph--press" aria-label="Pulsar el stick derecho">
+        {STICK[family]}
+      </span>
+    )
   if (b === 'start')
     return (
       <span className="dk-glyph dk-glyph--round" aria-label="Menú">

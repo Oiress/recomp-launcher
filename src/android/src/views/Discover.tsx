@@ -1,9 +1,10 @@
 // Descubrir: el catálogo del launcher (revisado a fondo) y, debajo, lo que trae el catálogo público
 // agrupado por consola. Se puede buscar, filtrar por clase y añadir un repositorio pegando su enlace.
-import { useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { KIND_LABEL, type AndroidEntry, type AndroidKind } from '@shared/android'
 import { consoleInfo, consoleRank } from '@shared/consoles'
 import { Art, ConsoleChip, Dialog, Empty, Icon, Spinner } from '../components/ui'
+import { DeckCtx } from '../deck/pad'
 import { allEntries, isInstalled, useApp, type State } from '../lib/app'
 import { addRepo } from '../lib/actions'
 import { errorText } from '../lib/native'
@@ -194,6 +195,8 @@ function Row({ entry, s, onOpen }: { entry: AndroidEntry; s: State; onOpen: (id:
 }
 
 export function AddRepo({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string) => void }) {
+  /** En modo Deck, Ⓐ en el campo (Intro) abre el teclado en pantalla: no lo envía. */
+  const deck = useContext(DeckCtx)
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -236,7 +239,7 @@ export function AddRepo({ onClose, onAdded }: { onClose: () => void; onAdded: (i
         value={url}
         data-autofocus
         onChange={(e) => setUrl(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && void submit()}
+        onKeyDown={(e) => e.key === 'Enter' && !deck && void submit()}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}

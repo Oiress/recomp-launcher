@@ -90,7 +90,8 @@ export class RecompNativeWeb extends WebPlugin implements RecompNativePlugin {
       abis: ['arm64-v8a', 'armeabi-v7a', 'armeabi'],
       model: 'Navegador',
       manufacturer: 'Prueba',
-      tv: false,
+      // Con rl-mock-tv a «1», una tele con Android TV: sin mando imitado, se maneja con su mando a distancia.
+      tv: localStorage.getItem('rl-mock-tv') === '1',
       ramBytes: 8 * 1024 ** 3,
       glEs: '3.2',
       vulkan: '1.3',

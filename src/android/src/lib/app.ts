@@ -27,6 +27,8 @@ export interface Settings {
   deck: 'auto' | 'on' | 'off'
   /** Los sonidos del modo Deck. */
   deckSounds: boolean
+  /** Descubrir en el modo Deck: en cuadrícula o en lista (se cambia pulsando el stick derecho). */
+  deckView?: 'grid' | 'list'
   /** Antes de jugar, mirar si la nube tiene una partida más reciente (de tu PC, por ejemplo). */
   cloudCheck: boolean
   /** Al volver de un juego, subir su partida si ha cambiado. */
