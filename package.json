@@ -31,7 +31,9 @@
       "output": "release"
     },
     "files": [
-      "out/**",
+      "out/main/**",
+      "out/preload/**",
+      "out/renderer/**",
       "catalog/**",
       "package.json"
     ],

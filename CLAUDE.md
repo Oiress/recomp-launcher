@@ -296,6 +296,7 @@ Un repositorio que se añade desde la app (Descubrir → pegar el enlace) no pas
 2. Haz commit y push. `npm run release` se niega si hay cambios sin guardar o si el commit no está subido.
 3. Ejecuta `npm run release`:
    - compila en `release/publish`, nunca en `release\win-unpacked`;
+   - de `out/` solo empaqueta lo del PC (`main`, `preload` y `renderer`): lo demás que haya ahí, como la app Android compilada antes, no entra;
    - comprueba que el `app.asar` lleva todas las dependencias de producción de `package-lock.json`, también las de las dependencias (`scripts/packdeps.mjs`). Si falta una, el launcher no arranca y tampoco puede actualizarse solo;
    - crea la release `v<versión>` con `RecompLauncher-<versión>-win-x64.zip` y esas notas;
    - GitHub publica el SHA-256 del zip, y el launcher lo comprueba al descargar.
