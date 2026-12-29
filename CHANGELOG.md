@@ -3,7 +3,7 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
-## Próxima versión
+## 0.7.8
 
 ### En el PC
 
@@ -12,6 +12,10 @@ de `package.json` con las notas de su apartado, y el launcher las enseña al avi
   estuviera ahí.
 - **En Descubrir ya no salen los proyectos que han desaparecido.** Eran diez, con el repositorio borrado o
   retirado: al añadirlos daban error.
+
+### App para Android
+
+- Sin cambios: esta versión trae dos arreglos del launcher para PC.
 
 ## 0.7.7
 
