@@ -9,6 +9,7 @@ import { getState, patchLibrary, setJob, setState, toast } from './app'
 import { loadReleases, refreshDevice, refreshPackages } from './actions'
 import { errorCode, errorText, RecompNative, type ApkInfo, type DownloadProgress } from './native'
 import { SELF } from './self'
+import { savesOnUninstall } from './uninstall'
 
 interface Ctx {
   entry: AndroidEntry
@@ -159,12 +160,14 @@ async function verify(ctx: Ctx): Promise<void> {
       await cleanup(ctx)
       fail(id, 'Esta versión del launcher está firmada con otra clave y no se puede poner encima. Descárgala a mano desde GitHub.')
     }
-    if (installed.signature && info.signature && installed.signature !== info.signature)
+    if (installed.signature && info.signature && installed.signature !== info.signature) {
+      const saves = savesOnUninstall(entry)
       needs(
         id,
         'uninstall',
-        `La versión que tienes está firmada con otra clave y Android no deja instalar esta encima. Para ponerla hay que desinstalar antes la tuya. ${savesOnUninstall(entry)}`
+        `La versión que tienes está firmada con otra clave y Android no deja instalar esta encima. Para ponerla hay que desinstalar antes la tuya. ${saves.text}${saves.fate === 'kept' ? '' : ' Cópialas antes.'}`
       )
+    }
     if (installed.versionCode && installed.versionCode > info.versionCode) {
       await cleanup(ctx)
       fail(id, `Ya tienes una versión más nueva (${installed.versionName}) que la de esta release (${info.versionName}).`)
@@ -176,23 +179,6 @@ async function verify(ctx: Ctx): Promise<void> {
       'La firma de este APK no es la que tiene apuntada el catálogo. Puede que el autor haya cambiado de clave, o que el fichero no sea suyo. Instálalo solo si te fías de la release.'
     )
   }
-}
-
-/**
- * Qué pasa con las partidas al desinstalar, según dónde las guarda el juego. Android/data, Android/media
- * y los datos privados se borran con la app; el resto del almacenamiento compartido, no.
- */
-export function savesOnUninstall(entry: AndroidEntry): string {
-  const saves = entry.saves ?? []
-  const kept = (s: string) => s.startsWith('{storage}') && !/^\{storage\}\/Android\/(data|media|obb)\//i.test(s)
-  const outside = saves.filter(kept)
-  if (!saves.length) return 'Si guarda las partidas dentro de la app, se borrarán con ella: cópialas antes.'
-  if (outside.length === saves.length) {
-    const where = outside[0].replace(/^\{storage\}\/?/, '').split('/').slice(0, 2).join('/')
-    return `Sus partidas están fuera de la app${where && !where.includes('<') ? ` (en ${where})` : ''}, así que no se pierden.`
-  }
-  if (!outside.length) return 'Sus partidas están dentro de la app y se borrarán con ella: cópialas antes.'
-  return 'Según cómo lo tengas configurado, sus partidas pueden estar dentro de la app y borrarse con ella: cópialas antes.'
 }
 
 async function doInstall(ctx: Ctx): Promise<void> {

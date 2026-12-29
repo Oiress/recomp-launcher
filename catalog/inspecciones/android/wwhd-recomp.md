@@ -252,12 +252,12 @@ Con la primera versión de la app Android:
 - **Instalar y actualizar** el APK `android-arm64` de la última release estable, comprobando el paquete `org.wwhdrecomp.wwhd` y la firma `7ff6d35e…b213`, la misma en todas.
   - `versionName` es la etiqueta sin la «v» (0.5.3), así que se compara directamente.
 - **Abrir**: el arranque normal entra en `SetupActivity`. Abre el juego si está listo, y la instalación si no.
-- **Desinstalar.**
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda «Exportar partida».
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:
 
-1. **Aviso al desinstalar** (alta). Desinstalar borra `{data}`: las partidas, y también las de perfiles de mods y del aleatorizador, que «Exportar» no saca. Antes, «Exportar partida» (punto 3).
+1. **Avisar de las partidas de los perfiles de mods** (alta). Desinstalar también las borra (`save-<perfil>/`), y la pregunta no lo dice: no están en las `saves` del catálogo, así que no se copian a GitHub, y «Exportar» tampoco las saca.
 2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, API 33 o más, y `FEATURE_VULKAN_HARDWARE_VERSION` de 0x403000 o más.
    - Motivo: el APK pesa 171 MB y, instalado a mano, entra aunque el móvil no llegue.
    - Si falta Vulkan 1.3 en un Adreno, avisar en vez de impedirlo: el juego ofrece un controlador propio.

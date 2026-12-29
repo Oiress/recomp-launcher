@@ -149,6 +149,7 @@ Es una app aparte, para el móvil, la tablet o una consola Android (Retroid, AYN
   - mods, logros y controles;
   - si va en tu móvil;
   - las novedades de cada versión y los enlaces.
+- **Antes de desinstalar**, te dice si las partidas del juego se borran y si están a salvo en tu GitHub. Si falta subir la última, puedes subirla antes.
 - **Descubrir**: los juegos revisados a fondo y el resto de proyectos con APK del catálogo público de RecompLauncher, agrupados por consola. También puedes pegar el enlace de cualquier repositorio de GitHub que publique un APK.
 - **Partidas compartidas con el PC.** En los juegos que también están en el launcher de PC, la partida va y viene por la nube del launcher, en tu repositorio privado de GitHub. Son Ocarina of Time (Ship of Harkinian), Majora's Mask (2 Ship 2 Harkinian), Super Mario 64 (sm64coopdx), Banjo-Kazooie, Sonic 1 y 2, Sonic CD, Pokémon Snap, Pokopia (Recompia) y Sonic Unleashed.
   - Antes de jugar, si el PC subió una partida más reciente, te pregunta cuál usar. Al volver del juego, sube la tuya.

@@ -9,13 +9,14 @@ import { dateTime } from '@renderer/lib/format'
 import { Markdown } from '@renderer/lib/markdown'
 import { ConsoleChip, Icon, type IconName } from '../components/ui'
 import { entryById, isInstalled, updateFor, useApp, type State } from '../lib/app'
-import { loadReleases, removeUserEntry, uninstall } from '../lib/actions'
+import { loadReleases, removeUserEntry } from '../lib/actions'
 import { useBack } from '../lib/back'
 import { checkSync, ensurePrivileged, groupsOf, needsPrivileged } from '../lib/cloud'
 import { openUrl, RecompNative } from '../lib/native'
 import { focusEl, focusFirst, useLayerFocus } from '../lib/spatial'
 import { crossVerdict, githubVerdict, SaveCard, type Tone } from '../views/Cloud'
 import { GameInfo, JobPanel, MainActions, StatusLine, useLatest } from '../views/Game'
+import { useUninstall } from '../views/Uninstall'
 import { AppHead, Clock } from './Head'
 
 type PaneId = 'info' | 'saves' | 'news' | 'manage'
@@ -183,8 +184,9 @@ function host(url: string): string {
 function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose: () => void }) {
   const installed = isInstalled(s, entry)
   const job = s.jobs[entry.id]
+  const removal = useUninstall(entry)
   const rows: { key: string; icon: IconName; label: string; hint?: string; run: () => void; danger?: boolean }[] = []
-  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', hint: 'Android te pide confirmarlo', run: () => void uninstall(entry), danger: true })
+  if (installed && !job) rows.push({ key: 'uninstall', icon: 'trash', label: 'Desinstalar', hint: 'Android te pide confirmarlo', run: removal.ask, danger: true })
   if (installed && entry.package) {
     const pkg = entry.package
     rows.push({ key: 'android', icon: 'gear', label: 'Ajustes de Android', hint: 'Permisos, almacenamiento y notificaciones', run: () => void RecompNative.openAppSettings({ package: pkg }) })
@@ -222,6 +224,7 @@ function Manage({ entry, s, onClose }: { entry: AndroidEntry; s: State; onClose:
         {entry.repo}
         {entry.package ? ` · ${entry.package}` : ''}
       </p>
+      {removal.dialog}
     </>
   )
 }

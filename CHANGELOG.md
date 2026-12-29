@@ -3,6 +3,17 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### App para Android
+
+- **Antes de desinstalar un juego, la app te dice qué pasa con sus partidas.** Si no se pierden, lo dice. Si se borran
+  con el juego, te enseña si la última está a salvo en tu GitHub, y si falta, puedes subirla y desinstalar con un solo
+  botón. Si el launcher no puede copiarlas, te recuerda cómo exportarlas, cuando el juego lo permite. También sale
+  cuando una versión nueva obliga a desinstalar la que tienes.
+- **«Tu partida» acierta más.** Dice si un juego aún no tiene ninguna copia, y si su partida puede estar en sus datos
+  privados, donde el launcher no llega.
+
 ## 0.7.6
 
 ### En el PC

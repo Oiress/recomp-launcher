@@ -245,12 +245,12 @@ Con la primera versión de la app Android:
   - El versionCode sube con cada versión desde v1.3.0, y versionName es la etiqueta sin «v».
   - El juego también avisa de versiones nuevas y abre la release en el navegador. Si el jugador instala desde ahí, es el mismo APK con la misma firma: el launcher solo verá la versión nueva.
 - **Abrir**: `dev.twilitrealm.dusk/.DuskActivity`, la actividad principal (exportada).
-- **Desinstalar.**
+- **Desinstalar, preguntando antes.** Dice que las partidas se borran, que el launcher no puede copiarlas y cómo exportarlas («Settings» → Prelaunch → Save Files).
 - **Enseñar** requisitos, pasos, dónde están las partidas y enlaces.
 
 Falta, por prioridad:
 
-1. **Aviso al desinstalar** (alta). Con los datos en su sitio de siempre, se borran las partidas de todas las modalidades, sus copias, los logros, los ajustes y los mods. Antes conviene exportarlas («Settings» → Prelaunch → Save Files) o copiarlas (punto 4).
+1. **Avisar también de lo demás que se borra** (baja). La pregunta de antes de desinstalar solo habla de las partidas. Con los datos en su sitio de siempre, se borran además sus copias, los logros, los ajustes y los mods.
 2. **Comprobar el móvil antes de instalar** (alta; sirve para todo el catálogo): arm64-v8a, API 28 o más y `FEATURE_VULKAN_HARDWARE_VERSION` de 0x401000 o más (Vulkan 1.1).
    - Si falta Vulkan 1.1, avisar en vez de impedirlo: queda OpenGL ES, experimental.
    - En Android 9 y 10, avisar de #2782 y de que no se puede mover la carpeta de datos.

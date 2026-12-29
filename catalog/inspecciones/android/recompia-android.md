@@ -237,7 +237,7 @@ Lo que hará la primera versión:
     - La versión instalada se lee por su versionCode, no por quién la instaló.
     - No conviene pedir la propiedad de las actualizaciones (Android 14, `setRequestUpdateOwnership`): Recompia tendría que pedir confirmación en cada una de las suyas.
 - **Abrir** la app por su actividad principal (el alias `.MainActivity`), con el paquete declarado en `<queries>`. El juego se lanza con «Play» dentro de la app.
-- **Desinstalar**, con aviso (punto 3).
+- **Desinstalar, preguntando antes.** Dice que las partidas no se pierden, porque están en `Recompia`. Falta lo del punto 3.
 - **Enseñar** los requisitos, los pasos, las partidas (las dos carpetas) y los enlaces.
 
 Pendiente y alcanzable:
@@ -251,7 +251,7 @@ Pendiente y alcanzable:
    - La app está en inglés.
    - La preparación lleva casi 3 horas (45 min de compilación y de 1,5 a 2 h de shaders), con el móvil enchufado.
    - Los pasos del catálogo lo cubren.
-3. **Avisar al desinstalar** (prioridad alta).
+3. **Decir, al desinstalar, lo que sí se pierde** (prioridad alta).
    - Se pierden el juego compilado (otros 45 min para rehacerlo) y el driver.
    - `/sdcard/Recompia` se queda, con las partidas y 6,6 GB de shaders. Para liberar ese espacio, mejor usar «Storage» en la app antes de desinstalar, o borrar la carpeta a mano.
 4. **Avisar de «Set up again» al actualizar** (prioridad media). Leer la línea «**Update:**» de las notas de la release; si dice «Set up again», avisar:

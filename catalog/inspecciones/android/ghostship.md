@@ -119,7 +119,7 @@ Lo que hará la primera versión de la app:
 - **Instalar y actualizar** `Ghostship.apk` de dentro del zip, comprobando el paquete `dev.net64.ghostship` y el SHA-256 que publica GitHub. La firma `00785240…` **no se fija en el catálogo**: es la de depuración de la CI y se espera que cambie, así que fijarla haría saltar el aviso de «firma distinta» en cada instalación nueva. El aviso va en `notes`.
   - **Versión:** por etiqueta de la release (o SHA-256 del zip), no por versionCode, que está fijo en 2. Aceptar un versionCode igual al instalado.
   - **Si la firma cambia** (lo esperable, por ser de depuración): no instalar encima. Explicar que hay que exportar las partidas desde el juego (Menu → Mods → Saves → Export all), desinstalar, instalar y volver a importarlas. Y avisar de que habrá que elegir otra vez la ROM.
-- **Abrir y desinstalar.** Al desinstalar, avisar de que se borran partidas, logros, mods y la copia de la ROM, y de que antes conviene exportar las partidas.
+- **Abrir y desinstalar, preguntando antes.** Dice que las partidas se borran y si la última está en GitHub. Si falta, ofrece subirla antes. Si no hay copia, recuerda cómo exportarlas. No dice que también se borran los logros, los mods y la copia de la ROM.
 - **Enseñar** los requisitos (también 32 bits), los pasos (ROM de EE. UU. o Japón en `.z64`), dónde están las partidas, cómo exportarlas y los enlaces.
 - **Avisos:**
   - no apagar los controles táctiles si el mando no abre el menú (#302, #310);

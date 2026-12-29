@@ -187,12 +187,11 @@ Hará en la primera versión:
   - Comprobará el paquete `org.sdl2.perfectdark` y la firma `fa644814…`.
   - El versionCode sube en cada release (1, 3 y 4) y el versionName coincide con la etiqueta.
 - **Abrir el juego.** Abre la pantalla de inicio de la app, la única exportada; el jugador pulsa Play.
-- **Desinstalar.** Hay que avisar de que se borran la partida, los ajustes, los mods importados y la copia de la ROM, porque todo vive en el almacenamiento interno.
+- **Desinstalar, preguntando antes.** Dice que la partida se borra y que el launcher no puede copiarla: no hay otra copia. No dice que también se borran los ajustes, los mods importados y la copia de la ROM, que están en el mismo sitio.
 - **Enseñar la ficha:** requisitos, pasos (incluido cómo salir de una ROM equivocada), dónde están las partidas (sin acceso) y enlaces.
 
 Falta o se puede añadir:
 
-- **Aviso al desinstalar** (alta): no hay otra copia de la partida.
 - **Aviso de que es otra app** (alta): el Perfect Dark de izzy2lost (`com.perfectdark.port`) es otra app. Las partidas no pasan de una a otra, y si el jugador ya lo tiene, conviene decirle que puede conservarlo.
 - **Comprobar la ROM antes de jugar** (media). El launcher puede pedirla con SAF y comprobar el tamaño, la cabecera y el MD5 (1.1 o 1.0), y explicar en castellano si no vale.
   - Si es `.v64` o `.n64`, puede pasarla a `.z64` y guardarla en Descargas (MediaStore) para que el jugador la elija luego desde el juego.
