@@ -3,6 +3,20 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.7.5
+
+### En el PC
+
+- **Big picture, con la barra de secciones arriba.** Biblioteca, Descubrir, Completados, Nube, Android y Ajustes están
+  siempre en el centro de arriba, en todas las pantallas, y tus juegos quedan centrados. LB y RB cambian de sección, y
+  también se llega a la barra subiendo con la cruceta.
+- **Descubrir en big picture, rehecho.** Tiene dos secciones, y LT y RT pasan de una a otra: «Todos los juegos», con el
+  catálogo entero, y «Por consola», con la lista de consolas; al pulsar una salen sus juegos. Cada carátula lleva abajo a
+  la izquierda el dibujo de su consola. Pulsar el stick derecho (RS) cambia entre cuadrícula y lista.
+- **Menos texto en big picture.** Fuera las explicaciones, los títulos y los contadores que no aportaban nada, también en
+  la ficha, la guía, Ajustes, el teclado en pantalla y el explorador de archivos. En el escritorio siguen.
+- **Al entrar en big picture desde el escritorio**, la carátula del juego elegido ya no sale cortada.
+
 ## 0.7.4
 
 ### En el PC
