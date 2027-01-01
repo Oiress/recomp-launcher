@@ -154,8 +154,11 @@ export class BuildTracker {
     }
     const wrong = RL_WRONG.exec(text)
     if (wrong) {
-      this.wrongInput = { id: wrong[1], reason: wrong[2].trim() }
-      this.remember(text)
+      // El motivo se enseña junto al fichero, así que también pasa por los `texts` del manifiesto. Entre las últimas
+      // líneas va sin la orden («wrong-input nup …»): casi siempre el programa lo repite después como línea normal.
+      const reason = wrong[2].trim()
+      this.wrongInput = { id: wrong[1], reason: this.opts.translate?.(reason) || reason }
+      this.remember(reason)
       return true
     }
     const rule = this.opts.wrongInput?.find((r) => r.re.test(text))

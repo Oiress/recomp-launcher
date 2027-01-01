@@ -51,6 +51,7 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
    - `host` si el repositorio no está en GitHub sino en un Gitea o Forgejo (p. ej. `git.magicbean.dev`);
    - `sumsKey` si el proyecto firma el `SHA256SUMS` de sus releases (`SHA256SUMS.sig`): su clave pública, SPKI en base64, sacada del propio repositorio. Con ella solo se instala lo que nombra esa lista firmada;
    - `console`, con un id de `src/shared/consoles.ts`;
+   - `art`, del catálogo público. Abre cada imagen antes de ponerla: puede ser un cartel de retirada por derechos de autor (el fondo de Age of Calamity) o llevar el título en otro idioma (el logo de Age of Imprisonment, en francés). Sin `hero`, el fondo es la carátula; sin `logo`, el nombre va en texto;
    - `trophies` si el juego guarda trofeos de PlayStation en sus ficheros, como Astro Bot: `lists`, dónde buscar el `trophy00.ucp` de la copia (vale el primero que exista; una ruta que pasa por un `.pkg` se busca en los metadatos del paquete), y `progress`, la carpeta de sus `.txt`. Un launcher que no lo conoce no lo mira y solo no enseña los trofeos: no hace falta `fromLauncher`;
    - `achievements`, los logros: los que guarda el propio juego y, si no guarda ninguno, los que pone el launcher leyendo su partida. Un juego sin ellos lleva en su informe el motivo. Tampoco hace falta `fromLauncher`. Ver «Los logros de cada juego»;
    - `linux`, si la versión para Linux necesita algo distinto (ver «El catálogo en Linux»);
@@ -60,7 +61,9 @@ Ningún repositorio entra en `catalog/catalog.json` (ni se queda en él cuando c
 
    Si el juego trae `recomplauncher.json`, el manifiesto manda; el catálogo solo completa lo que falte.
 
-   Si no lo trae, el `manifest` de la entrada hace de manifiesto entero, y cada input lleva sus `formats` (una clave, `[{ "type": "file" }]`). El launcher solo añade un input que el juego no declara si tiene formatos (`manifestmerge.ts`): sin ellos se queda fuera, y su argumento no llega (le pasó a Wind Waker HD con sus dos claves). Las `extensions` van sin punto (`["3ds", "cci"]`), como en los manifiestos de los juegos: con punto, el launcher no reconoce el fichero elegido. En `texts`, una línea que se traduce a «» no se enseña, pero queda en el registro: sirve para el JSON que imprime un programa al acabar (Forge, en TriAevum).
+   Si no lo trae, el `manifest` de la entrada hace de manifiesto entero, y cada input lleva sus `formats` (una clave, `[{ "type": "file" }]`). El launcher solo añade un input que el juego no declara si tiene formatos (`manifestmerge.ts`): sin ellos se queda fuera, y su argumento no llega (le pasó a Wind Waker HD con sus dos claves). Las `extensions` van sin punto (`["3ds", "cci"]`), como en los manifiestos de los juegos: con punto, el launcher no reconoce el fichero elegido. En `texts`, una línea que se traduce a «» no se enseña, pero queda en el registro: sirve para el JSON que imprime un programa al acabar (Forge, en TriAevum). El motivo de un `wrong-input <id> <motivo>` también se traduce con ellos.
+
+   Los ajustes salen en el orden del manifiesto del juego, y cada vez que cambia el grupo se pone su título: los de un mismo grupo tienen que ir seguidos. En `folders`, la clave `backups` es la carpeta de copias del propio juego (Gestionar → «Copias del juego»); la de las copias del launcher se pide como `launcher:backups`.
 5. **Funciones propias del juego.** Lo que el informe marque como alcanzable (mods, logros leídos de los ficheros del propio juego, ajustes, variantes del ejecutable...) se implementa y se prueba, o queda apuntado como pendiente en el informe, con el motivo.
 6. **Prueba** con una copia aislada antes de darlo por bueno (ver «Probar»).
 
@@ -78,6 +81,7 @@ El campo `achievements` de la entrada lleva `note`, lo que conviene saber de ell
   - `save`: la partida, con el `reader` que la sabe leer. `file` puede llevar `*` y `?`, y ser varios;
 - `list`: de dónde sale la lista.
   - Del código del juego, que es público: una tabla (`file` y `fields`, qué es cada valor de sus filas) o lo que casa con una expresión (`file` y `match`, con `id`, `name`, `detail`… como grupos con nombre). El launcher lo lee de su repositorio, en la etiqueta de la versión instalada; si ahí no está, en el commit `ref`, donde se comprobó. `texts`, lo mismo para los textos en español, si los tiene.
+  - Del código del juego, pero repartida entre varios ficheros o escrita a su manera: con un `reader` propio en `ownlists.ts` (`totk` y `aoc`, el de Age of Calamity). Los ficheros que necesita cada uno están en `OWN_LISTS`, en `ownsets.ts`.
   - Del ejecutable del jugador (`xdbf`), en los de Xbox 360.
   - Del launcher (`items`), si el juego no tiene;
 - y, si hace falta, `groups` (cada grupo, en español), `icons` (los que tenga el jugador), `hidden` (los que no se enseñan hasta conseguirlos), `id` y `label` (varias listas en un juego) y `only` (Sonic 1 o Sonic 2).
@@ -99,7 +103,7 @@ El campo `achievements` de la entrada lleva `note`, lo que conviene saber de ell
 
 **Los ids no cambian una vez publicados** (el del logro, el de la lista y el del perfil): lo conseguido queda guardado con ellos.
 
-**El catálogo llega a los launchers de antes.** Los de la 0.7.4 a la 0.7.9 solo entienden `unlocked` como ruta y `list` con `file` y `fields`, y se saltan cualquier otra forma. Un formato nuevo tiene que quedarse fuera igual: que no lo lean mal.
+**El catálogo llega a los launchers de antes.** La 0.8.0 se salta una lista con un `reader` que no conoce. Los de la 0.7.4 a la 0.7.9 solo entienden `unlocked` como ruta y `list` con `file` y `fields`, y se saltan cualquier otra forma. Un formato nuevo tiene que quedarse fuera igual: que no lo lean mal.
 
 ## Límites que no se cruzan
 
@@ -117,7 +121,7 @@ El campo `achievements` de la entrada lleva `note`, lo que conviene saber de ell
   - Para comprobarlo, el fichero marcado no se descarga, no se instala y no se ejecuta.
   - Un aviso solo se quita si lo decide el usuario.
 - **Logros de RecompLauncher** (biblioteca «Recomp Achievements», canal `RL_SESSION`). Su licencia exige permiso por escrito para que otro launcher reciba esos mensajes o use sus listas. Hasta tenerlo, solo se leen los ficheros que escribe el propio juego. Los logros que pone el launcher tampoco salen de sus listas (ver «Los logros de cada juego»).
-  - Un juego puede mandar a RecompLauncher los mismos logros que guarda en su propio fichero. El usuario decidió que se enseñen los de Breath of the Wild (Savage Wind), Chrono Trigger (Egg of Time) y Kid Icarus: Uprising (2027-01-01): salen de su fichero y de su código, que es libre, nunca del canal ni de la lista que preparan para RecompLauncher. Otro juego así necesita otra vez su decisión.
+  - Un juego puede mandar a RecompLauncher los mismos logros que guarda en su propio fichero. El usuario decidió que se enseñen los de Breath of the Wild (Savage Wind), Chrono Trigger (Egg of Time), Kid Icarus: Uprising y Age of Calamity (2027-01-01): salen de su fichero y de su código, que es libre, nunca del canal ni de la lista que preparan para RecompLauncher. Otro juego así necesita otra vez su decisión.
 - **Jugar en Android (Sunshine).**
   - Solo por la red local: UPnP apagado, solo IPv4 y el panel de Sunshine cerrado fuera de la red. El launcher no abre puertos ni ofrece jugar por internet.
   - Sunshine no se instala solo: «Instalar Sunshine» abre winget en una ventana a la vista (o su página de descargas).
@@ -144,7 +148,7 @@ El campo `achievements` de la entrada lleva `note`, lo que conviene saber de ell
     - los ticks (contra la cuenta de .NET), los `.txt` y `.stats.txt` (rotos, varios usuarios), los ocultos, los progresivos y la caché.
   - `src/main/ownachievements.ts` y lo que usa, los logros que guarda el propio juego: `node --import ./tests/ts-resolve.mjs tests/logros.mjs`. Con juegos inventados, nunca con la lista de uno de verdad, y sin salir a internet:
     - las filas del código (`cRows`): comentarios, textos partidos, escapes y llaves con otra cosa dentro;
-    - la lista y sus textos, de una tabla, de una expresión, de las metas de TotK y de un ejecutable de Xbox 360: ids o números repetidos, un texto de menos, un fichero con otra forma;
+    - la lista y sus textos, de una tabla, de una expresión, de las metas de TotK, de los cuatro ficheros de Age of Calamity y de un ejecutable de Xbox 360: ids o números repetidos, un texto de menos, un fichero con otra forma;
     - de dónde se lee: la versión instalada, el commit comprobado, un corte a medias y el plazo;
     - lo conseguido, en cada formato, los iconos, la caché (rota, de otra versión, a medias) y el resumen de la biblioteca, que no espera a internet;
     - las entradas del catálogo con `achievements`, también leídas como las lee la 0.7.9.

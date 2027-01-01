@@ -76,7 +76,7 @@ Son buenos, pero más verdes, con algún reparo o fuera del centro de lo pedido.
   - Wind Waker de GameCube (bluewake);
   - A Link Between Worlds: elegir uno de los tres tras inspeccionarlos;
   - Zelda II (z2rs);
-  - Age of Calamity.
+  - Age of Calamity (en el catálogo desde el 2027-01-01, con Age of Imprisonment).
 - **Pokémon**:
   - gen1recomp (el más popular, ★4.251, pero es una recreación en Lua y no una recomp);
   - Leyendas: Arceus (PokeL-ARecomp);
@@ -245,7 +245,7 @@ Cumplen lo de la pantalla única, pero el juego corre en un emulador. Entran si 
 | Breath of the Wild | Revivedx/SavageWindRecomp (5.827 · sin especificar) | Recomp de la 1.9.0. Beta: se acaba entera. Manifiesto completo y su propio programa de ajustes | v0.7.1-beta.1 y una «nightly» diaria, todas preliminares. 123 MB; compilar pide unos 35 GB | Carpeta con `exefs` y `romfs` de la 1.9.0 (y los DLC si los tiene) | Entra con `prerelease` y un `asset` que salte la nocturna |
 | Skyward Sword HD | Ramasanjaya22/SkywardRecomp (79 · sin especificar) | Recomp derivada de LAS Recomp, con Vulkan y el pack 4K de Henriko Magnifico | v0.9.0, 161 MB (380 MB) | Su `.nsp` o `.xci` de la 1.0.0 y sus `prod.keys` | Entra ya (manifiesto). Aviso de antivirus abierto |
 | Echoes of Wisdom | peiikai/ReTri (157 · sin especificar) | Recomp del autor de LAS Recomp, con Vulkan | v0.2.1, 77 MB (241 MB) | Carpeta con `exefs` y `romfs` | Entra ya (manifiesto) |
-| Hyrule Warriors: Age of Calamity | eliasm4r/AgeOfCalamityRecomp (187 · GPL-3.0) | Recomp de la 1.3.0 a Vulkan | v0.5.12-alpha, 69 MB | Juego base y actualización, de su Switch | Entra ya (manifiesto) |
+| Hyrule Warriors: Age of Calamity | eliasm4r/AgeOfCalamityRecomp (187 · GPL-3.0) | Recomp de la 1.3.0 a Vulkan | v0.5.12-alpha, 69 MB | Juego base y actualización, de su Switch | En el catálogo desde el 2027-01-01, con la v0.7.8-alpha |
 | Tears of the Kingdom | kuraeow/ultratears (1.002 · GPL-3.0) | Otra recomp de la 1.4.3. Prepara los shaders al compilar | v0.4.0, 153 MB (443 MB) | Carpeta con `exefs` y `romfs` de la 1.4.3 | Ya hay otra: compararlas |
 | Ocarina of Time (Switch 2) | Sacrappy/HeyListen (341 · GPL-3.0) | Fork de Hookshot centrado en el rendimiento, con DLSS | v0.4.4, 466 MB (1,5 GB) | Su copia (versión 131072) | Ya está Longshot |
 | Ocarina of Time (Switch 2) | sostenesfreitas/ocarina-recomp (1.262 · GPL-3.0) | Recomp con instalador en portugués. Desde noviembre de 2026, el propio proyecto recomienda Hookshot (NotRexed/Hookshot) y le pasa sus arreglos | v0.3.0, 111 MB | Su copia | Ya está Longshot |

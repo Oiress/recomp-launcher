@@ -1,7 +1,7 @@
 import { createDecipheriv } from 'node:crypto'
 import { bit, check, crc32Raw, many, onesIn, type Facts, type SaveReader } from './bytes'
 
-/** Las partidas de Banjo-Kazooie, Metroid: Samus Returns y Animal Crossing: New Horizons. */
+/** Las partidas de Banjo-Kazooie, Metroid: Samus Returns, Animal Crossing: New Horizons y Hyrule Warriors: Age of Imprisonment. */
 
 /* ---------------------------- Banjo-Kazooie ---------------------------- */
 
@@ -225,4 +225,48 @@ const acnh: SaveReader = (buf, header) => {
 }
 acnh.beside = 'personalHeader.dat'
 
-export const moreReaders: Record<string, SaveReader> = { bk, samus, acnh }
+/* --------------- Hyrule Warriors: Age of Imprisonment --------------- */
+
+/**
+ * Las batallas de cada capítulo, por su número: la primera y la última. Con la del final, el juego marca también de la 28
+ * a la 30.
+ */
+const AOI_CHAPTERS = [[0, 2], [3, 8], [9, 13], [14, 21], [22, 27]]
+
+/**
+ * La partida (DATA.BIN), que empieza en 0x100000. Cada batalla y cada encargo valen 1 (cerrado), 2 (disponible) o 3
+ * (hecho): las batallas de la historia van primero, y los desafíos, desde la 100. De cada guerrero, su nivel: 0 si aún no
+ * está. Detrás va la copia de la vez anterior, que no cuenta.
+ */
+const aoi: SaveReader = (buf) => {
+  check(buf.length === 0x800000 && buf.readUInt32LE(0x100000) === 35)
+  const states = (at: number, n: number): number[] => {
+    const list = [...buf.subarray(at, at + n)]
+    check(list.every((v) => v >= 1 && v <= 3))
+    return list
+  }
+  const battles = states(0x100339, 330)
+  const requests = states(0x1221ce, 587)
+  const levels = Array.from({ length: 40 }, (_, i) => buf[0x102a8d + i * 104])
+  check(levels.every((n) => n <= 100))
+  const done = (from: number, to: number): number => battles.slice(from, to + 1).filter((v) => v === 3).length
+  const facts: Facts = {}
+  AOI_CHAPTERS.forEach(([from, to], i) => (facts[`chapter.${i + 1}`] = done(from, to) === to - from + 1 ? 1 : 0))
+  return [
+    {
+      ...facts,
+      finished: done(27, 27),
+      heroes: levels.filter((n) => n > 0).length,
+      // Agraston, Qia, Raphica y Ardi.
+      sages: levels.slice(5, 9).filter((n) => n > 0).length,
+      level: Math.max(...levels),
+      'heroes.50': levels.filter((n) => n >= 50).length,
+      'heroes.100': levels.filter((n) => n === 100).length,
+      challenges: done(100, 329),
+      requests: requests.filter((v) => v === 3).length,
+      rupees: buf.readUInt32LE(0x100335)
+    }
+  ]
+}
+
+export const moreReaders: Record<string, SaveReader> = { bk, samus, acnh, aoi }

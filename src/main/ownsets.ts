@@ -13,6 +13,8 @@ import { READERS } from './savefacts'
  */
 
 const FORMATS: AchievementProgress['format'][] = ['lines', 'json', 'rsdk', 'x360', 'save']
+/** Las listas que se leen a su manera, con los ficheros del código que hacen falta además del suyo. */
+const OWN_LISTS: Record<string, string[]> = { totk: ['texts'], aoc: ['looks', 'ids', 'texts'] }
 
 export interface SetEnv {
   /** La carpeta del juego donde está cada lista: una de su manifiesto, o dónde dice el catálogo. */
@@ -29,6 +31,9 @@ export interface SetEnv {
 
 const text = (v: unknown): v is string => typeof v === 'string' && v !== ''
 const files = (v: unknown): string[] => [v].flat().filter(text)
+/** Si esa lista a su manera es de las que este launcher sabe leer, con todos sus ficheros. */
+const ownList = (list: { reader: string }): boolean =>
+  Object.hasOwn(OWN_LISTS, list.reader) && OWN_LISTS[list.reader].every((key) => text((list as Record<string, unknown>)[key]))
 
 export async function ownSets(spec: AchievementSpec | undefined, env: SetEnv): Promise<OwnSet[]> {
   const out: OwnSet[] = []
@@ -50,10 +55,10 @@ export async function ownSets(spec: AchievementSpec | undefined, env: SetEnv): P
     } else if ('xdbf' in list) {
       const xex = env.expand(list.xdbf)
       if (xex) source = { xex }
-    } else if (text(list.file) && ('reader' in list ? list.reader === 'totk' : 'match' in list ? text(list.match) : Array.isArray(list.fields))) {
+    } else if (text(list.file) && ('reader' in list ? ownList(list) : 'match' in list ? text(list.match) : Array.isArray(list.fields))) {
       const refs = [...new Set([env.tag, s.ref])].filter(text)
       source = { refs, list, texts: s.texts, cache: env.cache(i + 1) }
-      if ('reader' in list) goals = list.goals
+      if ('goals' in list) goals = list.goals
     }
     if (!source) continue
     const root = await env.folder(s.folder)

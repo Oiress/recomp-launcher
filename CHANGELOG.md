@@ -3,6 +3,26 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## Próxima versión
+
+### En el PC
+
+- **Dos juegos más en el catálogo, con sus logros:** Hyrule Warriors: Age of Calamity (Switch) y Hyrule Warriors: Age of
+  Imprisonment (Switch 2). El launcher los prepara con tu copia, con la barra, los avisos y los ajustes en español, y guarda
+  sus partidas. Si ya los habías añadido desde Descubrir, se ponen al día solos.
+- **Age of Calamity trae los suyos:** 40, en español. **Age of Imprisonment no tiene, así que los pone el launcher:** 25, con
+  lo que lee en tu partida. Lo que ya tenías hecho cuenta.
+- **Los dos llevan aviso de antivirus.** Su ficha dice qué fichero está marcado y por qué antivirus.
+- **Age of Calamity manda datos anónimos a su autor mientras juegas.** Se apaga en la sección «Ajustes» de su ficha, en
+  «Compartir información».
+- **Si un juego no acepta la copia que has elegido, su motivo sale en español** cuando su ficha lo traduce.
+- **Gestionar → «Copias del juego» abre la carpeta de copias del propio juego,** si las hace. Antes abría la del launcher, que
+  sigue en la sección «Partidas».
+
+### App para Android
+
+- Sin cambios.
+
 ## 0.8.0
 
 ### En el PC

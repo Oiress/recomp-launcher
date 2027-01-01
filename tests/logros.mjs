@@ -186,6 +186,59 @@ const TIER_TEXTS = `[UI_ACH_T_KILLS] = "Defeat %u monsters", [UI_ACH_T_FAMILY] =
   eq(L.expandTiers([{ number: 1, id: 'a', name: '100%u', detail: '' }], 'a=5')[0].name, '100%u', 'una lista sin metas se queda igual')
 }
 
+/* ------------------------------ las medallas de Age of Calamity ------------------------------ */
+const MEDALS = String.raw`
+typedef struct { const char *name; int tier, done, goal; } Row;
+int rows(const unsigned char *s) {
+    // {"de_antes_1", 0, 1, 1},
+    const Row t[] = {
+        {"story_chapter_1", 0, cleared(s, 1, 2, 0) == 2, 1},
+        {"story_chapter_2", 1, cleared(s, 3, 9, 0) == 7, 1},
+        {"hats_30", 2, hats, 30},   /* sombreros */ {"hats_all", 3, hats, 900},
+    };
+}`
+const MEDAL_LOOKS = String.raw`
+static const Look kLook[] = {   // en el mismo orden
+    {ICON_BOOK, UI_ACH_CHAPTER}, {ICON_BOOK, UI_ACH_CHAPTER}, {ICON_HAT, UI_ACH_HATS},
+    {ICON_HAT, UI_ACH_HATS_ALL},
+};`
+const MEDAL_IDS = String.raw`
+typedef enum {
+    UI_MENU_TAB_ACH, UI_ACH_GOT /* el aviso */, UI_ACH_POINTS,
+    UI_ACH_DESC, UI_ACH_CHAPTER = UI_ACH_DESC, UI_ACH_COATS, UI_ACH_HATS, UI_ACH_HATS_ALL,
+    UI_ACH_TITLE, UI_ACH_TITLE_LAST = UI_ACH_TITLE + 3,   // en el mismo orden
+    UI_TEXT_COUNT
+} UiTextId;`
+const MEDAL_TEXTS = String.raw`
+static const char *const text_en[UI_TEXT_COUNT] = {
+    [UI_ACH_GOT] = "Achievement",
+    [UI_ACH_DESC] = "Finish chapter %d", "Find a coat", "Find %d hats", "Find all "
+        "%d hats",
+    [UI_ACH_TITLE] = "One", "Two", "Hatter", "Mad Hatter",
+};
+static const char *const text_es[UI_TEXT_COUNT] = {
+    [UI_ACH_DESC] = "Termina el cap\u00edtulo %d", "Encuentra un abrigo", "Encuentra %d sombreros", "Encuentra los %d",
+    [UI_ACH_TITLE] = "Uno", "Dos", "Sombrerero", "El de Alicia",
+};
+static const char *const text_it[UI_TEXT_COUNT] = { [UI_ACH_DESC] = "Uno", "Due", "Tre", "Quattro", [UI_ACH_TITLE] = "A", "B", "C", "D" };`
+{
+  const read = (file = MEDALS, looks = MEDAL_LOOKS, ids = MEDAL_IDS, texts = MEDAL_TEXTS) => L.aocList(file, looks, ids, texts)
+  eq(read(), [
+    { number: 1, id: 'story_chapter_1', name: 'Uno', detail: 'Termina el capítulo 1', points: 5, group: 'story' },
+    { number: 2, id: 'story_chapter_2', name: 'Dos', detail: 'Termina el capítulo 2', points: 10, group: 'story' },
+    { number: 3, id: 'hats_30', name: 'Sombrerero', detail: 'Encuentra 30 sombreros', points: 25, group: 'hats' },
+    { number: 4, id: 'hats_all', name: 'El de Alicia', detail: 'Encuentra los 900', points: 50, group: 'hats' }
+  ], 'medallas: la lista, con sus textos en español, sus metas y sus puntos')
+  const english = [['One', 'Finish chapter 1'], ['Two', 'Finish chapter 2'], ['Hatter', 'Find 30 hats'], ['Mad Hatter', 'Find all 900 hats']]
+  eq(read(MEDALS, MEDAL_LOOKS, MEDAL_IDS, MEDAL_TEXTS.replace('text_es[', 'text_pt[')).map((a) => [a.name, a.detail]), english, 'medallas: sin español, en inglés')
+  eq(read(MEDALS, MEDAL_LOOKS, MEDAL_IDS, MEDAL_TEXTS.replace(', "El de Alicia"', '')).map((a) => [a.name, a.detail]), english, 'medallas: con el español a medias, todo en inglés')
+  eq(read(MEDALS, MEDAL_LOOKS, MEDAL_IDS, MEDAL_TEXTS.replace(', "El de Alicia"', '').replace(', "Mad Hatter"', '')), null, 'medallas: si tampoco está en inglés, no hay lista')
+  eq([read('nada'), read(MEDALS, 'nada'), read(MEDALS, MEDAL_LOOKS, 'nada'), read(MEDALS, MEDAL_LOOKS, MEDAL_IDS, 'nada')], [null, null, null, null], 'medallas: si un fichero ya no es así, nada')
+  eq(read(MEDALS, MEDAL_LOOKS.replace('{ICON_BOOK, UI_ACH_CHAPTER}, ', '')), null, 'medallas: una descripción de menos, nada')
+  eq(read(MEDALS.replace('"hats_all"', '"hats_30"')), null, 'medallas: dos con el mismo id, no')
+  eq(read(MEDALS, MEDAL_LOOKS.replace('UI_ACH_HATS_ALL', 'UI_ACH_NUEVO')), null, 'medallas: una descripción que no está, nada')
+}
+
 /* ------------------------------ lo conseguido ------------------------------ */
 {
   const got = P.parseLines('\uFEFF# id=segundos\r\n\r\n  primer_paso = 1766923200 \r\n#jefe=1\r\nsin_fecha=\r\nmal=abc\r\nenorme=99999999999999\r\n=5\r\nsuelto\r\n')
@@ -194,6 +247,9 @@ const TIER_TEXTS = `[UI_ACH_T_KILLS] = "Defeat %u monsters", [UI_ACH_T_FAMILY] =
   eq([got.get('sin_fecha').at, got.get('mal').at, got.get('enorme').at], [undefined, undefined, undefined], 'líneas: sin una fecha que valga')
   const runs = P.parseLines('@\tpartida-1\t1766923200\nuno\t1766923200\ndos\t1766923999\n@\tpartida-2\t1\nuno\t1766000000\ndos\t0\n[seccion]\ntres 1766923200\n')
   eq([...runs].map(([id, g]) => [id, g.at]), [['uno', '2025-12-17T19:33:20.000Z'], ['dos', '2025-12-28T12:13:19.000Z'], ['tres', '2025-12-28T12:00:00.000Z']], 'líneas: con tabuladores y de varias partidas, la primera vez')
+
+  const marks = P.parseLines(`hats_30 1766923200\ncheated ${'0a'.repeat(32)}\ncheated ${'F'.repeat(64)}\nstory_chapter_1 0\n`)
+  eq([...marks], [['hats_30', { done: true, at: '2025-12-28T12:00:00.000Z' }], ['story_chapter_1', { done: true }]], 'líneas: la marca de una partida con trucos no es un logro')
 
   eq([1766923200, 1766923200000, 0, 1, -5, 5e17].map(P.isoDate), ['2025-12-28T12:00:00.000Z', '2025-12-28T12:00:00.000Z', undefined, undefined, undefined, undefined], 'fechas: segundos o milisegundos')
 
@@ -324,6 +380,14 @@ const pack = (paths) => {
   const tiers = { refs: ['v1', 'v0'], list: { reader: 'totk', file: 'stats.c', texts: 'en.inc', goals: 'goals.ini' } }
   got = await get({ 'v1/stats.c': TIERS, 'v0/stats.c': TIERS, 'v0/en.inc': TIER_TEXTS }, tiers)
   eq([got.items.length, got.asked], [6, ['v1/stats.c', 'v1/en.inc', 'v0/stats.c', 'v0/en.inc']], 'metas: hacen falta los dos ficheros de la misma versión')
+  const medals = { refs: ['v1', 'v0'], list: { reader: 'aoc', file: 'logros.c', looks: 'pagina.cpp', ids: 'textos.h', texts: 'textos.c' } }
+  const four = (v) => ({ [`${v}/logros.c`]: MEDALS, [`${v}/pagina.cpp`]: MEDAL_LOOKS, [`${v}/textos.h`]: MEDAL_IDS, [`${v}/textos.c`]: MEDAL_TEXTS })
+  got = await get(four('v1'), medals)
+  eq([got.items.map((a) => a.name), got.whole, got.asked.length], [['Uno', 'Dos', 'Sombrerero', 'El de Alicia'], true, 4], 'medallas: cuatro ficheros, y nada más')
+  got = await get({ ...four('v1'), ...four('v0'), 'v1/textos.h': undefined }, medals)
+  eq([got.items.length, got.whole, got.asked.filter((p) => p.startsWith('v0/')).length], [4, true, 4], 'medallas: si falta uno, los cuatro de la otra versión')
+  got = await get({ ...four('v1'), 'v1/pagina.cpp': offline() }, medals)
+  eq([got.items, got.whole], [null, false], 'medallas: un corte a medias, a volver a pedirla')
 }
 
 /* ------------------------------ de punta a punta ------------------------------ */
@@ -536,6 +600,8 @@ const pack = (paths) => {
   eq((await one({ ...save, unlocked: { ...save.unlocked, reader: 'mm3d' } })).source.items.length, 2, 'con el lector que lo sabe, todos')
   eq((await one({ folder: 'data', unlocked: { file: 'x', format: 'x360' }, list: { xdbf: '{install}/a.xex' } })).source, { xex: `${dir}/a.xex` }, 'la de una copia de Xbox 360')
   eq((await one({ ...code, list: { reader: 'totk', file: 'a', texts: 'b', goals: 'g.ini' } })).source.goals, join(dir, 'g.ini'), 'las metas, en la carpeta del juego')
+  const medals = { reader: 'aoc', file: 'a', looks: 'b', ids: 'c', texts: 'd' }
+  eq([(await one({ ...code, texts: undefined, list: medals })).source.list, (await one({ ...code, list: medals })).source.goals], [medals, undefined], 'las medallas, con sus cuatro ficheros')
   writeFileSync(join(dir, 'Data.rsdk'), pack(['data/sprites/ghz/objects.gif']))
   const sonic = (has) => one({ ...code, only: { pack: 'Data.rsdk', has } })
   eq([!!(await sonic('data/sprites/ghz/objects.gif')), !!(await sonic('data/sprites/ehz/objects.gif'))], [true, false], 'solo la del juego que tienes')
@@ -547,6 +613,9 @@ const pack = (paths) => {
     'los del launcher, sin una partida': { ...save, unlocked: { file: 'a', format: 'lines' } },
     'varios ficheros que no son partidas': { ...code, unlocked: { file: ['a', 'b'], format: 'json' } },
     'otra forma de leer la lista': { ...code, list: { reader: 'nuevo', file: 'a' } },
+    'unas medallas a las que les falta un fichero': { ...code, list: { reader: 'aoc', file: 'a', looks: 'b', texts: 'd' } },
+    'unas metas sin sus textos': { ...code, list: { reader: 'totk', file: 'a', goals: 'g.ini' } },
+    'un lector con nombre de otra cosa': { ...code, list: { reader: 'constructor', file: 'a', texts: 'b' } },
     'sin decir cómo son sus filas': { ...code, list: { file: 'a' } },
     'una ruta que no es de este equipo': { folder: 'data', unlocked: { file: 'x', format: 'x360' }, list: { xdbf: '{raro}/a.xex' } },
     'vacío': {},
@@ -576,7 +645,7 @@ const pack = (paths) => {
       eq(keys(s, ['id', 'label', 'folder', 'unlocked', 'icons', 'list', 'texts', 'ref', 'groups', 'hidden', 'only']), [], `${e.id}: claves de la lista`)
       const u = typeof s.unlocked === 'string' ? { file: s.unlocked, format: 'lines' } : s.unlocked
       eq(keys(u, ['file', 'format', 'in', 'at', 'done', 'progress', 'reader']), [], `${e.id}: claves de lo conseguido`)
-      check([u.file, s.icons, s.list.file, s.texts?.file, s.list.texts, s.list.goals, s.only?.pack].flat().filter((p) => p !== undefined).every(inside), `${e.id}: rutas dentro de su carpeta`)
+      check([u.file, s.icons, s.list.file, s.texts?.file, s.list.texts, s.list.goals, s.list.looks, s.list.ids, s.only?.pack].flat().filter((p) => p !== undefined).every(inside), `${e.id}: rutas dentro de su carpeta`)
       if (Array.isArray(s.folder)) {
         check(s.folder.length && s.folder.every((f) => /^\{(install|data|config|local)\}(\/|$)/.test(f.path) && !f.path.includes('..')), `${e.id}: su carpeta`)
         check(!s.folder.at(-1).if && s.folder.slice(0, -1).every((f) => f.if), `${e.id}: su carpeta tiene una por defecto, la última`)
@@ -597,7 +666,7 @@ const pack = (paths) => {
       check(/^[0-9a-f]{40}$/.test(s.ref ?? ''), `${e.id}: el commit comprobado`)
       for (const t of [s.list, s.texts].filter(Boolean)) {
         if (t.fields) check(t.fields.every((f) => FIELDS.includes(f)) && (t !== s.list || t.fields.includes('id')), `${e.id}: los valores de cada fila`)
-        else if (t.reader) eq([t.reader, keys(t, ['reader', 'file', 'texts', 'goals'])], ['totk', []], `${e.id}: sus metas`)
+        else if (t.reader) eq(Object.keys(t), { totk: ['reader', 'file', 'texts', 'goals'], aoc: ['reader', 'file', 'looks', 'ids', 'texts'] }[t.reader], `${e.id}: sus ficheros`)
         else {
           eq(keys(t, ['file', 'match', 'from', 'to', 'words']), [], `${e.id}: claves de la expresión`)
           const names = [...L.matchPattern(t.match).source.matchAll(/\(\?<(\w+)>/g)].map((x) => x[1])

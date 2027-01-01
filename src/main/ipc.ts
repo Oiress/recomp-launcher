@@ -341,7 +341,8 @@ export function registerIpc(): void {
     let target: string | undefined
     if (which === 'install') target = game.installDir
     else if (which === 'saves') target = await savesFolder(id)
-    else if (which === 'backups') {
+    else if (which === 'launcher:backups') {
+      // Las copias del launcher. Con su propio nombre: `backups` puede ser la carpeta de copias del juego.
       target = join(app.getPath('userData'), 'backups', id)
       await mkdir(target, { recursive: true })
     } else {

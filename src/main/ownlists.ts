@@ -5,8 +5,9 @@ import type { AchievementMatch, AchievementRows } from '@shared/types'
 import { cRows, LITERAL, literalText, withoutComments } from './csource'
 
 /**
- * Cómo se lee la lista de logros de cada juego: una tabla de su código, lo que casa con una expresión regular o, en
- * Tears of the Kingdom, sus metas por tramos. En el catálogo solo va dónde está y qué forma tiene.
+ * Cómo se lee la lista de logros de cada juego: una tabla de su código, lo que casa con una expresión regular o, si va
+ * repartida por varios ficheros, a su manera (Tears of the Kingdom y Age of Calamity). En el catálogo solo va dónde está
+ * y qué forma tiene.
  *
  * Sin dependencias de Electron: se puede probar con Node.
  */
@@ -273,6 +274,64 @@ export function expandTiers(list: ListItem[], goalsIni?: string): ListItem[] {
     for (const g of mine.get(tiers.key) ?? tiers.goals) out.push({ ...a, id: `${a.id}${g}`, name: a.name.replace('%u', String(g)) })
   }
   return out.map((a, i) => ({ number: i + 1, ...a }))
+}
+
+/* --------------------------- Age of Calamity --------------------------- */
+
+/** Lo que vale cada medalla en el juego: bronce, plata, oro y diamante. */
+const AOC_POINTS = [5, 10, 25, 50]
+
+/** Los textos de un idioma (`text_es[…] = { … }`), hasta los del siguiente. */
+function language(code: string, name: string): string {
+  const at = code.search(new RegExp(`\\btext_${name}\\s*\\[`))
+  if (at < 0) return ''
+  const rest = code.slice(at + 1)
+  const next = rest.search(/\btext_\w+\s*\[/)
+  return next < 0 ? rest : rest.slice(0, next)
+}
+
+/** Los textos que van seguidos desde uno: en `[A] = "uno", "dos", [B] = …`, los de A. */
+function textsFrom(table: string, id: string): string[] {
+  const start = new RegExp(`\\[${id}\\]\\s*=\\s*`).exec(table)
+  if (!start) return []
+  const out: string[] = []
+  const next = new RegExp(`(${LITERAL})\\s*,?\\s*`, 'y')
+  next.lastIndex = start.index + start[0].length
+  for (let m = next.exec(table); m; m = next.exec(table)) out.push(clean(literalText(m[1])))
+  return out
+}
+
+/**
+ * La lista de AgeOfCalamityRecomp: la tabla de `achievements.c` (`{"koroks_30", 1, koroks, 30}`), con el nombre y la
+ * descripción de cada uno en español o, si no están, en inglés. La descripción la dice `kLook`, en el mismo orden, por el
+ * nombre de su texto: su sitio es el que tiene en la enumeración, desde UI_ACH_DESC.
+ */
+export function aocList(file: string, looks: string, ids: string, texts: string): ListItem[] | null {
+  const table = /\bRow\s+\w+\[\]\s*=\s*\{([\s\S]*?)\};/.exec(withoutComments(file))?.[1] ?? ''
+  const rows = [...table.matchAll(/\{\s*"(\w+)"\s*,\s*([0-3])\s*,[^{}"]*,\s*(\d{1,9})\s*\}/g)].map((m) => ({ id: m[1], medal: Number(m[2]), goal: m[3] }))
+  const kinds = [...(/\bkLook\[\]\s*=\s*\{([\s\S]*?)\};/.exec(withoutComments(looks))?.[1] ?? '').matchAll(/\{\s*\w+\s*,\s*(\w+)\s*\}/g)].map((m) => m[1])
+  if (!rows.length || rows.length > MAX_ITEMS || rows.length !== kinds.length || new Set(rows.map((r) => r.id)).size !== rows.length) return null
+  const places = new Map<string, number>()
+  let place = -1
+  const names = /\bUI_ACH_DESC\b[^}]*?(?=\bUI_ACH_TITLE\b)/.exec(withoutComments(ids))?.[0] ?? ''
+  for (const [, name, same] of names.matchAll(/(\w+)\s*(?:=\s*(\w+)\s*)?(?:,|$)/g)) {
+    place = (same === undefined ? undefined : places.get(same)) ?? place + 1
+    places.set(name, place)
+  }
+  const code = withoutComments(texts)
+  for (const lang of ['es', 'en']) {
+    const words = language(code, lang)
+    const details = textsFrom(words, 'UI_ACH_DESC')
+    const titles = textsFrom(words, 'UI_ACH_TITLE')
+    const out = rows.map((r, i): ListItem => {
+      // El «%d» de un capítulo es su número; el de los demás, la meta.
+      const count = kinds[i] === 'UI_ACH_CHAPTER' ? String(i + 1) : r.goal
+      const detail = details[places.get(kinds[i]) ?? -1] ?? ''
+      return { number: i + 1, id: r.id, name: titles[i] ?? '', detail: detail.replace('%d', count), points: AOC_POINTS[r.medal], group: r.id.split('_')[0] }
+    })
+    if (out.every((a) => a.name && a.detail)) return out
+  }
+  return null
 }
 
 /* --------------------------- el paquete de RSDK --------------------------- */

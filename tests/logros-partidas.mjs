@@ -426,6 +426,18 @@ const pokepark = ({ friends = [], story = [], prisms = [], records = [] } = {}) 
   return b
 }
 
+// Hyrule Warriors: Age of Imprisonment: las batallas y los encargos hechos, por su número, y el nivel de cada guerrero.
+const aoi = ({ battles = [], requests = [], levels = [3, 1], rupees = 500 } = {}) => {
+  const b = Buffer.alloc(0x800000)
+  b.writeUInt32LE(35, 0x100000)
+  b.writeUInt32LE(rupees, 0x100335)
+  b.fill(1, 0x100339, 0x100339 + 330).fill(1, 0x1221ce, 0x1221ce + 587)
+  for (const n of battles) b[0x100339 + n] = 3
+  for (const n of requests) b[0x1221ce + n] = 3
+  levels.forEach((n, i) => (b[0x102a8d + i * 104] = n))
+  return b
+}
+
 /** Cada juego: una partida recién empezada y una con todo. */
 const saves = {
   soh: { new: soh(OOT.new), full: soh(OOT.full) },
@@ -464,7 +476,8 @@ const saves = {
     full: bk([{ game: 1, jiggies: range(100, 1), honeycombs: 24, tokens: 116, notes: Array(9).fill(100), moves: 0xfffff, flags: [...range(9, 0x31), ...range(12, 0x3a), ...range(4, 0x8b), ...range(5, 0x90), 0xa6, 0xad, 0xae, 0xaf, 0xb9, 0xfc] }])
   },
   samus: { new: samus(), full: samus({ life: 1099, items: SAMUS, missiles: 250, supers: 25, bombs: 14, metroids: 40, baby: 1 }) },
-  acnh: { beside: acnhHeader(), new: acnh([]), full: acnh(range(100).map((n) => [n, 2_000_000, range(6, 1).map((m) => [2024, m, 10 + m])])) }
+  acnh: { beside: acnhHeader(), new: acnh([]), full: acnh(range(100).map((n) => [n, 2_000_000, range(6, 1).map((m) => [2024, m, 10 + m])])) },
+  aoi: { new: aoi({ battles: [0, 1], requests: [0] }), full: aoi({ battles: range(330), requests: range(587), levels: Array(19).fill(100), rupees: 99999 }) }
 }
 
 eq(Object.keys(saves).sort(), Object.keys(READERS).sort(), 'hay una partida de prueba por lector')
@@ -581,6 +594,16 @@ const tolerant = (reader, buf, beside) => {
     alone = 'nada'
   }
   eq(alone, 'nada', 'acnh: sin su cabecera, nada')
+
+  const some = { battles: [...range(9), 27, 99, 100, 233, 329], requests: [0, 300, 586], levels: [51, 12, 0, 0, 0, 7, 0, 100, 1, 2], rupees: 12345 }
+  facts(read('aoi', aoi(some))[0], { 'chapter.1': 1, 'chapter.2': 1, 'chapter.3': 0, 'chapter.4': 0, 'chapter.5': 0, finished: 1, heroes: 6, sages: 3, level: 100, 'heroes.50': 2, 'heroes.100': 1, challenges: 3, requests: 3, rupees: 12345 }, 'aoi: una a medias')
+  facts(read('aoi', aoi({ battles: [0, 1, ...range(5, 3)] }))[0], { 'chapter.1': 0, 'chapter.2': 0 }, 'aoi: a un capítulo le falta una batalla')
+  const put = (at, v) => {
+    const b = aoi(some)
+    b[at] = v
+    return b
+  }
+  eq([put(0x100339 + 5, 2), put(0x100339 + 5, 0), put(0x100339 + 5, 4), put(0x1221ce + 586, 0), put(0x102a8d, 101), put(0x100000, 36), Buffer.concat([aoi(some), Buffer.alloc(1)])].map((b) => tolerant('aoi', b).length), [1, 0, 0, 0, 0, 0, 0], 'aoi: un estado, un nivel, una versión o un tamaño que no pueden ser')
 }
 
 /* ------------------------------ partidas rotas ------------------------------ */

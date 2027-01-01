@@ -29,15 +29,16 @@ export function isoDate(value: number): string | undefined {
 
 /**
  * Una línea por logro: su id y los segundos desde 1970, separados por «=», espacios o un tabulador. Las que empiezan
- * por «#», «;», «@» o «[» son otra cosa (comentarios, de qué partida son los siguientes). Si un logro sale dos veces,
- * de dos partidas, cuenta la primera vez que se consiguió.
+ * por «#», «;», «@» o «[» son otra cosa (comentarios, de qué partida son los siguientes), y las que llevan un SHA-256 en
+ * lugar de la fecha también: así marca Age of Calamity las partidas con trucos. Si un logro sale dos veces, de dos
+ * partidas, cuenta la primera vez que se consiguió.
  */
 export function parseLines(content: string): Progress {
   const out: Progress = new Map()
   for (const raw of content.replace(/^\uFEFF/, '').split('\n')) {
     const line = raw.trim()
     const m = /^([^#;@[\s=][^\s=]*)\s*(?:=\s*|\s)(.*)$/.exec(line)
-    if (!m) continue
+    if (!m || /^[0-9a-f]{64}$/i.test(m[2].trim())) continue
     const at = isoDate(Number(/^\d+/.exec(m[2].trim())?.[0] ?? 0))
     const before = out.get(m[1])?.at
     out.set(m[1], { done: true, at: before && (!at || before < at) ? before : at })

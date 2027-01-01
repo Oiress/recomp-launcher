@@ -337,7 +337,7 @@ export function SavesTab({ game }: { game: GameView }) {
         )}
         <p className="hint">
           Se guardan las {state.settings.keepBackups} más recientes.{' '}
-          <button type="button" className="link" onClick={() => void run(() => api.openFolder(id, 'backups'))}>
+          <button type="button" className="link" onClick={() => void run(() => api.openFolder(id, 'launcher:backups'))}>
             Abrir carpeta de copias
           </button>
         </p>
@@ -538,6 +538,7 @@ export function SettingsTab({ game }: { game: GameView }) {
 const FOLDER_LABELS: Record<string, string> = {
   saves: 'Partidas',
   save: 'Partidas',
+  backups: 'Copias del juego',
   mods: 'Mods',
   logs: 'Registros',
   log: 'Registros',

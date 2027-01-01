@@ -3,13 +3,14 @@ import { join } from 'node:path'
 import type {
   Achievement,
   AchievementMatch,
+  AchievementMedals,
   AchievementProgress,
   AchievementRows,
   AchievementsView,
   AchievementTiers,
   LauncherAchievement
 } from '@shared/types'
-import { expandTiers, parseList, totkList, withTexts, type ListItem } from './ownlists'
+import { aocList, expandTiers, parseList, totkList, withTexts, type ListItem } from './ownlists'
 import { readProgress, type Progress } from './ownprogress'
 import { bestOf, readSaves } from './savefacts'
 import { readJson, sha1, writeJson } from './util'
@@ -47,7 +48,7 @@ const CACHE_FORMAT = 2
 export interface CodeList {
   /** De qué etiquetas o commits, por orden. */
   refs: string[]
-  list: AchievementRows | AchievementMatch | AchievementTiers
+  list: AchievementRows | AchievementMatch | AchievementTiers | AchievementMedals
   texts?: AchievementRows | AchievementMatch
 }
 
@@ -79,7 +80,10 @@ export async function fetchList(src: CodeList, fetchText: FetchText, signal = Ab
     if (source === null) return null
     if (!('reader' in src.list)) return parseList(source, src.list)
     const texts = await read(ref, src.list.texts)
-    return texts === null ? null : totkList(source, texts)
+    if (texts === null) return null
+    if (src.list.reader === 'totk') return totkList(source, texts)
+    const [looks, ids] = [await read(ref, src.list.looks), await read(ref, src.list.ids)]
+    return looks === null || ids === null ? null : aocList(source, looks, ids, texts)
   }
   let base: ListItem[] | null = null
   for (const ref of src.refs) {

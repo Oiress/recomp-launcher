@@ -31,7 +31,7 @@ quita: instalarlas o no lo decide quien juega. La regla está en `CLAUDE.md` («
 - Cuenta cualquier antivirus que marque un fichero de la release, aunque el proyecto diga que es un falso
   positivo. Si lo dice, el aviso también lo cuenta.
 - VirusTotal se mira por el SHA-256 que publica GitHub: se abre la página del fichero, sin subirlo ni
-  descargarlo. Los avisos del 2026-12-09 no lo miraron directamente; los del 2026-12-10, sí.
+  descargarlo. Los avisos del 2026-12-09 no lo miraron directamente; los de después, sí.
 - Para comprobarlo, nunca se descarga, se instala ni se ejecuta el fichero marcado.
 - Un aviso solo se quita si lo decide el usuario.
 
@@ -278,3 +278,33 @@ Revisado al añadir Phantom Tracks al catálogo de PC, y otra vez el 2026-12-29.
 - El AppImage de Linux de la `suite-v0.2.4` sale limpio, 0 de 65 (2026-12-29). El de la `suite-v0.2.2` no estaba.
 - Es el único issue que nombra un antivirus.
 - El programa marcado no se ha descargado ni ejecutado para comprobarlo.
+
+## Avisos del 2027-01-01
+
+Revisados al añadir los dos Hyrule Warriors. Se miraron en VirusTotal el zip de cada release y, en su apartado
+«Relations», los ficheros que lleva dentro.
+
+### Hyrule Warriors: Age of Calamity · Age of Calamity Recomp (`eliasm4r/AgeOfCalamityRecomp`), en el catálogo
+
+- El zip de la v0.7.8-alpha sale limpio: 0 de 58.
+- De sus 180 ficheros, uno está marcado: `AgeOfCalamityRecomp Setup.exe`, el programa de instalación. SecureAge lo da por
+  `Malicious`: 1 de 70.
+  [Ver el análisis](https://www.virustotal.com/gui/file/f5bcf6f6af8d7a11e1c325182f741e5b7cbbf807834389a0ed216221953b6e77/detection).
+- Este launcher no abre ese programa. Prepara el juego con el `python/python.exe` del mismo zip, que sale limpio, 0 de 69.
+- Ningún issue cuenta que un antivirus marque sus ficheros como virus. Dos hablan de bloqueos: en el #41, Avast no dejaba
+  que el juego escribiera sus partidas; en el #59, un antivirus o la protección de Windows no dejaba abrir el compilador.
+- Su README avisa de que el programa de instalación no va firmado, y de qué hacer si Windows no lo deja abrir.
+
+### Hyrule Warriors: Age of Imprisonment · Age of Decomp (`iCosiSenpai/age-of-decomp`), en el catálogo
+
+- El zip de la v0.4.9 sale limpio: 0 de 33.
+- De sus 199 ficheros, 197 tienen resultado y tres están marcados, cada uno por un antivirus:
+  - `AgeOfDecomp.exe`, el programa que prepara y abre el juego: Trapmine, `Malicious.high.ml.score`, 1 de 70.
+    [Ver el análisis](https://www.virustotal.com/gui/file/7c367c9a26baf1d5eedde12ff8e7ebd6b82642fff37352f77e62a70e3412c6bf/detection);
+  - `engine/bin/ninja.exe`, la herramienta que reparte la compilación: Trapmine, `Suspicious.low.ml.score`, 1 de 68.
+    [Ver el análisis](https://www.virustotal.com/gui/file/e52a7ad9538d9618c67a0bd777964e2eec8a30f68b810a2f6adce1f2daf847b8/detection);
+  - `engine/translator/Ryujinx.Common.dll`, del traductor de shaders: SecureAge, `Malicious`, 1 de 70.
+    [Ver el análisis](https://www.virustotal.com/gui/file/00384edd2c2610225c2cb68bf1a0d6282860c457184cb976248a0935d21ae28c/detection).
+- Ningún issue habla de virus ni de antivirus.
+
+Los ficheros marcados no se han descargado ni ejecutado para comprobarlo.

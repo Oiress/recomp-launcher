@@ -178,7 +178,7 @@ export interface AchievementProgress {
 }
 
 /** De dónde sale la lista. */
-export type AchievementList = AchievementRows | AchievementMatch | AchievementTiers | AchievementXdbf | AchievementItems
+export type AchievementList = AchievementRows | AchievementMatch | AchievementTiers | AchievementMedals | AchievementXdbf | AchievementItems
 
 /** Una tabla del código (C o C++) del juego: una fila por logro, como `{1, "id", "Nombre", "Descripción"}`. */
 export interface AchievementRows {
@@ -215,6 +215,19 @@ export interface AchievementTiers {
   texts: string
   /** En la carpeta del juego, las metas del jugador. */
   goals: string
+}
+
+/** Los de AgeOfCalamityRecomp: sus metas en un fichero del código, y los textos repartidos entre otros tres. */
+export interface AchievementMedals {
+  reader: 'aoc'
+  /** El fichero con la tabla de metas: el id de cada logro, su medalla y hasta dónde hay que llegar. */
+  file: string
+  /** El que dice, en el mismo orden, qué descripción lleva cada uno. */
+  looks: string
+  /** El que pone nombre a cada texto. */
+  ids: string
+  /** El de los textos, con todos los idiomas. */
+  texts: string
 }
 
 /** La lista de logros de Xbox 360 que va en el ejecutable del jugador, con sus textos y sus iconos. */

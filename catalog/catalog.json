@@ -5758,6 +5758,1051 @@
         },
         "note": "En Linux el juego se compila con TinyCC, más sencillo que el compilador de Windows, y usa más procesador. En la Steam Deck, Spirit Tracks puede sonar a chasquidos al entrar en los edificios (issue #488, abierto)."
       }
+    },
+    {
+      "id": "ageofcalamityrecomp",
+      "name": "Hyrule Warriors: Age of Calamity",
+      "project": "Age of Calamity Recomp",
+      "repo": "eliasm4r/AgeOfCalamityRecomp",
+      "console": "switch",
+      "description": "Age of Calamity de Switch recompilado a un juego nativo de PC a partir de tu copia (acceso anticipado): hasta 4K y 60 fps, ultrapanorámico, DLSS o FSR 3.1, generación de fotogramas, HDR, dos jugadores en pantalla partida, mods y logros.",
+      "requires": "Tu Hyrule Warriors: Age of Calamity de Switch, en una carpeta con el juego base, la actualización 1.3.0 (no vale otra) y tu prod.keys. Valen NSP, XCI, NSZ y XCZ, con cualquier nombre, y los DLC son opcionales. Gráfica con Vulkan 1.3, 8 GB de RAM (16 recomendados), procesador con SSE4.2, unos 50 GB libres para prepararlo (30 después) e internet la primera vez, para las herramientas de compilación.",
+      "tags": ["Hasta 4K", "60 fps", "Ultrapanorámico", "DLSS / FSR 3.1", "HDR", "Dos jugadores", "Mods", "Logros"],
+      "asset": "^AgeOfCalamityRecomp-.*-Windows-x64\\.zip$",
+      "links": [
+        {"label": "Discord", "url": "https://discord.gg/QynX7J6JFU"},
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/8483"},
+        {"label": "Mods y trucos", "url": "https://github.com/eliasm4r/AgeOfCalamityRecomp#mods-and-cheats"},
+        {"label": "Preguntas frecuentes", "url": "https://github.com/eliasm4r/AgeOfCalamityRecomp#faq"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-ageofcalamityrecomp-cover-a208b138.jpg",
+        "logo": "https://recomplauncher.com/media/pc-ageofcalamityrecomp-logo-6d045417.png",
+        "icon": "https://recomplauncher.com/media/pc-ageofcalamityrecomp-icon-db04d306.png"
+      },
+      "achievements": {
+        "note": "Una partida guardada con un truco encendido ya no consigue más logros; los que tenía se quedan.",
+        "sets": [
+          {
+            "folder": [
+              {"path": "{install}/dist/AgeOfCalamityRecomp/profile", "if": "{install}/dist/AgeOfCalamityRecomp/profile"},
+              {
+                "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile",
+                "if": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile"
+              },
+              {"path": "{install}/dist/AgeOfCalamityRecomp/profile"}
+            ],
+            "unlocked": {"file": "achievements.txt", "format": "lines"},
+            "list": {
+              "reader": "aoc",
+              "file": "runtime/achievements.c",
+              "looks": "runtime/ui/achievements_page.cpp",
+              "ids": "runtime/ui_text.h",
+              "texts": "runtime/ui_text.c"
+            },
+            "ref": "2f29edc3529af7b390a1633a6a63d8a73ea2c6d0",
+            "groups": {
+              "story": "Historia",
+              "hero": "Guerreros",
+              "heroes": "Guerreros",
+              "level": "Niveles",
+              "challenges": "Desafíos",
+              "beasts": "Bestias divinas",
+              "quests": "Encargos",
+              "koroks": "Kologs",
+              "chests": "Cofres",
+              "rupees": "Rupias",
+              "dlc": "Pase de expansión"
+            }
+          }
+        ]
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "game",
+            "label": "La carpeta con tu Age of Calamity 1.3.0",
+            "help": "Una carpeta con el juego base y la actualización 1.3.0 (NSP, XCI, NSZ o XCZ), tu prod.keys y, si los tienes, los DLC. Da igual cómo se llamen: el juego los reconoce por dentro. Tu copia no se cambia."
+          }
+        ],
+        "prepare": {
+          "label": "Construir el juego con tu copia (de 20 a 30 minutos la primera vez, y horas en un PC lento)",
+          "done": ["{install}/dist/AgeOfCalamityRecomp/AgeOfCalamityRecomp.exe"],
+          "options": [
+            {
+              "id": "shaders",
+              "label": "Preparar ya todos los shaders",
+              "note": "Es el paso más largo: horas en un PC lento. Sin él juegas antes, pero el juego da un tirón la primera vez que sale cada efecto."
+            }
+          ],
+          "texts": {
+            "/^(@@|ERROR: ).*$/": "",
+            "/^Check your game files\\b.*$/": "Comprobando los archivos de tu juego",
+            "/^Install the build tools\\b.*$/": "Instalando las herramientas de compilación",
+            "/^Unpack the game code\\b.*$/": "Sacando el código del juego",
+            "/^Unpack the game data\\b.*$/": "Sacando los datos del juego",
+            "/^Unpack the DLC\\b.*$/": "Sacando los DLC",
+            "/^Build for Steam Deck\\b.*$/": "Compilando el juego para Linux",
+            "/^Translate the game code for Windows\\b.*$/": "Traduciendo a C el código del juego",
+            "/^Prepare the shader translator\\b.*$/": "Preparando el traductor de shaders",
+            "/^Build for Windows\\b.*$/": "Compilando el juego",
+            "/^Put the Windows game folder together\\b.*$/": "Montando la carpeta del juego",
+            "/^Draw the Xbox and PlayStation button prompts\\b.*$/": "Dibujando los botones de Xbox y PlayStation",
+            "/^Download NVIDIA DLSS\\b.*$/": "Descargando NVIDIA DLSS",
+            "/^Prepare the shaders\\b.*$/": "Preparando los shaders",
+            "/^folder ready: .*$/": "Juego listo",
+            "tools ready": "Herramientas listas",
+            "/^.+: (\\d+) game files; prod\\.keys ok$/": "Archivos del juego: $1, y tu prod.keys",
+            "/^.+: (\\d+) game files; prod\\.keys --$/": "Archivos del juego: $1, sin prod.keys",
+            "/^(.+): skipped, the same title and version is also chosen\\b.*$/": "$1 está repetido: no lo uso",
+            "/^the game code extracted by an earlier attempt is not version 1\\.3\\.0\\b.*$/": "Lo que quedó de un intento anterior no es de la 1.3.0: lo saco otra vez",
+            "/^the romfs\\.bin of an earlier attempt is not the 1\\.3\\.0 one\\b.*$/": "Lo que quedó de un intento anterior no es de la 1.3.0: lo saco otra vez",
+            "/^downloading MSYS2 \\((\\d+) MB.*$/": "Descargando MSYS2, con el compilador ($1 MB, solo la primera vez)",
+            "/^installing the compiler and libraries into MSYS2.*$/": "Instalando el compilador en MSYS2 (1,5 GB, solo la primera vez)",
+            "/^the package download failed.*trying again in (\\d+) s$/": "La descarga ha fallado: lo intento otra vez en $1 s",
+            "/^the MSYS2 in (.+) cannot be used for the build.*$/": "El MSYS2 de $1 no sirve para compilar: no lo toco y uso uno propio",
+            "MSYS2's first start is stuck (gpg): closing it and making its keys another way": "MSYS2 se ha atascado al abrirse: lo cierro y lo intento de otra manera",
+            "/^downloading nvngx_dlss\\.dll\\b.*$/": "Descargando NVIDIA DLSS",
+            "/^no NVIDIA RTX graphics card found.*$/": "No hay una tarjeta RTX: DLSS no se descarga",
+            "a DLSS library of another version is already in the game folder: kept": "La carpeta del juego ya tiene un DLSS de otra versión: lo dejo",
+            "the shaders are already prepared for this translator": "Los shaders ya estaban preparados",
+            "/^the game folder .+ is now (.+) \\(saves and settings\\.ini kept\\)$/": "La carpeta del juego es ahora $1. Tu partida y tus ajustes siguen ahí",
+            "/^the game folder (.+) is held open by another program: .*$/": "Otro programa tiene abierta $1: copio tu partida, tus ajustes y tus mods a una carpeta nueva",
+            "/^the old game folder (.+) is deleted\\b.*$/": "Borro la carpeta vieja, $1: tu partida y tus ajustes están en la nueva",
+            "/^WARNING: (\\d+) GB of RAM.*$/": "Aviso: con $1 GB de RAM la compilación puede fallar o tardar horas",
+            "/^WARNING: Windows' Smart App Control is on.*$/": "Aviso: el Control inteligente de aplicaciones de Windows está encendido y puede bloquear el juego, que se compila en tu PC y no va firmado",
+            "/^WARNING: NVIDIA DLSS could not be downloaded.*$/": "Aviso: no se ha podido descargar NVIDIA DLSS. El juego funciona sin él",
+            "/^WARNING: the shaders could not be prepared.*$/": "Aviso: no se han podido preparar los shaders. El juego los prepara mientras juegas, con algún tirón",
+            "/^WARNING: the Xbox and PlayStation button prompts could not be made.*$/": "Aviso: no se han podido dibujar los botones de Xbox y PlayStation: quedan los de Switch",
+            "/^not enough free space on (.+): (\\d+) GB free, the build needs about (\\d+) GB$/": "No hay espacio suficiente en $1: quedan $2 GB y hacen falta unos $3 GB",
+            "/^the drive of the install folder is FAT32.*$/": "El disco del juego es FAT32 y no admite ficheros tan grandes: hace falta uno NTFS o exFAT",
+            "the game is running from this folder: close it and press the button again": "El juego está abierto: ciérralo y vuelve a prepararlo",
+            "/^could not download (.+): check the internet connection.*$/": "No se ha podido descargar $1: mira la conexión y vuelve a prepararlo",
+            "/^the download of (.+) does not match its pinned hash$/": "La descarga de $1 ha llegado mal: vuelve a prepararlo",
+            "/^could not rename the game folder (.+) to .+: close the game\\b.*$/": "No puedo cambiar $1: cierra el juego y lo que tengas abierto de esa carpeta, y vuelve a prepararlo",
+            "/^the build's own MSYS2 in (.+) does not work\\b.*$/": "El MSYS2 de $1, con el compilador, no funciona: borra esa carpeta y vuelve a prepararlo",
+            "/^MSYS2 cannot be installed in (.+): choose a folder\\b.*$/": "MSYS2 no se puede instalar en $1: usa una biblioteca sin espacios ni acentos en la ruta",
+            "/^removed the lock an interrupted install left: .*$/": "Quito el bloqueo que dejó una instalación a medias",
+            "/^the package manager of this MSYS2 is still running\\b.*$/": "El MSYS2 todavía está instalando algo: espera a que acabe y vuelve a prepararlo",
+            "/^missing (?!from the chosen folder)(.+)$/": "Falta $1: vuelve a instalar esta versión",
+            "/^SDL3\\.dll, which the game needs, is missing from (.+): an antivirus.*$/": "Falta SDL3.dll en $1. Puede que lo haya quitado un antivirus: mira su historial",
+            "/^MSYS2's first start \\(gpg\\) got stuck twice.*$/": "MSYS2 se ha atascado dos veces al abrirse. Puede que lo bloquee un antivirus: mira su historial, reinicia el PC y vuelve a prepararlo",
+            "/^MSYS2 could not start its programs \\(fork error\\).*$/": "MSYS2 no puede abrir sus programas: los bloquea un antivirus o la protección contra vulnerabilidades de Windows",
+            "/^the game folder does not exist: (.+)$/": "La carpeta $1 ya no está",
+            "/^missing from the chosen folder: prod\\.keys$/": "En esa carpeta falta tu prod.keys",
+            "/^missing from the chosen folder: the base game\\b.*update 1\\.3\\.0\\b.*$/": "En esa carpeta no están el juego base ni la actualización 1.3.0",
+            "/^(missing from the chosen folder: the base game|the base game \\(\\w+\\) is not among your NSPs)\\b.*$/": "En esa carpeta no está el juego base, o está dos veces",
+            "/^(missing from the chosen folder: update 1\\.3\\.0|update 1\\.3\\.0 \\(\\w+\\) is not among your NSPs)\\b.*$/": "En esa carpeta falta la actualización 1.3.0",
+            "/^there are no \\.nsp, \\.xci, \\.nsz or \\.xcz files\\b.*$/": "En esa carpeta no hay ningún NSP, XCI, NSZ ni XCZ",
+            "/^there is more than one update 1\\.3\\.0\\b.*$/": "En esa carpeta hay más de una actualización 1.3.0",
+            "/^(your update is another version|the extracted game code is not version 1\\.3\\.0)\\b.*$/": "Tu actualización es de otra versión: solo vale la 1.3.0",
+            "/^the merged RomFS has \\d+ bytes\\b.*$/": "Los datos no cuadran con los de la 1.3.0",
+            "/^the command ended with code (-?\\d+)$/": "Una orden de la preparación ha fallado (código $1). El motivo está en las líneas de antes",
+            "/^Unexpected ERROR: (.+)$/": "Error inesperado: $1",
+            "/^read-only system: the build tools go into a distrobox container.*$/": "Las herramientas de compilación van en un contenedor de distrobox: la primera vez tarda unos minutos",
+            "/^this system does not let the build tools be installed.*$/": "Este sistema no deja instalar las herramientas de compilación y no tiene distrobox: instálalo y vuelve a prepararlo",
+            "/^distrobox did not make the build tools' container (\\S+).*$/": "distrobox no ha podido crear el contenedor $1. El motivo está en las líneas de antes"
+          },
+          "wrong_input": [
+            {
+              "match": "the game folder does not exist:",
+              "input": "game",
+              "reason": "Esa carpeta ya no está. Elige otra vez la de tu copia."
+            },
+            {
+              "match": "missing from the chosen folder: prod\\.keys",
+              "input": "game",
+              "reason": "En esa carpeta falta tu prod.keys."
+            },
+            {
+              "match": "missing from the chosen folder: the base game .*update 1\\.3\\.0",
+              "input": "game",
+              "reason": "En esa carpeta no están el juego base ni la actualización 1.3.0."
+            },
+            {
+              "match": "missing from the chosen folder: the base game|the base game \\(\\w+\\) is not among your NSPs",
+              "input": "game",
+              "reason": "En esa carpeta no está el juego base, o está dos veces."
+            },
+            {
+              "match": "missing from the chosen folder: update 1\\.3\\.0|update 1\\.3\\.0 \\(\\w+\\) is not among your NSPs",
+              "input": "game",
+              "reason": "En esa carpeta falta la actualización 1.3.0."
+            },
+            {
+              "match": "there are no \\.nsp, \\.xci, \\.nsz or \\.xcz files",
+              "input": "game",
+              "reason": "En esa carpeta no hay ningún NSP, XCI, NSZ ni XCZ."
+            },
+            {
+              "match": "there is more than one update 1\\.3\\.0",
+              "input": "game",
+              "reason": "En esa carpeta hay más de una actualización 1.3.0: deja solo una."
+            },
+            {
+              "match": "your update is another version|the extracted game code is not version 1\\.3\\.0",
+              "input": "game",
+              "reason": "Tu actualización es de otra versión: solo vale la 1.3.0."
+            },
+            {
+              "match": "the merged RomFS has \\d+ bytes",
+              "input": "game",
+              "reason": "Los datos no cuadran con los de la 1.3.0: hacen falta el juego base sin actualizar y la actualización 1.3.0."
+            }
+          ],
+          "exit_codes": {"1": "El juego no se ha podido preparar. El motivo está en las últimas líneas."},
+          "after": "Mientras juegas, el juego manda a su autor cada 5 minutos unos datos anónimos (sistema, versión, fps, resolución y país). Se quita en Ajustes → «Compartir información»."
+        },
+        "saves_add": ["{install}/dist/AgeOfCalamityRecomp/profile/achievements.txt"],
+        "exit_codes": {
+          "70": "El juego se ha parado por un error. El motivo está en game.log, en Registros.",
+          "71": "El juego se ha cerrado por un fallo. El motivo está en game.log, en Registros."
+        },
+        "folders": {"mods": [{"path": "{install}/dist/AgeOfCalamityRecomp/mods"}]},
+        "actions": [
+          {"id": "saves", "label": "Partidas", "help": "Tu partida.", "open": "saves"},
+          {
+            "id": "backups",
+            "label": "Copias del juego",
+            "help": "Las partidas de antes, que guarda el propio juego. Se recuperan en el juego: F1 → Juego.",
+            "open": "backups"
+          },
+          {"id": "logs", "label": "Registros", "help": "Lo que se adjunta a un informe de fallo.", "open": "logs"},
+          {
+            "id": "mods",
+            "label": "Mods",
+            "help": "Cada mod, en su carpeta, con romfs, exefs o cheats dentro. Se encienden y se ordenan en el juego: F1 → Mods.",
+            "open": "mods"
+          }
+        ],
+        "settings": [
+          {
+            "id": "window",
+            "label": "Ventana",
+            "group": "Pantalla",
+            "help": "En ventana (Windowed) o a pantalla completa (Full screen). F11 también la cambia."
+          },
+          {
+            "id": "output_res",
+            "label": "Resolución del juego",
+            "group": "Pantalla",
+            "help": "El tamaño de la imagen y de la interfaz. Lo normal es 1920 x 1080; más alta, más nítida y más pesada para la gráfica. Las de 21:9 y 32:9 enseñan más escenario a los lados, y las de 16:10, arriba y abajo."
+          },
+          {
+            "id": "frame_rate",
+            "label": "Fotogramas por segundo",
+            "group": "Gráficos",
+            "help": "30 es el juego original. 60 va más fluido y usa cerca del doble de procesador. De 120 en adelante son experimentales y piden una pantalla rápida."
+          },
+          {
+            "id": "vsync",
+            "label": "Sincronización vertical",
+            "group": "Gráficos",
+            "help": "Mailbox: fluido y con poco retraso. FIFO (V-Sync): sin cortes y con algo más de retraso. Immediate: el menor retraso, pero la imagen puede cortarse."
+          },
+          {
+            "id": "render_scale",
+            "label": "Escala de la imagen 3D",
+            "group": "Gráficos",
+            "help": "Lo nítido que se ve el escenario, en porcentaje de la resolución del juego. 140 % pide el doble de gráfica que 100 %, y 200 %, cuatro veces más. Game deja el tamaño de la Switch."
+          },
+          {
+            "id": "dynamic_res",
+            "label": "Resolución dinámica",
+            "group": "Gráficos",
+            "help": "Game: en las peleas grandes, la imagen pierde nitidez un momento para mantener los fotogramas. Off: siempre nítida, pero más pesada."
+          },
+          {
+            "id": "dlaa",
+            "label": "DLAA / FSR 3.1",
+            "group": "Gráficos",
+            "help": "Limpia los bordes y quita parpadeos en la imagen 3D: con NVIDIA DLSS en las tarjetas RTX y con AMD FSR 3.1 en las demás."
+          },
+          {
+            "id": "dlaa_engine",
+            "label": "Con qué se escala",
+            "group": "Gráficos",
+            "help": "Automatic: DLSS si tu gráfica lo admite y, si no, FSR 3.1, que vale en todas."
+          },
+          {
+            "id": "fxaa",
+            "label": "FXAA",
+            "group": "Gráficos",
+            "help": "Suaviza los bordes en escalera y ablanda un poco los detalles. No se usa con DLSS ni con FSR 3.1."
+          },
+          {
+            "id": "filtering",
+            "label": "Filtrado de texturas",
+            "group": "Gráficos",
+            "help": "Mantiene nítidos el suelo y las paredes a lo lejos. Game: como en la Switch."
+          },
+          {
+            "id": "shadow_scale",
+            "label": "Calidad de las sombras",
+            "group": "Gráficos",
+            "help": "Cuanto más alta, más nítidos sus bordes y más pesada para la gráfica."
+          },
+          {
+            "id": "soft_shadows",
+            "label": "Sombras suaves",
+            "group": "Gráficos",
+            "help": "Nítidas junto a los objetos y más suaves cuanto más lejos. Con 0 quedan las del juego."
+          },
+          {
+            "id": "color_preset",
+            "label": "Colores",
+            "group": "Imagen",
+            "help": "Vivid: colores y contraste más fuertes, pensado para OLED. Clarity: algo más clara y nítida. Custom: los tuyos, con los cuatro ajustes de abajo."
+          },
+          {
+            "id": "brightness",
+            "label": "Brillo",
+            "group": "Imagen",
+            "help": "Aclara u oscurece toda la imagen. Con 0 no cambia nada."
+          },
+          {
+            "id": "contrast",
+            "label": "Contraste",
+            "group": "Imagen",
+            "help": "La diferencia entre lo claro y lo oscuro. Con 100 % no cambia nada."
+          },
+          {
+            "id": "saturation",
+            "label": "Saturación",
+            "group": "Imagen",
+            "help": "La fuerza de los colores. Con 100 % no cambia nada."
+          },
+          {
+            "id": "gamma",
+            "label": "Gamma",
+            "group": "Imagen",
+            "help": "Por debajo de 1 aclara las sombras y los tonos medios; por encima, los oscurece. Con 1 no cambia nada."
+          },
+          {
+            "id": "console_mode",
+            "label": "Modo de la consola",
+            "group": "Juego",
+            "help": "El juego se porta como con la Switch en la base (TV) o en portátil (Handheld)."
+          },
+          {
+            "id": "overlay",
+            "label": "Panel de rendimiento",
+            "group": "Juego",
+            "help": "Los fps en una esquina (FPS), o también el procesador, la gráfica, la memoria y las temperaturas (Full). F10 lo cambia mientras juegas."
+          },
+          {"id": "volume", "label": "Volumen", "group": "Sonido", "help": "El volumen general del juego."},
+          {
+            "id": "mute_background",
+            "label": "Silenciar en segundo plano",
+            "group": "Sonido",
+            "help": "Calla el juego mientras estás en otra ventana."
+          },
+          {
+            "id": "audio_surround",
+            "label": "Sonido envolvente 5.1 (experimental)",
+            "group": "Sonido",
+            "help": "Manda los seis canales del juego a un equipo 5.1. Con altavoces estéreo o auriculares, mejor en Off."
+          },
+          {
+            "id": "pad_layout",
+            "label": "Disposición de los botones",
+            "group": "Controles",
+            "help": "Qué botón hace de A. Nintendo: el de la derecha. Xbox y PlayStation: el de abajo. Automatic: según tu mando."
+          },
+          {
+            "id": "prompts",
+            "label": "Botones en pantalla",
+            "group": "Controles",
+            "help": "Los botones que enseña el juego. Uno que cambies de sitio conserva su icono."
+          },
+          {
+            "id": "vibration",
+            "label": "Vibración",
+            "group": "Controles",
+            "help": "La fuerza con la que vibra el mando. Con 0 no vibra."
+          },
+          {
+            "id": "motion",
+            "label": "Control por movimiento",
+            "group": "Controles",
+            "help": "Apunta inclinando el mando (giroscopio)."
+          },
+          {
+            "id": "gyro_calibration",
+            "label": "Calibración del giroscopio",
+            "group": "Controles",
+            "help": "Corrige la deriva que mide «Calibrar giroscopio», en el menú del juego (F1 → Controles)."
+          },
+          {
+            "id": "aim_left_stick",
+            "label": "Apuntar con el stick izquierdo",
+            "group": "Controles",
+            "help": "Con On, el stick izquierdo también apunta el arco, como en el juego original. Con Off, solo el derecho."
+          },
+          {
+            "id": "stick_deadzone",
+            "label": "Zona muerta de los sticks",
+            "group": "Controles",
+            "help": "Cuánto hay que mover un stick para que el juego lo note. Súbela si el personaje o la cámara se mueven solos."
+          },
+          {
+            "id": "invert_x",
+            "label": "Invertir la cámara (horizontal)",
+            "group": "Controles",
+            "help": "Le da la vuelta al eje horizontal del stick derecho."
+          },
+          {
+            "id": "invert_y",
+            "label": "Invertir la cámara (vertical)",
+            "group": "Controles",
+            "help": "Le da la vuelta al eje vertical del stick derecho."
+          },
+          {
+            "id": "share_info",
+            "label": "Compartir información",
+            "group": "Privacidad",
+            "help": "Cada 5 minutos, el juego manda a su autor unos datos anónimos: el sistema, la versión, los fps, la resolución y tu país. Con Off no manda nada.",
+            "choices": [
+              {"label": "Off", "set": {"diagnostics/share_info": "0"}},
+              {"label": "On", "set": {"diagnostics/share_info": "1"}}
+            ],
+            "defaults": {"diagnostics/share_info": "1"}
+          }
+        ]
+      },
+      "linux": {
+        "saves": [
+          {
+            "index": 0,
+            "spec": "{install}/dist/AgeOfCalamityRecomp/profile/save",
+            "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save",
+            "kind": "dir"
+          },
+          {
+            "index": 2,
+            "spec": "{install}/dist/AgeOfCalamityRecomp/profile/achievements.txt",
+            "path": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/achievements.txt",
+            "kind": "file"
+          }
+        ],
+        "manifest": {
+          "prepare": {"done": ["{install}/dist/AgeOfCalamityRecomp-SteamDeck/AgeOfCalamityRecomp"]},
+          "start": {"program": ["dist/AgeOfCalamityRecomp-SteamDeck/AgeOfCalamityRecomp.sh"], "args": []},
+          "config": [
+            {"id": "main", "format": "ini", "file": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/settings.ini"}
+          ],
+          "folders": {
+            "saves": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save",
+            "backups": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/profile/save-backup",
+            "logs": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/logs",
+            "mods": "{install}/dist/AgeOfCalamityRecomp-SteamDeck/mods"
+          }
+        },
+        "note": "La primera vez instala con tu sistema las herramientas de compilación y te pide tu contraseña; en SteamOS y Bazzite las mete en un contenedor de distrobox. Necesita python3. Para la Steam Deck, el proyecto propone compilarlo en un PC y copiarle la carpeta. DLSS solo está en Windows."
+      }
+    },
+    {
+      "id": "age-of-decomp",
+      "name": "Hyrule Warriors: Age of Imprisonment",
+      "project": "Age of Decomp",
+      "repo": "iCosiSenpai/age-of-decomp",
+      "console": "switch2",
+      "description": "Age of Imprisonment de Switch 2 recompilado a un juego nativo de PC a partir de tu copia (en desarrollo): hasta 4K y 60 fps, ultrapanorámico, FSR o DLSS, generación de fotogramas, HDR y mods.",
+      "requires": "Tu Hyrule Warriors: Age of Imprisonment de Switch 2 con la actualización 1.0.3, en un .nup; el DLC es opcional. El juego lee de ese fichero mientras juegas: no lo muevas ni lo borres. Procesador con AVX2, gráfica con Vulkan 1.3 y controladores recientes, 16 GB de RAM (32 recomendados) y unos 25 GB libres.",
+      "tags": ["Hasta 4K", "60 fps", "Ultrapanorámico", "DLSS / FSR", "Generación de fotogramas", "HDR", "Mods"],
+      "asset": "^AgeOfDecomp-.*-Windows-x64\\.zip$",
+      "links": [
+        {"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/26392"},
+        {"label": "Cómo poner mods", "url": "https://github.com/iCosiSenpai/age-of-decomp#mods"},
+        {
+          "label": "Ajustes, uno por uno",
+          "url": "https://github.com/iCosiSenpai/age-of-decomp/blob/main/docs/SETTINGS.md"
+        },
+        {"label": "Mandos", "url": "https://github.com/iCosiSenpai/age-of-decomp/blob/main/docs/CONTROLLERS.md"}
+      ],
+      "art": {
+        "cover": "https://recomplauncher.com/media/pc-age-of-decomp-cover-c7b680c8.jpg",
+        "hero": "https://recomplauncher.com/media/pc-age-of-decomp-hero_web-3a5e5f1b.jpg",
+        "icon": "https://recomplauncher.com/media/pc-age-of-decomp-icon-17559b53.png"
+      },
+      "achievements": {
+        "note": "Los trucos del juego (rupias, vida, experiencia…) no los quitan.",
+        "sets": [
+          {
+            "folder": "saves",
+            "unlocked": {"file": "save/*/DATA.BIN", "format": "save", "reader": "aoi"},
+            "list": {"items": "aoi"}
+          }
+        ]
+      },
+      "manifest": {
+        "inputs": [
+          {
+            "id": "nup",
+            "label": "Tu Age of Imprisonment 1.0.3 (.nup)",
+            "help": "El juego base con la actualización 1.0.3 dentro. El juego lee de este fichero mientras juegas: déjalo donde está.",
+            "versions": {"659cb288b5c5b2b49853add616c0d5bf4ea4e1ba": "1.0.3"}
+          },
+          {
+            "id": "dlc",
+            "label": "El DLC (.nup)",
+            "help": "Solo si lo volcaste aparte. Si va dentro del .nup del juego, no hace falta."
+          },
+          {
+            "id": "dlss",
+            "label": "NVIDIA DLSS",
+            "help": "nvngx_dlss.dll, el fichero de NVIDIA, si quieres DLSS en una tarjeta RTX. Sin él tienes AMD FSR."
+          }
+        ],
+        "prepare": {
+          "label": "Compilar el juego para tu PC a partir de tu copia (unos 10 minutos en un PC rápido)",
+          "options": [
+            {
+              "id": "frame_gen",
+              "label": "Generación de fotogramas de NVIDIA",
+              "note": "Descarga de NVIDIA el fichero que hace falta (7 MB). Para tarjetas GeForce RTX 40 y 50."
+            }
+          ],
+          "texts": {
+            "Checking your game file": "Comprobando el fichero del juego",
+            "Checking your copy": "Comprobando tu copia",
+            "Already built": "Ya estaba compilado",
+            "Ready to play": "Listo para jugar",
+            "Downloading NVIDIA's frame generation file": "Descargando de NVIDIA la generación de fotogramas",
+            "Checking the game files": "Comprobando los archivos del juego",
+            "Extracting the game code": "Sacando el código del juego",
+            "Preparing the game resources": "Preparando los recursos del juego",
+            "Installing DLC": "Instalando el DLC",
+            "Translating the ARM64 code to C": "Traduciendo a C el código del juego",
+            "Compiling for your PC": "Compilando el juego para tu PC",
+            "Shaders and settings": "Shaders y ajustes",
+            "/^DLC: .*$/": "",
+            "/^This \\.nup holds another game\\b.*$/": "Ese .nup es de otro juego.",
+            "/^This \\.nup does not have update 1\\.0\\.3\\b.*$/": "A ese .nup le falta la actualización 1.0.3.",
+            "This .nup has no base game.": "A ese .nup le falta el juego base.",
+            "The game code in this .nup is not that of update 1.0.3.": "El código de ese .nup no es el de la 1.0.3.",
+            "The game files in this .nup are incomplete or not those of update 1.0.3.": "Los archivos de ese .nup no están enteros o no son los de la 1.0.3.",
+            "/^This is not the supported build\\b.*$/": "Hacen falta el juego base y la actualización 1.0.3.",
+            "/^Age of Decomp cannot read this file as a \\.nup\\b.*$/": "Ese fichero no se puede leer como un .nup.",
+            "/^This is the game's \\.nup: choose your DLC dump\\b.*$/": "Ese es el .nup del juego, no el del DLC. Si tu DLC va dentro, deja este hueco vacío.",
+            "/^This \\.nup holds no DLC\\b.*$/": "Ese .nup no trae ningún DLC de este juego.",
+            "/^This \\.nup cannot be read whole\\b.*$/": "Ese .nup no se puede leer entero. Vuelve a copiarlo de tu volcado y, si sigue igual, revisa el disco.",
+            "/^This \\.nup was not copied to its end: its last (\\d+) MB are empty\\b.*$/": "Ese .nup no se copió entero: le faltan los últimos $1 MB. Vuelve a copiarlo de tu volcado.",
+            "/^This \\.nup is damaged\\b.*$/": "Ese .nup está dañado. Vuelve a copiarlo de tu volcado.",
+            "/^.+ needs (\\d+) GB free on the game folder's drive, and only ([\\d.]+) GB are free\\b.*$/": "No hay espacio suficiente en el disco del juego: hacen falta $1 GB y quedan $2 GB.",
+            "/^Missing bundle file: .+ The path is too long for Windows\\b.*$/": "La ruta de la carpeta del juego es demasiado larga para Windows: usa una biblioteca con una ruta más corta.",
+            "/^Missing bundle file: .+$/": "Faltan ficheros del programa: vuelve a instalar esta versión.",
+            "/^Bundle file changed: (.+)\\. Extract the ZIP again\\.$/": "Ha cambiado un fichero del programa ($1): vuelve a instalar esta versión."
+          },
+          "exit_codes": {
+            "2": "Age of Decomp no ha entendido la orden de preparación. El motivo está en las últimas líneas.",
+            "3": "Tu copia no vale para este juego. El motivo está en las últimas líneas.",
+            "4": "El juego no se ha podido compilar. El motivo está en las últimas líneas y, entero, en compiler.log, en la carpeta «game» del juego.",
+            "5": "La preparación se ha cancelado. Lo que ya estaba hecho se aprovecha la próxima vez."
+          }
+        },
+        "saves_exclude": ["save-backup"],
+        "groups": [
+          {"id": "Trucos", "advanced": true},
+          {"id": "Rendimiento", "advanced": true},
+          {"id": "Diagnóstico", "advanced": true}
+        ],
+        "actions": [
+          {"id": "saves", "label": "Partidas", "help": "Tu partida y las tres de antes, que guarda el propio juego."},
+          {
+            "id": "logs",
+            "label": "Registros",
+            "help": "El game-*.log más nuevo es el que se adjunta a un informe de fallo."
+          },
+          {
+            "id": "mods",
+            "label": "Mods",
+            "help": "Cada mod, en su carpeta: <nombre del mod>/romfs/… Los que cambian el código (exefs) no valen."
+          }
+        ],
+        "exit_codes": {
+          "64": "Esta versión aún no está preparada: pulsa «Preparar».",
+          "65": "No encuentro tu .nup, o no es el mismo con el que se preparó el juego. Vuelve a prepararlo y elige ese.",
+          "70": "El juego se ha parado por un error. El motivo está en el game-*.log más nuevo, en Registros.",
+          "71": "El juego se ha cerrado por un fallo. El motivo está en el game-*.log más nuevo, en Registros.",
+          "72": "El controlador de la gráfica ha parado el juego. Tu última partida sigue ahí: vuelve a abrirlo y, si se repite, actualiza el controlador.",
+          "73": "El juego ya está abierto con estas partidas: ciérralo antes de volver a abrirlo.",
+          "75": "El juego ha pedido empezar otra vez nada más abrirse: pulsa «Jugar»."
+        },
+        "settings": [
+          {
+            "id": "output_res",
+            "label": "Resolución del juego",
+            "group": "Pantalla",
+            "help": "Automatic usa la de tu pantalla si la gráfica tiene memoria para ella: 12 GB para 1440p, 16 GB para 4K y 24 GB para 5120 × 2160. Las de 21:9 y 32:9 enseñan más escenario a los lados. Con una demasiado grande para tu gráfica, el juego puede pararse al cargar."
+          },
+          {
+            "id": "fullscreen",
+            "label": "Pantalla completa",
+            "group": "Pantalla",
+            "help": "Llena la pantalla con una ventana sin bordes. F11 la cambia mientras juegas."
+          },
+          {
+            "id": "window_size",
+            "label": "Tamaño de la ventana",
+            "group": "Pantalla",
+            "help": "El que tiene cuando no está a pantalla completa."
+          },
+          {
+            "id": "fps_limit",
+            "label": "Fotogramas por segundo",
+            "group": "Pantalla",
+            "help": "60 es lo normal del juego y 30 gasta menos. 90 y 120 son experimentales y piden un procesador rápido."
+          },
+          {
+            "id": "vk_present",
+            "label": "Sincronización con la pantalla",
+            "group": "Pantalla",
+            "help": "Fast: el fotograma más nuevo y sin cortes; es la recomendada. V-Sync espera a la pantalla. Off: el menor retraso, pero la imagen puede cortarse."
+          },
+          {
+            "id": "hud_position",
+            "label": "Dónde va el marcador",
+            "group": "Pantalla",
+            "help": "En pantallas más anchas que 16:9. Middle: en el centro, como lo dibuja el juego. Edges: en los bordes. Vale desde la siguiente batalla."
+          },
+          {
+            "id": "aspect",
+            "label": "Forma de la imagen",
+            "group": "Gráficos",
+            "help": "Si la resolución del juego y tu pantalla no tienen la misma forma: con bandas negras (Black bars) o estirada (Stretch)."
+          },
+          {
+            "id": "fov",
+            "label": "Campo de visión",
+            "group": "Gráficos",
+            "help": "Cuánto escenario enseña la cámara, en porcentaje del que trae el juego."
+          },
+          {
+            "id": "movie_smooth",
+            "label": "Vídeos más fluidos",
+            "group": "Pantalla",
+            "help": "Los vídeos de la historia van a 30 imágenes por segundo: con On, el juego crea una más entre cada dos. A 30 fps no hace nada."
+          },
+          {
+            "id": "exclusive_fullscreen",
+            "label": "Pantalla completa exclusiva",
+            "group": "Pantalla",
+            "help": "Con Automatic, la gráfica puede quedarse la pantalla entera. Prueba Off si el juego da tirones o se para al cambiar de ventana con Alt+Tab."
+          },
+          {
+            "id": "perf_overlay",
+            "label": "Panel de rendimiento",
+            "group": "Gráficos",
+            "help": "Los fps y los tiempos en una esquina. F10 lo cambia mientras juegas."
+          },
+          {
+            "id": "device_profile",
+            "label": "Perfil del equipo",
+            "group": "Gráficos",
+            "help": "Steam Deck empieza con ajustes más ligeros, para consolas portátiles. Automatic lo elige en una Steam Deck."
+          },
+          {
+            "id": "render_scale",
+            "label": "Imagen 3D",
+            "group": "Gráficos",
+            "help": "Native: a la resolución del juego, lo más nítido. As on the console: como en la consola, de 1600 × 900 a 1080p; más suave y más ligera."
+          },
+          {
+            "id": "temporal",
+            "label": "Escalado",
+            "group": "Gráficos",
+            "help": "Rehace la imagen 3D con varios fotogramas: bordes más limpios y, con menos calidad, más velocidad. AMD FSR vale en casi todas las gráficas. NVIDIA DLSS pide una RTX y su fichero. En Linux aún no funciona ninguno de los dos."
+          },
+          {
+            "id": "dlss_quality",
+            "label": "Calidad de DLSS",
+            "group": "Gráficos",
+            "help": "DLAA mantiene la resolución y solo limpia los bordes. Las demás dibujan más pequeña la imagen 3D y la amplían: más velocidad y algo menos nítida."
+          },
+          {
+            "id": "fsr_quality",
+            "label": "Calidad de FSR",
+            "group": "Gráficos",
+            "help": "Native mantiene la resolución y solo limpia los bordes. Las demás dibujan más pequeña la imagen 3D y la amplían: más velocidad y algo menos nítida."
+          },
+          {
+            "id": "frame_gen",
+            "label": "Generación de fotogramas",
+            "group": "Gráficos",
+            "help": "NVIDIA DLSS crea fotogramas entre los del juego: se ve más fluido, pero responde un poco más tarde. Pide una GeForce RTX 40 o 50 y el fichero que se descarga al preparar el juego. Que el resultado no pase de los Hz de tu pantalla."
+          },
+          {
+            "id": "antialiasing",
+            "label": "Antialiasing",
+            "group": "Gráficos",
+            "help": "SMAA suaviza los bordes en escalera en cualquier gráfica y cuesta poco. Con FSR o DLSS no hace falta."
+          },
+          {
+            "id": "upscaler",
+            "label": "Ajuste a la ventana",
+            "group": "Gráficos",
+            "help": "Cómo se amplía la imagen si la ventana es más grande que la resolución del juego. AMD FSR 1 deja los bordes más nítidos que Bilinear; Lanczos es nítido y no deja halos."
+          },
+          {
+            "id": "sharpness",
+            "label": "Nitidez",
+            "group": "Gráficos",
+            "help": "La de AMD FSR, al escalar y al ajustar la imagen a la ventana. Con 0 se apaga."
+          },
+          {
+            "id": "color_preset",
+            "label": "Colores",
+            "group": "Imagen",
+            "help": "Game's own: los del juego. Vivid: más vivos. Clarity: más claros. OLED: negros más profundos. Custom: los tuyos, con los ajustes de abajo."
+          },
+          {"id": "color_brightness", "label": "Brillo", "group": "Imagen", "help": "Aclara u oscurece la imagen."},
+          {
+            "id": "color_contrast",
+            "label": "Contraste",
+            "group": "Imagen",
+            "help": "La diferencia entre lo claro y lo oscuro."
+          },
+          {"id": "color_saturation", "label": "Saturación", "group": "Imagen", "help": "La fuerza de los colores."},
+          {"id": "color_gamma", "label": "Gamma", "group": "Imagen", "help": "El brillo de los tonos medios."},
+          {
+            "id": "hdr",
+            "label": "HDR",
+            "group": "Imagen",
+            "help": "Solo si tu pantalla tiene el HDR encendido en Windows: así no apaga ni aclara el juego. La imagen es la misma, sin más rango en las luces."
+          },
+          {
+            "id": "hdr_peak_nits",
+            "label": "Brillo máximo del HDR",
+            "group": "Imagen",
+            "help": "El brillo máximo de tu pantalla."
+          },
+          {
+            "id": "hdr_game_nits",
+            "label": "Brillo del juego con HDR",
+            "group": "Imagen",
+            "help": "Lo que brilla el blanco en la imagen del juego."
+          },
+          {
+            "id": "hdr_ui_nits",
+            "label": "Brillo de los menús con HDR",
+            "group": "Imagen",
+            "help": "Lo que brilla el blanco en el menú de ajustes (Esc) y en el panel de rendimiento."
+          },
+          {"id": "lang", "label": "Idioma del juego", "group": "Juego", "help": "Automatic sigue el de tu sistema."},
+          {
+            "id": "menu_lang",
+            "label": "Idioma del menú de ajustes",
+            "group": "Juego",
+            "help": "El del menú que se abre con Esc y el del panel de rendimiento. Aún no está en español."
+          },
+          {
+            "id": "operation_mode",
+            "label": "Modo de la consola",
+            "group": "Juego",
+            "help": "Docked: como en la tele. Handheld: como en portátil, más ligero."
+          },
+          {
+            "id": "assume_focus",
+            "label": "Seguir en segundo plano",
+            "group": "Juego",
+            "help": "Con Off, el juego se para al cambiar de ventana."
+          },
+          {
+            "id": "linked_saves",
+            "label": "Regalos por otros juegos",
+            "group": "Juego",
+            "help": "Le dice al juego que tienes partidas de Age of Calamity y de Tears of the Kingdom, para que te dé sus objetos."
+          },
+          {
+            "id": "coop_60",
+            "label": "60 fps con dos jugadores",
+            "group": "Juego",
+            "help": "Con dos jugadores, el juego va a 30 fps. Con On llega hasta 60, según tu PC."
+          },
+          {
+            "id": "coop_enemies",
+            "label": "Más enemigos con dos jugadores",
+            "group": "Juego",
+            "help": "Con dos jugadores, el juego enseña menos enemigos a la vez. Con On, los mismos que con uno."
+          },
+          {
+            "id": "cheat_rupees",
+            "label": "Rupias infinitas",
+            "group": "Trucos",
+            "help": "Comprar no te quita rupias, y las que ganas se siguen sumando."
+          },
+          {
+            "id": "cheat_health",
+            "label": "Vida infinita",
+            "group": "Trucos",
+            "help": "Tus guerreros no pierden vida en la batalla."
+          },
+          {
+            "id": "cheat_battery",
+            "label": "Batería infinita",
+            "group": "Trucos",
+            "help": "Usar artilugios no gasta batería."
+          },
+          {
+            "id": "cheat_materials",
+            "label": "Más materiales",
+            "group": "Trucos",
+            "help": "Cada material que consigues cuenta 2, 5 o 10 veces, hasta lo que deja llevar el juego."
+          },
+          {
+            "id": "cheat_exp",
+            "label": "Más experiencia",
+            "group": "Trucos",
+            "help": "La experiencia que ganan tus guerreros en la batalla cuenta 2, 5 o 10 veces."
+          },
+          {
+            "id": "volume",
+            "label": "Volumen general",
+            "group": "Sonido",
+            "help": "Por encima de 100 % ayuda a unos altavoces flojos."
+          },
+          {
+            "id": "mute_unfocused",
+            "label": "Silenciar en segundo plano",
+            "group": "Sonido",
+            "help": "Calla el juego mientras tienes otra ventana delante."
+          },
+          {
+            "id": "audio_latency",
+            "label": "Búfer de sonido",
+            "group": "Sonido",
+            "help": "Súbelo si el sonido chasquea o se corta. Low es el que responde antes."
+          },
+          {
+            "id": "button_prompts",
+            "label": "Botones en pantalla",
+            "group": "Controles",
+            "help": "Automatic: los del mando que uses, o las teclas. Elige una marca si tu mando sale como otro. Game's own: los que dibuja el juego."
+          },
+          {
+            "id": "confirm_button",
+            "label": "Botón de aceptar en los menús",
+            "group": "Controles",
+            "help": "Automatic: el de abajo en los mandos de Xbox y PlayStation, y el de la derecha en los de Switch. En la batalla no cambia nada."
+          },
+          {
+            "id": "player1_type",
+            "label": "Mando del jugador 1",
+            "group": "Controles",
+            "help": "El mando de Switch que el juego cree que usas, sea cual sea el tuyo. Cámbialo solo si el juego te pide el otro."
+          },
+          {
+            "id": "player2_type",
+            "label": "Mando del jugador 2",
+            "group": "Controles",
+            "help": "El mando de Switch que el juego cree que usa el jugador 2."
+          },
+          {
+            "id": "stick_deadzone",
+            "label": "Zona muerta de los sticks",
+            "group": "Controles",
+            "help": "Súbela si la cámara o el personaje se mueven solos."
+          },
+          {
+            "id": "camera_speed",
+            "label": "Velocidad de la cámara",
+            "group": "Controles",
+            "help": "Lo rápido que la giran el stick derecho y el ratón. 100 % es la del juego."
+          },
+          {
+            "id": "mouse_sens",
+            "label": "Sensibilidad del ratón",
+            "group": "Controles",
+            "help": "Lo rápido que gira la cámara con el ratón. Con 0 no la mueve."
+          },
+          {
+            "id": "motion",
+            "label": "Control por movimiento",
+            "group": "Controles",
+            "help": "Usa el giroscopio del mando donde el juego pide movimiento."
+          },
+          {"id": "rumble_strength", "label": "Fuerza de la vibración", "group": "Controles", "help": "Con 0 no vibra."},
+          {
+            "id": "rumble_curve",
+            "label": "Curva de la vibración",
+            "group": "Controles",
+            "help": "Más baja, las vibraciones flojas se notan más. Con 1 quedan como son."
+          },
+          {
+            "id": "rumble_triggers",
+            "label": "Vibración en los gatillos",
+            "group": "Controles",
+            "help": "También mueve los motores de los gatillos, en los mandos que los tienen."
+          },
+          {
+            "id": "dualsense_haptics",
+            "label": "Vibración HD del DualSense",
+            "group": "Controles",
+            "help": "Cada vibración con el tono que le da el juego, como en la consola. Por cable o por Bluetooth. Es experimental."
+          },
+          {
+            "id": "battle_y",
+            "label": "Batalla: atacar",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_x",
+            "label": "Batalla: ataque fuerte",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_a",
+            "label": "Batalla: ataque especial",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_b",
+            "label": "Batalla: esquivar",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_zl",
+            "label": "Batalla: cubrirse",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_r",
+            "label": "Batalla: acciones especiales",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_l",
+            "label": "Batalla: L",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "battle_zr",
+            "label": "Batalla: ZR",
+            "group": "Controles",
+            "help": "El botón que lo hace en la batalla, con el nombre que tiene en un mando de Switch. Same button: el de siempre. Si eliges uno que ya usa otra acción, cambia también esa, o hará las dos."
+          },
+          {
+            "id": "pipe_prebuild",
+            "label": "Preparar los shaders al abrir",
+            "group": "Rendimiento",
+            "help": "Al abrir, prepara en segundo plano los que el juego ya usó: menos tirones al jugar."
+          },
+          {
+            "id": "xlate_prefetch",
+            "label": "Traducir antes los shaders de los efectos",
+            "group": "Rendimiento",
+            "help": "Traduce los de cada efecto antes de que salga por primera vez, para que la imagen no se pare."
+          },
+          {
+            "id": "replay_async",
+            "label": "Dibujar en un segundo hilo",
+            "group": "Rendimiento",
+            "help": "Puede dar más fps si lo que no da abasto es el procesador, con un fotograma más de retraso. Es experimental: lo recomendado es Off."
+          },
+          {
+            "id": "vk_recorder",
+            "label": "Órdenes de dibujo en su propio hilo",
+            "group": "Rendimiento",
+            "help": "Más velocidad en las escenas con muchos objetos. Automatic lo enciende, salvo en las Radeon con el controlador de AMD, donde a veces cerraba el juego (código 70)."
+          },
+          {
+            "id": "memory",
+            "label": "Memoria de los datos gráficos",
+            "group": "Rendimiento",
+            "help": "Dónde van los 4,6 GB de datos gráficos del juego. Automatic usa la memoria de vídeo si caben. Si el juego va a muy pocos fps en un PC con 16 GB de RAM, elige Video memory."
+          },
+          {
+            "id": "timer_1ms",
+            "label": "Temporizador preciso",
+            "group": "Rendimiento",
+            "help": "Le pide a Windows un temporizador de 1 ms, para que las esperas cortas del juego no se alarguen."
+          },
+          {
+            "id": "lazy_heap",
+            "label": "Memoria según haga falta",
+            "group": "Rendimiento",
+            "help": "Reserva unos 2 GB menos, con más tirones pequeños al cargar. Automatic lo usa solo si al PC le falta memoria."
+          },
+          {
+            "id": "small_memory_pools",
+            "label": "Bloques de memoria de vídeo más pequeños",
+            "group": "Rendimiento",
+            "help": "De 128 MB en vez de 256: queda menos memoria sin usar."
+          },
+          {
+            "id": "source_compress",
+            "label": "Comprimir los shaders",
+            "group": "Rendimiento",
+            "help": "Guarda comprimidos en memoria los shaders del juego."
+          },
+          {
+            "id": "astc",
+            "label": "Descompresión de texturas",
+            "group": "Rendimiento",
+            "help": "Quién descomprime las texturas. Automatic: la gráfica, si sabe leerlas; si no, un shader suyo y, si no, el procesador."
+          },
+          {
+            "id": "tex_vram_pressure",
+            "label": "Límite de memoria para las texturas",
+            "group": "Rendimiento",
+            "help": "Por encima de este porcentaje de memoria de vídeo en uso, suelta las texturas que el juego ya no necesita. Con 0 las guarda todas."
+          },
+          {
+            "id": "async_preempt",
+            "label": "Reparto entre hilos",
+            "group": "Rendimiento",
+            "help": "Cómo consigue un hilo del juego el núcleo que tiene otro. Solo para los informes de fallos."
+          },
+          {
+            "id": "free_cores",
+            "label": "Sin el límite de un hilo por núcleo",
+            "group": "Rendimiento",
+            "help": "Los hilos del juego usan cualquier núcleo a la vez. Solo para los informes de fallos: puede estropear el ritmo del juego."
+          },
+          {
+            "id": "vk_validation",
+            "label": "Validación de Vulkan",
+            "group": "Diagnóstico",
+            "help": "Solo para los informes de fallos: va mucho más lento. Pide el SDK de Vulkan."
+          },
+          {
+            "id": "trace",
+            "label": "Registro de rendimiento",
+            "group": "Diagnóstico",
+            "help": "Apunta en el registro los tiempos y la memoria, para los informes de fallos."
+          },
+          {
+            "id": "flight",
+            "label": "Caja negra",
+            "group": "Diagnóstico",
+            "help": "Guarda los últimos segundos (tiempos e imágenes pequeñas) cuando un fotograma se atasca o pulsas F8. Quedan las cinco últimas."
+          },
+          {
+            "id": "draw_crumbs",
+            "label": "Marcas en las órdenes de dibujo",
+            "group": "Diagnóstico",
+            "help": "Si la gráfica deja de responder (código 70), el registro dice qué estaba dibujando. Va algo más lento."
+          },
+          {
+            "id": "feedback",
+            "label": "Dibujos que leen su propia imagen",
+            "group": "Diagnóstico",
+            "help": "Prueba Restart pass si una Radeon deja de responder (código 70) en las peleas. Puede ir algo más lento."
+          }
+        ]
+      },
+      "linux": {
+        "manifest": {"prepare": {"program": ["AppRun"]}, "start": {"program": ["AppRun"]}},
+        "note": "El autor solo ha podido probarla en WSL, no en un Linux de verdad ni en una Steam Deck. Aún no tiene DLSS, FSR ni generación de fotogramas. Con un kernel anterior al 6.7 va más lento."
+      }
     }
   ],
   "fromLauncher": [
@@ -6616,6 +7661,20 @@
       "reason": "BitDefender marcó el programa de Windows como Gen:Variant.Lazy.759997 (issue #264, 2026-12-18). En VirusTotal, el de la v0.2.4 lo marca Trapmine, 1 de 69 antivirus (2026-12-29). El autor dice que es un falso positivo, porque el programa compila el juego en tu PC.",
       "url": "https://github.com/dguillot-gh/phantom-tracks/issues/264",
       "date": "2026-12-28"
+    },
+    {
+      "repo": "eliasm4r/AgeOfCalamityRecomp",
+      "name": "Age of Calamity Recomp",
+      "reason": "En VirusTotal, SecureAge (1 de 70 antivirus) da por malicioso AgeOfCalamityRecomp Setup.exe, el programa de instalación que trae el zip de la v0.7.8-alpha. Este launcher no lo abre: prepara el juego con el Python del mismo zip, que sale limpio (0 de 69). El zip entero también (0 de 58).",
+      "url": "https://www.virustotal.com/gui/file/f5bcf6f6af8d7a11e1c325182f741e5b7cbbf807834389a0ed216221953b6e77/detection",
+      "date": "2027-01-01"
+    },
+    {
+      "repo": "iCosiSenpai/age-of-decomp",
+      "name": "Age of Decomp",
+      "reason": "En VirusTotal, tres ficheros del zip de la v0.4.9 llevan una marca cada uno: AgeOfDecomp.exe, el programa principal (Trapmine, 1 de 70 antivirus), ninja.exe (Trapmine, 1 de 68) y Ryujinx.Common.dll (SecureAge, 1 de 70). El zip entero sale limpio (0 de 33).",
+      "url": "https://www.virustotal.com/gui/file/7c367c9a26baf1d5eedde12ff8e7ebd6b82642fff37352f77e62a70e3412c6bf/detection",
+      "date": "2027-01-01"
     }
   ],
   "achievements": {
@@ -7015,6 +8074,33 @@
       {"id": "pegatinas-250", "name": "Doscientas cincuenta pegatinas", "detail": "Consigue 250 pegatinas.", "group": "Pegatinas", "need": {"stickers": 250}},
       {"id": "pegatinas-500", "name": "Quinientas pegatinas", "detail": "Consigue 500 pegatinas.", "group": "Pegatinas", "need": {"stickers": 500}},
       {"id": "pegatinas-1000", "name": "Mil pegatinas", "detail": "Consigue 1000 pegatinas.", "group": "Pegatinas", "need": {"stickers": 1000}}
+    ],
+    "aoi": [
+      {"id": "capitulo-1", "name": "El destierro", "detail": "Termina el capítulo 1.", "group": "Historia", "need": {"chapter.1": 1}},
+      {"id": "capitulo-2", "name": "Un reino en guardia", "detail": "Termina el capítulo 2.", "group": "Historia", "need": {"chapter.2": 1}},
+      {"id": "capitulo-3", "name": "Tiempo de alianzas", "detail": "Termina el capítulo 3.", "group": "Historia", "need": {"chapter.3": 1}},
+      {"id": "capitulo-4", "name": "En pie de guerra", "detail": "Termina el capítulo 4.", "group": "Historia", "need": {"chapter.4": 1}},
+      {"id": "final", "name": "El final del destierro", "detail": "Termina la historia.", "group": "Historia", "need": {"finished": 1}},
+      {"id": "guerreros-5", "name": "Buena compañía", "detail": "Ten 5 guerreros.", "group": "Guerreros", "need": {"heroes": 5}},
+      {"id": "guerreros-10", "name": "Diez a tu lado", "detail": "Ten 10 guerreros.", "group": "Guerreros", "need": {"heroes": 10}},
+      {"id": "guerreros-15", "name": "Quince a tu lado", "detail": "Ten 15 guerreros.", "group": "Guerreros", "need": {"heroes": 15}},
+      {"id": "guerreros-19", "name": "Un ejército con nombre propio", "detail": "Ten 19 guerreros.", "group": "Guerreros", "need": {"heroes": 19}},
+      {"id": "sabios", "name": "Los cuatro sabios", "detail": "Ten a los cuatro sabios entre tus guerreros.", "group": "Guerreros", "need": {"sages": 4}},
+      {"id": "nivel-20", "name": "Ya no es la primera batalla", "detail": "Sube a un guerrero al nivel 20.", "group": "Guerreros", "need": {"level": 20}},
+      {"id": "nivel-50", "name": "A mitad de camino", "detail": "Sube a un guerrero al nivel 50.", "group": "Guerreros", "need": {"level": 50}},
+      {"id": "nivel-100", "name": "Hasta lo más alto", "detail": "Sube a un guerrero al nivel 100.", "group": "Guerreros", "need": {"level": 100}},
+      {"id": "nivel-50-10", "name": "Nadie se queda atrás", "detail": "Sube a 10 guerreros al nivel 50.", "group": "Guerreros", "need": {"heroes.50": 10}},
+      {"id": "nivel-100-5", "name": "Cinco en lo más alto", "detail": "Sube a 5 guerreros al nivel 100.", "group": "Guerreros", "need": {"heroes.100": 5}},
+      {"id": "desafios-10", "name": "Diez desafíos", "detail": "Supera 10 desafíos del mapa.", "group": "Mapa", "need": {"challenges": 10}},
+      {"id": "desafios-50", "name": "Cincuenta desafíos", "detail": "Supera 50 desafíos del mapa.", "group": "Mapa", "need": {"challenges": 50}},
+      {"id": "desafios-100", "name": "Cien desafíos", "detail": "Supera 100 desafíos del mapa.", "group": "Mapa", "need": {"challenges": 100}},
+      {"id": "desafios-150", "name": "El mapa, a tus pies", "detail": "Supera 150 desafíos del mapa.", "group": "Mapa", "need": {"challenges": 150}},
+      {"id": "encargos-10", "name": "Manos a la obra", "detail": "Completa 10 encargos del mapa.", "group": "Mapa", "need": {"requests": 10}},
+      {"id": "encargos-50", "name": "Cincuenta encargos", "detail": "Completa 50 encargos del mapa.", "group": "Mapa", "need": {"requests": 50}},
+      {"id": "encargos-100", "name": "Cien encargos", "detail": "Completa 100 encargos del mapa.", "group": "Mapa", "need": {"requests": 100}},
+      {"id": "encargos-200", "name": "Doscientos encargos", "detail": "Completa 200 encargos del mapa.", "group": "Mapa", "need": {"requests": 200}},
+      {"id": "encargos-300", "name": "Hyrule te debe una", "detail": "Completa 300 encargos del mapa.", "group": "Mapa", "need": {"requests": 300}},
+      {"id": "rupias-25000", "name": "La bolsa llena", "detail": "Ten 25 000 rupias a la vez.", "group": "Mapa", "need": {"rupees": 25000}}
     ]
   }
 }
