@@ -292,13 +292,17 @@ function runExec(file) {
 }
 const gone = (child, ms = 20000) => until(() => child.exitCode !== null || child.signalCode !== null, ms)
 
-/** Juega y espera a que el juego se cierre y se haga la copia de sus partidas. */
+/**
+ * Juega y espera a que el juego se cierre y se haga la copia de sus partidas. El .zip aparece un momento antes de que
+ * el launcher dé la copia por terminada, y hasta entonces no deja hacer nada más con ese juego: se espera también a eso.
+ */
 async function playAndBackup(app, id, markDir, label) {
   const before = newest(id)
   const n = marks(markDir).length
-  await app.call('rl:play', id, {})
-  check(await until(() => marks(markDir).length > n, 30000), `${label}: el juego se abre`)
+  const r = await app.call('rl:play', id, {})
+  check(r?.ok && (await until(() => marks(markDir).length > n, 30000)), `${label}: el juego se abre`, r?.ok ? '' : JSON.stringify(r))
   check(await until(() => newest(id) && newest(id) !== before, 60000), `${label}: al cerrarse, se hace la copia de sus partidas`, newest(id))
+  await until(async () => !(await app.call('rl:getState')).tasks[id])
   return newest(id)
 }
 
