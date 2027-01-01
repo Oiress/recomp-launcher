@@ -398,4 +398,5 @@ export async function restoreSnapshot(gameId: string, zipFile: string): Promise<
     })
   })
   await store.updateGame(gameId, { lastBackupFingerprint: meta.fingerprint })
+  await store.savesReplaced(gameId)
 }

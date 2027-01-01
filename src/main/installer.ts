@@ -11,6 +11,7 @@ import { installerMessage, isInstaller, releaseExeKind } from './exekind'
 import { USER_AGENT } from './github'
 import { ensureGameClosed, isRunning, prepareAfterUpdate } from './launcher'
 import { findExecutables, gameCtx, gameManifest, prepareDone } from './manifest'
+import { noteAchievements } from './mods'
 import { paths } from './paths'
 import { isLinux, variantOf } from './platform'
 import type { Variant } from './platformcore'
@@ -284,6 +285,7 @@ export async function uninstall(id: string, deleteFiles: boolean): Promise<void>
   if (!game) return
   if (deleteFiles && !game.adopted) await ensureGameClosed(id, 'borrar sus archivos')
   await createSnapshot(id, 'desinstalar').catch(() => null)
+  await noteAchievements(id).catch(() => undefined)
   if (deleteFiles && !game.adopted) {
     const marker = await readJson<Marker | null>(join(game.installDir, MARKER), null)
     const dir = resolve(game.installDir)

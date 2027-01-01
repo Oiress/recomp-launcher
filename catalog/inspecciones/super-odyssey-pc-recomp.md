@@ -51,7 +51,12 @@
 
 ## Logros
 
-- No encontrado (ni en el juego ni en el repositorio).
+- **El juego tiene los suyos desde hace poco, pero solo para RecompLauncher:** los manda por su canal, `RL_SESSION`, y no los guarda en ningún fichero (`docs/achievements.md`; `runtime/achievements.c` L3–15 y L344–356). Recibirlos pide un permiso por escrito que no tenemos (ver `CLAUDE.md`).
+- **Los pone el launcher: 22**, en español, con la lista `smo` del catálogo: energilunas 6, viaje 3, récords 6 y armario y recuerdos 7. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher. Se han hecho con lo que guarda la partida, sin mirar la lista del juego.
+  - Salen de `save\save_*\File?.bin`, que solo se lee (`src/main/savereaders/mario.ts`, `smo`): las energilunas, las monedas, los récords de la comba y del voleibol, los trajes, las gorras, los recuerdos y las pegatinas. Antes comprueba su suma de control.
+  - Una energiluna triple cuenta como una.
+  - El formato, de [universal-save-editor](https://github.com/Lucasifium/universal-save-editor): los datos, no su código.
+- **Comprobado con partidas de verdad** de la consola, también completas, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 
 ## Extras
 
@@ -132,6 +137,7 @@ Hecho:
   - Lleva el entorno de Jugar, con `RECOMPLAUNCHER_DATA`, así que edita el mismo `settings.ini`.
 - **Reconstrucción sin la copia:** no se pasa `--game=`.
 - **`check.file`** (`exefs/main`) y carpeta de mods.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -192,7 +198,7 @@ Inspeccionado para Linux: 2026-12-18 (release v1.4.11; código en la etiqueta `v
   - La generación de fotogramas solo está en Windows (`docs/linux.md`, l. 29-31; issue #277).
   - En `linux.manifest`, el ajuste `upscaler` queda con «Desactivado» y «FSR 2», y `frame_gen` y `dlss_mode` llevan un aviso.
 - Mods: `mods/` en la carpeta de datos (`runtime/mods.c`, l. 20). La carpeta del catálogo (`{data}/mods`) vale.
-- Logros: no tiene. Hay una propuesta abierta (#280).
+- Logros: los del launcher, como en Windows (`{data}/save`).
 - «Configuración del juego» (`--configure`) funciona igual en Linux (`runtime/main.c`, l. 321-330). Pero el launcher la quita: su `run` no tiene programa de Linux (`gameManifest`).
 - Busca versiones al abrir, salvo con `ODYSSEY_NO_UPDATE_CHECK` (`runtime/updater.c`, l. 388-390).
   - En Linux, su actualizador cambia el propio AppImage (`$APPIMAGE`) por el nuevo, con el mismo nombre (l. 668-684), sin que el launcher lo sepa.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-29",
+  "updated": "2027-01-01",
   "recomps": [
     {
       "id": "recompia",
@@ -152,7 +152,7 @@
       "console": "switch",
       "description": "Tears of the Kingdom recompilado como juego nativo de Windows a partir de tu copia: hasta 144 fps, ultrapanorámico, HDR, DLSS o FSR y mods.",
       "requires": "Tu copia de Zelda: Tears of the Kingdom para Switch: el juego base 1.0.0 (.xci, .nsp, .xcz o .nsz), la actualización 1.1.0, 1.2.1 o 1.4.3 (.nsp o .nsz) y tu prod.keys. Unos 36 GB libres al prepararlo (20 GB después).",
-      "tags": ["Hasta 144 fps", "DLSS / FSR", "Mods", "Teclado y ratón"],
+      "tags": ["Hasta 144 fps", "DLSS / FSR", "Mods", "Teclado y ratón", "Logros"],
       "asset": "^TotK-Setup-.*-windows\\.zip$",
       "links": [{"label": "Mods en GameBanana", "url": "https://gamebanana.com/games/7617"}],
       "art": {
@@ -161,6 +161,26 @@
         "logo": "https://recomplauncher.com/media/pc-totk-pc-recomp-logo-19e5bf89.png",
         "icon": "https://recomplauncher.com/media/pc-totk-pc-recomp-icon-b8ba6ec9.png",
         "accent": "#3fc1a8"
+      },
+      "achievements": {
+        "note": "Sus textos están en inglés. Algunas metas se pueden cambiar en su goals.ini: aquí salen las tuyas.",
+        "sets": [
+          {
+            "folder": "saves",
+            "unlocked": {"file": "achievements/unlocked.txt", "format": "lines"},
+            "list": {"reader": "totk", "file": "runtime/stats.c", "texts": "runtime/ui_text/en.inc", "goals": "achievements/goals.ini"},
+            "ref": "4d502eaa00c2af38cf192f66558fffe9da01c9df",
+            "groups": {
+              "story": "Historia e hitos",
+              "monsters": "Monstruos",
+              "hunting": "Caza",
+              "collection": "Colección",
+              "kitchen": "Cocina",
+              "travel": "Viajes",
+              "hero": "El héroe"
+            }
+          }
+        ]
       },
       "manifest": {
         "inputs": [
@@ -289,6 +309,20 @@
         "logo": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-logo-1a7ff554.png",
         "icon": "https://recomplauncher.com/media/pc-super-odyssey-pc-recomp-icon-44e9a43b.png",
         "accent": "#ef4444"
+      },
+      "achievements": {
+        "note": "Una energiluna triple cuenta como una.",
+        "sets": [
+          {
+            "folder": [
+              {"path": "{install}/save", "if": "{install}/extracted/exefs/main"},
+              {"path": "{local}/super-odyssey-pc-recomp/save", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main"},
+              {"path": "{data}/save"}
+            ],
+            "unlocked": {"file": "save_*/File?.bin", "format": "save", "reader": "smo"},
+            "list": {"items": "smo"}
+          }
+        ]
       },
       "manifest": {
         "prepare": {
@@ -510,6 +544,16 @@
         "logo": "https://recomplauncher.com/media/pc-mkw-recomp-logo-83a63c18.png",
         "icon": "https://recomplauncher.com/media/pc-mkw-recomp-icon-fc55a1c9.png",
         "accent": "#ff7a2f"
+      },
+      "achievements": {
+        "note": "La opción del juego que lo desbloquea todo también los da.",
+        "sets": [
+          {
+            "folder": [{"path": "{data}/profile/save"}],
+            "unlocked": {"file": "*/Play/account.sav", "format": "save", "reader": "mkworld"},
+            "list": {"items": "mkworld"}
+          }
+        ]
       },
       "manifest": {
         "inputs": [
@@ -803,6 +847,15 @@
         "icon": "https://recomplauncher.com/media/pc-pokez-arecomp-icon-ac323dc2.png",
         "accent": "#38bdf8"
       },
+      "achievements": {
+        "sets": [
+          {
+            "folder": [{"path": "{data}"}],
+            "unlocked": {"file": ["save/save_0/main", "profiles/*/save/save_0/main"], "format": "save", "reader": "za"},
+            "list": {"items": "za"}
+          }
+        ]
+      },
       "manifest": {
         "saves_add": ["{data}/profiles"],
         "prepare": {
@@ -952,6 +1005,16 @@
         "logo": "https://recomplauncher.com/media/pc-acnhrecomp-logo-2c368446.png",
         "icon": "https://recomplauncher.com/media/pc-acnhrecomp-icon-6d7e4932.png",
         "accent": "#7ccf5b"
+      },
+      "achievements": {
+        "note": "Salen de lo que el juego apunta para las millas Nook, con la fecha en que conseguiste cada uno.",
+        "sets": [
+          {
+            "folder": [{"path": "{data}/game/user/device_save"}],
+            "unlocked": {"file": "Villager?/personal.dat", "format": "save", "reader": "acnh"},
+            "list": {"items": "acnh"}
+          }
+        ]
       },
       "manifest": {
         "prepare": {
@@ -1151,6 +1214,9 @@
         "icon": "https://recomplauncher.com/media/pc-zelda64recomp-icon-9515132a.png",
         "accent": "#9b6bff"
       },
+      "achievements": {
+        "sets": [{"folder": "data", "unlocked": {"file": "saves/mm.n64.us.1.0.bin", "format": "save", "reader": "mm64"}, "list": {"items": "mm"}}]
+      },
       "manifest": {
         "folders": {
           "data": [{"path": "{install}", "if": "{install}/portable.txt"}, {"path": "{local}/Zelda64Recompiled"}],
@@ -1332,6 +1398,10 @@
         "logo": "https://recomplauncher.com/media/pc-unleashedrecomp-logo-3ca562d4.png",
         "icon": "https://recomplauncher.com/media/pc-unleashedrecomp-icon-c3826133.png",
         "accent": "#3b82f6"
+      },
+      "achievements": {
+        "note": "La lista, con sus textos y sus iconos, sale de tu copia del juego.",
+        "sets": [{"folder": "user", "unlocked": {"file": "save/ACH-DATA", "format": "x360"}, "list": {"xdbf": "{install}/patched/default.xex"}}]
       },
       "manifest": {
         "folders": {
@@ -1661,6 +1731,15 @@
         "icon": "https://recomplauncher.com/media/pc-nsmbu-recomp-icon-66b07adf.png",
         "accent": "#22b8f0"
       },
+      "achievements": {
+        "sets": [
+          {
+            "folder": [{"path": "{install}/data/nsmbu/save"}],
+            "unlocked": {"file": "common/rp_savedata.dat", "format": "save", "reader": "nsmbu"},
+            "list": {"items": "nsmbu"}
+          }
+        ]
+      },
       "manifest": {
         "inputs": [
           {
@@ -1771,6 +1850,19 @@
       "art": {
         "cover": "https://recomplauncher.com/media/pc-hookshot-cover-1fae90af.jpg",
         "icon": "https://git.magicbean.dev/MagicBeanDev/Longshot/raw/branch/main/assets/longshot-window.png"
+      },
+      "achievements": {
+        "sets": [
+          {
+            "folder": [
+              {"path": "{config}/Longshot/saves/save", "if": "{config}/Longshot/saves/save"},
+              {"path": "{local}/longshot/save", "if": "{local}/longshot/save"},
+              {"path": "{config}/Longshot/save"}
+            ],
+            "unlocked": {"file": "*/slot_*/progress.sav", "format": "save", "reader": "longshot"},
+            "list": {"items": "oot"}
+          }
+        ]
       },
       "manifest": {
         "inputs": [
@@ -1998,6 +2090,10 @@
         "logo": "https://recomplauncher.com/media/pc-shipwright-logo-d1aaa3a0.png",
         "icon": "https://recomplauncher.com/media/pc-shipwright-icon-842eaae7.png"
       },
+      "achievements": {
+        "note": "Las partidas del aleatorizador no cuentan.",
+        "sets": [{"folder": "saves", "unlocked": {"file": "file?.sav", "format": "save", "reader": "soh"}, "list": {"items": "oot"}}]
+      },
       "manifest": {
         "saves_exclude": ["*.temp"],
         "folders": {"data": "{install}", "saves": "{install}/Save", "mods": "{install}/mods", "logs": "{install}/logs"},
@@ -2057,6 +2153,10 @@
         "logo": "https://recomplauncher.com/media/pc-2ship2harkinian-logo-e5ad15c3.png",
         "icon": "https://recomplauncher.com/media/pc-2ship2harkinian-icon-74627781.png"
       },
+      "achievements": {
+        "note": "Las partidas del aleatorizador no cuentan.",
+        "sets": [{"folder": "saves", "unlocked": {"file": "file?.json", "format": "save", "reader": "2ship"}, "list": {"items": "mm"}}]
+      },
       "manifest": {
         "folders": {"data": "{install}", "saves": "{install}/saves", "mods": "{install}/mods", "logs": "{install}/logs"},
         "config": [{"id": "main", "format": "json", "file": "{install}/2ship2harkinian.json"}],
@@ -2115,6 +2215,10 @@
         "hero": "https://recomplauncher.com/media/pc-sm64coopdx-hero_web-d488db4f.jpg",
         "logo": "https://recomplauncher.com/media/pc-sm64coopdx-logo-ac786273.png",
         "icon": "https://recomplauncher.com/media/pc-sm64coopdx-icon-560f2e30.png"
+      },
+      "achievements": {
+        "note": "Cuentan las estrellas de tu partida, también las de los mods que cambian los niveles. Las que consigas en la partida de otra persona se quedan en la suya.",
+        "sets": [{"folder": "data", "unlocked": {"file": "sm64_save_file.bin", "format": "save", "reader": "sm64"}, "list": {"items": "sm64"}}]
       },
       "manifest": {
         "start": {"program": ["sm64coopdx.exe"], "args": ["--skip-update-check"]},
@@ -2227,6 +2331,9 @@
         "hero": "https://recomplauncher.com/media/pc-banjorecomp-hero_web-ed2fef19.jpg",
         "logo": "https://recomplauncher.com/media/pc-banjorecomp-logo-f4acf5ec.png",
         "icon": "https://recomplauncher.com/media/pc-banjorecomp-icon-9574d3b2.png"
+      },
+      "achievements": {
+        "sets": [{"folder": "data", "unlocked": {"file": "saves/bk.n64.us.1.0.bin", "format": "save", "reader": "bk"}, "list": {"items": "bk"}}]
       },
       "manifest": {
         "folders": {
@@ -2394,6 +2501,29 @@
         {"label": "Mods de Sonic 2", "url": "https://gamebanana.com/games/6526"},
         {"label": "Scripts decompilados", "url": "https://github.com/RSDKModding/RSDKv4-Script-Decompilation"}
       ],
+      "achievements": {
+        "note": "Sus textos están en inglés. Salen los de Sonic 1 o los de Sonic 2, según los datos que tenga el juego.",
+        "sets": [
+          {
+            "id": "s1",
+            "label": "Sonic the Hedgehog",
+            "folder": [{"path": "{install}"}],
+            "only": {"pack": "Data.rsdk", "has": "data/sprites/ghz/objects.gif"},
+            "unlocked": {"file": "UData.bin", "format": "rsdk"},
+            "list": {"file": "RSDKv4/RetroEngine.cpp", "from": "GAME_SONIC1) {", "to": "GAME_SONIC2) {", "match": "AddAchievement\\({name},\\s*{detail}\\)"},
+            "ref": "f5f1e87e2b19acc915a5e86c6057a3f5b8f7793d"
+          },
+          {
+            "id": "s2",
+            "label": "Sonic the Hedgehog 2",
+            "folder": [{"path": "{install}"}],
+            "only": {"pack": "Data.rsdk", "has": "data/sprites/ehz/objects.gif"},
+            "unlocked": {"file": "UData.bin", "format": "rsdk"},
+            "list": {"file": "RSDKv4/RetroEngine.cpp", "from": "GAME_SONIC2) {", "match": "AddAchievement\\({name},\\s*{detail}\\)"},
+            "ref": "f5f1e87e2b19acc915a5e86c6057a3f5b8f7793d"
+          }
+        ]
+      },
       "manifest": {
         "folders": {"mods": [{"path": "{install}/mods"}]},
         "config": [{"id": "main", "format": "ini", "file": "{install}/settings.ini"}],
@@ -2498,7 +2628,7 @@
       "console": "genesis",
       "description": "El motor de Sonic CD (2011), la versión rehecha para PC, consolas y móvil, reconstruido en C++. Se juega con el paquete de datos de tu copia oficial.",
       "requires": "El Data.rsdk de tu copia oficial de Sonic CD (2011), copiado en la carpeta del juego: de Steam (el original o Sonic Origins, que necesita retoques) o de las apps de Android o iOS (el mismo que uses en el móvil). Las escenas de vídeo solo funcionan con los .ogv del Sonic CD original de Steam, en la carpeta videos; sin ellos, el juego va igual.",
-      "tags": ["Plataformas", "Panorámico", "Mods"],
+      "tags": ["Plataformas", "Panorámico", "Mods", "Logros"],
       "asset": "^v3-windows-x64\\.zip$",
       "exe": ["RSDKv3.exe"],
       "saves": ["{install}/SData.bin", "{install}/UData.bin"],
@@ -2508,6 +2638,17 @@
         {"label": "Mods", "url": "https://gamebanana.com/games/6108"},
         {"label": "Scripts decompilados", "url": "https://github.com/RSDKModding/RSDKv3-Script-Decompilation"}
       ],
+      "achievements": {
+        "note": "Sus textos están en inglés, y el juego no explica qué pide cada uno.",
+        "sets": [
+          {
+            "folder": [{"path": "{install}"}],
+            "unlocked": {"file": "UData.bin", "format": "rsdk"},
+            "list": {"file": "RSDKv3/Userdata.cpp", "match": "StrCopy\\(achievements\\[(?<index>\\d+)\\]\\.name,\\s*{name}\\)"},
+            "ref": "6ecf9590d1610a79f09c047d3d3789a1ffac2eea"
+          }
+        ]
+      },
       "manifest": {
         "folders": {"mods": [{"path": "{install}/mods"}], "videos": [{"path": "{install}/videos"}]},
         "config": [{"id": "main", "format": "ini", "file": "{install}/settings.ini"}],
@@ -2653,6 +2794,11 @@
         "logo": "https://recomplauncher.com/media/pc-snap64recomp-logo-cb0c0f75.png",
         "icon": "https://recomplauncher.com/media/pc-snap64recomp-icon-86fb5b5f.png"
       },
+      "achievements": {
+        "sets": [
+          {"folder": "saves", "unlocked": {"file": ["pokemonsnap.bin", "pokemonsnap-?.bin"], "format": "save", "reader": "snap"}, "list": {"items": "snap"}}
+        ]
+      },
       "manifest": {
         "saves_exclude": ["*.temp"],
         "folders": {
@@ -2744,6 +2890,21 @@
         "hero": "https://recomplauncher.com/media/pc-dusklight-hero_web-279eabec.jpg",
         "logo": "https://recomplauncher.com/media/pc-dusklight-logo-fb061ad1.png",
         "icon": "https://recomplauncher.com/media/pc-dusklight-icon-2abff11b.png"
+      },
+      "achievements": {
+        "note": "Sus textos están en inglés.",
+        "sets": [
+          {
+            "folder": "data",
+            "unlocked": {"file": "achievements.json", "format": "json", "done": "unlocked", "progress": "progress"},
+            "list": {
+              "file": "src/dusk/achievements.cpp",
+              "match": "\\{\\s*{id},\\s*{name},\\s*{detail},\\s*AchievementCategory::(?<group>\\w+),\\s*(?:true|false),\\s*(?<goal>\\d+),"
+            },
+            "ref": "cc279a3f3098c91caedced0031e3462bdfa2373b",
+            "groups": {"Challenge": "Desafíos", "Collection": "Colección", "Misc": "Varios", "Minigame": "Minijuegos", "Glitched": "Con glitches"}
+          }
+        ]
       },
       "manifest": {
         "saves_exclude": ["backups", "*.tmp", "*.tmp-*"],
@@ -2993,6 +3154,10 @@
         "logo": "https://recomplauncher.com/media/pc-lasrecomp-logo-ea800ec4.png",
         "icon": "https://recomplauncher.com/media/pc-lasrecomp-icon-12eabdfd.png"
       },
+      "achievements": {
+        "note": "Las partidas del aleatorizador no cuentan. Tampoco hay uno por terminar la aventura, porque la partida no lo dice.",
+        "sets": [{"folder": "saves", "unlocked": {"file": "save_*/savedata?.bin", "format": "save", "reader": "las"}, "list": {"items": "las"}}]
+      },
       "manifest": {
         "start": {"env": {"LARECOMP_NO_UPDATE_CHECK": "1"}},
         "saves_exclude": ["*.pending"],
@@ -3193,6 +3358,16 @@
         "cover": "https://recomplauncher.com/media/pc-eidos-cover-ecc9b756.jpg",
         "icon": "https://raw.githubusercontent.com/Project-Holon/eidos/46abe5c92c5fead1fb72ef4d89281097b7d1ce85/assets/icon-256.png"
       },
+      "achievements": {
+        "note": "Cuentan las partidas de todos los huecos, las de Blanco y las de Negro.",
+        "sets": [
+          {
+            "folder": "data",
+            "unlocked": {"file": ["profiles/*/saves/pokeblack.sav", "profiles/*/saves/slots/save*.sav"], "format": "save", "reader": "unova"},
+            "list": {"items": "unova"}
+          }
+        ]
+      },
       "manifest": {
         "inputs": [
           {
@@ -3327,6 +3502,9 @@
         "hero": "https://recomplauncher.com/media/pc-msr2ds-hero_web-433e0345.jpg",
         "logo": "https://recomplauncher.com/media/pc-msr2ds-logo-a97e3fd6.png",
         "icon": "https://recomplauncher.com/media/pc-msr2ds-icon-bff4f38a.png"
+      },
+      "achievements": {
+        "sets": [{"folder": "saves", "unlocked": {"file": "profile?/common.bmssv", "format": "save", "reader": "samus"}, "list": {"items": "samus"}}]
       },
       "manifest": {
         "start": {"env": {"MSR_UPDATE_URL": "off"}},
@@ -3712,6 +3890,22 @@
         "logo": "https://recomplauncher.com/media/pc-uprisingrecompiled-logo-692f3340.png",
         "icon": "https://recomplauncher.com/media/pc-uprisingrecompiled-icon-43dc1673.png"
       },
+      "achievements": {
+        "note": "Sus textos están en inglés.",
+        "sets": [
+          {
+            "folder": [{"path": "{data}"}],
+            "unlocked": {"file": "achievements.json", "format": "json", "in": "unlocked", "at": "unlocked_at_unix"},
+            "list": {
+              "file": "zakuro/crates/zakuro/src/achievements.rs",
+              "match": "\\b(?<group>story|intensity9|treasure_hunt|collection)\\((?<id>\\d+),\\s*{_},\\s*{name},\\s*{detail},\\s*(?<points>\\d+),"
+            },
+            "ref": "fdb1d36fdbdaf32227506c91ad0fdc7d9032bc8f",
+            "groups": {"story": "Historia", "intensity9": "Intensidad 9.0", "treasure_hunt": "Búsqueda del tesoro", "collection": "Colección"},
+            "hidden": ["9-25", "35-51", "60-64", "77"]
+          }
+        ]
+      },
       "manifest": {
         "inputs": [
           {
@@ -3921,6 +4115,16 @@
         "logo": "https://recomplauncher.com/media/pc-letsgo-recomp-logo-1adfffd4.png",
         "icon": "https://recomplauncher.com/media/pc-letsgo-recomp-icon-15f8079f.png"
       },
+      "achievements": {
+        "note": "Cuentan las dos partidas, la de Pikachu y la de Eevee.",
+        "sets": [
+          {
+            "folder": [{"path": "{install}"}],
+            "unlocked": {"file": ["save/save_0/savedata.bin", "save-pikachu/save_0/savedata.bin"], "format": "save", "reader": "letsgo"},
+            "list": {"items": "letsgo"}
+          }
+        ]
+      },
       "manifest": {
         "folders": {
           "saves": [{"path": "{install}/save-pikachu", "if": "{install}/save-pikachu"}, {"path": "{install}/save"}],
@@ -4109,6 +4313,18 @@
         "hero": "https://recomplauncher.com/media/pc-egg-of-time-hero_web-afccb5e1.jpg",
         "logo": "https://recomplauncher.com/media/pc-egg-of-time-logo-730a461e.png",
         "icon": "https://recomplauncher.com/media/pc-egg-of-time-icon-b47cf2c9.png"
+      },
+      "achievements": {
+        "note": "Sus textos están en inglés. Si inicias sesión en RetroAchievements dentro del juego, los que consigas van allí y aquí no cuentan.",
+        "sets": [
+          {
+            "folder": [{"path": "{local}/EggOfTime", "if": "{local}/EggOfTime/local_achievements.ini"}, {"path": "{install}"}],
+            "unlocked": {"file": "local_achievements.ini", "format": "lines"},
+            "list": {"file": "runtime/local_achievements.c", "match": "\\{(?=\\s*\"(?<group>story|side|ending))\\s*{id},\\s*{name},\\s*{detail},\\s*(?<points>\\d+),"},
+            "ref": "33b03a3676aba3f73bf7718f7e595ae79827e0af",
+            "groups": {"story": "Historia", "side": "Misiones secundarias", "ending": "Finales"}
+          }
+        ]
       },
       "manifest": {
         "saves_add": ["{install}/local_achievements.ini", "{install}/controls.ini"],
@@ -4306,7 +4522,7 @@
       "console": "wiiu",
       "description": "Port nativo de The Wind Waker HD compilado en tu PC a partir de tu copia de Wii U: hasta 240 fps, hasta 4K, HDR, randomizer, estados de guardado y mods.",
       "requires": "Tu Zelda: The Wind Waker HD de Wii U (USA, Europa o Japón), versión 0, sin la actualización: un .wua de Cemu, la carpeta extraída (con code, content y meta) o una imagen .wux o .wud con la clave común de Wii U y la del disco. La primera preparación descarga un compilador de 190 MB y tarda unos minutos. Unos 5 GB libres y una gráfica con Vulkan 1.3.",
-      "tags": ["Alta tasa de fps", "Mods", "Randomizer", "Estados de guardado", "HDR"],
+      "tags": ["Alta tasa de fps", "Mods", "Randomizer", "Estados de guardado", "HDR", "Logros"],
       "asset": "^WindWakerHD-v\\d+\\.\\d+\\.\\d+-windows-x86_64\\.zip$",
       "releaseTag": "^v\\d+\\.\\d+\\.\\d+$",
       "exe": ["Wind Waker HD.exe"],
@@ -4326,6 +4542,74 @@
         "hero": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-hero_web-59136fd3.jpg",
         "logo": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-logo-7adbed8e.png",
         "icon": "https://recomplauncher.com/media/pc-zeldawwhdrecomp-icon-c6e80f15.png"
+      },
+      "achievements": {
+        "note": "Son de un mod que trae el propio juego, «Achievements», y vienen apagados: enciéndelo en sus mods. Sus textos están en inglés.",
+        "sets": [
+          {
+            "folder": "config",
+            "unlocked": {"file": "achievements.json", "format": "json", "in": "all"},
+            "list": {
+              "file": "runtime/src/mods/achievements_goals.h",
+              "match": "\\{{id},\\s*(?<group>k\\w+),\\s*(?<points>\\d+),\\s*{name},\\s*(?<detail>\"(?:[^\"\\\\\\n]|\\\\.)*\"|k\\w+),\\s*(?<arg>-?\\w+),\\s*(?<arg2>-?\\w+),",
+              "words": {
+                "0x21": "Tingle Bottle",
+                "0x22": "Wind Waker",
+                "0x25": "Grappling Hook",
+                "0x26": "Deluxe Picto Box",
+                "0x27": "Hero's Bow",
+                "0x28": "Power Bracelets",
+                "0x29": "Iron Boots",
+                "0x2A": "Magic Armor",
+                "0x2C": "Bait Bag",
+                "0x2D": "Boomerang",
+                "0x2F": "Hookshot",
+                "0x31": "Bombs",
+                "0x33": "Skull Hammer",
+                "0x34": "Deku Leaf",
+                "0x39": "Master Sword",
+                "0x3C": "Mirror Shield",
+                "0x43": "Hero's Charm",
+                "0x50": "Empty Bottle",
+                "0x77": "Swift Sail",
+                "0xAB": "wallet that holds 1,000 Rupees",
+                "0xAC": "wallet that holds 5,000 Rupees",
+                "0xAD": "bag that holds 60 bombs",
+                "0xAE": "bag that holds 99 bombs",
+                "0xAF": "quiver that holds 60 arrows",
+                "0xB0": "quiver that holds 99 arrows",
+                "-1000": "Wind's Requiem",
+                "-1001": "Ballad of Gales",
+                "-1002": "Command Melody",
+                "-1003": "Earth God's Lyric",
+                "-1004": "Wind God's Aria",
+                "-1005": "Song of Passing",
+                "kOutset": "Outset Island",
+                "kWindfall": "Windfall Island",
+                "kDragonRoost": "Dragon Roost Island",
+                "kFlightPlatform": "Flight Control Platform",
+                "kForestHaven": "Forest Haven",
+                "kPrivateOasis": "Private Oasis",
+                "kTower": "Tower of the Gods",
+                "kFortress": "Forsaken Fortress",
+                "-2": "Dragon Roost Cavern",
+                "-3": "Forbidden Woods",
+                "-4": "Tower of the Gods",
+                "-5": "Earth Temple",
+                "-6": "Wind Temple"
+              }
+            },
+            "ref": "861b440f80e01cca4902f335a13f6c3e2a7ea994",
+            "groups": {
+              "kStory": "Historia",
+              "kItems": "Objetos y mejoras",
+              "kSongs": "Canciones",
+              "kQuests": "Misiones secundarias",
+              "kCollect": "Colecciones",
+              "kGallery": "Galería Nintendo"
+            }
+          }
+        ]
       },
       "manifest": {
         "inputs": [
@@ -4663,6 +4947,9 @@
         "hero": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-hero_web-7d7c7248.jpg",
         "logo": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-logo-eda79dce.png",
         "icon": "https://recomplauncher.com/media/pc-pokepark-wiicompiled-icon-d6598443.png"
+      },
+      "achievements": {
+        "sets": [{"folder": "saves", "unlocked": {"file": "GD?", "format": "save", "reader": "pokepark"}, "list": {"items": "pokepark"}}]
       },
       "manifest": {
         "inputs": [
@@ -5503,6 +5790,22 @@
             "logo": "https://recomplauncher.com/media/pc-savagewindrecomp-logo-0e0d718b.png",
             "icon": "https://recomplauncher.com/media/pc-savagewindrecomp-icon-03502040.png"
           },
+          "achievements": {
+            "note": "El juego los trae apagados: enciéndelos en sus opciones, en «Logros».",
+            "sets": [
+              {
+                "folder": "logs",
+                "unlocked": {"file": "achievements.txt", "format": "lines"},
+                "list": {
+                  "file": "runtime/achievements_defs.c",
+                  "match": "\\{\\s*{id},\\s*{name},\\s*{detail},\\s*ACH_\\w+(?:(?=[^{}]*\\.(?<group>bonus)\\s*=\\s*true)|)[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\}"
+                },
+                "texts": {"file": "runtime/ui/i18n/es.inc", "match": "\\bT\\(\\s*{from}\\s*,\\s*{to}\\s*\\)"},
+                "ref": "3d278a69af4bdbffe62b23a0a39aa60f25a0b08f",
+                "groups": {"bonus": "Extras"}
+              }
+            ]
+          },
           "manifest": {
             "inputs": [
               {
@@ -5582,6 +5885,7 @@
               },
               "after": "La primera vez que juegues puede tardar: antes de entrar, Savage Wind precompila los shaders para tu gráfica. Esc o B lo paran, y lo hecho se queda."
             },
+            "saves_add": ["{install}/achievements.txt"],
             "saves_exclude": ["save-backups", "*.lock"],
             "folders": {"mods": "{install}/mods"},
             "settings": [
@@ -5668,7 +5972,8 @@
             "saves": [
               {"index": 0, "spec": "{install}/save", "path": "{local}/savagewind/save", "kind": "dir"},
               {"index": 1, "spec": "{install}/save-profiles", "path": "{local}/savagewind/save-profiles", "kind": "dir"},
-              {"index": 2, "spec": "{install}/save_profile.txt", "path": "{local}/savagewind/save_profile.txt", "kind": "file"}
+              {"index": 2, "spec": "{install}/save_profile.txt", "path": "{local}/savagewind/save_profile.txt", "kind": "file"},
+              {"index": 9, "spec": "{install}/achievements.txt", "path": "{local}/savagewind/achievements.txt", "kind": "file"}
             ],
             "manifest": {
               "start": {"args": ["--game"]},
@@ -5809,6 +6114,9 @@
             "hero": "https://recomplauncher.com/media/pc-triaevum-hero_web-4a765d71.jpg",
             "logo": "https://recomplauncher.com/media/pc-triaevum-logo-313f43f9.png",
             "icon": "https://recomplauncher.com/media/pc-triaevum-icon-edcdbd34.png"
+          },
+          "achievements": {
+            "sets": [{"folder": "data", "unlocked": {"file": "savedata/save0?.bin", "format": "save", "reader": "oot3d"}, "list": {"items": "oot"}}]
           },
           "manifest": {
             "inputs": [
@@ -6059,6 +6367,9 @@
             "logo": "https://recomplauncher.com/media/pc-mm3d-dekui-logo-e9ae26fb.png",
             "icon": "https://raw.githubusercontent.com/coccofresco/TriAevum/moonfall-curse-v0.5.0-alpha.1/titles/mm3d/branding/linux/hicolor/256x256/apps/io.github.coccofresco.TriAevum.MM3D.png"
           },
+          "achievements": {
+            "sets": [{"folder": "data", "unlocked": {"file": "savedata/*.bin", "format": "save", "reader": "mm3d"}, "list": {"items": "mm"}}]
+          },
           "manifest": {
             "inputs": [
               {
@@ -6306,5 +6617,404 @@
       "url": "https://github.com/dguillot-gh/phantom-tracks/issues/264",
       "date": "2026-12-28"
     }
-  ]
+  ],
+  "achievements": {
+    "oot": [
+      {"id": "esmeralda", "name": "El encargo del Árbol Deku", "detail": "Consigue la Esmeralda Kokiri.", "group": "Historia", "need": {"stone.forest": 1}},
+      {"id": "rubi", "name": "Como un goron más", "detail": "Consigue el Rubí Goron.", "group": "Historia", "need": {"stone.fire": 1}},
+      {"id": "zafiro", "name": "Dentro de Jabu-Jabu", "detail": "Consigue el Zafiro Zora.", "group": "Historia", "need": {"stone.water": 1}},
+      {"id": "piedras", "name": "Las tres piedras", "detail": "Reúne las tres Piedras Espirituales.", "group": "Historia", "need": {"stones": 3}},
+      {"id": "maestra", "name": "Siete años después", "detail": "Saca la Espada Maestra de su pedestal.", "group": "Historia", "need": {"sword.master": 1}},
+      {"id": "bosque", "name": "Silencio en el templo", "detail": "Consigue el Medallón del Bosque.", "group": "Historia", "need": {"medal.forest": 1}},
+      {"id": "fuego", "name": "La montaña en calma", "detail": "Consigue el Medallón del Fuego.", "group": "Historia", "need": {"medal.fire": 1}},
+      {"id": "agua", "name": "El lago se vuelve a llenar", "detail": "Consigue el Medallón del Agua.", "group": "Historia", "need": {"medal.water": 1}},
+      {"id": "sombra", "name": "Lo que esconde Kakariko", "detail": "Consigue el Medallón de las Sombras.", "group": "Historia", "need": {"medal.shadow": 1}},
+      {"id": "espiritu", "name": "A través del desierto", "detail": "Consigue el Medallón del Espíritu.", "group": "Historia", "need": {"medal.spirit": 1}},
+      {"id": "medallones", "name": "Seis sabios", "detail": "Reúne los seis medallones.", "group": "Historia", "need": {"medals": 6}},
+      {"id": "pruebas", "name": "Camino despejado", "detail": "Supera las seis pruebas del Castillo de Ganon.", "group": "Historia", "need": {"trials": 6}, "readers": ["soh", "oot3d"]},
+      {"id": "final", "name": "El héroe del tiempo", "detail": "Termina la aventura.", "group": "Historia", "need": {"finished": 1}, "readers": ["longshot"]},
+      {"id": "nana", "name": "Una melodía real", "detail": "Aprende la Nana de Zelda.", "group": "Canciones", "need": {"song.lullaby": 1}},
+      {"id": "ocarina", "name": "Recuerdo de Zelda", "detail": "Consigue la Ocarina del Tiempo.", "group": "Canciones", "need": {"ocarina": 2}},
+      {"id": "canciones-6", "name": "Buen oído", "detail": "Aprende seis canciones.", "group": "Canciones", "need": {"songs": 6}},
+      {"id": "canciones-12", "name": "Las doce canciones", "detail": "Aprende las doce canciones de la ocarina.", "group": "Canciones", "need": {"songs": 12}},
+      {"id": "ranas", "name": "Coro en el río", "detail": "Consigue todos los premios de las ranas del Río Zora.", "group": "Canciones", "need": {"frogs": 7}, "readers": ["soh", "oot3d"]},
+      {"id": "gancho", "name": "Un buen tirón", "detail": "Consigue el Gancho.", "group": "Objetos", "need": {"hookshot": 1}},
+      {"id": "supergancho", "name": "El doble de lejos", "detail": "Consigue el Supergancho.", "group": "Objetos", "need": {"hookshot": 2}},
+      {"id": "martillo", "name": "A martillazos", "detail": "Consigue el Martillo Megatón.", "group": "Objetos", "need": {"item.hammer": 1}},
+      {"id": "lupa", "name": "Ver lo invisible", "detail": "Consigue la Lupa de la Verdad.", "group": "Objetos", "need": {"item.lens": 1}},
+      {"id": "espejo", "name": "Reflejos", "detail": "Consigue el Escudo Espejo.", "group": "Objetos", "need": {"shield.mirror": 1}},
+      {"id": "ropa", "name": "Para cualquier terreno", "detail": "Consigue las túnicas goron y zora y las botas de hierro y voladoras.", "group": "Objetos", "need": {"tunic.goron": 1, "tunic.zora": 1, "boots.iron": 1, "boots.hover": 1}},
+      {"id": "hechizos", "name": "El poder de las diosas", "detail": "Aprende los tres hechizos de las Grandes Hadas.", "group": "Objetos", "need": {"spells": 3}},
+      {"id": "flechas", "name": "Fuego, hielo y luz", "detail": "Consigue las tres flechas mágicas.", "group": "Objetos", "need": {"arrows": 3}},
+      {"id": "biggoron", "name": "Paciencia de goron", "detail": "Consigue la Espada de Biggoron.", "group": "Objetos", "need": {"sword.biggoron": 1}},
+      {"id": "epona", "name": "Libre del rancho", "detail": "Llévate a Epona del Rancho Lon Lon.", "group": "Colección", "need": {"epona": 1}},
+      {"id": "gerudo", "name": "Paso franco", "detail": "Consigue el pase de la Fortaleza Gerudo.", "group": "Colección", "need": {"gerudo": 1}},
+      {"id": "mascaras", "name": "Vender sonrisas", "detail": "Vende las máscaras de la tienda y consigue la de la Verdad.", "group": "Colección", "need": {"truth": 1}},
+      {"id": "magia", "name": "Doble de magia", "detail": "Amplía la barra de magia.", "group": "Colección", "need": {"magic": 2}},
+      {"id": "defensa", "name": "Piel dura", "detail": "Consigue que los golpes te quiten la mitad.", "group": "Colección", "need": {"defense": 1}},
+      {"id": "guanteletes", "name": "Fuerza de oro", "detail": "Consigue los Guanteletes de Oro.", "group": "Colección", "need": {"strength": 3}},
+      {"id": "escama", "name": "A pulmón", "detail": "Consigue la Escama de Oro.", "group": "Colección", "need": {"scale": 2}},
+      {"id": "cartera", "name": "Bolsillos llenos", "detail": "Consigue la bolsa de rupias más grande.", "group": "Colección", "need": {"wallet": 2}},
+      {"id": "municion", "name": "Munición de sobra", "detail": "Consigue el carcaj y las bolsas de bombas y de semillas más grandes.", "group": "Colección", "need": {"quiver": 3, "bombbag": 3, "bulletbag": 3}},
+      {"id": "botellas", "name": "Cuatro botellas", "detail": "Consigue las cuatro botellas.", "group": "Colección", "need": {"bottles": 4}, "readers": ["soh", "oot3d"]},
+      {"id": "corazones-10", "name": "Diez corazones", "detail": "Llega a 10 corazones.", "group": "Colección", "need": {"hearts": 10}},
+      {"id": "corazones-20", "name": "Veinte corazones", "detail": "Consigue todos los corazones.", "group": "Colección", "need": {"hearts": 20}},
+      {"id": "skulltulas-10", "name": "Las primeras arañas", "detail": "Acaba con 10 skulltulas doradas.", "group": "Colección", "need": {"tokens": 10}, "readers": ["soh", "oot3d"]},
+      {"id": "skulltulas-50", "name": "Media maldición", "detail": "Acaba con 50 skulltulas doradas.", "group": "Colección", "need": {"tokens": 50}, "readers": ["soh", "oot3d"]},
+      {"id": "skulltulas-100", "name": "La maldición, rota", "detail": "Acaba con las 100 skulltulas doradas.", "group": "Colección", "need": {"tokens": 100}, "readers": ["soh", "oot3d"]}
+    ],
+    "mm": [
+      {"id": "odolwa", "name": "Agua clara", "detail": "Consigue los restos de Odolwa.", "group": "Historia", "need": {"remains.odolwa": 1}},
+      {"id": "goht", "name": "Llega la primavera", "detail": "Consigue los restos de Goht.", "group": "Historia", "need": {"remains.goht": 1}},
+      {"id": "gyorg", "name": "Se despeja la bahía", "detail": "Consigue los restos de Gyorg.", "group": "Historia", "need": {"remains.gyorg": 1}},
+      {"id": "twinmold", "name": "Descanso para Ikana", "detail": "Consigue los restos de Twinmold.", "group": "Historia", "need": {"remains.twinmold": 1}},
+      {"id": "gigantes", "name": "Los cuatro gigantes", "detail": "Reúne los restos de los cuatro jefes.", "group": "Historia", "need": {"remains": 4}},
+      {"id": "final", "name": "Amanece un nuevo día", "detail": "Termina la aventura.", "group": "Historia", "need": {"finished": 1}, "readers": ["2ship"]},
+      {"id": "fiera", "name": "La Fiera Deidad", "detail": "Consigue la Máscara de la Fiera Deidad.", "group": "Historia", "need": {"mask.fierce": 1}},
+      {"id": "curacion", "name": "Curar las penas", "detail": "Aprende la Canción de la Curación.", "group": "Canciones", "need": {"song.healing": 1}},
+      {"id": "vuelo", "name": "Alas de búho", "detail": "Aprende la Canción del Vuelo.", "group": "Canciones", "need": {"song.soaring": 1}},
+      {"id": "buhos", "name": "Los diez búhos", "detail": "Despierta a las diez estatuas de búho.", "group": "Canciones", "need": {"owls": 10}},
+      {"id": "canciones", "name": "Las diez canciones", "detail": "Aprende todas las canciones de la ocarina.", "group": "Canciones", "need": {"songs": 10}},
+      {"id": "transformaciones", "name": "Tres cuerpos nuevos", "detail": "Consigue las máscaras Deku, Goron y Zora.", "group": "Máscaras", "need": {"transformations": 3}},
+      {"id": "conejo", "name": "Orejas de conejo", "detail": "Consigue la Capucha de Conejo.", "group": "Máscaras", "need": {"mask.bunny": 1}},
+      {"id": "mascaras-10", "name": "Diez caras", "detail": "Reúne 10 máscaras.", "group": "Máscaras", "need": {"masks": 10}},
+      {"id": "gigante", "name": "A lo grande", "detail": "Consigue la Máscara del Gigante.", "group": "Máscaras", "need": {"mask.giant": 1}},
+      {"id": "pareja", "name": "Hasta el amanecer", "detail": "Reúne a Anju y a Kafei y consigue la Máscara de la Pareja.", "group": "Máscaras", "need": {"mask.couple": 1}},
+      {"id": "mascaras-20", "name": "Veinte caras", "detail": "Reúne 20 máscaras.", "group": "Máscaras", "need": {"masks": 20}},
+      {"id": "mascaras-23", "name": "Solo falta una", "detail": "Reúne las 23 máscaras que hay antes de la Luna.", "group": "Máscaras", "need": {"masks": 23}},
+      {"id": "gancho", "name": "Botín pirata", "detail": "Consigue el Gancho.", "group": "Objetos", "need": {"item.hookshot": 1}},
+      {"id": "lupa", "name": "Ver lo invisible", "detail": "Consigue la Lupa de la Verdad.", "group": "Objetos", "need": {"item.lens": 1}},
+      {"id": "barril", "name": "Manejar con cuidado", "detail": "Consigue permiso para llevar barriles de pólvora.", "group": "Objetos", "need": {"item.keg": 1}},
+      {"id": "flechas", "name": "Fuego, hielo y luz", "detail": "Consigue las tres flechas mágicas.", "group": "Objetos", "need": {"arrows": 3}},
+      {"id": "espejo", "name": "Reflejos", "detail": "Consigue el Escudo Espejo.", "group": "Objetos", "need": {"shield": 2}},
+      {"id": "dorada", "name": "Filo de oro", "detail": "Forja la Espada Dorada.", "group": "Objetos", "need": {"sword": 3}},
+      {"id": "hadas", "name": "Las Grandes Hadas", "detail": "Consigue el regalo de las cinco Grandes Hadas.", "group": "Objetos", "need": {"greatfairies": 5}},
+      {"id": "cuaderno", "name": "Gente con problemas", "detail": "Consigue el Cuaderno de los Bomber.", "group": "Colección", "need": {"notebook": 1}},
+      {"id": "cartera", "name": "Bolsillos llenos", "detail": "Consigue la bolsa de rupias más grande.", "group": "Colección", "need": {"wallet": 2}},
+      {"id": "municion", "name": "Munición de sobra", "detail": "Consigue el carcaj y la bolsa de bombas más grandes.", "group": "Colección", "need": {"quiver": 3, "bombbag": 3}},
+      {"id": "botellas", "name": "Seis botellas", "detail": "Consigue seis botellas.", "group": "Colección", "need": {"bottles": 6}},
+      {"id": "magia", "name": "Doble de magia", "detail": "Amplía la barra de magia.", "group": "Colección", "need": {"magic": 2}},
+      {"id": "defensa", "name": "Piel dura", "detail": "Consigue que los golpes te quiten la mitad.", "group": "Colección", "need": {"defense": 1}},
+      {"id": "corazones-10", "name": "Diez corazones", "detail": "Llega a 10 corazones.", "group": "Colección", "need": {"hearts": 10}},
+      {"id": "corazones-20", "name": "Veinte corazones", "detail": "Consigue todos los corazones.", "group": "Colección", "need": {"hearts": 20}}
+    ],
+    "sm64": [
+      {"id": "estrellas-1", "name": "La primera estrella", "detail": "Consigue una estrella.", "group": "Estrellas", "need": {"stars": 1}},
+      {"id": "estrellas-8", "name": "Puerta grande", "detail": "Consigue 8 estrellas.", "group": "Estrellas", "need": {"stars": 8}},
+      {"id": "estrellas-30", "name": "El castillo se abre", "detail": "Consigue 30 estrellas.", "group": "Estrellas", "need": {"stars": 30}},
+      {"id": "estrellas-50", "name": "Ya se ve la torre", "detail": "Consigue 50 estrellas.", "group": "Estrellas", "need": {"stars": 50}},
+      {"id": "estrellas-70", "name": "La escalera sí tenía fin", "detail": "Consigue 70 estrellas.", "group": "Estrellas", "need": {"stars": 70}},
+      {"id": "estrellas-100", "name": "Cien estrellas", "detail": "Consigue 100 estrellas.", "group": "Estrellas", "need": {"stars": 100}},
+      {"id": "estrellas-120", "name": "Ni una más", "detail": "Consigue las 120 estrellas.", "group": "Estrellas", "need": {"stars": 120}},
+      {"id": "bowser-1", "name": "Primer asalto", "detail": "Gana a Bowser en el mundo oscuro y consigue su llave.", "group": "Castillo", "need": {"bowser1": 1}},
+      {"id": "bowser-2", "name": "Segundo asalto", "detail": "Gana a Bowser en el mar de fuego y consigue su llave.", "group": "Castillo", "need": {"bowser2": 1}},
+      {"id": "gorra-alada", "name": "Con alas", "detail": "Pulsa el interruptor de la gorra alada.", "group": "Castillo", "need": {"wing": 1}},
+      {"id": "gorras", "name": "Tres gorras", "detail": "Pulsa los interruptores de las tres gorras.", "group": "Castillo", "need": {"caps": 3}},
+      {"id": "tobogan", "name": "El tobogán de la princesa", "detail": "Consigue las dos estrellas del tobogán secreto.", "group": "Castillo", "need": {"slide": 2}},
+      {"id": "toad", "name": "Charlas de pasillo", "detail": "Consigue las tres estrellas que guardan los Toad.", "group": "Castillo", "need": {"toad": 3}},
+      {"id": "mips", "name": "Detrás del conejo", "detail": "Atrapa las dos veces al conejo del sótano.", "group": "Castillo", "need": {"mips": 2}},
+      {"id": "secretas", "name": "Los secretos del castillo", "detail": "Consigue las 15 estrellas secretas.", "group": "Castillo", "need": {"secret": 15}},
+      {"id": "mundo-1", "name": "Mundo completo", "detail": "Consigue las siete estrellas de un mundo.", "group": "Mundos", "need": {"courses": 1}},
+      {"id": "mundos-5", "name": "Cinco mundos completos", "detail": "Consigue las siete estrellas de cinco mundos.", "group": "Mundos", "need": {"courses": 5}},
+      {"id": "mundos-15", "name": "Todos los cuadros", "detail": "Consigue las siete estrellas de los quince mundos.", "group": "Mundos", "need": {"courses": 15}},
+      {"id": "cien-1", "name": "Cien monedas", "detail": "Consigue la estrella de las cien monedas de un mundo.", "group": "Mundos", "need": {"hundred": 1}},
+      {"id": "cien-15", "name": "Mil quinientas monedas", "detail": "Consigue la estrella de las cien monedas de los quince mundos.", "group": "Mundos", "need": {"hundred": 15}},
+      {"id": "monedas-150", "name": "Ni una por el suelo", "detail": "Sal de un mundo con una estrella y 150 monedas.", "group": "Mundos", "need": {"coins": 150}}
+    ],
+    "bk": [
+      {"id": "movimientos", "name": "Nada más que aprender", "detail": "Aprende todos los movimientos.", "group": "Aventura", "need": {"moves": 19}},
+      {"id": "mundos-3", "name": "Tres puzles", "detail": "Completa los puzles de tres mundos.", "group": "Aventura", "need": {"worlds": 3}},
+      {"id": "mundos-9", "name": "Nueve puzles", "detail": "Completa los puzles de los nueve mundos.", "group": "Aventura", "need": {"worlds": 9}},
+      {"id": "transformaciones", "name": "Magia de calavera", "detail": "Paga a Mumbo sus cinco transformaciones.", "group": "Aventura", "need": {"spells": 5}},
+      {"id": "estaciones", "name": "Las cuatro estaciones", "detail": "Abre las cuatro estaciones del bosque.", "group": "Aventura", "need": {"seasons": 4}},
+      {"id": "cheato", "name": "Un libro con trucos", "detail": "Encuentra a Cheato las tres veces.", "group": "Aventura", "need": {"cheato": 3}},
+      {"id": "concurso", "name": "Con premio", "detail": "Gana el concurso de Gruntilda.", "group": "Aventura", "need": {"furnace": 1}},
+      {"id": "final", "name": "Cae la bruja", "detail": "Derrota a Gruntilda.", "group": "Aventura", "need": {"finished": 1}},
+      {"id": "piezas-1", "name": "La primera pieza", "detail": "Consigue una pieza de puzle.", "group": "Colección", "need": {"jiggies": 1}},
+      {"id": "piezas-25", "name": "Veinticinco piezas", "detail": "Consigue 25 piezas de puzle.", "group": "Colección", "need": {"jiggies": 25}},
+      {"id": "piezas-50", "name": "Cincuenta piezas", "detail": "Consigue 50 piezas de puzle.", "group": "Colección", "need": {"jiggies": 50}},
+      {"id": "piezas-75", "name": "Setenta y cinco piezas", "detail": "Consigue 75 piezas de puzle.", "group": "Colección", "need": {"jiggies": 75}},
+      {"id": "piezas-100", "name": "El puzle entero", "detail": "Consigue las 100 piezas de puzle.", "group": "Colección", "need": {"jiggies": 100}},
+      {"id": "notas-100", "name": "Cien notas", "detail": "Reúne 100 notas entre todos los mundos.", "group": "Colección", "need": {"notes": 100}},
+      {"id": "notas-450", "name": "Media partitura", "detail": "Reúne 450 notas.", "group": "Colección", "need": {"notes": 450}},
+      {"id": "notas-810", "name": "A las puertas de la bruja", "detail": "Reúne 810 notas.", "group": "Colección", "need": {"notes": 810}},
+      {"id": "notas-900", "name": "La partitura entera", "detail": "Reúne las 900 notas.", "group": "Colección", "need": {"notes": 900}},
+      {"id": "panales-6", "name": "Un panal más", "detail": "Encuentra seis panales vacíos.", "group": "Colección", "need": {"honeycombs": 6}},
+      {"id": "panales-24", "name": "La colmena entera", "detail": "Encuentra los 24 panales vacíos.", "group": "Colección", "need": {"honeycombs": 24}},
+      {"id": "miel", "name": "Doble de miel", "detail": "Duplica la barra de energía.", "group": "Colección", "need": {"health": 1}},
+      {"id": "calaveras-50", "name": "Bolsa de calaveras", "detail": "Encuentra 50 fichas de Mumbo.", "group": "Colección", "need": {"tokens": 50}},
+      {"id": "calaveras-100", "name": "Cien calaveras", "detail": "Encuentra 100 fichas de Mumbo.", "group": "Colección", "need": {"tokens": 100}},
+      {"id": "perfecto-1", "name": "Un mundo perfecto", "detail": "Consigue las 100 notas y las 10 piezas de un mundo.", "group": "Colección", "need": {"perfect": 1}},
+      {"id": "perfecto-9", "name": "Nueve mundos perfectos", "detail": "Consigue las 100 notas y las 10 piezas de los nueve mundos.", "group": "Colección", "need": {"perfect": 9}}
+    ],
+    "snap": [
+      {"id": "primero", "name": "Primer carrete", "detail": "Termina tu primer recorrido.", "group": "Recorridos", "need": {"first": 1}},
+      {"id": "rio", "name": "Río abajo", "detail": "Abre el recorrido del río.", "group": "Recorridos", "need": {"course": 3}},
+      {"id": "senales", "name": "Las seis señales", "detail": "Fotografía la señal Pokémon de los seis recorridos.", "group": "Recorridos", "need": {"signs": 6}},
+      {"id": "nube", "name": "Por encima de las nubes", "detail": "Abre la Nube Arcoíris.", "group": "Recorridos", "need": {"course": 6}},
+      {"id": "creditos", "name": "Fin del viaje", "detail": "Llega a los créditos.", "group": "Recorridos", "need": {"credits": 1}},
+      {"id": "comida", "name": "El cebo perfecto", "detail": "Consigue la comida Pokémon.", "group": "Equipo", "need": {"apple": 1}},
+      {"id": "bolas", "name": "A despertar", "detail": "Consigue las bolas que molestan a los Pokémon.", "group": "Equipo", "need": {"ball": 1}},
+      {"id": "flauta", "name": "Música, por favor", "detail": "Consigue la Poké Flauta.", "group": "Equipo", "need": {"flute": 1}},
+      {"id": "motor", "name": "Pisa el acelerador", "detail": "Consigue el motor que acelera el Zero-One.", "group": "Equipo", "need": {"dash": 1}},
+      {"id": "especies-10", "name": "Diez especies", "detail": "Ten en el informe fotos de 10 Pokémon.", "group": "Informe", "need": {"pokemon": 10}},
+      {"id": "especies-25", "name": "Veinticinco especies", "detail": "Ten en el informe fotos de 25 Pokémon.", "group": "Informe", "need": {"pokemon": 25}},
+      {"id": "especies-40", "name": "Cuarenta especies", "detail": "Ten en el informe fotos de 40 Pokémon.", "group": "Informe", "need": {"pokemon": 40}},
+      {"id": "especies-63", "name": "El informe completo", "detail": "Ten en el informe fotos de los 63 Pokémon.", "group": "Informe", "need": {"pokemon": 63}},
+      {"id": "foto-4000", "name": "Foto de portada", "detail": "Consigue 4000 puntos con una sola foto.", "group": "Informe", "need": {"best": 4000}},
+      {"id": "puntos-72500", "name": "Buen ojo", "detail": "Llega a 72 500 puntos en el informe.", "group": "Informe", "need": {"score": 72500}},
+      {"id": "puntos-130000", "name": "Ojo profesional", "detail": "Llega a 130 000 puntos en el informe.", "group": "Informe", "need": {"score": 130000}},
+      {"id": "puntos-200000", "name": "De exposición", "detail": "Llega a 200 000 puntos en el informe.", "group": "Informe", "need": {"score": 200000}},
+      {"id": "pikachu", "name": "Sonríe, Pikachu", "detail": "Fotografía a Pikachu.", "group": "Retratos", "need": {"p25": 1}},
+      {"id": "snorlax", "name": "Sin hacer ruido", "detail": "Fotografía a Snorlax.", "group": "Retratos", "need": {"p143": 1}},
+      {"id": "charizard", "name": "De la lava", "detail": "Fotografía a Charizard.", "group": "Retratos", "need": {"p6": 1}},
+      {"id": "gyarados", "name": "Salto de agua", "detail": "Fotografía a Gyarados.", "group": "Retratos", "need": {"p130": 1}},
+      {"id": "dragonite", "name": "Remolino", "detail": "Fotografía a Dragonite.", "group": "Retratos", "need": {"p149": 1}},
+      {"id": "aves", "name": "Tres aves legendarias", "detail": "Fotografía a Articuno, a Zapdos y a Moltres.", "group": "Retratos", "need": {"p144": 1, "p145": 1, "p146": 1}},
+      {"id": "mew", "name": "Detrás de la burbuja", "detail": "Fotografía a Mew.", "group": "Retratos", "need": {"p151": 1}}
+    ],
+    "pokepark": [
+      {"id": "prisma-1", "name": "Un trozo de cielo", "detail": "Consigue un trozo del prisma.", "group": "Prisma", "need": {"prisms": 1}},
+      {"id": "prisma-7", "name": "Medio prisma", "detail": "Consigue 7 trozos del prisma.", "group": "Prisma", "need": {"prisms": 7}},
+      {"id": "prisma-14", "name": "Entero y sin grietas", "detail": "Consigue los 14 trozos del prisma.", "group": "Prisma", "need": {"prisms": 14}},
+      {"id": "mew", "name": "Amistad por las nubes", "detail": "Consigue la amistad de Mew.", "group": "Prisma", "need": {"mew": 1}},
+      {"id": "amigos-10", "name": "Caras conocidas", "detail": "Consigue la amistad de 10 Pokémon.", "group": "Amigos", "need": {"friends": 10}},
+      {"id": "amigos-25", "name": "Una buena pandilla", "detail": "Consigue la amistad de 25 Pokémon.", "group": "Amigos", "need": {"friends": 25}},
+      {"id": "amigos-50", "name": "Agenda llena", "detail": "Consigue la amistad de 50 Pokémon.", "group": "Amigos", "need": {"friends": 50}},
+      {"id": "amigos-100", "name": "El alma del parque", "detail": "Consigue la amistad de 100 Pokémon.", "group": "Amigos", "need": {"friends": 100}},
+      {"id": "amigos-150", "name": "Te saludan en todas partes", "detail": "Consigue la amistad de 150 Pokémon.", "group": "Amigos", "need": {"friends": 150}},
+      {"id": "amigos-193", "name": "No falta nadie", "detail": "Consigue la amistad de los 193 Pokémon.", "group": "Amigos", "need": {"friends": 193}},
+      {"id": "marcas-10", "name": "Otra vuelta", "detail": "Supera 10 marcas en las atracciones: cuenta una por cada Pokémon.", "group": "Atracciones", "need": {"records": 10}},
+      {"id": "marcas-50", "name": "Abono de temporada", "detail": "Supera 50 marcas en las atracciones.", "group": "Atracciones", "need": {"records": 50}},
+      {"id": "marcas-120", "name": "Sin hacer cola", "detail": "Supera 120 marcas en las atracciones.", "group": "Atracciones", "need": {"records": 120}},
+      {"id": "atraccion-entera", "name": "Que pase el siguiente", "detail": "Supera la marca de una atracción con todos los Pokémon que participan.", "group": "Atracciones", "need": {"full": 1}},
+      {"id": "atracciones-todas", "name": "Hora de cerrar", "detail": "Supera las marcas de las 14 atracciones con todos los Pokémon que participan.", "group": "Atracciones", "need": {"full": 14}},
+      {"id": "rayo", "name": "Alto voltaje", "detail": "Sube el Rayo al máximo.", "group": "Entrenamiento", "need": {"thunderbolt": 3}},
+      {"id": "cola", "name": "Un buen coletazo", "detail": "Sube la Cola Férrea al máximo.", "group": "Entrenamiento", "need": {"irontail": 3}},
+      {"id": "carrera", "name": "Patas ligeras", "detail": "Sube la carrera al máximo.", "group": "Entrenamiento", "need": {"dash": 3}},
+      {"id": "doble-carrera", "name": "Segundo impulso", "detail": "Aprende la doble carrera.", "group": "Entrenamiento", "need": {"doubledash": 1}},
+      {"id": "vida", "name": "Mucho aguante", "detail": "Sube la vida al máximo.", "group": "Entrenamiento", "need": {"health": 3}},
+      {"id": "taxi-1", "name": "Primer vuelo", "detail": "Abre una parada del taxi de Drifblim.", "group": "Parque", "need": {"taxis": 1}},
+      {"id": "taxi-8", "name": "Taxi a todas partes", "detail": "Abre las ocho paradas del taxi de Drifblim.", "group": "Parque", "need": {"taxis": 8}}
+    ],
+    "las": [
+      {"id": "espada", "name": "Una espada en la playa", "detail": "Recupera tu espada.", "group": "Aventura", "need": {"item.sword": 1}},
+      {"id": "instrumento-1", "name": "Suena la primera nota", "detail": "Consigue un instrumento de las sirenas.", "group": "Aventura", "need": {"instruments": 1}},
+      {"id": "instrumentos-4", "name": "Media orquesta", "detail": "Consigue cuatro instrumentos de las sirenas.", "group": "Aventura", "need": {"instruments": 4}},
+      {"id": "instrumentos-8", "name": "La orquesta al completo", "detail": "Consigue los ocho instrumentos de las sirenas.", "group": "Aventura", "need": {"instruments": 8}},
+      {"id": "balada", "name": "La canción de Marin", "detail": "Aprende la Balada del Pez del Viento.", "group": "Aventura", "need": {"song.ballad": 1}},
+      {"id": "canciones", "name": "Tres canciones", "detail": "Aprende las tres canciones de la ocarina.", "group": "Aventura", "need": {"songs": 3}},
+      {"id": "pluma", "name": "De un salto", "detail": "Consigue la Pluma de Roc.", "group": "Objetos", "need": {"item.feather": 1}},
+      {"id": "botas", "name": "A la carrera", "detail": "Consigue las Botas de Pegaso.", "group": "Objetos", "need": {"item.boots": 1}},
+      {"id": "gancho", "name": "Un buen tirón", "detail": "Consigue el gancho.", "group": "Objetos", "need": {"item.hookshot": 1}},
+      {"id": "aletas", "name": "Al agua", "detail": "Consigue las aletas.", "group": "Objetos", "need": {"key.flippers": 1}},
+      {"id": "vara", "name": "Lluvia de fuego", "detail": "Consigue la vara mágica.", "group": "Objetos", "need": {"item.rod": 1}},
+      {"id": "bumeran", "name": "Ida y vuelta", "detail": "Consigue el bumerán.", "group": "Objetos", "need": {"item.boomerang": 1}},
+      {"id": "espejo", "name": "Reflejos", "detail": "Consigue el Escudo Espejo.", "group": "Objetos", "need": {"upgrade.mirror": 1}},
+      {"id": "espada-2", "name": "Filo de caracolas", "detail": "Consigue la espada de la mansión de las caracolas.", "group": "Objetos", "need": {"upgrade.sword2": 1}},
+      {"id": "tunica", "name": "Cambio de color", "detail": "Consigue la túnica roja o la azul.", "group": "Objetos", "need": {"tunics": 1}},
+      {"id": "municion", "name": "Munición de sobra", "detail": "Amplía las bolsas de polvos, de bombas y de flechas.", "group": "Objetos", "need": {"upgrade.powder2": 1, "upgrade.bombs2": 1, "upgrade.arrows2": 1}},
+      {"id": "trueque", "name": "De mano en mano", "detail": "Completa la cadena de trueques.", "group": "Colección", "need": {"trade": 14}},
+      {"id": "caracolas-5", "name": "Caracolas en el bolsillo", "detail": "Encuentra 5 caracolas.", "group": "Colección", "need": {"seashells": 5}},
+      {"id": "caracolas-25", "name": "Ruido de mar", "detail": "Encuentra 25 caracolas.", "group": "Colección", "need": {"seashells": 25}},
+      {"id": "caracolas-50", "name": "La playa entera", "detail": "Encuentra las 50 caracolas.", "group": "Colección", "need": {"seashells": 50}},
+      {"id": "hojas", "name": "Las hojas del castillo", "detail": "Encuentra las cinco hojas doradas.", "group": "Colección", "need": {"leaves": 5}},
+      {"id": "figuras", "name": "Estantería llena", "detail": "Consigue las diez figuras de la tienda de juegos.", "group": "Colección", "need": {"figures": 10}},
+      {"id": "botellas", "name": "Tres botellas", "detail": "Consigue las tres botellas.", "group": "Colección", "need": {"bottles": 3}},
+      {"id": "piezas-16", "name": "Medio camino", "detail": "Encuentra 16 piezas de corazón.", "group": "Colección", "need": {"heartpieces": 16}},
+      {"id": "piezas-32", "name": "Todas las piezas", "detail": "Encuentra las 32 piezas de corazón.", "group": "Colección", "need": {"heartpieces": 32}},
+      {"id": "corazones-10", "name": "Diez corazones", "detail": "Llega a 10 corazones.", "group": "Colección", "need": {"hearts": 10}},
+      {"id": "corazones-20", "name": "Veinte corazones", "detail": "Consigue todos los corazones.", "group": "Colección", "need": {"hearts": 20}}
+    ],
+    "nsmbu": [
+      {"id": "estrellas-10", "name": "Diez monedas estrella", "detail": "Consigue 10 monedas estrella.", "group": "Monedas estrella", "need": {"stars": 10}},
+      {"id": "estrellas-50", "name": "Cincuenta monedas estrella", "detail": "Consigue 50 monedas estrella.", "group": "Monedas estrella", "need": {"stars": 50}},
+      {"id": "estrellas-100", "name": "Cien monedas estrella", "detail": "Consigue 100 monedas estrella.", "group": "Monedas estrella", "need": {"stars": 100}},
+      {"id": "estrellas-200", "name": "Doscientas monedas estrella", "detail": "Consigue 200 monedas estrella.", "group": "Monedas estrella", "need": {"stars": 200}},
+      {"id": "estrellas-246", "name": "Todas y cada una", "detail": "Consigue las 246 monedas estrella.", "group": "Monedas estrella", "need": {"stars": 246}},
+      {"id": "final", "name": "Sin perder la calma", "detail": "Consigue las tres monedas estrella de la batalla final.", "group": "Monedas estrella", "need": {"final": 3}},
+      {"id": "mundo-1", "name": "Mundo 1, limpio", "detail": "Consigue las 24 monedas estrella del mundo 1.", "group": "Mundos", "need": {"w1": 24}},
+      {"id": "mundo-2", "name": "Mundo 2, limpio", "detail": "Consigue las 27 monedas estrella del mundo 2.", "group": "Mundos", "need": {"w2": 27}},
+      {"id": "mundo-3", "name": "Mundo 3, limpio", "detail": "Consigue las 27 monedas estrella del mundo 3.", "group": "Mundos", "need": {"w3": 27}},
+      {"id": "mundo-4", "name": "Mundo 4, limpio", "detail": "Consigue las 27 monedas estrella del mundo 4.", "group": "Mundos", "need": {"w4": 27}},
+      {"id": "mundo-5", "name": "Mundo 5, limpio", "detail": "Consigue las 36 monedas estrella del mundo 5.", "group": "Mundos", "need": {"w5": 36}},
+      {"id": "mundo-6", "name": "Mundo 6, limpio", "detail": "Consigue las 30 monedas estrella del mundo 6.", "group": "Mundos", "need": {"w6": 30}},
+      {"id": "mundo-7", "name": "Mundo 7, limpio", "detail": "Consigue las 30 monedas estrella del mundo 7.", "group": "Mundos", "need": {"w7": 30}},
+      {"id": "mundo-8", "name": "Mundo 8, limpio", "detail": "Consigue las 18 monedas estrella del mundo 8.", "group": "Mundos", "need": {"w8": 18}},
+      {"id": "mundo-9", "name": "Mundo 9, limpio", "detail": "Consigue las 27 monedas estrella del mundo 9.", "group": "Mundos", "need": {"w9": 27}},
+      {"id": "vidas", "name": "De sobra", "detail": "Llega a 99 vidas.", "group": "Mundos", "need": {"lives": 99}},
+      {"id": "luigi-10", "name": "El turno de Luigi", "detail": "Consigue 10 monedas estrella con Luigi.", "group": "New Super Luigi U", "need": {"luigi.stars": 10}},
+      {"id": "luigi-100", "name": "Cien contra el reloj", "detail": "Consigue 100 monedas estrella con Luigi.", "group": "New Super Luigi U", "need": {"luigi.stars": 100}},
+      {"id": "luigi-246", "name": "Ni Mario", "detail": "Consigue las 246 monedas estrella con Luigi.", "group": "New Super Luigi U", "need": {"luigi.stars": 246}}
+    ],
+    "samus": [
+      {"id": "morfosfera", "name": "Hecha una bola", "detail": "Consigue la Morfosfera.", "group": "Habilidades", "need": {"morphball": 1}},
+      {"id": "escaneo", "name": "Lo que no se ve", "detail": "Consigue el pulso de escaneo.", "group": "Habilidades", "need": {"scan": 1}},
+      {"id": "arana", "name": "Por las paredes", "detail": "Consigue la Aracnosfera.", "group": "Habilidades", "need": {"spiderball": 1}},
+      {"id": "hielo", "name": "Bajo cero", "detail": "Consigue el rayo de hielo.", "group": "Habilidades", "need": {"ice": 1}},
+      {"id": "enganche", "name": "Siempre hay de dónde tirar", "detail": "Consigue el rayo de enganche.", "group": "Habilidades", "need": {"grapple": 1}},
+      {"id": "climatico", "name": "Ropa de abrigo", "detail": "Consigue el traje climático.", "group": "Habilidades", "need": {"varia": 1}},
+      {"id": "salto-espacial", "name": "Sin tocar el suelo", "detail": "Consigue el Salto Espacial.", "group": "Habilidades", "need": {"spacejump": 1}},
+      {"id": "gravitatorio", "name": "Como en casa bajo el agua", "detail": "Consigue el traje gravitatorio.", "group": "Habilidades", "need": {"gravity": 1}},
+      {"id": "barrena", "name": "Todo filo", "detail": "Consigue el Ataque Barrena.", "group": "Habilidades", "need": {"screwattack": 1}},
+      {"id": "rayos", "name": "Arsenal de rayos", "detail": "Consigue los rayos de hielo, de ondas, Spazer y de plasma.", "group": "Habilidades", "need": {"beams": 4}},
+      {"id": "aeion", "name": "Energía Aeion", "detail": "Consigue las cuatro habilidades Aeion.", "group": "Habilidades", "need": {"aeion": 4}},
+      {"id": "todo", "name": "Equipo completo", "detail": "Consigue todas las habilidades.", "group": "Habilidades", "need": {"abilities": 19}},
+      {"id": "metroid-1", "name": "Empieza la caza", "detail": "Acaba con un metroid.", "group": "Metroids", "need": {"metroids": 1}},
+      {"id": "metroids-10", "name": "Diez menos", "detail": "Acaba con 10 metroids.", "group": "Metroids", "need": {"metroids": 10}},
+      {"id": "metroids-20", "name": "Media misión", "detail": "Acaba con 20 metroids.", "group": "Metroids", "need": {"metroids": 20}},
+      {"id": "metroids-30", "name": "Quedan pocos", "detail": "Acaba con 30 metroids.", "group": "Metroids", "need": {"metroids": 30}},
+      {"id": "cria", "name": "La última cría", "detail": "Encuentra a la cría de metroid.", "group": "Metroids", "need": {"baby": 1}},
+      {"id": "energia-5", "name": "Cinco tanques", "detail": "Consigue 5 tanques de energía.", "group": "Mejoras", "need": {"energy": 5}},
+      {"id": "energia-10", "name": "Diez tanques", "detail": "Consigue los 10 tanques de energía.", "group": "Mejoras", "need": {"energy": 10}},
+      {"id": "misiles-100", "name": "Cien misiles", "detail": "Llega a una reserva de 100 misiles.", "group": "Mejoras", "need": {"missiles": 100}},
+      {"id": "misiles-200", "name": "Doscientos misiles", "detail": "Llega a una reserva de 200 misiles.", "group": "Mejoras", "need": {"missiles": 200}},
+      {"id": "supermisiles", "name": "Artillería", "detail": "Llega a una reserva de 20 supermisiles.", "group": "Mejoras", "need": {"supers": 20}},
+      {"id": "bombas", "name": "Mucha potencia", "detail": "Llega a una reserva de 10 bombas de energía.", "group": "Mejoras", "need": {"powerbombs": 10}}
+    ],
+    "letsgo": [
+      {"id": "medalla-1", "name": "La primera medalla", "detail": "Gana en un gimnasio.", "group": "Historia", "need": {"gyms": 1}},
+      {"id": "medallas-4", "name": "Cuatro medallas", "detail": "Gana en cuatro gimnasios.", "group": "Historia", "need": {"gyms": 4}},
+      {"id": "medallas-8", "name": "Las ocho medallas", "detail": "Gana en los ocho gimnasios.", "group": "Historia", "need": {"gyms": 8}},
+      {"id": "tecnicas", "name": "Las cinco técnicas", "detail": "Enseña a tu compañero las cinco técnicas secretas.", "group": "Historia", "need": {"techniques": 5}},
+      {"id": "final", "name": "En el Hall de la Fama", "detail": "Termina la historia.", "group": "Historia", "need": {"finished": 1}},
+      {"id": "rojo", "name": "Sin decir nada", "detail": "Gana a Rojo.", "group": "Historia", "need": {"red": 1}},
+      {"id": "titulo-1", "name": "Especialista", "detail": "Gana a un Entrenador Maestro.", "group": "Historia", "need": {"titles": 1}},
+      {"id": "titulos-10", "name": "Diez especialidades", "detail": "Gana a 10 Entrenadores Maestros.", "group": "Historia", "need": {"titles": 10}},
+      {"id": "titulos-50", "name": "Cincuenta especialidades", "detail": "Gana a 50 Entrenadores Maestros.", "group": "Historia", "need": {"titles": 50}},
+      {"id": "especies-10", "name": "Diez especies", "detail": "Captura 10 especies.", "group": "Pokédex", "need": {"caught": 10}},
+      {"id": "especies-50", "name": "Cincuenta especies", "detail": "Captura 50 especies.", "group": "Pokédex", "need": {"caught": 50}},
+      {"id": "especies-100", "name": "Cien especies", "detail": "Captura 100 especies.", "group": "Pokédex", "need": {"caught": 100}},
+      {"id": "especies-130", "name": "Casi todo Kanto", "detail": "Captura 130 especies.", "group": "Pokédex", "need": {"caught": 130}},
+      {"id": "iniciales", "name": "Los tres de siempre", "detail": "Consigue a Bulbasaur, a Charmander y a Squirtle.", "group": "Pokédex", "need": {"p1": 1, "p4": 1, "p7": 1}},
+      {"id": "evoluciones", "name": "Tres piedras, tres caminos", "detail": "Consigue a Vaporeon, a Jolteon y a Flareon.", "group": "Pokédex", "need": {"p134": 1, "p135": 1, "p136": 1}},
+      {"id": "gyarados", "name": "De carpa a dragón", "detail": "Consigue a Gyarados.", "group": "Pokédex", "need": {"p130": 1}},
+      {"id": "fosiles", "name": "De vuelta a la vida", "detail": "Consigue a Omanyte, a Kabuto y a Aerodactyl.", "group": "Pokédex", "need": {"p138": 1, "p140": 1, "p142": 1}},
+      {"id": "snorlax", "name": "Camino cortado", "detail": "Captura a Snorlax.", "group": "Pokédex", "need": {"p143": 1}},
+      {"id": "dragonite", "name": "A lomos de un dragón", "detail": "Consigue a Dragonite.", "group": "Pokédex", "need": {"p149": 1}},
+      {"id": "aves", "name": "Tres aves legendarias", "detail": "Captura a Articuno, a Zapdos y a Moltres.", "group": "Pokédex", "need": {"p144": 1, "p145": 1, "p146": 1}},
+      {"id": "mewtwo", "name": "Al fondo de la cueva", "detail": "Captura a Mewtwo.", "group": "Pokédex", "need": {"p150": 1}}
+    ],
+    "unova": [
+      {"id": "medalla-1", "name": "La primera medalla", "detail": "Gana en un gimnasio.", "group": "Historia", "need": {"badges": 1}},
+      {"id": "medallas-4", "name": "Cuatro medallas", "detail": "Gana en cuatro gimnasios.", "group": "Historia", "need": {"badges": 4}},
+      {"id": "medallas-8", "name": "Las ocho medallas", "detail": "Gana en los ocho gimnasios.", "group": "Historia", "need": {"badges": 8}},
+      {"id": "final", "name": "Verdad o ideales", "detail": "Termina la historia.", "group": "Historia", "need": {"finished": 1}},
+      {"id": "especies-10", "name": "Diez especies", "detail": "Captura 10 especies.", "group": "Pokédex", "need": {"caught": 10}},
+      {"id": "especies-50", "name": "Cincuenta especies", "detail": "Captura 50 especies.", "group": "Pokédex", "need": {"caught": 50}},
+      {"id": "especies-100", "name": "Cien especies", "detail": "Captura 100 especies.", "group": "Pokédex", "need": {"caught": 100}},
+      {"id": "especies-150", "name": "Ciento cincuenta especies", "detail": "Captura 150 especies.", "group": "Pokédex", "need": {"caught": 150}},
+      {"id": "especies-200", "name": "Doscientas especies", "detail": "Captura 200 especies.", "group": "Pokédex", "need": {"caught": 200}},
+      {"id": "vistas-100", "name": "Buena vista", "detail": "Ve 100 especies.", "group": "Pokédex", "need": {"seen": 100}},
+      {"id": "vistas-200", "name": "Nada se escapa", "detail": "Ve 200 especies.", "group": "Pokédex", "need": {"seen": 200}},
+      {"id": "dragon", "name": "El dragón de la leyenda", "detail": "Captura a Reshiram, a Zekrom o a Kyurem.", "group": "Pokédex", "need": {"dragons": 1}},
+      {"id": "espadachines", "name": "Los tres espadachines", "detail": "Captura a Cobalion, a Terrakion y a Virizion.", "group": "Pokédex", "need": {"p638": 1, "p639": 1, "p640": 1}},
+      {"id": "volcarona", "name": "Un sol con alas", "detail": "Consigue a Volcarona.", "group": "Pokédex", "need": {"p637": 1}},
+      {"id": "haxorus", "name": "Mandíbula de hacha", "detail": "Consigue a Haxorus.", "group": "Pokédex", "need": {"p612": 1}},
+      {"id": "hydreigon", "name": "Tres cabezas", "detail": "Consigue a Hydreigon.", "group": "Pokédex", "need": {"p635": 1}}
+    ],
+    "za": [
+      {"id": "especies-10", "name": "Diez especies", "detail": "Captura 10 especies.", "group": "Capturas", "need": {"caught": 10}},
+      {"id": "especies-50", "name": "Cincuenta especies", "detail": "Captura 50 especies.", "group": "Capturas", "need": {"caught": 50}},
+      {"id": "especies-100", "name": "Cien especies", "detail": "Captura 100 especies.", "group": "Capturas", "need": {"caught": 100}},
+      {"id": "especies-150", "name": "Ciento cincuenta especies", "detail": "Captura 150 especies.", "group": "Capturas", "need": {"caught": 150}},
+      {"id": "especies-200", "name": "Doscientas especies", "detail": "Captura 200 especies.", "group": "Capturas", "need": {"caught": 200}},
+      {"id": "vistas-100", "name": "De paseo por Luminalia", "detail": "Registra 100 especies en la Pokédex.", "group": "Pokédex", "need": {"seen": 100}},
+      {"id": "vistas-200", "name": "Conoces cada callejón", "detail": "Registra 200 especies en la Pokédex.", "group": "Pokédex", "need": {"seen": 200}},
+      {"id": "mega-1", "name": "La primera megaevolución", "detail": "Registra una megaevolución en la Pokédex.", "group": "Megaevolución", "need": {"mega": 1}},
+      {"id": "mega-10", "name": "Diez megaevoluciones", "detail": "Registra 10 megaevoluciones en la Pokédex.", "group": "Megaevolución", "need": {"mega": 10}},
+      {"id": "mega-25", "name": "Veinticinco megaevoluciones", "detail": "Registra 25 megaevoluciones en la Pokédex.", "group": "Megaevolución", "need": {"mega": 25}},
+      {"id": "mega-50", "name": "Cincuenta megaevoluciones", "detail": "Registra 50 megaevoluciones en la Pokédex.", "group": "Megaevolución", "need": {"mega": 50}},
+      {"id": "alfa-1", "name": "Ojos rojos", "detail": "Registra un Pokémon alfa en la Pokédex.", "group": "Alfas y variocolores", "need": {"alpha": 1}},
+      {"id": "alfa-25", "name": "Veinticinco alfas", "detail": "Registra alfas de 25 especies.", "group": "Alfas y variocolores", "need": {"alpha": 25}},
+      {"id": "alfa-100", "name": "Cien alfas", "detail": "Registra alfas de 100 especies.", "group": "Alfas y variocolores", "need": {"alpha": 100}},
+      {"id": "variocolor-1", "name": "Otro color", "detail": "Registra un Pokémon variocolor en la Pokédex.", "group": "Alfas y variocolores", "need": {"shiny": 1}},
+      {"id": "variocolor-5", "name": "Cinco colores", "detail": "Registra variocolores de 5 especies.", "group": "Alfas y variocolores", "need": {"shiny": 5}},
+      {"id": "variocolor-20", "name": "Una colección que brilla", "detail": "Registra variocolores de 20 especies.", "group": "Alfas y variocolores", "need": {"shiny": 20}}
+    ],
+    "acnh": [
+      {"id": "peces-10", "name": "Caña nueva", "detail": "Pesca 10 peces.", "group": "Bichos, peces y mar", "need": {"n0": 10}, "at": "a0.1"},
+      {"id": "peces-100", "name": "Cien peces", "detail": "Pesca 100 peces.", "group": "Bichos, peces y mar", "need": {"n0": 100}, "at": "a0.2"},
+      {"id": "peces-500", "name": "Quinientos peces", "detail": "Pesca 500 peces.", "group": "Bichos, peces y mar", "need": {"n0": 500}, "at": "a0.3"},
+      {"id": "peces-5000", "name": "El mar lo sabe", "detail": "Pesca 5000 peces.", "group": "Bichos, peces y mar", "need": {"n0": 5000}, "at": "a0.5"},
+      {"id": "peces-seguidos", "name": "Sin soltar la caña", "detail": "Pesca 50 peces seguidos sin que se te escape ninguno.", "group": "Bichos, peces y mar", "need": {"n2": 50}, "at": "a2.2"},
+      {"id": "bichos-10", "name": "Red nueva", "detail": "Atrapa 10 bichos.", "group": "Bichos, peces y mar", "need": {"n1": 10}, "at": "a1.1"},
+      {"id": "bichos-100", "name": "Cien bichos", "detail": "Atrapa 100 bichos.", "group": "Bichos, peces y mar", "need": {"n1": 100}, "at": "a1.2"},
+      {"id": "bichos-500", "name": "Quinientos bichos", "detail": "Atrapa 500 bichos.", "group": "Bichos, peces y mar", "need": {"n1": 500}, "at": "a1.3"},
+      {"id": "bichos-5000", "name": "Nada que se arrastre", "detail": "Atrapa 5000 bichos.", "group": "Bichos, peces y mar", "need": {"n1": 5000}, "at": "a1.5"},
+      {"id": "guia-peces-40", "name": "Media guía de peces", "detail": "Registra 40 peces distintos.", "group": "Bichos, peces y mar", "need": {"n3": 40}, "at": "a3.3"},
+      {"id": "guia-peces-80", "name": "La guía de peces, completa", "detail": "Registra los 80 peces.", "group": "Bichos, peces y mar", "need": {"n3": 80}, "at": "a3.5"},
+      {"id": "guia-bichos-40", "name": "Media guía de bichos", "detail": "Registra 40 bichos distintos.", "group": "Bichos, peces y mar", "need": {"n4": 40}, "at": "a4.3"},
+      {"id": "guia-bichos-80", "name": "La guía de bichos, completa", "detail": "Registra los 80 bichos.", "group": "Bichos, peces y mar", "need": {"n4": 80}, "at": "a4.5"},
+      {"id": "guia-mar-40", "name": "El fondo del mar", "detail": "Registra los 40 seres del fondo del mar.", "group": "Bichos, peces y mar", "need": {"n95": 40}, "at": "a95.5"},
+      {"id": "avispas", "name": "Eso duele", "detail": "Deja que te piquen las avispas.", "group": "Bichos, peces y mar", "need": {"n24": 1}, "at": "a24.1"},
+      {"id": "fosiles-100", "name": "Cien fósiles", "detail": "Lleva 100 fósiles a identificar.", "group": "Bichos, peces y mar", "need": {"n62": 100}, "at": "a62.3"},
+      {"id": "dias-3", "name": "Tres días en la isla", "detail": "Juega tres días.", "group": "La isla", "need": {"n21": 3}, "at": "a21.1"},
+      {"id": "dias-50", "name": "Cincuenta días en la isla", "detail": "Juega 50 días.", "group": "La isla", "need": {"n21": 50}, "at": "a21.3"},
+      {"id": "dias-300", "name": "Casi un año", "detail": "Juega 300 días.", "group": "La isla", "need": {"n21": 300}, "at": "a21.5"},
+      {"id": "flores-100", "name": "Jardín propio", "detail": "Planta 100 flores.", "group": "La isla", "need": {"n6": 100}, "at": "a6.3"},
+      {"id": "frutas", "name": "Seis sabores", "detail": "Planta las seis clases de fruta.", "group": "La isla", "need": {"a7": 6}, "at": "a7.6"},
+      {"id": "globos-20", "name": "Buena puntería", "detail": "Derriba 20 globos.", "group": "La isla", "need": {"n5": 20}, "at": "a5.2"},
+      {"id": "globos-300", "name": "El cielo despejado", "detail": "Derriba 300 globos.", "group": "La isla", "need": {"n5": 300}, "at": "a5.5"},
+      {"id": "obras", "name": "Obras en marcha", "detail": "Haz caminos, ríos y acantilados con el diseñador de islas.", "group": "La isla", "need": {"a88": 3}, "at": "a88.3"},
+      {"id": "concierto", "name": "El primer concierto", "detail": "Ve a un concierto de Totakeke.", "group": "La isla", "need": {"n17": 1}, "at": "a17.1"},
+      {"id": "conciertos-30", "name": "Treinta sábados", "detail": "Ve a 30 conciertos.", "group": "La isla", "need": {"n17": 30}, "at": "a17.3"},
+      {"id": "amistad", "name": "Amistad de verdad", "detail": "Hazte muy amigo de un vecino.", "group": "Vecinos y visitas", "need": {"n54": 1}, "at": "a54.1"},
+      {"id": "saludos", "name": "Buenos días a todos", "detail": "Saluda a todos los vecinos en un mismo día.", "group": "Vecinos y visitas", "need": {"n68": 1}, "at": "a68.1"},
+      {"id": "gestos", "name": "Todos los gestos", "detail": "Aprende las 42 reacciones.", "group": "Vecinos y visitas", "need": {"n31": 42}, "at": "a31.5"},
+      {"id": "gulliver-10", "name": "Otra vez en la playa", "detail": "Ayuda 10 veces a Gulliver.", "group": "Vecinos y visitas", "need": {"n43": 10}, "at": "a43.2"},
+      {"id": "buh-10", "name": "Cazar almas", "detail": "Ayuda 10 veces a Buh.", "group": "Vecinos y visitas", "need": {"n44": 10}, "at": "a44.2"},
+      {"id": "viajes-10", "name": "De isla en isla", "detail": "Visita 10 veces la isla de otra persona.", "group": "Vecinos y visitas", "need": {"n18": 10}, "at": "a18.3"},
+      {"id": "estrellas-200", "name": "Doscientos deseos", "detail": "Pide 200 deseos a las estrellas fugaces.", "group": "Vecinos y visitas", "need": {"n85": 200}, "at": "a85.3"},
+      {"id": "muneco", "name": "El muñeco perfecto", "detail": "Haz un muñeco de nieve perfecto.", "group": "Vecinos y visitas", "need": {"n45": 1}, "at": "a45.1"},
+      {"id": "cumpleanos", "name": "Cumpleaños feliz", "detail": "Celebra tu cumpleaños en la isla.", "group": "Vecinos y visitas", "need": {"n46": 1}, "at": "a46.1"},
+      {"id": "nochevieja", "name": "Cuenta atrás", "detail": "Ve a la fiesta de Nochevieja.", "group": "Vecinos y visitas", "need": {"n48": 1}, "at": "a48.1"},
+      {"id": "prestamo", "name": "Cuentas saldadas", "detail": "Paga toda la deuda de la casa.", "group": "Casa y taller", "need": {"n34": 1}, "at": "a34.1"},
+      {"id": "casa", "name": "Sin más que ampliar", "detail": "Amplía la casa al máximo.", "group": "Casa y taller", "need": {"n82": 7}, "at": "a82.5"},
+      {"id": "recetas-100", "name": "Cien proyectos", "detail": "Aprende 100 proyectos de bricolaje.", "group": "Casa y taller", "need": {"n55": 100}, "at": "a55.3"},
+      {"id": "recetas-200", "name": "Doscientos proyectos", "detail": "Aprende 200 proyectos de bricolaje.", "group": "Casa y taller", "need": {"n55": 200}, "at": "a55.5"},
+      {"id": "herramientas", "name": "Todo de oro", "detail": "Consigue las seis herramientas doradas.", "group": "Casa y taller", "need": {"a39": 6}, "at": "a39.6"},
+      {"id": "academia", "name": "Nota máxima", "detail": "Consigue un rango S de la Academia de la Casa Feliz.", "group": "Casa y taller", "need": {"n40": 1}, "at": "a40.1"},
+      {"id": "catalogo-500", "name": "Quinientas cosas", "detail": "Ten 500 objetos en el catálogo.", "group": "Casa y taller", "need": {"n15": 500}, "at": "a15.5"},
+      {"id": "nabos", "name": "Un millón en nabos", "detail": "Gana un millón de bayas vendiendo nabos.", "group": "Casa y taller", "need": {"n10": 1000000}, "at": "a10.4"},
+      {"id": "roca", "name": "Ocho golpes", "detail": "Golpea ocho veces seguidas la roca del dinero.", "group": "Casa y taller", "need": {"n57": 1}, "at": "a57.1"}
+    ],
+    "smo": [
+      {"id": "lunas-1", "name": "La primera energiluna", "detail": "Consigue una energiluna.", "group": "Energilunas", "need": {"moons": 1}},
+      {"id": "lunas-50", "name": "Cincuenta energilunas", "detail": "Consigue 50 energilunas.", "group": "Energilunas", "need": {"moons": 50}},
+      {"id": "lunas-100", "name": "Cien energilunas", "detail": "Consigue 100 energilunas.", "group": "Energilunas", "need": {"moons": 100}},
+      {"id": "lunas-250", "name": "Doscientas cincuenta energilunas", "detail": "Consigue 250 energilunas.", "group": "Energilunas", "need": {"moons": 250}},
+      {"id": "lunas-500", "name": "Quinientas energilunas", "detail": "Consigue 500 energilunas.", "group": "Energilunas", "need": {"moons": 500}},
+      {"id": "lunas-750", "name": "A toda vela", "detail": "Consigue 750 energilunas.", "group": "Energilunas", "need": {"moons": 750}},
+      {"id": "peach", "name": "De vuelta en casa", "detail": "Consigue la energiluna de Peach en el Reino Champiñón.", "group": "Viaje", "need": {"moon.1119": 1}},
+      {"id": "cara-oculta", "name": "La cara oculta", "detail": "Gana a los Broodals, uno tras otro, en la cara oculta de la Luna.", "group": "Viaje", "need": {"moon.1055": 1}},
+      {"id": "final", "name": "El final del viaje", "detail": "Supera el último nivel de la Luna.", "group": "Viaje", "need": {"moon.1061": 1}},
+      {"id": "comba-30", "name": "Treinta saltos", "detail": "Salta 30 veces seguidas a la comba.", "group": "Récords", "need": {"rope": 30}},
+      {"id": "comba-100", "name": "Cien saltos", "detail": "Salta 100 veces seguidas a la comba.", "group": "Récords", "need": {"rope": 100}},
+      {"id": "voley-15", "name": "Quince toques", "detail": "Llega a 15 toques en el vóley playa.", "group": "Récords", "need": {"volley": 15}},
+      {"id": "voley-100", "name": "Cien toques", "detail": "Llega a 100 toques en el vóley playa.", "group": "Récords", "need": {"volley": 100}},
+      {"id": "monedas-5000", "name": "Cinco mil monedas", "detail": "Recoge 5000 monedas entre todo el viaje.", "group": "Récords", "need": {"allcoins": 5000}},
+      {"id": "monedas-20000", "name": "Veinte mil monedas", "detail": "Recoge 20 000 monedas entre todo el viaje.", "group": "Récords", "need": {"allcoins": 20000}},
+      {"id": "trajes-10", "name": "Ropa para cada ocasión", "detail": "Ten 10 trajes.", "group": "Armario y recuerdos", "need": {"outfits": 10}},
+      {"id": "trajes-25", "name": "Armario lleno", "detail": "Ten 25 trajes.", "group": "Armario y recuerdos", "need": {"outfits": 25}},
+      {"id": "gorros-25", "name": "Cabeza para todo", "detail": "Ten 25 gorros.", "group": "Armario y recuerdos", "need": {"hats": 25}},
+      {"id": "trajes-35", "name": "Ni una percha libre", "detail": "Ten 35 trajes.", "group": "Armario y recuerdos", "need": {"outfits": 35}},
+      {"id": "recuerdos-10", "name": "Maleta con recuerdos", "detail": "Compra 10 recuerdos.", "group": "Armario y recuerdos", "need": {"souvenirs": 10}},
+      {"id": "recuerdos-26", "name": "La Odyssey, decorada", "detail": "Compra los 26 recuerdos.", "group": "Armario y recuerdos", "need": {"souvenirs": 26}},
+      {"id": "pegatinas-17", "name": "Casco con pegatinas", "detail": "Compra las 17 pegatinas.", "group": "Armario y recuerdos", "need": {"stickers": 17}}
+    ],
+    "mkworld": [
+      {"id": "especial", "name": "La copa que faltaba", "detail": "Abre la Copa Especial.", "group": "Copas", "need": {"special": 1}},
+      {"id": "espejo", "name": "Del revés", "detail": "Abre el modo Espejo.", "group": "Copas", "need": {"mirror": 1}},
+      {"id": "pilotos-50", "name": "Cincuenta en la parrilla", "detail": "Ten 50 pilotos, contando sus trajes.", "group": "Garaje", "need": {"drivers": 50}},
+      {"id": "pilotos-75", "name": "Setenta y cinco en la parrilla", "detail": "Ten 75 pilotos, contando sus trajes.", "group": "Garaje", "need": {"drivers": 75}},
+      {"id": "pilotos-100", "name": "Cien en la parrilla", "detail": "Ten 100 pilotos, contando sus trajes.", "group": "Garaje", "need": {"drivers": 100}},
+      {"id": "pilotos-150", "name": "No cabe nadie más", "detail": "Ten 150 pilotos, contando sus trajes.", "group": "Garaje", "need": {"drivers": 150}},
+      {"id": "pegatinas-50", "name": "Cincuenta pegatinas", "detail": "Consigue 50 pegatinas.", "group": "Pegatinas", "need": {"stickers": 50}},
+      {"id": "pegatinas-100", "name": "Cien pegatinas", "detail": "Consigue 100 pegatinas.", "group": "Pegatinas", "need": {"stickers": 100}},
+      {"id": "pegatinas-250", "name": "Doscientas cincuenta pegatinas", "detail": "Consigue 250 pegatinas.", "group": "Pegatinas", "need": {"stickers": 250}},
+      {"id": "pegatinas-500", "name": "Quinientas pegatinas", "detail": "Consigue 500 pegatinas.", "group": "Pegatinas", "need": {"stickers": 500}},
+      {"id": "pegatinas-1000", "name": "Mil pegatinas", "detail": "Consigue 1000 pegatinas.", "group": "Pegatinas", "need": {"stickers": 1000}}
+    ]
+  }
 }

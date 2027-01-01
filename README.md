@@ -19,11 +19,14 @@ Launcher personal para **recompilaciones de juegos de consola a PC** (recomps). 
 - **Entiende `recomplauncher.json`**, el formato abierto de RecompLauncher: preparación con tu dump, qué programa abrir, dónde se guardan las partidas, carpetas útiles y ajustes del juego (se editan desde el panel del juego).
 - **Versiones**: lista todas las releases de la recomp con sus novedades y deja instalar cualquiera, más nueva o anterior (copia tus partidas antes).
 - **Mods** (recomps con [Modtopia](https://github.com/Dittobyte/modtopia), como Pokopia): encender y apagar, orden de carga, ajustes de cada mod (generales o de tu perfil), permitir el código de un mod, quitar, y un catálogo para instalar y actualizar comprobando el SHA-256 de cada paquete. El código de un mod nunca se permite solo: lo decides tú.
-- **Logros** (recomps que los tienen): los que llevas y cuándo los conseguiste. En Pokopia, con el mod Community Achievements, también el progreso de los que faltan y cuánta gente tiene cada uno. En Astro Bot, los trofeos de tu copia. En Phantom Hourglass, los 67 del juego, con sus puntos.
+- **Logros** en casi todos los juegos del catálogo: los que llevas, cuándo los conseguiste y lo que te falta para los demás.
+  - Si el juego trae los suyos, como Tears of the Kingdom, Twilight Princess o los Sonic, el launcher lee el fichero donde los guarda. En Pokopia, los del mod Community Achievements, también con cuánta gente tiene cada uno.
+  - Si no los trae, como Ocarina of Time, Super Mario 64 o Animal Crossing, los pone el launcher, en español, con lo que lee en tu partida.
+  - Los que consigues quedan guardados en tu PC y en tu nube, aunque borres la partida o desinstales el juego.
 - **Trofeos** (en Astro Bot): la lista de tu copia del juego, con el grado de cada uno, y los que llevas conseguidos.
 - **«Ya lo tengo»**: incorpora una carpeta que ya tenías sin moverla ni borrar nada.
 - **Copias de partidas** al cerrar el juego, antes de actualizar y antes de restaurar. Restaurar siempre guarda antes tu estado actual.
-- **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git) y tu biblioteca va en `data/library.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC. Si la partida es de otra versión del juego, te lo dice antes de restaurarla.
+- **Nube privada**: crea el repositorio privado `recomp-launcher-data` en tu cuenta. Cada copia se sube como adjunto de una release `saves-<juego>` (no infla el historial de git), tu biblioteca va en `data/library.json` y tus logros, en `data/achievements.json`. Antes de jugar te avisa si hay una partida más reciente de otro PC. Si la partida es de otra versión del juego, te lo dice antes de restaurarla.
 - **Partida compartida con la app para Android** en los juegos que están en los dos: la misma nube vale para el PC y el móvil (ver [App para Android](#app-para-android)).
 - **Descubrir**: el catálogo público de RecompLauncher y los juegos revisados que no están en él, en una cuadrícula de carátulas con el icono de su consola. Una barra con todas las consolas los filtra, y se ordenan por descargas, por novedad o de la A a la Z. El buscador también admite el enlace de cualquier repositorio que encuentres: de GitHub, o de un servidor Gitea o Forgejo (Codeberg, git.magicbean.dev…). A esos servidores no se les manda tu cuenta de GitHub.
 - **Jugar en Android**, por tu red local y sin pasar por internet: en el PC, [Sunshine]; en el móvil, la tableta o la tele, [Moonlight]. El launcher deja Sunshine listo, pone tus juegos en Moonlight con su portada y empareja el Android con un PIN. Al abrir una sesión, el launcher entra en Big Picture.
@@ -269,6 +272,7 @@ Campos principales de cada entrada:
 | Usuario de Sunshine | en los ajustes, cifrado con el almacén seguro de Windows |
 | Recomps instaladas | la carpeta de recomps (por defecto `D:\Games\Recomps`) |
 | Juegos completados | con la biblioteca (`library.json`) y, en la nube, en `data/library.json` |
+| Logros conseguidos | `%APPDATA%\Recomp Launcher\achievements.json` y, en la nube, en `data/achievements.json` |
 | Nube | `github.com/<tú>/recomp-launcher-data` (privado) |
 | App Android: biblioteca, ajustes y token (cifrado) | dentro de la propia app; se borran al desinstalarla |
 | App Android: APK mientras se instala | caché de la app (se borra al instalarse) |

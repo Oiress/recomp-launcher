@@ -453,6 +453,11 @@ function Facts({ game, onTab }: { game: GameView; onTab: (t: SheetTab) => void }
   const latest = game.latest
   const ach = game.extras?.achievements
   const mods = game.extras?.mods
+  const achievements = ach?.ready && (
+    <Fact label={ach.kind === 'trophies' ? 'Trofeos' : 'Logros'} title={ach.kind === 'trophies' ? 'Ver tus trofeos' : 'Ver tus logros'} onClick={() => onTab('achievements')}>
+      {ach.unlocked} de {ach.total}
+    </Fact>
+  )
   if (inst) {
     const modsNote = mods && (mods.updates ? `${mods.updates} con versión nueva` : mods.pending ? `${mods.pending} sin permitir` : '')
     return (
@@ -462,11 +467,7 @@ function Facts({ game, onTab }: { game: GameView; onTab: (t: SheetTab) => void }
         <Fact label="Versión" title={`Versión ${inst.version ?? '?'}: ver todas`} onClick={() => onTab('versions')}>
           <span className="fact__version">{inst.version ?? '?'}</span>
         </Fact>
-        {ach?.ready && (
-          <Fact label={ach.kind === 'trophies' ? 'Trofeos' : 'Logros'} title={ach.kind === 'trophies' ? 'Ver tus trofeos' : 'Ver tus logros'} onClick={() => onTab('achievements')}>
-            {ach.unlocked} de {ach.total}
-          </Fact>
-        )}
+        {achievements}
         {mods && (
           <Fact label="Mods" className={mods.updates ? 'fact--update' : modsNote ? 'fact--warn' : undefined} title={modsNote ? `Mods: ${modsNote}` : 'Ver tus mods'} onClick={() => onTab('mods')}>
             {mods.enabled}
@@ -481,6 +482,7 @@ function Facts({ game, onTab }: { game: GameView; onTab: (t: SheetTab) => void }
     return (
       <div className="gp__facts">
         <p>{game.releaseChecked ? `No hay versiones para ${downloadsFor()} publicadas en ${forgeName(game.entry)}.` : `Consultando ${forgeName(game.entry)}…`}</p>
+        {achievements}
       </div>
     )
   return (
@@ -490,6 +492,7 @@ function Facts({ game, onTab }: { game: GameView; onTab: (t: SheetTab) => void }
       </Fact>
       <Fact label="Publicada">{ago(latest.publishedAt)}</Fact>
       {latest.asset ? <Fact label="Descarga">{bytes(latest.asset.size)}</Fact> : <p>Sin descarga para {downloadsFor()}</p>}
+      {achievements}
     </div>
   )
 }

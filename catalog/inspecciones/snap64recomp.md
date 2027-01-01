@@ -124,7 +124,11 @@
 
 ## Logros
 
-- No tiene: no hay código de logros en [S] ni en [RT], ni ningún paquete de logros en Thunderstore.
+- El juego no tiene: no hay código de logros en [S] ni en [RT], ni ningún paquete de logros en Thunderstore.
+- **Los pone el launcher: 24**, en español, con la lista `snap` del catálogo: recorridos 5, equipo 4, informe 8 y retratos 7. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `pokemonsnap.bin` y `pokemonsnap-?.bin`, la memoria del cartucho, que solo se lee (`src/main/savereaders/pokemon.ts`, `snap`): el informe de fotos con sus puntos, los recorridos abiertos, el equipo y los créditos.
+  - El formato, de la decompilación ([ethteck/pokemonsnap](https://github.com/ethteck/pokemonsnap)).
+- **Comprobado con partidas de verdad** del cartucho, una de ellas completa, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). Las de los emuladores llevan los bytes al revés, de cuatro en cuatro; las de este port, no.
 
 ## Extras
 
@@ -276,6 +280,7 @@ Con su entrada en el catálogo, sin código nuevo:
 - **Partida compartida con Android:** `saves\` del PC con `Snap64/saves` del móvil (`crossSave`).
 - **Ajustes** que el juego no ofrece en su menú: API gráfica, Snap Station y mandos.
 - **Carpetas** de partidas, mods y fotos, y el texto del código de salida 1.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -286,7 +291,6 @@ Falta:
   - Motivo: el juego ya la pide en su primera pantalla, así que no bloquea.
 - **Fotos exportadas en la copia** (prioridad baja): se podrían añadir al final como índice 1, en los dos lados, sin romper las copias anteriores.
   - Motivo: no son partida, y restaurar borraría las del otro equipo.
-- **Logros:** el juego no tiene.
 
 ## Linux
 
@@ -338,7 +342,7 @@ Falta:
 - Registro: `snap64.log` en la carpeta de datos, en cada arranque. Una sola copia abierta a la vez (`flock` sobre `snap64.lock`) [S] `BUILDING.md` L488–493.
 - Snap Station: en Linux reabre el juego con `execv` en el mismo proceso, así que el launcher sigue viéndolo abierto. La carpeta de la hoja se abre con `xdg-open` [S] `BUILDING.md` L493–499.
 - Arte de Steam: en cada arranque busca accesos de Steam que nombren «snap64» y les pone sus imágenes, sin pisar las que hay. Sin accesos así, no escribe nada; `SNAP_NO_STEAM_ART=1` lo apaga [S] `src/main.cpp` L1784–1785; `src/steam_art.cpp` L7–13, L102–111 y L431–462.
-- Mods: los mismos que en Windows. Solo llevan código de N64, y el port rechaza las bibliotecas nativas en todas las plataformas (ver «Mods»). Logros: no tiene.
+- Mods: los mismos que en Windows. Solo llevan código de N64, y el port rechaza las bibliotecas nativas en todas las plataformas (ver «Mods»). Logros: los del launcher, de la misma partida.
 
 ### Requisitos y problemas
 

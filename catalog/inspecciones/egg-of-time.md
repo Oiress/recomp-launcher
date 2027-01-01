@@ -190,7 +190,11 @@
   - La lista de RecompLauncher es `recomp_achievements.json`, en la raíz del repositorio.
   - Su licencia pide permiso por escrito para que otro launcher reciba esos mensajes o use sus listas ([RA] `LICENSE` L25–30). Este launcher no pone `RL_SESSION` ([L] `src/main/launcher.ts` L55–68), y no debe usar `recomp_achievements.json`.
 - **Logros de Steam.** Con la copia de Steam conectada, cada final visto desbloquea su logro en Steam (ver «Extras»).
-- **Lo que lee hoy el launcher** son los ficheros de Community Achievements ([L] `src/main/achievements.ts`). Este juego no los escribe, así que no sale la pestaña Logros.
+- **El launcher enseña los del propio juego:** lee `local_achievements.ini`, y los nombres, las descripciones y los puntos de `runtime/local_achievements.c` (MIT), de su repositorio en la versión instalada, sin copiarlos aquí.
+  - El código dice que son del propio juego: «Egg of Time's own achievements», guardados en el PC.
+  - Nunca `RL_SESSION`, ni `recomp_achievements.json`, ni la sesión de RetroAchievements.
+  - Los títulos son los mismos que los de su lista para RecompLauncher (`recomp_achievements.json`), que el launcher no usa. Enseñarlos lo decidió el usuario (2027-01-01; ver «Límites que no se cruzan», en `CLAUDE.md`).
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -522,7 +526,8 @@ Hecho, con su entrada en el catálogo:
 - **Ajustes**: 14, en `eggoftime.ini`.
 - **Carpetas**: la del juego, Mods y Compilación (`game\`, con `build.log`).
 - **Aviso de antivirus**, con su entrada en la lista.
-- **Sin pestañas Mods ni Logros**: solo salen con Modtopia o con ficheros de Community Achievements.
+- **Logros** del propio juego (ver «Logros»).
+- **Sin pestaña Mods**: solo sale con Modtopia.
 - **Sin «Preparar de nuevo»** en la ficha (2026-12-10). Antes salía porque el manifiesto pide la ROM (`inputs`), y al pulsarlo daba «Este recomp no tiene paso de preparación». Ahora la ficha solo lo ofrece si el manifiesto tiene `prepare` (`hasPrepare`, [L] `manifest.ts` y `GameSheet.tsx`).
 - **`asset` con cualquier sufijo de versión** (revisión del 2026-12-10): `^EggOfTime-v[0-9][^/]*-windows-x64\.zip$` también encaja con `EggOfTime-v1.8.0-beta1-windows-x64.zip` o una corrección `-hotfix`, para que el launcher no tenga que elegir el fichero por su cuenta. Lo de otras series ya lo deja fuera `releaseTag`.
 
@@ -537,10 +542,6 @@ Falta:
   - Si se pasa la ROM en cada arranque, el juego la copia a `rom\CT.nds` cada vez. Mejor copiarla una vez, o pasarla solo si `rom\CT.nds` no está.
   - Para comprobarla: el código del juego en 0x0C de la cabecera (`check.ids`) y el SHA-1 de la tabla.
 - **Leer `check.ids`** (prioridad baja): los 4 bytes de 0x0C de un `.nds`. Va con lo anterior.
-- **Logros del propio juego** (prioridad baja).
-  - Leer `local_achievements.ini` (`<id> = <hora unix>`), con los nombres de la tabla de `runtime/local_achievements.c` (MIT).
-  - Duda: los títulos son los mismos que los de la lista de Recomp Achievements (`recomp_achievements.json`). Antes de enseñarlos, hay que confirmar que sacarlos del código MIT no choca con su licencia.
-  - Con la sesión de RetroAchievements iniciada no cuentan, y el launcher no debe mirar esa sesión.
 - **Barra de progreso de la primera compilación** (prioridad baja).
   - Hoy solo se ve en la ventana del juego, y `game\build.log` no lleva el avance.
   - Haría falta que el juego tuviera un modo de solo compilar que imprima `progress <0..1> <texto>`. Eso es cosa del proyecto.
@@ -565,7 +566,6 @@ Falta:
 - Qué pasa si el juego se corta mientras escribe `rom\CT.sav`, que se reescribe en su sitio.
 - En qué sistema pasa #60: el autor lo preguntó, y no hay respuesta.
 - El APK: la firma, las ABIs y el versionCode salen del catálogo de recomplauncher.com, no de leerlo.
-- Si se pueden enseñar los títulos de los logros sin chocar con la licencia de Recomp Achievements.
 - A qué fichero del zip se refiere Bkav Pro: solo se miró el resultado del zip entero en VirusTotal.
 - La búsqueda de antivirus con la API de búsqueda de GitHub se cortó por el límite de peticiones tras cuatro términos. Se hizo entera sobre los 108 issues y PR y los 175 comentarios descargados. No se leyeron los comentarios de revisión de código de los 3 PR.
 

@@ -151,12 +151,18 @@
 
 ## Logros
 
-- **v0.6.2 no tiene:** no hay nada de «achievement» ni «trophy» en su código.
-- **En `develop` sí**, sin cuenta ni red ([D] `docs/local-achievements.md` L1–10):
+- **El juego no tiene en la v0.6.4:** no hay nada de «achievement» ni «trophy» en su código.
+- **Los pone el launcher: 27**, en español, con la lista `las` del catálogo: aventura 6, objetos 10 y colección 11. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `save\save_*\savedata?.bin`, que solo se lee (`src/main/savereaders/zelda.ts`, `las`): objetos, instrumentos, mejoras, canciones, caracolas, piezas de corazón, figuras, el intercambio y las hojas. Antes comprueba su suma de control.
+  - El formato, de la documentación del proyecto (`docs/save-format.md`).
+  - No hay uno por terminar la aventura: la partida no lo apunta.
+  - Las partidas del aleatorizador no cuentan: van en `rando\<semilla>\save`, otra carpeta.
+- **Comprobado con partidas de verdad** de la consola, también completas, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
+- **En `develop` el juego sí tiene los suyos**, sin cuenta ni red ([D] `docs/local-achievements.md` L1–10):
   - los desbloqueos van a `achievements-las-v1.log`, en la carpeta de datos ([D] `runtime/ui/achievements_overlay.mm` L204): una línea `<id> <hora unix>` por logro y una `IMPORTED <hora>` ([D] `runtime/achievements.cpp` L55–56, L74 y L107);
   - el documento habla de 128 logros del juego normal. `runtime/achievement_rules.inc` trae hoy 184: 136 `LA-` del juego, 41 `LR-` de las semillas del randomizer y 7 trofeos `LT-`;
   - los nombres están en ese fichero, compilados en el programa. Algunos títulos vienen del set de RetroAchievements de Link's Awakening DX (`achievement_rules.inc` L72–73).
-- Es un fichero que escribe el propio juego, así que el launcher podrá leerlo cuando salga esa versión (ver «Falta»).
+- Cuando salga esa versión, habrá que decidir si sustituyen a los del launcher (ver «Falta»).
 
 ## Extras
 
@@ -490,7 +496,7 @@ Hecho, con su entrada en el catálogo:
 - **Sin aviso de versiones nuevas dentro del juego** (`start.env`).
 - **Códigos de salida** 1 y 3 explicados.
 - **Aviso de antivirus**, en cuanto se añada a la lista.
-- **Sin pestañas Mods ni Logros:** v0.6.2 no tiene ni lo uno ni lo otro.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»). Sin pestaña Mods: el juego no los tiene.
 
 Falta:
 
@@ -508,7 +514,7 @@ Falta:
 - **`lasrecomp.log` en v0.6.2** (prioridad media, si el paso 6 lo confirma).
   - El juego deja de escribir su registro si recibe una salida de error válida, y el launcher le da `NUL` ([R] `windows.c` L452–458; [L] `launcher.ts` L281). Sin registro, tampoco sale el cuadro de los fallos (`windows.c` L542–551).
   - La próxima versión lo arregla justo para los launchers ([D] `windows.c` L563–575). Mientras, el launcher podría mandar la salida del juego a un fichero, como hizo el otro launcher en #968.
-- **Logros** (prioridad media, cuando salgan en una release). Leer `achievements-las-v1.log`. Los nombres van compilados en el programa: el launcher necesitaría su propia lista, sacada de `runtime/achievement_rules.inc` (MIT, aunque algunos títulos vienen del set de RetroAchievements).
+- **Los logros del propio juego** (prioridad media, cuando salgan en una release). Leer `achievements-las-v1.log`, con los nombres de `runtime/achievement_rules.inc` leídos de su repositorio, como en los demás juegos que los tienen. Antes hay que mirar los títulos que vienen del set de RetroAchievements. Los del launcher conseguidos hasta entonces quedan guardados.
 - **Carpeta de datos movida** (prioridad baja). Si el jugador eligió otra antes de preparar, `{install}\data_root.txt` la nombra y las rutas de la entrada no la encuentran. El launcher podría avisar si existe ese fichero.
 - **Pantalla completa en big picture** (prioridad baja). v0.6.2 no mira `RECOMPLAUNCHER_MODE`: quien juegue desde la tele tiene que poner «Pantalla completa al abrir» en «Sí». La próxima versión lo hace sola.
 - **Mods** (prioridad baja): el juego no tiene sistema de mods.
@@ -594,7 +600,7 @@ Falta:
   - Si la carpeta aún no existe, el launcher la crea al escribir un ajuste ([L] `src/main/config.ts` L171–172).
 - **Carpetas** de la entrada (`data`, `saves` y `randomizer`): en Linux, dentro de `{local}/lasrecomp`.
 - **Idioma «Automático»:** en Linux sigue `LC_ALL`, `LC_MESSAGES` o `LANG`, no el idioma de Windows ([X] `settings.c` L127–157). `linux.manifest` corrige solo la ayuda de ese ajuste.
-- **Mods y logros:** la v0.6.3 no tiene, como la v0.6.2.
+- **Mods:** la v0.6.3 no tiene, como la v0.6.2. **Logros:** los del launcher, de la misma partida (`~/.local/share/lasrecomp/save`).
 - **Versiones nuevas:** en Linux las busca con `/usr/bin/curl` ([X] `launcher.mm` L191–206). El `LARECOMP_NO_UPDATE_CHECK=1` de la entrada también vale aquí (L2159). La v0.6.3 no se actualiza sola: solo enseña un enlace a la release (L3116–3137).
 - **Registro y errores, también desde el launcher.** Sin terminal (y el launcher no le da una), la salida va a `~/.local/share/lasrecomp/lasrecomp.log`, con los cinco anteriores ([X] `runtime/platform/linux.c` L382–383 y L417–443; `docs/linux.md` L21–25). Con eso, los errores salen en un cuadro: el de la CPU sin AVX2 (`linux.c` L449–461), el de la carpeta (`paths.c` L99–103) y el de un fallo, con lo que pasó (`linux.c` L603–621). En Windows, desde el launcher, no (ver «Falta»).
   - Un fallo acaba en `abort()` ([X] `runtime/dispatch.c` L258–261). En Linux eso es la señal SIGABRT, no el código 3, así que el mensaje del 3 de la entrada no sale ([L] `launcher.ts` L175). Descomprimido (`APPIMAGE_EXTRACT_AND_RUN`), el arranque del AppImage lo devuelve como 127 ([T] `runtime.c` L1657–1659).

@@ -110,8 +110,10 @@ Todo va a la carpeta de trabajo del juego. En Windows, la ruta de los datos del 
 - **12 por juego**, con nombre y descripción en el propio motor ([V4] `RetroEngine.cpp` L448–476).
 - **Se ven en el menú principal**, en «Achievements». El botón sale porque `onlineActive` vale `true` ([V4] `RetroEngine.hpp` L389; `NativeObjects/MenuControl.cpp` L30–38).
 - **Se guardan en `UData.bin`.** Los primeros enteros son el estado de cada logro, en el orden de la lista; 100 es conseguido (`Userdata.cpp` L897–913).
-- **El launcher puede leerlos de ese fichero.** Es un fichero del propio juego: no tiene nada que ver con Recomp Achievements.
-  - Para poner los nombres hay que saber si es Sonic 1 o Sonic 2. El motor lo saca del título que trae el paquete, y el launcher no lo lee.
+- **El launcher los enseña:** lee `UData.bin`, y los nombres y las descripciones de `RetroEngine.cpp`, de su repositorio en la versión instalada, sin copiarlos aquí. Salen en inglés. Es un fichero del propio juego: no tiene nada que ver con Recomp Achievements.
+  - Si es Sonic 1 o Sonic 2 lo sabe por el índice de `Data.rsdk`: lleva el resumen del nombre de cada fichero, y cada juego tiene una primera zona distinta. Sin los datos del juego no hay pestaña.
+  - El fichero no dice cuándo se consiguió cada uno: la fecha es la del fichero cuando el launcher ve uno nuevo.
+  - Comprobado con la lista de verdad, y con un paquete y un `UData.bin` hechos a mano (`tests/logros.mjs`), no jugando.
 
 ## Ajustes
 
@@ -193,7 +195,7 @@ Todo va a la carpeta de trabajo del juego. En Windows, la ruta de los datos del 
    - Un paquete de v4 empieza por `RSDKvB`: el motor lo comprueba ([V4] `RSDKv4/Reader.cpp` L40).
    - Uno de Origins (formato v5) no empieza así y se puede avisar.
 3. **Explicar el `usage.txt`.** Si el juego se cierra nada más abrirse y aparece `{install}\usage.txt`, decir que falta el `Data.rsdk`.
-4. **Logros.** Leer `UData.bin` (12 enteros; 100 es conseguido) con los nombres de `RetroEngine.cpp` L448–476.
+4. **Logros**, de `UData.bin` (ver «Logros»).
 
 ## Qué hace ya el launcher y qué falta
 
@@ -203,6 +205,7 @@ Hecho (con su entrada en el catálogo; no hace falta código):
 - **Jugar**, con la carpeta del juego como carpeta de trabajo.
 - **Partidas:** copias y nube de `SData.bin` y `UData.bin`, en el mismo orden que la app Android.
 - **Ajustes de `settings.ini`** y botón de la carpeta de mods.
+- **Logros** de Sonic 1 o de Sonic 2, según los datos que tenga (ver «Logros»).
 
 Falta:
 
@@ -212,8 +215,6 @@ Falta:
   - Haría falta un paso propio del launcher que copie un `input` a una ruta de `{install}`, con `done: ["{install}/Data.rsdk"]`.
   - Mientras tanto, `requires` explica que se copia a mano y el botón «Abrir la carpeta del juego» lleva allí.
 - **Avisar con el `usage.txt`** (prioridad baja). Motivo: el launcher no mira qué deja el juego al cerrarse tan pronto.
-- **Logros desde `UData.bin`** (prioridad baja).
-  - Motivo: hace falta saber si el paquete es de Sonic 1 o de Sonic 2. Habría que leer el título del paquete, o preguntárselo al jugador.
 - **Mods de GameBanana** (prioridad baja). Motivo: el launcher no tiene GameBanana; hoy solo queda el enlace.
 - **Partidas de mods con `RedirectSaveRAM`** (prioridad baja).
   - Motivo: van a `{install}\mods\<carpeta>\`, y el comodín de `saves` solo vale en el último tramo de la ruta.

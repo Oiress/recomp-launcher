@@ -358,7 +358,9 @@ const tick = (iso) => BigInt(Date.parse(iso)) * 1000n + 62_135_596_800_000_000n
 
   // Varios usuarios: el de siempre, el pedido o el último.
   writeFileSync(join(progress, '5_0.txt'), `0 ${tick('2026-12-25T00:00:00Z')}\n`)
-  utimesSync(join(progress, '5_0.txt'), new Date('2027-01-01'), new Date('2027-01-01'))
+  // Más nuevo que el otro, que es de ahora mismo.
+  const later = new Date(Date.now() + 60_000)
+  utimesSync(join(progress, '5_0.txt'), later, later)
   v = await t.readTrophies({ lists, progress })
   eq([v.profile, v.profiles], ['268435456', ['5', '268435456']], 'varios usuarios: el de siempre')
   v = await t.readTrophies({ lists, progress, user: '5' })
@@ -384,7 +386,15 @@ const tick = (iso) => BigInt(Date.parse(iso)) * 1000n + 62_135_596_800_000_000n
   // Resumen.
   writeFileSync(app0, goodUcp)
   utimesSync(app0, new Date('2026-12-28'), new Date('2026-12-28'))
-  eq(await t.trophySummary({ lists, progress }), { unlocked: 1, total: 5 }, 'resumen')
+  const counts = async (opts) => (await t.allTrophies(opts)).map((v) => [v.profile, v.unlocked, v.total, v.items.some((a) => a.icon)])
+  eq((await counts({ lists, progress }))[0].slice(1), [1, 5, false], 'para la biblioteca: el de siempre primero, sin iconos')
+  writeFileSync(join(progress, '77_0.txt'), `0 ${tick('2026-12-25T00:00:00Z')}\n1 ${tick('2026-12-26T00:00:00Z')}\n`)
+  writeFileSync(join(progress, '88_0.txt'), 'esto no se entiende\n')
+  utimesSync(join(progress, '88_0.txt'), new Date('2020-01-01'), new Date('2020-01-01'))
+  const users = await counts({ lists, progress })
+  eq([users.length, users.find((u) => u[0] === '77')], [2, ['77', 2, 5, false]], 'para la biblioteca: los de cada usuario, y uno roto no estropea los demás')
+  rmSync(join(progress, '77_0.txt'))
+  rmSync(join(progress, '88_0.txt'))
 
   // Preparado con un .pkg: la lista sale de sus metadatos; si no la trae, el motivo.
   rmSync(join(install, 'Build'), { recursive: true, force: true })
@@ -392,7 +402,7 @@ const tick = (iso) => BigInt(Date.parse(iso)) * 1000n + 62_135_596_800_000_000n
   writeFileSync(join(progress, '268435456_0.txt'), `0 ${tick('2026-12-25T00:00:00Z')}\n`)
   const game = file('EP9000-PPSA21567_00-0000000000000000-A0118-V0118.pkg', pkg([{ id: 0x1800, name: 'trophy2/trophy00.ucp', data: goodUcp }]))
   const withGame = [...lists, join(game, 'sce_sys', 'trophy2', 'trophy00.ucp')]
-  eq(await t.trophySummary({ lists: withGame, progress }), { unlocked: 1, total: 5 }, '.pkg: la lista de sus metadatos')
+  eq((await counts({ lists: withGame, progress })).map((u) => u.slice(1, 3)), [[1, 5]], '.pkg: la lista de sus metadatos')
   const gameNo = file('sin.pkg', pkg([{ id: 0x2000, name: 'param.json', data: Buffer.from('{}') }]))
   v = await t.readTrophies({ lists: [...lists, join(gameNo, 'sce_sys', 'trophy2', 'trophy00.ucp')], progress })
   check(/no trae la lista de trofeos/.test(v.notice) && v.unlocked === 1, '.pkg sin lista: el motivo', v.notice)

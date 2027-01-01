@@ -100,17 +100,17 @@ export async function readAchievements(installDir: string, wantedProfile?: strin
   }
 }
 
-const summaries = new Map<string, { mtimeMs: number; value: { unlocked: number; total: number } }>()
+const views = new Map<string, { mtimeMs: number; view: AchievementsView }>()
 
-/** Cuántos llevas (sin iconos, y sin releer el fichero si no ha cambiado). */
-export async function achievementsSummary(installDir: string): Promise<{ unlocked: number; total: number } | null> {
-  const f = (await profileFiles(installDir))[0]
-  if (!f) return null
-  const hit = summaries.get(f.file)
-  if (hit && hit.mtimeMs === f.mtimeMs) return hit.value
-  const view = await readAchievements(installDir, f.profile, false)
-  if (!view) return null
-  const value = { unlocked: view.unlocked, total: view.total }
-  summaries.set(f.file, { mtimeMs: f.mtimeMs, value })
-  return value
+/** Los de cada perfil, del último que se usó al primero, sin iconos y sin releer el fichero que no ha cambiado. */
+export async function allAchievements(installDir: string): Promise<AchievementsView[]> {
+  const out: AchievementsView[] = []
+  for (const f of await profileFiles(installDir)) {
+    const hit = views.get(f.file)
+    const view = hit?.mtimeMs === f.mtimeMs ? hit.view : await readAchievements(installDir, f.profile, false).catch(() => null)
+    if (!view) continue
+    views.set(f.file, { mtimeMs: f.mtimeMs, view })
+    out.push(view)
+  }
+  return out
 }

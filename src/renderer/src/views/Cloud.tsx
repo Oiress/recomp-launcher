@@ -163,7 +163,7 @@ export function CloudView() {
             <>
               <p className="card__text">
                 Se creará el repositorio privado <span className="mono">{gh.login}/recomp-launcher-data</span> en tu cuenta. Cada vez que cierres un juego, el
-                launcher sube allí una copia de tus partidas y guarda tu biblioteca.
+                launcher sube allí una copia de tus partidas y guarda tu biblioteca y tus logros.
               </p>
               <div className="btn-row">
                 <button type="button" className="btn btn--small" disabled={busy} onClick={() => void enable()}>

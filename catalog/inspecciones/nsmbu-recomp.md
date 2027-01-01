@@ -139,9 +139,13 @@ progress 1.00 Done
 
 ## Logros
 
-- No hay. Buscar «achievement» o «RL_SESSION» en el código no da nada, el árbol no tiene ficheros de logros y el manifiesto no los menciona.
-- La Wii U no tenía logros de sistema.
-- La única vía sería una lista «memory» de RecompAchievements, pero su licencia exige permiso por escrito para launchers.
+- El juego no tiene. Buscar «achievement» o «RL_SESSION» en el código no da nada, el árbol no tiene ficheros de logros y el manifiesto no los menciona. La Wii U no tenía logros de sistema.
+- **Los pone el launcher: 19**, en español, con la lista `nsmbu` del catálogo: monedas estrella 6, mundos 10 y New Super Luigi U 3. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `{install}\data\nsmbu\save\common\rp_savedata.dat`, que solo se lee (`src/main/savereaders/mario.ts`, `nsmbu`): las monedas estrella de cada nivel y las vidas. Tiene seis partidas: las tres primeras, de la aventura de Mario; las otras tres, de New Super Luigi U. Antes comprueba la suma de control de cada una.
+  - El formato, de [universal-save-editor](https://github.com/Lucasifium/universal-save-editor): los datos, no su código.
+  - No hay uno por terminar la aventura: no se ha encontrado dónde lo apunta.
+- **Comprobado con partidas de verdad** de la consola, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). Una tiene las 246 monedas estrella de Mario y las 246 de Luigi, y salen exactas.
+- RecompAchievements tendría otra vía, una lista «memory», pero su licencia exige permiso por escrito para launchers.
 
 ## Extras
 
@@ -188,6 +192,7 @@ Hecho:
 - **Copias de partidas** con los estados `*.nsstate`.
 - **Textos y errores:** 22 textos traducidos (espacio, ruta larga…), 4 reglas de `wrong_input` y `exit_codes` 1.
 - **Carpetas** de partidas, registros, mods y estados, y la herramienta «Vaciar la caché de shaders».
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -240,7 +245,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.16.0, del 2026-12-17; su zip de
 
 - `settings.ini` en `{install}/data/nsmbu/`: los 11 ajustes del manifiesto valen en Linux.
 - Mods: `{install}/data/nsmbu/mods`, como en Windows. GameBanana 6391 (`mods` del manifiesto).
-- Logros: no tiene.
+- Logros: los del launcher, como en Windows (`{install}/data/nsmbu/save`).
 
 ### Requisitos y problemas
 

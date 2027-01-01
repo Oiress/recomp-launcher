@@ -151,7 +151,11 @@
 
 ## Logros
 
-- No tiene: la búsqueda de código no encuentra nada en el repositorio y no hay paquetes de logros en Thunderstore.
+- El juego no tiene: la búsqueda de código no encuentra nada en el repositorio y no hay paquetes de logros en Thunderstore.
+- **Los pone el launcher: 24**, en español, con la lista `bk` del catálogo: aventura 8 y colección 16. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `saves\bk.n64.us.1.0.bin`, la memoria del cartucho, que solo se lee (`src/main/savereaders/more.ts`, `bk`): piezas de puzle, notas, panales, calaveras, movimientos, puzles, hechizos y el final. Mira las tres partidas.
+  - El formato, de la decompilación ([n64decomp/banjo-kazooie](https://github.com/n64decomp/banjo-kazooie), `savedata.c`, `fileProgress.c` y `save.h`).
+- **Comprobado con partidas de verdad** del cartucho, también completas, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 - RecompAchievements pide permiso escrito para usarse desde launchers (ver `zelda64recomp.md`).
 
 ## Extras
@@ -369,7 +373,7 @@ Con su entrada en el catálogo:
 - **Partida compartida con Android** (posición 0, con cambio de nombre). El port numera sus versiones a su manera (0.1.2 frente a 1.0.2), así que entre los dos no se avisa de la versión (`versions: "own"`).
 - **Carpetas** de datos y de mods, con su variante portátil.
 - **Ajustes:** API gráfica, MSAA, fotogramas por segundo, framebuffer de alta precisión, guardar notas y jinjos, y cámara analógica.
-- **Sin pestaña Logros:** el juego no tiene.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -439,7 +443,7 @@ Falta:
 - Mods: los mismos `.nrm` y `.rtz`, en `~/.config/BanjoRecompiled/mods`.
   - En Linux, el código nativo es una `.so` (o `.so.N`) [RF] `recompui/src/composites/ui_mod_installer.cpp` L11–17; [RT] `librecomp/src/mods.cpp` L173–182. «Open Mods Folder» usa `xdg-open` [RF] `ui_mod_menu.cpp` L296.
   - Un paquete de Thunderstore que solo traiga `.dll` no carga su parte nativa.
-- Logros: no tiene.
+- Logros: los del launcher, de la misma partida (`~/.config/BanjoRecompiled/saves`).
 
 ### Requisitos y problemas
 

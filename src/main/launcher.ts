@@ -3,6 +3,7 @@ import { createWriteStream } from 'node:fs'
 import { mkdir, stat, statfs } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { app } from 'electron'
+import { earnedKeys, earnedSince, earnedText } from '@shared/earned'
 import type { BuildInfo, InstalledGame, PlayResult, PrepareResult, RecompManifest, RLInput } from '@shared/types'
 import { inBigPicture } from './bigpicture'
 import { BuildTracker, countFromLogs, decodeLine, makeTranslator, stripAnsi, type TrackerOptions } from './build'
@@ -10,6 +11,7 @@ import { getEntry } from './catalog'
 import { checkSwitchBuild } from './copycheck'
 import { listCloud, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
 import { applyLaunchConfig, settingArgs } from './config'
+import { syncEarnedNow } from './earned'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
 import {
   argCtx,
@@ -28,6 +30,7 @@ import {
   resolveProgram,
   visibleOptions
 } from './manifest'
+import { noteAchievements } from './mods'
 import { paths } from './paths'
 import { compatDataDir, guestFor, isLinux, killLinuxTree, linuxGameProcesses, spawnGameProgram, variantOf } from './platform'
 import { withoutAppImageEnv } from './platformcore'
@@ -47,6 +50,8 @@ interface Session {
   manifest?: RecompManifest
   /** Qué significa cada código de salida: los del juego, o los de la acción si se abrió una. */
   exitCodes?: Record<string, string>
+  /** Los logros que llevabas al abrirlo (sin ellos, no se sabe cuáles son nuevos). */
+  earned?: Set<string>
 }
 const sessions = new Map<string, Session>()
 
@@ -177,6 +182,11 @@ async function endSession(id: string, code: number | null): Promise<void> {
   const msg = code !== null ? s.exitCodes?.[String(code)] : undefined
   if (msg && msg !== 'ok') toast(code === 0 ? 'success' : 'error', msg)
 
+  await noteAchievements(id).catch(() => undefined)
+  const earned = store.earnedOf(id)
+  const fresh = s.earned ? earnedSince(earned, s.earned) : []
+  if (fresh.length) toast('success', earnedText(fresh, earned?.kind))
+
   // Copia de seguridad y nube al cerrar.
   setTask({ gameId: id, kind: 'backup', label: 'Guardando copia de tus partidas', progress: null }, true)
   try {
@@ -194,7 +204,10 @@ async function endSession(id: string, code: number | null): Promise<void> {
     endTask(id)
     stateChanged()
   }
-  if (store.settings.cloud.enabled) void pushLibrary().catch(() => undefined)
+  if (store.settings.cloud.enabled) {
+    void pushLibrary().catch(() => undefined)
+    void syncEarnedNow()
+  }
 }
 
 export interface PlayOptions {
@@ -286,6 +299,7 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
     }
     if (manifest) await mkdir(join(game.installDir, 'recompdata'), { recursive: true })
     await applyLaunchConfig(id)
+    await noteAchievements(id).catch(() => undefined)
 
     const { child, compatData } = await spawnGameProgram(id, game, program, args, { cwd: dirname(program), env, detached: true, stdio: 'ignore', windowsHide: false })
     await new Promise<void>((resolve, reject) => {
@@ -299,7 +313,8 @@ export async function play(id: string, opts: PlayOptions = {}): Promise<PlayResu
       installDir: game.installDir,
       compatData,
       manifest,
-      exitCodes: action ? action.exit_codes : manifest?.exit_codes
+      exitCodes: action ? action.exit_codes : manifest?.exit_codes,
+      earned: store.earned.seen.includes(id) ? earnedKeys(store.earnedOf(id)) : undefined
     })
     store.library.lastGameId = id
     await store.updateGame(id, { lastPlayed: new Date().toISOString() })

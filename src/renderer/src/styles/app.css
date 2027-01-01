@@ -2141,6 +2141,11 @@ button.chip--update:hover:not(:disabled) {
   color: var(--haze-2);
 }
 
+/* Casi ninguno trae icono: el trofeo de los conseguidos, encendido. */
+.ach.is-unlocked .ach__icon > svg {
+  color: var(--amber);
+}
+
 .ach__icon img {
   width: 100%;
   height: 100%;

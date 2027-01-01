@@ -139,7 +139,12 @@ Son cuatro JSON en `<datos>` ([Z] `config.cpp` L21–24). Los enumerados van com
 
 ## Logros
 
-- No tiene: no se ha encontrado código de logros en [Z] ni en [RT], ni ningún paquete de logros en Thunderstore.
+- El juego no tiene: no se ha encontrado código de logros en [Z] ni en [RT], ni ningún paquete de logros en Thunderstore.
+- **Los pone el launcher: 32** de los 33 de la lista `mm` del catálogo, en español, la misma de 2 Ship 2 Harkinian. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `saves\mm.n64.us.1.0.bin`, la memoria del cartucho, que solo se lee (`src/main/savereaders/zelda.ts`, `mm64`): de las dos partidas, la del principio del ciclo y la de la estatua, con la suma de control de cada una. Si una está mal, mira su copia de seguridad.
+  - Falta el de terminar la aventura: la partida no lo apunta.
+  - El formato, de la decompilación ([zeldaret/mm](https://github.com/zeldaret/mm), `z64save.h`), que también usa 2 Ship 2 Harkinian.
+- **Comprobado con partidas de verdad**, también completas, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 - RecompAchievements (elripalda/RecompAchievements) pide permiso escrito para usarse desde launchers (su README).
 
 ## Extras
@@ -181,7 +186,7 @@ Son cuatro JSON en `<datos>` ([Z] `config.cpp` L21–24). Los enumerados van com
    - `jsonSet` ya convierte números y booleanos.
    - Merecen fila, porque el juego no los ofrece: `api_option` (`Auto`, `D3D12`, `Vulkan`), `hpfb_option` y `msaa_option=MSAA8X`. También `rr_option` con `rr_manual_value` como deslizador de 20 a 360.
    - Opciones avanzadas: `debug_mode` y un ajuste de argumentos con `--show-console`.
-5. **Logros.** Decir que el juego no tiene logros, u ocultar la pestaña.
+5. **Logros.** El juego no tiene: los pone el launcher, con lo que dice la partida (ver «Logros»).
 6. **Carpetas.** Botones para abrir `<datos>`, `mods` y `saves`, con su variante portátil.
 
 ## Qué hace ya el launcher y qué falta
@@ -193,7 +198,7 @@ Hecho:
   - Ficheros: `graphics.json` y `general.json`, en la carpeta del juego (modo portátil) o en `%LOCALAPPDATA%`.
   - Ajustes: API gráfica, MSAA, fotogramas por segundo, framebuffer de alta precisión y pestaña de depuración.
 - **Carpetas de datos y de mods**, con su variante portátil.
-- **Sin pestaña Logros:** el juego no tiene.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -261,7 +266,7 @@ Falta:
 - Mods: los mismos `.nrm` y `.rtz`, en `~/.config/Zelda64Recompiled/mods`.
   - En Linux, el código nativo de un mod es una `.so`, no una `.dll` [RT] `librecomp/src/mods.cpp` L172–181. El instalador del juego acepta `.so` [Z] `src/ui/ui_mod_installer.cpp` L12–17, y «Open Mods Folder» usa `xdg-open` (`ui_mod_menu.cpp` L261–267).
   - Un paquete de Thunderstore que solo traiga `.dll` no carga su parte nativa en Linux.
-- Logros: no tiene.
+- Logros: los del launcher, de la misma partida (`~/.config/Zelda64Recompiled/saves`).
 
 ### Requisitos y problemas
 

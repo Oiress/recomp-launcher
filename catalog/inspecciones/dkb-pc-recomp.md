@@ -143,7 +143,8 @@ Fuente: `docs/mods.md` (HEAD).
 
 ## Logros
 
-- No encontrado: ni en el código, ni en la documentación, ni en los issues.
+- **El juego tiene los suyos desde la v0.7.3, pero solo para RecompLauncher:** los manda por su canal, `RL_SESSION`, y no los guarda en ningún fichero (`runtime/achievements.c` L3, L88–90 y L921–936). Recibirlos pide un permiso por escrito que no tenemos (ver `CLAUDE.md`).
+- **El launcher tampoco puede poner los suyos**, leídos de la partida, como hace con otros juegos (2027-01-01): no se ha encontrado ninguna descripción pública de lo que guarda.
 
 ## Extras
 
@@ -206,6 +207,7 @@ Falta:
   - Motivo: el mismo que en TotK; falta el formato de mods por juego.
 - **Aviso de reconstruir** (prioridad media, con la pestaña Mods): cuando un mod trae `exefs/`.
 - **`.dkb-setup-done` como `done`** (cuando salga la release): hoy la release usa `{install}/game/dkb.exe`.
+- **Logros** (prioridad media). Motivo: el juego solo los manda a RecompLauncher, y no se sabe cómo es su partida. Hace falta una de dos cosas: el permiso por escrito, o que el juego los guarde en un fichero.
 
 ## Linux
 
@@ -254,7 +256,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.7.1; código en la etiqueta `v0
 - `{install}/game/dkb.ini` y `{install}/game/mods`, como en Windows (`tools/release/recomplauncher.json`, l. 39-49).
 - El juego guarda la caché de shaders de Mesa en `game/mesa-cache` y le sube el límite a 10 GiB (`docs/installer.md`, l. 537-540).
 - Escalado en Linux: FSR 3.1 va dentro; DLSS necesita una RTX con el controlador propietario de NVIDIA, no nouveau ni NVK (`docs/dkb-dlss.md`, l. 9-15); FSR 4, la biblioteca para Vulkan que pone el jugador (l. 257-269). `linux.manifest` lo explica en la ayuda de «Escalado».
-- Logros: no tiene (ver «Logros»).
+- Logros: no se pueden enseñar (ver «Logros»).
 
 ### Requisitos y problemas
 

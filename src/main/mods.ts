@@ -1,27 +1,30 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { nativeImage } from 'electron'
-import type { AchievementsView, CatalogEntry, GameExtras, HubMod, HubView, InstalledGame, ModsView } from '@shared/types'
-import { achievementsSummary, readAchievements } from './achievements'
-import { getEntry } from './catalog'
+import { withEarned } from '@shared/earned'
+import type { AchievementsKind, AchievementsView, CatalogEntry, GameExtras, HubMod, HubView, InstalledGame, ModsView } from '@shared/types'
+import { allAchievements, readAchievements } from './achievements'
+import { curatedCatalog, getEntry } from './catalog'
 import { downloadFile } from './download'
+import { noteEarned } from './earned'
 import { abortControllerFor, busy, endTask, setTask, stateChanged, toast } from './events'
 import { repoFileAt } from './forge'
 import { USER_AGENT } from './github'
 import { expandPath, gameCtx, gameManifest, resolvePathEntries } from './manifest'
 import * as mt from './modtopia'
-import { ownSummary, readOwnAchievements, type OwnOptions, type OwnSet } from './ownachievements'
+import { readOwnAchievements, type OwnOptions } from './ownachievements'
+import { ownSets } from './ownsets'
 import { paths } from './paths'
 import { store } from './store'
-import { readTrophies, trophySummary, type TrophyOptions } from './trophies'
-import { compareVersions, readJson, safeName, writeJson } from './util'
+import { allTrophies, readTrophies, type TrophyOptions } from './trophies'
+import { compareVersions, errorMessage, readJson, safeName, writeJson } from './util'
 
 /**
  * Mods y logros de cada juego, del lado del launcher: el catálogo de Modtopia
  * (github.com/Dittobyte/modtopia), descargas verificadas y el resumen para la biblioteca.
  * Lo que se lee y escribe en la carpeta del juego está en modtopia.ts y achievements.ts; los trofeos de PlayStation
  * (los juegos con `trophies` en el catálogo), en trophies.ts, y los logros que guarda el propio juego (los que llevan
- * `achievements`), en ownachievements.ts.
+ * `achievements`), en ownachievements.ts. Lo conseguido se apunta aparte, para no perderlo: earned.ts.
  */
 
 export const HUB_URL = 'https://raw.githubusercontent.com/Dittobyte/modtopia/main/hub/resolved.json'
@@ -256,61 +259,93 @@ function trophyOptions(entry: CatalogEntry | undefined, game: InstalledGame | un
   }
 }
 
-/** Dónde están los logros que guarda este juego por su cuenta, si su entrada del catálogo los tiene. */
+/**
+ * Los logros de este juego que no dependen de ningún mod, si su entrada del catálogo los tiene: los que guarda el propio
+ * juego o los que pone el launcher leyendo la partida. Sin instalarlo (`game` vacío) no hay partida que leer: su lista,
+ * salvo que salga de la copia del jugador.
+ */
 async function ownOptions(entry: CatalogEntry | undefined, game: InstalledGame | undefined): Promise<OwnOptions | null> {
   const spec = entry?.achievements
-  if (!entry || !game?.installDir || !Array.isArray(spec?.sets)) return null
-  const folders = (await gameManifest(game.installDir, entry, game))?.folders
-  const ctx = gameCtx(game)
-  const sets: OwnSet[] = []
-  for (const [i, s] of spec.sets.entries()) {
-    const root = await resolvePathEntries(folders?.[s?.folder], ctx)
-    if (!root || typeof s.unlocked !== 'string' || typeof s.list?.file !== 'string' || !Array.isArray(s.list.fields)) continue
-    sets.push({
-      label: s.label,
-      unlocked: join(root, s.unlocked),
-      icons: s.icons ? join(root, s.icons) : undefined,
-      list: s.list,
-      texts: s.texts,
-      groups: s.groups,
-      refs: [...new Set([game.tag, s.ref])].filter((r): r is string => !!r),
-      cache: join(paths.cache(), 'achievements', `${safeName(entry.id)}-${i + 1}.json`)
-    })
-  }
+  if (!entry || !Array.isArray(spec?.sets)) return null
+  const dir = game?.installDir
+  const folders = dir ? (await gameManifest(dir, entry, game))?.folders : undefined
+  const ctx = dir ? gameCtx(game) : undefined
+  const sets = await ownSets(spec, {
+    folder: async (f) => (ctx ? resolvePathEntries(typeof f === 'string' ? folders?.[f] : f, ctx) : join(paths.cache(), 'sin-instalar')),
+    expand: (path) => (ctx ? expandPath(path, ctx) : null),
+    tag: game?.tag,
+    cache: (n) => join(paths.cache(), 'achievements', `${safeName(entry.id)}-${n}.json`),
+    items: (await curatedCatalog()).achievements
+  })
   if (!sets.length) return null
+  const ours = sets.every((s) => 'items' in s.source)
   return {
     sets,
     fetchText: (ref, file, signal) => repoFileAt(entry, ref, file, signal),
-    source: `Logros de ${entry.project ?? entry.name}`,
-    note: spec.note
+    source: ours ? 'Logros de Recomp Launcher' : `Logros de ${entry.project ?? entry.name}`,
+    note: spec.note,
+    labels: spec.sets.length > 1,
+    earned: new Set(Object.keys(store.earnedOf(entry.id)?.profiles[''] ?? {}))
   }
 }
 
+/** Los logros de un juego, con los que ya conseguiste alguna vez. Sin instalarlo, su lista o lo que llevas. */
 export async function achievementsView(gameId: string, profile?: string): Promise<AchievementsView | null> {
-  const dir = installDirOf(gameId)
+  const game = store.game(gameId)
   const entry = await getEntry(gameId).catch(() => undefined)
-  const trophies = trophyOptions(entry, store.game(gameId))
-  if (trophies) return readTrophies({ ...trophies, user: profile, icons: smallIcon })
-  const own = await ownOptions(entry, store.game(gameId))
-  if (own) return readOwnAchievements({ ...own, icons: smallIcon })
-  return readAchievements(dir, profile)
-}
-
-/** Lo que la biblioteca enseña de cada juego: logros (o trofeos) conseguidos y mods. */
-export async function gameExtras(installDir: string, entry?: CatalogEntry, game?: InstalledGame): Promise<GameExtras | undefined> {
   const trophies = trophyOptions(entry, game)
   const own = trophies ? null : await ownOptions(entry, game)
-  const [modtopia, ach] = await Promise.all([
-    mt.hasModtopia(installDir),
-    (trophies ? trophySummary(trophies) : own ? ownSummary(own, stateChanged) : achievementsSummary(installDir)).catch(() => null)
-  ])
-  if (!modtopia && !ach && !trophies && !own) return undefined
-  const extras: GameExtras = {}
+  const rec = store.earnedOf(gameId)
+  let view: AchievementsView | null = null
+  try {
+    if (trophies) view = await readTrophies({ ...trophies, user: profile, icons: smallIcon })
+    else if (own) view = await readOwnAchievements({ ...own, icons: smallIcon })
+    else if (game?.installDir) view = await readAchievements(game.installDir, profile)
+  } catch (err) {
+    // Ahora mismo no se pueden leer: los que ya tienes, con el motivo.
+    const mine = withEarned(null, rec, profile)
+    if (!mine) throw err
+    return { ...mine, notice: errorMessage(err) }
+  }
+  return withEarned(view, rec, profile)
+}
+
+/** Los logros que hay ahora en este PC, de cada perfil del juego (el primero es el que se enseña). */
+async function liveAchievements(installDir: string, entry?: CatalogEntry, game?: InstalledGame): Promise<{ kind?: AchievementsKind; views: AchievementsView[] }> {
+  const trophies = trophyOptions(entry, game)
+  if (trophies) return { kind: 'trophies', views: await allTrophies(trophies).catch(() => []) }
+  const own = await ownOptions(entry, game)
+  if (!own) return { views: await allAchievements(installDir) }
+  const view = await readOwnAchievements(own, { ready: stateChanged }).catch(() => null)
+  return { kind: view?.kind ?? 'own', views: view ? [view] : [] }
+}
+
+/** Apunta lo que lleva ahora un juego instalado (al ir a jugar y al cerrarlo). */
+export async function noteAchievements(gameId: string): Promise<void> {
+  const game = store.game(gameId)
+  const entry = await getEntry(gameId).catch(() => undefined)
+  if (game?.installDir && entry) noteEarned(entry, (await liveAchievements(game.installDir, entry, game)).views)
+}
+
+/** Los logros de un juego que no está instalado: los que ya tienes o, sin ninguno, si tiene lista que enseñar. */
+export async function absentExtras(entry: CatalogEntry): Promise<GameExtras | undefined> {
+  const mine = withEarned(null, store.earnedOf(entry.id))
+  if (mine) return { achievements: { unlocked: mine.unlocked, total: mine.total, ready: true, kind: mine.kind } }
+  const own = await ownOptions(entry, undefined)
+  if (!own) return undefined
+  return { achievements: { unlocked: 0, total: 0, ready: false, kind: own.sets.every((s) => 'items' in s.source) ? 'save' : 'own' } }
+}
+
+/** Lo que la biblioteca enseña de cada juego instalado: logros (o trofeos) conseguidos y mods. */
+export async function gameExtras(installDir: string, entry?: CatalogEntry, game?: InstalledGame): Promise<GameExtras | undefined> {
+  const [modtopia, { kind, views }] = await Promise.all([mt.hasModtopia(installDir), liveAchievements(installDir, entry, game)])
+  if (entry) noteEarned(entry, views)
+  const ach = withEarned(views[0] ?? null, entry && store.earnedOf(entry.id))
+  if (!modtopia && !ach && !kind) return undefined
   // Con trofeos o con logros del propio juego, la pestaña sale siempre: sin la lista, dice por qué falta.
-  if (trophies || own) {
-    extras.achievements = { unlocked: ach?.unlocked ?? 0, total: ach?.total ?? 0, ready: !!ach?.total, kind: trophies ? 'trophies' : 'own' }
-  } else if (ach) extras.achievements = { ...ach, ready: true }
-  else if (modtopia) extras.achievements = { unlocked: 0, total: 0, ready: false }
+  const extras: GameExtras = {
+    achievements: { unlocked: ach?.unlocked ?? 0, total: ach?.total ?? 0, ready: !!ach?.total, kind: ach ? ach.kind : kind }
+  }
   if (modtopia) {
     const view = await mt.readMods(installDir).catch(() => null)
     if (view) {

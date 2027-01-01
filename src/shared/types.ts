@@ -75,8 +75,8 @@ export interface CatalogEntry {
    */
   trophies?: TrophySpec
   /**
-   * Logros que el propio juego guarda en un fichero de texto (Phantom Tracks): dónde está lo conseguido y dónde la
-   * lista. Sale del apartado «Logros» de su informe en catalog/inspecciones.
+   * Logros que guarda el propio juego (Phantom Tracks, Dusklight…) o, si no tiene, los que pone el launcher leyendo tu
+   * partida: dónde está lo conseguido y dónde la lista. Sale del apartado «Logros» de su informe en catalog/inspecciones.
    */
   achievements?: AchievementSpec
   /** De dónde viene la entrada. */
@@ -110,7 +110,7 @@ export interface TrophySpec {
   label?: number
 }
 
-/** Los logros que un juego guarda por su cuenta. Solo se leen. */
+/** Los logros de un juego: los que guarda por su cuenta o, si no tiene, los del launcher. Solo se leen. */
 export interface AchievementSpec {
   /** Una lista por juego: un proyecto puede traer varios. */
   sets: AchievementSet[]
@@ -119,26 +119,66 @@ export interface AchievementSpec {
 }
 
 export interface AchievementSet {
+  /** Para distinguir sus logros de los de otra lista del mismo juego. Una vez publicado, no se cambia. */
+  id?: string
   /** El juego del que son. */
   label?: string
-  /** La carpeta donde el juego guarda sus cosas: una de las `folders` de su manifiesto. */
-  folder: string
-  /** Dentro de esa carpeta, el fichero de lo conseguido: una línea «<id>=<segundos desde 1970>» por logro. */
-  unlocked: string
+  /** La carpeta donde el juego guarda sus cosas: una de las `folders` de su manifiesto, o dónde está, como en ellas. */
+  folder: string | RLPathEntry[]
+  /**
+   * Dentro de esa carpeta, el fichero de lo conseguido: su ruta, si es de texto con una línea «<id>=<segundos desde
+   * 1970>» por logro, o cómo se lee. Los launchers hasta la 0.7.9 solo saben leer lo primero, y se saltan lo demás.
+   */
+  unlocked: string | AchievementProgress
   /** Dentro de esa carpeta, los iconos que tenga el jugador: `<número>.png`. El launcher no los descarga. */
   icons?: string
   /**
-   * La lista, que solo está en el código del juego. El launcher la lee de su repositorio, de la etiqueta de la versión
-   * instalada. Aquí solo va dónde está, nunca sus textos: son del proyecto, con su licencia.
+   * La lista. Casi siempre solo está en el código del juego: el launcher la lee de su repositorio, de la etiqueta de la
+   * versión instalada. Aquí solo va dónde está, nunca sus textos: son del proyecto, con su licencia.
    */
-  list: AchievementRows
-  /** Los nombres y las descripciones en español, en el mismo orden que la lista. */
-  texts?: AchievementRows
+  list: AchievementList
+  /** Los nombres y las descripciones en español: en el mismo orden que la lista, o un diccionario. */
+  texts?: AchievementRows | AchievementMatch
   /** El commit donde se comprobó: de ahí se leen si en la versión instalada no están. */
   ref?: string
   /** Cómo se llama en español cada grupo de la lista. */
   groups?: Record<string, string>
+  /**
+   * Los que el juego no enseña hasta que consigues uno de ellos, para no destripar la historia: sus ids, o los de un tramo
+   * («10-25»).
+   */
+  hidden?: string[]
+  /** Solo si el paquete de RSDK del jugador trae este fichero: Sonic 1 y Sonic 2 comparten todo lo demás. */
+  only?: { pack: string; has: string }
 }
+
+/** Cómo guarda el juego lo conseguido. */
+export interface AchievementProgress {
+  /** Dentro de la carpeta. Con `save`, puede llevar «*» y «?» en cualquier tramo, y ser varios. */
+  file: string | string[]
+  /**
+   * lines: texto, una línea por logro con su id y los segundos desde 1970, separados por «=», espacio o tabulador.
+   * json: un objeto con una clave por logro. Su valor es cuándo (segundos o milisegundos) o un objeto (`at`, `done`,
+   * `progress`).
+   * rsdk: el UData.bin de los Sonic con RSDK v3 o v4: 64 enteros de 32 bits, uno por logro y en el orden de la lista.
+   * x360: el ACH-DATA de Unleashed Recompiled.
+   * save: la partida. Los logros los pone el launcher con lo que lee de ella (src/main/savefacts.ts).
+   */
+  format: 'lines' | 'json' | 'rsdk' | 'x360' | 'save'
+  /** json: la clave donde está ese objeto, si no es el fichero entero. */
+  in?: string
+  /** json: en cada logro, la clave que dice cuándo se consiguió. */
+  at?: string
+  /** json: en cada logro, la clave que dice si está conseguido. */
+  done?: string
+  /** json: en cada logro, la clave que dice cuánto llevas. */
+  progress?: string
+  /** save: quién sabe leer esa partida. */
+  reader?: string
+}
+
+/** De dónde sale la lista. */
+export type AchievementList = AchievementRows | AchievementMatch | AchievementTiers | AchievementXdbf | AchievementItems
 
 /** Una tabla del código (C o C++) del juego: una fila por logro, como `{1, "id", "Nombre", "Descripción"}`. */
 export interface AchievementRows {
@@ -146,6 +186,61 @@ export interface AchievementRows {
   file: string
   /** Qué es cada valor de la fila, en orden. «-»: uno que no hace falta. */
   fields: ('number' | 'id' | 'name' | 'detail' | 'points' | 'group' | '-')[]
+}
+
+/** Lo que casa con una expresión regular en el código del juego: cada vez, un logro. */
+export interface AchievementMatch {
+  /** El fichero, desde la raíz del repositorio. */
+  file: string
+  /**
+   * La expresión. Sus grupos con nombre son los datos del logro: `id`, `number` (desde 1), `index` (desde 0), `name`,
+   * `detail`, `points`, `group`, `goal` (la meta, si se cuenta) y `arg` o `arg2` (lo que va en el «%s» de sus textos).
+   * «{id}», «{name}», «{detail}» y «{_}» son un texto entre comillas, como en C. En `texts`, con «{from}» y «{to}» es un
+   * diccionario.
+   */
+  match: string
+  /** Solo lo que va entre estos dos textos del fichero. */
+  from?: string
+  to?: string
+  /** Lo que va en el «%s» de sus textos, según `arg`: el nombre de un objeto o de un sitio, que el juego saca de tu copia. */
+  words?: Record<string, string>
+}
+
+/** Las metas de The Legend of Zelda: Tears of the Kingdom: una lista fija y otra por tramos, que el jugador puede cambiar. */
+export interface AchievementTiers {
+  reader: 'totk'
+  /** El fichero del código con la lista. */
+  file: string
+  /** El de sus textos. */
+  texts: string
+  /** En la carpeta del juego, las metas del jugador. */
+  goals: string
+}
+
+/** La lista de logros de Xbox 360 que va en el ejecutable del jugador, con sus textos y sus iconos. */
+export interface AchievementXdbf {
+  /** Dónde está ({install}/…), ya sin cifrar ni comprimir. */
+  xdbf: string
+}
+
+/** Los logros que pone el launcher, leyendo tu partida: una de las listas `achievements` del catálogo. */
+export interface AchievementItems {
+  items: string
+}
+
+/** Un logro que pone el launcher. Estos textos sí son nuestros. */
+export interface LauncherAchievement {
+  id: string
+  name: string
+  detail: string
+  points?: number
+  group?: string
+  /** Lo que tiene que decir la partida: cada dato, con su valor mínimo. */
+  need: Record<string, number>
+  /** El dato con la fecha en que se consiguió, si el juego la apunta. */
+  at?: string
+  /** Solo con estos lectores, si otros juegos con la misma lista no apuntan ese dato. */
+  readers?: string[]
 }
 
 /** Cómo se juega un juego del catálogo en Linux. */
@@ -216,6 +311,11 @@ export interface CatalogFile {
   fromLauncher?: { version: string; recomps: CatalogEntry[] }[]
   /** Recomps que algún antivirus ha marcado: se avisa de ellas, estén o no en `recomps`. */
   antivirus?: AntivirusFlag[]
+  /**
+   * Los logros que pone el launcher en los juegos que no tienen, por lista («oot», «mm»…): los nombran sus entradas en
+   * `achievements.sets[].list.items`. Las versiones hasta la 0.7.9 no la leen.
+   */
+  achievements?: Record<string, LauncherAchievement[]>
 }
 
 /* ------------------------------------------------------------------ */
@@ -417,6 +517,34 @@ export interface CompletedGame {
   removed?: boolean
 }
 
+/** Un logro que has conseguido, tal como se apuntó (src/shared/earned.ts). */
+export interface EarnedItem {
+  name: string
+  detail: string
+  /** Cuándo (ISO): lo que dice el juego o, si no lo dice, de cuándo es la partida en la que apareció. */
+  at?: string
+  points?: number
+  group?: string
+  game?: string
+  grade?: TrophyGrade
+}
+
+/** Los logros que has conseguido en un juego. Siguen ahí aunque borres la partida o desinstales el juego. */
+export interface EarnedGame {
+  id: string
+  name: string
+  console: string
+  kind?: AchievementsKind
+  /** De dónde salen («Logros de Dusklight»). */
+  source: string
+  /** Cuántos tiene el juego en total. */
+  total: number
+  /** Cuándo cambió este apunte (ISO): de dos PCs, los textos son los del más reciente. */
+  changed: string
+  /** Por perfil del juego («», si no tiene) y por id. */
+  profiles: Record<string, Record<string, EarnedItem>>
+}
+
 export interface CloudSyncState {
   /** Huella de las partidas la última vez que local y nube coincidieron. */
   fingerprint?: string
@@ -595,8 +723,11 @@ export interface GameExtras {
 /* Logros                                                               */
 /* ------------------------------------------------------------------ */
 
-/** «trophies»: trofeos de PlayStation, con su grado. «own»: los que guarda el propio juego. Sin él, los de un mod. */
-export type AchievementsKind = 'trophies' | 'own'
+/**
+ * «trophies»: trofeos de PlayStation, con su grado. «own»: los que guarda el propio juego. «save»: los que pone el
+ * launcher, leyendo tu partida. Sin él, los de un mod.
+ */
+export type AchievementsKind = 'trophies' | 'own' | 'save'
 
 export interface Achievement {
   id: string

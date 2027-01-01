@@ -178,7 +178,10 @@
   - El juego se conecta a `RL_SESSION` (por TCP o una tubería con nombre) solo si esa variable existe ([R] `zk/recomp_ach.rs` L1–6, L127–131 y L242–290). Este launcher no la pone: ahí el cliente no hace nada.
   - Con `achievement_popups` en `auto`, el juego enseña sus avisos cuando no está conectado (`zk/settings.rs` L50–56). Con este launcher, siempre.
   - El juego también genera la lista de logros en el formato de RecompLauncher (`uprisingrecompiled.json`) para su web (`zk/achievements.rs` L358–437). Usar esa lista entra en la regla de los logros de RecompLauncher (ver CLAUDE.md).
-- **En el launcher.** Solo lee los de Community Achievements, el mod de Pokopia ([L] `achievements.ts` L5–16). Este juego no tendrá pestaña de logros.
+- **El launcher los enseña:** lee `achievements.json`, y los nombres, las descripciones, los puntos (1300 en total) y el grupo de la lista del código (`zk/achievements.rs`, MIT), de su repositorio en la versión instalada, sin copiarlos aquí. Los 40 que el juego esconde, el launcher también, hasta que los consigues.
+  - Nunca `RL_SESSION`, ni `uprisingrecompiled.json`.
+  - Son los mismos que el juego manda a RecompLauncher. Enseñarlos lo decidió el usuario (2027-01-01; ver «Límites que no se cruzan», en `CLAUDE.md`).
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -364,7 +367,7 @@ Con su entrada en el catálogo:
 - **Ajustes:** los 21 del manifiesto, en español, con las opciones del juego.
 - **Carpetas:** partidas, mods y registros.
 - **Big picture:** el juego se abre sin bordes y a pantalla completa.
-- **Sin pestaña Logros:** el launcher no lee todavía `achievements.json` (ver abajo).
+- **Logros** del propio juego (ver «Logros»).
 
 Falta:
 
@@ -374,7 +377,6 @@ Falta:
   - que al jugar no aparece `recompdata\game`;
   - que las filas de Ajustes leen bien el `settings.toml` que escribe el juego.
 - **«Preparar» en un juego sin `prepare`** (prioridad media). Hoy sale y falla, y el `{input:…}` de `start.args` se pierde sin avisar. Habría que pedir los `inputs` de tipo `game` antes del primer «Jugar» y guardarlos, o no enseñar el botón. A esta entrada no le afecta (trae `prepare`), pero sí a quien añada el repositorio desde Descubrir.
-- **Logros del juego** (prioridad media). Leer `<datos>\achievements.json`, que escribe el propio juego, para enseñar cuántos hay y cuándo se consiguieron. Los nombres solo están en el código del juego y en la lista que genera para RecompLauncher: usarlos lo decide el usuario (regla de los logros de RecompLauncher). Nunca `RL_SESSION`.
 - **Zips de Switch en la elección por su cuenta** (prioridad baja). Si una release futura saliera sin el zip de Windows, el launcher daría por bueno `UprisingNX-v<versión>-switch.zip`: `REJECT` solo descarta `switch-homebrew` ([L] `assetpick.ts` L10–17). Es poco probable, porque el proyecto deja la release en borrador hasta que acaban las de escritorio (CHANGELOG L51). Habría que descartar también los nombres con `-switch` o `UprisingNX`.
 - **Requisitos del manifiesto** (prioridad baja). `system` (Windows 10, Vulkan 1.3) podría enseñarse en la ficha. `looks` no hace falta.
 

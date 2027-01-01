@@ -236,7 +236,11 @@
 - **Fichero:** `data\user\achievements.json`, o el de `WWHD_ACHIEVEMENTS_FILE` (L74–80).
   - Formato: `{"format":1,"all":{<logro>:<ms>},"files":{"<n.º de partida>:<nombre>":{<logro>:<ms>}}}`, en milisegundos desde 1970 (`runtime/src/mods/achievements_store.h` L1–13 y L60–104; `achievements.cpp` L422).
 - **99 logros** en seis grupos: Story, Items, Songs, Quests, Collect y Gallery (`runtime/src/mods/achievements_goals.h` L120–236).
-- No es RecompAchievements: es un fichero que escribe el propio juego, y leerlo está permitido. Pero los nombres y las descripciones están en el código, no en el fichero.
+- No es RecompAchievements: es un fichero que escribe el propio juego.
+- **El launcher los enseña:** lee `achievements.json`, y los nombres, las descripciones y los puntos (722 en total) de `achievements_goals.h`, de su repositorio en la versión instalada. No se copian aquí, así que van al día solos. Salen en inglés.
+  - Cuenta lo conseguido en todas las partidas (`all`).
+  - La ficha dice que el mod viene apagado y que se enciende en los mods del juego. El launcher no lo enciende.
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -684,6 +688,7 @@ Con la entrada del catálogo (probada en parte; ver el paso 6):
 - **Ajustes:** pantalla completa, pantalla del GamePad, resolución, fotogramas, sincronización, FXAA, anisotrópico, oclusión, escalado, idioma y registro.
 - **Carpetas** de partidas, estados, mods, capturas, configuración y registros, y la acción «Ventana de preparación del juego».
 - **Aviso de antivirus.**
+- **Logros** del mod integrado «Achievements» (ver «Logros»).
 
 Falta:
 
@@ -693,7 +698,6 @@ Falta:
   - o que el launcher tome `[n/m] <título>` como el principio del paso n.
 - **Las partidas en carpetas de nombre variable** (prioridad media): `save-randomizer-*` y `save-<clave>`. Hace falta que `saves` admita carpetas con `*`.
 - **Un argumento por formato** (prioridad baja). Con él bastaría un solo campo `game` con los tres formatos, como en NSMBU.
-- **Logros** (prioridad baja): leer `achievements.json`. Hace falta copiar del código del juego (MPL-2.0) los nombres y descripciones de los 99, y mantenerlos al día.
 - **La carpeta en la nube del juego** (prioridad baja): si el jugador elige una, seguir `save-folder.json` para copiar la partida de allí.
 - **Vaciar la caché de shaders** (prioridad baja): `data\user\shadercache` y `data\user\shader-prebuild`.
   - El juego ya tiene «Rebuild shader cache», y luego hay que reparar.

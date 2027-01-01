@@ -221,7 +221,11 @@
 
 ## Logros
 
-- No tiene. El PR #65 le propuso Recomp Achievements, y v2.5.7 no trae nada parecido: ni `RL_SESSION` ni otro canal ([M], buscado en todo el código). El launcher no enseña la pestaña Logros.
+- El juego no tiene. El PR #65 le propuso Recomp Achievements, y v2.5.7 no trae nada parecido: ni `RL_SESSION` ni otro canal ([M], buscado en todo el código).
+- **Los pone el launcher: 23**, en español, con la lista `samus` del catálogo: habilidades 12, Metroids 5 y mejoras 6. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `profile?\common.bmssv` y, si está al lado, de `samus.bmssv`, que solo se leen (`src/main/savereaders/more.ts`, `samus`): las habilidades, los rayos, la energía Aeion, los Metroids, los tanques y la munición. Cuentan los tres perfiles.
+  - El formato, de [mercury-engine-data-structures](https://github.com/randovania/mercury-engine-data-structures) (MIT) y [BMSSV.IO](https://github.com/KhaosVoid/BMSSV.IO) (BSD-3). Los nombres de cada dato van como su CRC-32.
+- **Comprobado con partidas de verdad** de la consola, también completas, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 
 ## Extras
 
@@ -740,7 +744,8 @@ Con la entrada del catálogo (probada en parte; ver el paso 6):
 - **Ajustes:** 22, de vídeo, pantalla, juego y extras.
 - **Carpetas** de usuario, partidas, mods y registros, con la variante de `%LOCALAPPDATA%`.
 - **Acción** «Launcher del juego».
-- **Sin pestañas Mods ni Logros:** el juego no tiene logros, y sus mods no son de Modtopia, lo único que lleva la pestaña Mods ([L] `src/main/mods.ts` L230–253).
+- **Logros**, con la lista del launcher y lo que dicen las partidas (ver «Logros»).
+- **Sin pestaña Mods:** sus mods no son de Modtopia, lo único que lleva esa pestaña ([L] `src/main/mods.ts`).
 
 Falta:
 
@@ -859,7 +864,7 @@ Falta:
 - **Ajustes:** de los 22 del catálogo, el README solo da por de Windows el HDR [M] `README.md` L179–182 y L388. `linux.manifest` esconde `hdr` con `"choices": []`, porque el launcher se salta los ajustes sin opciones [L] `manifestmerge.ts` L22 y L39; `config.ts` L218.
   - Discord Rich Presence también va en Linux, por su socket [M] `native/runtime/msr/discord.cpp` L1–5 y L168–184.
 - **Mods:** `mods/game/` y `mods/textures/`, como en Windows. Para Randovania, en Linux, una carpeta propia dentro de `mods/game` (la de Azahar es solo de Windows) [M] `README.md` L606–610.
-- **Logros:** no tiene (ver «Logros», más arriba).
+- **Logros:** los del launcher, de la misma partida (ver «Logros», más arriba).
 - **La acción «Launcher del juego»** abre `msr-native.exe --launcher`. En Linux se quita, porque su programa es de Windows [L] `gameManifest`, `src/main/manifest.ts`. Para volver a ponerla basta un `run` sin programa, que se abre con el de jugar, pero hoy ese puede ser el `.sh`. Ver «Falta».
 - **El actualizador del juego:** `MSR_UPDATE_URL=off`, del `start.env` del catálogo, también lo apaga en Linux [M] `launcher.cpp` L2131–2134. `linux.manifest.start` solo añade `args`, y la mezcla conserva el `env` [L] `manifestmerge.ts` L28.
 

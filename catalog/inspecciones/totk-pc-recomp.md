@@ -134,8 +134,11 @@
 
 ## Logros
 
-- No encontrado: ni el código ni la documentación tienen logros.
-- Hay una petición abierta, #775 «Achievement tracker or checklist», al estilo de Zelda Notes.
+- **El juego trae los suyos: 96** en la v0.6.0, encendidos de entrada (`achievements`, `docs/settings.md` L133). Historia e hitos 22, monstruos 7, caza 34, colección 11, cocina 8, viajes 9 y el héroe 5. El #775 los pedía.
+  - **Fichero:** `profile\achievements\unlocked.txt`, una línea `<id> <hora unix>` por logro (`runtime/stats.c` L1048–1089 y L1262–1275). Está dentro de la partida, así que ya va en sus copias.
+  - **Metas:** algunas se pueden cambiar en `profile\achievements\goals.ini` (L897 y L964–985).
+- **El launcher los enseña:** lee ese fichero, y la lista del código del juego (`runtime/stats.c`, con sus textos de `runtime/ui_text/en.inc`), leída de su repositorio en la versión instalada, sin copiarla aquí. Salen en inglés, y con las metas que haya puesto el jugador.
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -188,7 +191,7 @@
 8. **Ajustes avanzados en el catálogo**, como claves con sección, porque en TotK gana la última línea:
    - `display/window_size`, `display/fov`, `display/reflex`, `frame rate/frame_gen`
    - `audio/volume`, `input/quicksave`, `discord/discord_rpc`
-9. **Logros:** nada que hacer; como mucho, mostrar `playtime.txt` (`total_seconds`).
+9. **Logros:** los del propio juego (ver «Logros»). También se podría mostrar `playtime.txt` (`total_seconds`).
 
 ## Qué hace ya el launcher y qué falta
 
@@ -209,6 +212,7 @@ Hecho:
 - **Ajustes:** los del manifiesto más generación de fotogramas, campo de visión, guardado rápido y Discord.
   - Van con clave y sección.
   - Se escribe la última línea activa del fichero, que es la que gana.
+- **Logros** del propio juego (ver «Logros»).
 
 Falta:
 
@@ -272,6 +276,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.5.3; código en la etiqueta `v0
 - `{install}/game/totk.ini`, `{install}/game/mods` y `{install}/game/logs` en las dos versiones (`docs/installer.md`, l. 322-325).
 - Con la versión de Linux, Mesa guarda su caché de shaders en `game/mesa-cache`, no en `~/.cache` (`docs/installer.md`, l. 290-291).
 - FSR 4 en Linux: petición abierta (#1469).
+- Logros: los del propio juego, como en Windows (`{install}/game/profile`).
 - Para reconstruir con mods, la versión de Linux abre `$APPIMAGE --rebuild <carpeta>` (`docs/installer.md`, l. 176-178). Descomprimida no hay `APPIMAGE`: duda de cómo reconstruye entonces.
 
 ### Requisitos y problemas

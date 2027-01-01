@@ -8,6 +8,7 @@ export const paths = {
   userData: (): string => app.getPath('userData'),
   settings: (): string => join(app.getPath('userData'), 'settings.json'),
   library: (): string => join(app.getPath('userData'), 'library.json'),
+  earned: (): string => join(app.getPath('userData'), 'achievements.json'),
   userCatalog: (): string => join(app.getPath('userData'), 'user-catalog.json'),
   remoteCatalog: (): string => join(app.getPath('userData'), 'cache', 'catalog-remote.json'),
   cache: (): string => join(app.getPath('userData'), 'cache'),

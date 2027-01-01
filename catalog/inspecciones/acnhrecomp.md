@@ -60,7 +60,13 @@
 
 ## Logros
 
-- No encontrado.
+- **El juego apunta los suyos en la partida:** los de las millas Nook, con lo que llevas contado de cada uno y la fecha de cada meta. El port no los enseña ni tiene otros.
+- **Los pone el launcher: 45**, en español, con la lista `acnh` del catálogo: bichos, peces y mar 16, la isla 10, vecinos y visitas 10 y casa y taller 9. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher. Tampoco son los nombres del juego.
+  - Salen de `{data}\game\user\device_save\Villager?\personal.dat`, que solo se lee (`src/main/savereaders/more.ts`, `acnh`). La fecha de cada uno es la que apuntó el juego.
+  - La partida va tapada con AES-128-CTR, y con qué se destapa lo dice su propia cabecera, `personalHeader.dat`: no hace falta ninguna clave.
+  - Dónde están los datos depende de la versión de la partida: de la 1.0.0 a la 3.0.3. Con otra, o sin la cabecera, el launcher dice que no la puede leer y enseña los que ya tenía apuntados.
+  - El formato, de [NHSE](https://github.com/kwsch/NHSE) (`RevisionChecker.cs`, `Encryption.cs`, `PersonalOffsets*.cs` y `LifeSupportAchievement.cs`): los datos, no su código.
+- **Comprobado con partidas de verdad** de la consola, de tres versiones del juego, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). Cada meta es una de las del propio juego.
 
 ## Extras
 
@@ -163,6 +169,7 @@ Hecho:
   - Probado con carpetas falsas de cada versión, sin `exefs\main`, con un `main` que no es NSO y con uno cortado.
 - **«Tiempo en este paso»** junto al texto del paso, para la etapa larga de compilación.
 - **Copias de partidas** sin la cuenta de Nintendo (`saves_exclude`).
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -210,7 +217,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.13.0; código en la etiqueta `v
 
 - `{data}/game/config.ini`, como en Windows (manifiesto, l. 94-102). Los 9 ajustes del manifiesto y los 10 del catálogo valen igual.
 - Mods: `{data}/game/mods`, como en Windows. La primera vez, el juego copia ahí pt-BR y SpeedFix del `mods/` del tar (`package_release_linux.sh`, l. 92-93; `README.txt`, l. 31-33).
-- Logros: no tiene.
+- Logros: los del launcher, como en Windows (`{data}` es la misma carpeta).
 
 ### Requisitos y problemas
 

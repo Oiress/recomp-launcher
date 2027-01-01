@@ -195,9 +195,12 @@
 
 ## Logros
 
-- No tiene: la búsqueda de código de «achievement» en el repositorio da 0 resultados.
-- #7579 (2026-12-07) pide RetroAchievements.
-- RecompAchievements no aplica: no es una recompilación.
+- El juego no tiene: la búsqueda de código de «achievement» en el repositorio da 0 resultados. #7579 (2026-12-07) pide RetroAchievements. RecompAchievements no aplica: no es una recompilación.
+- **Los pone el launcher: 41**, en español, con la lista `oot` del catálogo: historia 12, canciones 5, objetos 9 y colección 15. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `Save\file?.sav`, que solo se lee (`src/main/savereaders/zelda.ts`, `soh`): un JSON por partida, con los objetos, las piedras, los medallones, las canciones, las mejoras, las Skulltulas y las marcas de la historia.
+  - No hay uno por terminar la aventura, como en Longshot. El juego lo apunta en memoria (`sohStats.gameComplete`), pero solo lo escribe si está encendido su autoguardado, que viene apagado.
+  - Las partidas del aleatorizador no cuentan (`fileType` 1): ahí los objetos están en otro sitio. Las normales y las cronometradas, sí.
+- **Comprobado con 33 partidas de verdad** de este port, una por cada punto de la aventura y otra con todo, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 
 ## Extras
 
@@ -311,7 +314,7 @@ Hecho, con su entrada en el catálogo:
 - **Partidas** en la nube y compartidas con Android, con `saves` y `saves_exclude`.
 - **Aviso de versión al restaurar**, en el PC y en el móvil: si la copia es de otra versión (los tres primeros números), lo dice antes.
 - **Ajustes** «API gráfica» y «Pantalla completa al abrir», y botones de carpetas (datos, partidas, mods y registros), con el manifiesto integrado.
-- **Sin pestañas Mods ni Logros.** Solo salen para Modtopia o con ficheros de logros, y el juego no tiene ninguna de las dos cosas.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»). **Sin pestaña Mods:** es solo para Modtopia.
 
 Falta:
 
@@ -374,7 +377,7 @@ Inspeccionado para Linux: 2026-12-18 (release 9.3.2; código en la etiqueta `9.3
 - `shipofharkinian.json`, `mods/` y `logs/` van en la carpeta de datos (`Context.cpp`, l. 175, 205 y 241-242; `OTRGlobals.cpp`, l. 377-391). Con `SHIP_HOME={install}`, las carpetas y la `config` del catálogo valen tal cual.
 - «API gráfica»: en Linux solo hay OpenGL (`src/fast/Fast3dWindow.cpp`, l. 31-39). Si el ajuste dice DirectX 11, libultraship coge el primero que hay (`src/ship/window/Window.cpp`, l. 134-147): no rompe nada, pero confunde. Se esconde en Linux con `{ "id": "backend", "choices": [] }` en `linux.manifest.settings`: el launcher no enseña un ajuste sin opciones (`src/main/config.ts`, l. 218).
 - «Pantalla completa» vale. En el modo juego de Steam Deck (gamescope), libultraship la pone siempre, de serie a 1280×800 (`Fast3dWindow.cpp`, l. 60-92).
-- Logros: no tiene, como en Windows.
+- Logros: los del launcher, como en Windows: salen de la misma partida.
 
 ### Requisitos y problemas
 

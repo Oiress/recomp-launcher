@@ -6,6 +6,7 @@ import { downloadFile } from './download'
 import { api, authHeaders, GithubError, uploadReleaseAsset, viewerLogin } from './github'
 import { paths } from './paths'
 import { mergeCompleted } from '@shared/completed'
+import { mergeEarned } from '@shared/earned'
 import { compareWithCloud, labelVersion, parseSnapshotAsset, pruneSnapshots, safeName, snapshotAssetName, snapshotLabel } from '@shared/savesync'
 import { createSnapshot, currentFingerprint, listSnapshots, restoreSnapshot } from './saves'
 import { store } from './store'
@@ -17,7 +18,8 @@ import { errorMessage } from './util'
  * - Cada juego tiene una release "saves-<id>" en ese repo; cada copia es un
  *   asset zip de esa release (no engorda el historial de git).
  * - Se guardan las N copias más recientes por juego (Ajustes).
- * - data/library.json guarda los recomps que añades, tu tiempo de juego y tus juegos completados.
+ * - data/library.json guarda los recomps que añades, tu tiempo de juego y tus juegos completados, y
+ *   data/achievements.json, los logros que has conseguido.
  */
 
 export const DEFAULT_DATA_REPO = 'recomp-launcher-data'
@@ -274,21 +276,60 @@ async function takeCompleted(data: CloudLibrary | null): Promise<boolean> {
   return true
 }
 
-async function readCloudLibrary(): Promise<{ data: CloudLibrary | null; sha?: string }> {
+const LIBRARY = 'library.json'
+const EARNED = 'achievements.json'
+
+/** Un fichero de data/, con su versión (`sha`): hace falta para cambiarlo. */
+async function readData<T>(name: string): Promise<{ data: T | null; sha?: string }> {
   const repo = repoOrThrow()
   try {
-    const j = await api<{ content: string; sha: string }>(`/repos/${repo}/contents/data/library.json`)
-    return { data: JSON.parse(Buffer.from(j.content, 'base64').toString('utf8')) as CloudLibrary, sha: j.sha }
+    const j = await api<{ content: string; sha: string }>(`/repos/${repo}/contents/data/${name}`)
+    // Si pasa de 1 MB, GitHub lo da sin su contenido: hay que pedirlo aparte.
+    const content = j.content || (await api<{ content: string }>(`/repos/${repo}/git/blobs/${j.sha}`)).content
+    return { data: JSON.parse(Buffer.from(content, 'base64').toString('utf8')) as T, sha: j.sha }
   } catch (err) {
     if (err instanceof GithubError && err.status === 404) return { data: null }
     throw err
   }
 }
 
+let changing: Promise<unknown> = Promise.resolve()
+
+/**
+ * Cambia un fichero de data/: lo lee, lo cambia `change` y lo sube (si devuelve null, no hace falta). Los cambios van de
+ * uno en uno y, si otro PC lo sube en medio, se vuelve a empezar.
+ */
+function changeData<T>(name: string, change: (data: T | null) => Promise<T | null>): Promise<void> {
+  const job = async (): Promise<void> => {
+    for (let tries = 1; ; tries++) {
+      const { data, sha } = await readData<T>(name)
+      const next = await change(data)
+      if (!next) return
+      try {
+        await api(`/repos/${repoOrThrow()}/contents/data/${name}`, {
+          method: 'PUT',
+          body: {
+            message: `Datos del launcher desde ${store.settings.deviceName}`,
+            content: Buffer.from(JSON.stringify(next, null, 2)).toString('base64'),
+            sha
+          }
+        })
+        return
+      } catch (err) {
+        // 409 o 422: el fichero ya no es el que se leyó.
+        if (tries === 3 || !(err instanceof GithubError) || (err.status !== 409 && err.status !== 422)) throw err
+      }
+    }
+  }
+  const mine = changing.then(job)
+  changing = mine.catch(() => undefined)
+  return mine
+}
+
 /** Trae de la nube los recomps que añadiste en otros PCs. */
 export async function pullLibrary(): Promise<boolean> {
   if (!store.settings.cloud.enabled) return false
-  const { data } = await readCloudLibrary()
+  const { data } = await readData<CloudLibrary>(LIBRARY)
   if (!data) return false
   let changed = false
   const mine = new Map(store.userCatalog.recomps.map((e) => [e.id, e]))
@@ -311,30 +352,51 @@ export async function pullLibrary(): Promise<boolean> {
 
 export async function pushLibrary(): Promise<void> {
   if (!store.settings.cloud.enabled) return
-  const repo = repoOrThrow()
-  const { data, sha } = await readCloudLibrary()
-  const device = store.settings.deviceName
-  const playtime = data?.playtime ?? {}
-  playtime[device] = Object.fromEntries(
-    Object.values(store.library.games).map((g) => [g.id, { seconds: g.playSeconds ?? 0, sessions: g.sessions ?? 0, lastPlayed: g.lastPlayed }])
-  )
-  // Lo que otro PC marcó desde la última vez no se pisa: primero se junta aquí.
-  await takeCompleted(data)
-  const next: CloudLibrary = {
-    // Lo que escriba una versión más nueva del launcher se deja tal cual.
-    ...data,
-    version: 1,
-    updated: new Date().toISOString(),
-    userCatalog: { recomps: store.userCatalog.recomps, hidden: store.userCatalog.hidden },
-    playtime,
-    completed: store.library.completed ?? {}
-  }
-  await api(`/repos/${repo}/contents/data/library.json`, {
-    method: 'PUT',
-    body: {
-      message: `Datos del launcher desde ${device}`,
-      content: Buffer.from(JSON.stringify(next, null, 2)).toString('base64'),
-      sha
+  await changeData<CloudLibrary>(LIBRARY, async (data) => {
+    const playtime = data?.playtime ?? {}
+    playtime[store.settings.deviceName] = Object.fromEntries(
+      Object.values(store.library.games).map((g) => [g.id, { seconds: g.playSeconds ?? 0, sessions: g.sessions ?? 0, lastPlayed: g.lastPlayed }])
+    )
+    // Lo que otro PC marcó desde la última vez no se pisa: primero se junta aquí.
+    await takeCompleted(data)
+    return {
+      // Lo que escriba una versión más nueva del launcher se deja tal cual.
+      ...data,
+      version: 1,
+      updated: new Date().toISOString(),
+      userCatalog: { recomps: store.userCatalog.recomps, hidden: store.userCatalog.hidden },
+      playtime,
+      completed: store.library.completed ?? {}
     }
   })
+}
+
+/* Los logros van en su propio fichero: las versiones hasta la 0.6 quitan de library.json lo que no conocen. */
+
+interface CloudEarned {
+  version: 1
+  updated: string
+  /** Por juego (src/shared/earned.ts). */
+  games: Record<string, unknown>
+}
+
+/**
+ * Junta los logros conseguidos de la nube con los de este PC, y sube los que le falten a la nube. Devuelve si aquí ha
+ * cambiado algo.
+ */
+export async function syncEarned(): Promise<boolean> {
+  if (!store.settings.cloud.enabled) return false
+  let changed = false
+  await changeData<CloudEarned>(EARNED, async (data) => {
+    const mine = mergeEarned(store.earned.games, data?.games)
+    if (mine.changed) {
+      store.earned.games = mine.merged
+      await store.saveEarned()
+      changed = true
+    }
+    const cloud = mergeEarned({}, data?.games).merged
+    const next = mergeEarned(cloud, store.earned.games)
+    return next.changed ? { ...data, version: 1, updated: new Date().toISOString(), games: { ...data?.games, ...next.merged } } : null
+  })
+  return changed
 }

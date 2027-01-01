@@ -167,8 +167,12 @@
 
 ## Logros
 
-- No tiene: no hay nada en el código ni en los docs (búsqueda de `achievement` y `trophy`).
-- El PR #60 propone Recomp Achievements como mejora; no está hecho.
+- El juego no tiene: no hay nada en el código ni en los docs (búsqueda de `achievement` y `trophy`). El PR #60 propone Recomp Achievements como mejora; no está hecho.
+- **Los pone el launcher: 21**, en español, con la lista `letsgo` del catálogo: historia 9 y Pokédex 12. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `save\save_0\savedata.bin` y, si está, `save-pikachu\save_0\savedata.bin`, que solo se leen (`src/main/savereaders/pokemon.ts`, `letsgo`): las medallas, las técnicas de tu compañero, el Hall de la Fama, los títulos de maestro de cada Pokémon y la Pokédex. Cuentan las dos partidas, la de Pikachu y la de Eevee.
+  - Antes comprueba la suma de control de cada bloque que lee.
+  - El formato, de [PKHeX](https://github.com/kwsch/PKHeX) (`SAV7b.cs`, `EventWork7b.cs` y `Zukan7b.cs`): los datos, no su código.
+- **Comprobado con partidas de verdad** de la consola, también con la historia terminada, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). En ninguna se ha vencido a Rojo: dónde está esa marca lo dice [PKHeX](https://github.com/kwsch/PKHeX) (`flags_gg_en.txt`).
 
 ## Extras
 
@@ -472,7 +476,7 @@ Con la entrada de arriba, sin código nuevo:
 - **Ajustes:** resolución, pantalla completa, antialiasing, modo de FSR 3.1, fps, generación de fotogramas, SSAO, GI, bordes de las sombras, mostrar los fps, combates salvajes, saltar la pantalla de mandos y botones del mando, escritos en `larecomp.ini`.
 - **Carpetas:** partidas (la de Pikachu si existe), mods y datos del juego.
 - **Aviso** si se cierra con código 3.
-- **Sin pestañas Mods ni Logros:** la de Mods es solo para Modtopia, y el juego no tiene logros.
+- **Logros**, con la lista del launcher y lo que dicen las partidas (ver «Logros»). **Sin pestaña Mods:** es solo para Modtopia.
 
 Falta:
 
@@ -569,7 +573,7 @@ Falta:
   - «Install a mod...» abre el fichero con `%SystemRoot%\System32\tar.exe` ([R] `runtime/mods.c` L191–200), y «Make the 2x images» descarga con `curl.exe` y abre con `tar.exe` ([R] `runtime/ui2x.c` L214–219). El PR #71 cuenta que, fuera de Windows, esas dos cosas fallaban por eso ([PR71]).
   - Wine no trae esos dos programas en `System32` (no comprobado en un prefijo de Proton). Copiar el mod a mano a `mods\<nombre>\romfs` vale igual.
 - **FSR 3.1** usa `amd_fidelityfx_vk.dll`, una DLL de Windows: con Proton tendría que cargar igual (no comprobado).
-- **Logros:** no tiene.
+- **Logros:** los del launcher, como en Windows (va con Proton, en la misma carpeta).
 - **La letra de la pantalla de inicio:** la v0.2.0 daba un error con Wine («Could not load font file!») porque buscaba `segoeui.ttf`, que el prefijo no trae (#3). Ahora, si no está, usa otra ([R] `runtime/ui/settings_ui.mm` L42–57).
 
 ### Requisitos y problemas

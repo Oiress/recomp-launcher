@@ -181,8 +181,12 @@
 
 ## Logros
 
-- No tiene. Ningún fichero, documento ni ruta de los 6590 del repositorio habla de «achievement» o «trophy».
-- El #3348 nombra un mod de desarrollo con avisos que no está publicado. No hay nada que leer.
+- El juego no tiene. Ningún fichero, documento ni ruta de los 6590 del repositorio habla de «achievement» o «trophy». El #3348 nombra un mod de desarrollo con avisos que no está publicado.
+- **Los pone el launcher: 36** de los 42 de la lista `oot` del catálogo, en español. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `*\slot_*\progress.sav`, que solo se lee (`src/main/savereaders/zelda.ts`, `longshot`). La partida es una tabla con el resumen del nombre de cada dato y su valor. Los nombres, de la documentación del proyecto (`docs/dev/reference/saves.md`, `docs/modding/reference.md` y `docs/modding/items.md`).
+  - Busca la carpeta donde la tenga el juego: `{config}\Longshot\saves\save`, `{local}\longshot\save` o `{config}\Longshot\save`.
+  - Faltan seis, porque no se ha encontrado dónde los apunta: las seis pruebas del castillo, las ranas, las cuatro botellas y los tres de las Skulltulas doradas (10, 50 y 100).
+- **Comprobado con partidas de verdad**, también las de ejemplo del proyecto, y con partidas hechas a mano (`tests/logros-partidas.mjs`). Todos los nombres que usa el lector están en ellas, también los de lo que aún no se tiene.
 
 ## Releases, firmas y parches delta
 
@@ -392,6 +396,7 @@ Hecho (2026-12-06, sin publicar todavía):
   - `exit_codes`, los ajustes en `launcher.ini` (claves sin sección), `saves` con `if` y las acciones que abren carpetas.
 - **`check.nup_build_id` en carpetas** (`copycheck.ts`).
 - **Recompilar tras actualizar con la misma copia, sin preguntar** (`prepareAfterUpdate`).
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -426,6 +431,7 @@ Falta:
 - **No ofrecer las v3.x en Versiones** encima de una v4 (prioridad baja). Con `asset`, si la release no trae ese fichero, no pasar a elegir por puntuación, al menos en este juego.
 - **Importar las partidas del Longshot Launcher** (prioridad baja): de `%LOCALAPPDATA%\Longshot\data\profiles\<perfil>\saves\save\` a `%APPDATA%\Longshot\saves\save\`. Al restaurar, coger su `.longshot-save-transfer.lock`.
 - **Por comprobar en una compilación real:** los registros pueden estar en `builds\default\diagnostics\logs\` y no en `logs\` (`profiles.md`). El manifiesto y el código 121 dicen `logs`.
+- **Los seis logros que no salen** (prioridad baja): las pruebas del castillo, las ranas, las cuatro botellas y las Skulltulas. Motivo: no se ha encontrado dónde los apunta la partida.
 
 ## Linux
 
@@ -471,7 +477,7 @@ Inspeccionado para Linux: 2026-12-18 (estable v4.1.0, del 2026-12-08; su manifie
 
 - Ajustes: `{config}/Longshot/settings/launcher.ini`, o sea `~/.config/Longshot/settings/launcher.ini`. Valen igual.
 - Mods: `{config}/Longshot/mods`, o sea `~/.config/Longshot/mods`. La carpeta vale, pero la ayuda de la acción del catálogo dice `%APPDATA%\Longshot\mods`.
-- Logros: no tiene.
+- Logros: los del launcher, como en Windows (`{config}/Longshot`).
 
 ### Requisitos y problemas
 

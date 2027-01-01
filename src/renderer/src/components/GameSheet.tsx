@@ -46,18 +46,15 @@ interface TabInfo {
 
 /** Las secciones de la ficha de un juego: las mismas en el escritorio y en big picture. */
 export function gameTabs(game: GameView): TabInfo[] {
-  const inst = game.installed
   const ex = game.extras
-  if (!inst) {
-    return [
-      { id: 'manage', label: 'Información', Icon: Info },
-      { id: 'versions', label: 'Versiones', Icon: History }
-    ]
-  }
   const ach = ex?.achievements
+  const achievements: TabInfo[] = ach ? [{ id: 'achievements', label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', Icon: Trophy }] : []
+  if (!game.installed) {
+    return [{ id: 'manage', label: 'Información', Icon: Info }, ...achievements, { id: 'versions', label: 'Versiones', Icon: History }]
+  }
   return [
     { id: 'saves', label: 'Partidas', Icon: Save },
-    ...(ach ? [{ id: 'achievements' as const, label: ach.kind === 'trophies' ? 'Trofeos' : 'Logros', Icon: Trophy }] : []),
+    ...achievements,
     ...(ex?.mods ? [{ id: 'mods' as const, label: 'Mods', Icon: Puzzle }] : []),
     { id: 'versions', label: 'Versiones', Icon: History },
     { id: 'settings', label: 'Ajustes', Icon: SlidersHorizontal },

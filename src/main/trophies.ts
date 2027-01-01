@@ -520,8 +520,11 @@ export async function readTrophies(opts: TrophyOptions): Promise<AchievementsVie
   return { ...base, unlocked: items.filter((i) => i.unlocked).length, total: items.length, items }
 }
 
-/** Cuántos llevas, sin iconos (la lista se lee una vez y se guarda mientras no cambie). */
-export async function trophySummary(opts: TrophyOptions): Promise<{ unlocked: number; total: number }> {
-  const view = await readTrophies({ ...opts, icons: false })
-  return { unlocked: view.unlocked, total: view.total }
+/** Los de cada usuario del juego, el de siempre primero y sin iconos (la lista se lee una vez, mientras no cambie). */
+export async function allTrophies(opts: TrophyOptions): Promise<AchievementsView[]> {
+  const first = await readTrophies({ ...opts, icons: false })
+  const others = first.profiles.filter((user) => user !== first.profile)
+  // Uno que no se puede leer no estropea los demás.
+  const views = await Promise.all(others.map((user) => readTrophies({ ...opts, user, icons: false }).catch(() => null)))
+  return [first, ...views.filter((v) => !!v)]
 }

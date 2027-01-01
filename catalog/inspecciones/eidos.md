@@ -209,12 +209,17 @@
 ## Logros
 
 - **eidos no tiene logros propios.**
+- **Los pone el launcher: 16**, en español, con la lista `unova` del catálogo: historia 4 y Pokédex 12. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de las partidas de todos los huecos de cada perfil, `profiles\*\saves\pokeblack.sav` y `profiles\*\saves\slots\save*.sav`, que solo se leen (`src/main/savereaders/pokemon.ts`, `unova`): las medallas, la Pokédex, los dragones y si se ha terminado la historia. Cuentan las de Blanco y las de Negro.
+  - Antes comprueba las sumas de control de la propia partida. También entiende las de Blanco 2 y Negro 2.
+  - El formato, de [PKHeX](https://github.com/kwsch/PKHeX) (`SaveBlockAccessor5BW.cs`, `Zukan5.cs` y `Misc5.cs`): los datos, no su código.
+- **Comprobado con partidas de verdad** de Pokémon Negro, una de ellas con 648 especies, y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 - **RetroAchievements**, con el mod oficial `retroachievements` 0.1.2, que pide eidos 0.2.7 ([K] `mods/retroachievements/README.md` y `mod/eidos_mod.txt`).
   - Se inicia sesión en su pestaña de Ajustes, dentro del juego.
   - La contraseña no se guarda. Guarda una sesión en `login.txt`, en la carpeta del mod de tu perfil: `saves\modfiles\retroachievements\login.txt` según [R] `docs/mod-services.md` L976 (sin comprobar en un PC).
   - El modo hardcore se apaga si hay otro mod que cambia el juego.
-- **El launcher no puede leerlos.** Los logros quedan en la cuenta de RetroAchievements, y el juego no escribe ningún fichero de logros. No es la biblioteca «Recomp Achievements».
-- La sesión es una credencial, así que la entrada la deja fuera de las copias de partidas (`saves_exclude`).
+  - **El launcher no puede leerlos.** Quedan en la cuenta de RetroAchievements, y el juego no escribe ningún fichero de logros. No es la biblioteca «Recomp Achievements», y no tienen que ver con los del launcher.
+  - La sesión es una credencial, así que la entrada la deja fuera de las copias de partidas (`saves_exclude`).
 
 ## Extras
 
@@ -522,7 +527,8 @@ Con la entrada del catálogo (sin instalarla; ver el paso 6):
 - **Copias de partidas** en el repositorio privado, sin los mods instalados ni la sesión de RetroAchievements, también en modo portátil.
 - **Aviso de antivirus**, con su entrada en la lista.
 - **Carpeta de datos**, con su variante portátil.
-- **Sin pestañas Mods ni Logros:** los mods van por el gestor del juego, y los logros por la cuenta de RetroAchievements.
+- **Logros**, con la lista del launcher y lo que dicen las partidas (ver «Logros»). Los de RetroAchievements siguen en su cuenta.
+- **Sin pestaña Mods:** los mods van por el gestor del juego.
 
 Falta:
 
@@ -605,7 +611,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.2.9; código en la etiqueta `v0
 - Los ajustes del catálogo van por argumentos. El `in: "args"` de «Ventana» y «Pantallas» lo pone el manifiesto del zip, que en Linux no se lee, y `linux.manifest` se lo pone. «Juego al abrir» lo lleva en el `manifest` del catálogo.
 - Renderizador: OpenGL 3.3 por defecto; «Native» usa Vulkan en Linux, con SDL3 (`docs/graphics-backends.md`, l. 11-15 y 65; `CHANGELOG.md`, l. 391).
 - Mods: el gestor del propio juego (MODS en el menú de inicio, con `--standalone`). Los mods de código también van en Linux (`CHANGELOG.md`, l. 624).
-- Logros: los de RetroAchievements, con la cuenta dentro del juego, como en el PC.
+- Logros: los del launcher, de las partidas de `~/.local/share/eidos`, y los de RetroAchievements, con la cuenta dentro del juego, como en el PC.
 
 ### Requisitos y problemas
 

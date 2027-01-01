@@ -95,7 +95,9 @@ En Windows, la ruta de los datos del usuario (`gamePath`) es `BASE_PATH`, que va
 - **12**, con nombre en el motor ([V3] `Userdata.cpp` L736–747): «88 Miles Per Hour», «Just One Hug is Enough»… hasta «Saviour of the Planet».
 - **El juego no los enseña.** Los botones de logros y marcadores del menú no hacen nada, pero se guardan en `UData.bin` ([V3] `FAQ.md` L5–6).
 - **Se guardan en `UData.bin`:** el estado de cada logro, en ese orden. Los scripts dan 100 al conseguirlo ([S] `Scripts/Global/Ring.txt` L76, `SetAchievement(4, 100)`; `Scripts/R7/Amy2.txt` L145).
-- **El launcher puede enseñarlos.** Es un fichero del propio juego, y es justo lo que el juego no hace. Basta con leer los 12 primeros enteros.
+- **El launcher los enseña**, que es justo lo que el juego no hace: lee los 12 primeros enteros de `UData.bin`, y los nombres de `Userdata.cpp`, de su repositorio en la versión instalada, sin copiarlos aquí. Salen en inglés y sin descripción, porque el motor no la trae.
+  - El fichero no dice cuándo se consiguió cada uno: la fecha es la del fichero cuando el launcher ve uno nuevo.
+  - Comprobado con la lista de verdad y un `UData.bin` hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Ajustes
 
@@ -171,7 +173,7 @@ En Windows, la ruta de los datos del usuario (`gamePath`) es `BASE_PATH`, que va
      - ajustes: idioma, tipo de datos, estilo del spindash, pantalla completa, VSync, escalado, renderizador y ancho (424 o 400);
      - como avanzado, el menú de desarrollo.
    - No ofrecer `UseSteamDir`: se llevaría las partidas fuera de `{install}`.
-2. **Logros.** Leer los 12 primeros enteros de `UData.bin` y enseñarlos con sus nombres, porque el juego no lo hace.
+2. **Logros**, de `UData.bin`, porque el juego no los enseña (ver «Logros»).
 3. **Poner el `Data.rsdk` y los vídeos** desde el launcher, y explicar el `usage.txt` (lo mismo que en Sonic 1 y 2).
 
 ## Prueba en una copia aislada (paso 6)
@@ -201,10 +203,10 @@ Hecho (con su entrada en el catálogo; no hace falta código):
 - **Instalar, actualizar y jugar.** El zip solo trae el exe, así que actualizar no toca el `Data.rsdk`, los vídeos, las partidas ni los ajustes.
 - **Partidas:** copias y nube de `SData.bin` y `UData.bin`, en el mismo orden que la app Android.
 - **Ajustes** de `settings.ini` y carpetas de mods y vídeos.
+- **Logros**, que el juego guarda pero no enseña (ver «Logros»).
 
 Falta:
 
-- **Logros desde `UData.bin`** (prioridad media). Motivo: el launcher no lee logros de un fichero binario del juego. Aquí es fácil (12 enteros, nombres fijos) y vale la pena, porque el juego no los enseña.
 - **Poner el `Data.rsdk` y los vídeos** desde el launcher (prioridad media). Motivo: igual que en Sonic 1 y 2, un paso de preparación necesita un programa en la carpeta del juego, y el zip solo trae el juego.
 - **Avisar con el `usage.txt`** (prioridad baja).
 - **`UseSteamDir`** (prioridad baja). Si el jugador lo enciende a mano, las partidas se van a la carpeta de Steam y el launcher no las ve. Se podría avisar al leer el `settings.ini`. Motivo de no hacerlo ya: viene apagado y no se ofrece.

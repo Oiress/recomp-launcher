@@ -55,7 +55,13 @@
 
 ## Logros
 
-- No encontrado.
+- El juego no tiene.
+- **Los pone el launcher: 17**, en español, con la lista `za` del catálogo: capturas 5, Pokédex 2, megaevolución 4 y alfas y variocolores 6. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `{data}\save\save_0\main` y de la misma ruta de cada perfil (`{data}\profiles\*`), que solo se leen (`src/main/savereaders/pokemon.ts`, `za`). Todos los cuenta la Pokédex: especies capturadas y vistas, megaevoluciones, alfas y variocolores.
+  - La partida va tapada como las demás de Pokémon de la Switch, con una máscara que es la misma para todas.
+  - El formato, de [PKHeX](https://github.com/kwsch/PKHeX) (`SAV9ZA.cs`, `SaveBlockAccessor9ZA.cs` y `Zukan9a.cs`): los datos, no su código.
+  - No hay de la historia ni de los rangos: no se ha encontrado dónde los apunta.
+- **Comprobado con una partida de verdad** de la consola, con la Pokédex de Luminalia completa (232 especies), publicada en GitHub por quien la hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). El bloque de la Pokédex mide 159848 bytes, que no es un número exacto de fichas: va una por especie, de la 1 a la 1025, y lo de detrás no se usa.
 
 ## Extras
 
@@ -144,6 +150,7 @@ Hecho:
   - No se pasan la copia, la actualización ni el DLC que ya estaban.
   - Una actualización o un DLC nuevos piden también la copia.
 - **Carpetas** de mods, registros, caché y perfiles.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -203,7 +210,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.1.32; código en la etiqueta `v
   - DLSS: `libnvidia-ngx-dlss.so.<versión>` en la carpeta de datos, que con el launcher es `{data}`, no `~/.local/share/zarecomp`.
   - No están en el manifiesto ni en el catálogo.
 - Mods (`{data}/mods`) y perfiles (`{data}/profiles`): las mismas carpetas que en Windows.
-- Logros: no tiene.
+- Logros: los del launcher, como en Windows (`{data}` es la misma carpeta).
 
 ### Requisitos y problemas
 

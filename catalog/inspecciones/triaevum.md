@@ -200,7 +200,13 @@ Claves con «/» como las escribe el launcher. P = [R] `runtime/three_ds_recomp/
 
 ## Logros
 
-No tiene. No hay rastro de logros ni trofeos en el código ni en los docs de [R].
+- Los dos juegos no tienen: no hay rastro de logros ni trofeos en el código ni en los docs de [R].
+- **Los pone el launcher**, en español. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - **TriAevum: 41** de los 42 de la lista `oot` del catálogo, la misma de Ship of Harkinian. Salen de `data\savedata\save0?.bin` (`src/main/savereaders/zelda.ts`, `oot3d`). Falta el de terminar la aventura: no se ha encontrado dónde lo apunta la partida.
+  - **Moonfall Curse: 32** de los 33 de la lista `mm`, la misma de 2 Ship 2 Harkinian. Salen de `data\savedata\*.bin` (`mm3d`): delante de la partida van ocho bytes, `MJR\x08` y lo que ocupa el fichero. Falta el mismo, por lo mismo.
+  - Las partidas solo se leen. Las máscaras, las botellas y las mejoras van como en las de Nintendo 64, en otros sitios.
+  - El formato, de las cabeceras de otros proyectos: [zeldaret/oot3d](https://github.com/zeldaret/oot3d) (`z3Dsave.hpp`) y [OoT3D_Randomizer](https://github.com/gamestabled/OoT3D_Randomizer) (`z3D.h`), y [project-restoration](https://github.com/leoetlino/project-restoration) (`common_data.h`) y [mm3dr](https://github.com/PhlexPlexico/mm3dr) (`savefile.cpp`). Los datos, no su código.
+- **Comprobado con partidas de verdad**, y con partidas hechas a mano (`tests/logros-partidas.mjs`): las de Moonfall Curse, de este port y una completa de la consola; las de TriAevum, dos de la consola, una de ellas completa, publicadas en GitHub por quien las hizo. La [documentación pública de la partida de Ocarina of Time 3D](https://cloudmodding.com/zelda/oot3dsave) da los mismos sitios.
 
 ## Extras
 
@@ -734,7 +740,8 @@ Hecha el 2026-12-10 con el launcher de estos cambios, en una copia aparte: su pr
   - traducir con `texts` la línea que se ve debajo de la barra, y no enseñar las que se traducen a «» ([L] `build.ts`);
   - leer como la misma opción un número escrito de otra manera: el `1.0` del fichero es la opción «1.0» ([L] `sameValue`, en `config.ts`).
 - las dos entradas, desde la 0.5.2 del launcher (publicada el 2026-12-10);
-- la carátula y el logo de Moonfall (2026-12-10). El proyecto no publica carátula y recomplauncher.com no tiene a Moonfall Curse: son las de DekUI (`mm3d-dekui`), otro proyecto de Majora's Mask 3D en esa web. Se eligió su carátula morada y no la oficial (la de ReMasked, `dekui-fork`) porque la oficial es casi igual que la de 2 Ship 2 Harkinian, que sale a su lado en la biblioteca. El fondo y el icono siguen siendo los del propio proyecto.
+- la carátula y el logo de Moonfall (2026-12-10). El proyecto no publica carátula y recomplauncher.com no tiene a Moonfall Curse: son las de DekUI (`mm3d-dekui`), otro proyecto de Majora's Mask 3D en esa web. Se eligió su carátula morada y no la oficial (la de ReMasked, `dekui-fork`) porque la oficial es casi igual que la de 2 Ship 2 Harkinian, que sale a su lado en la biblioteca. El fondo y el icono siguen siendo los del propio proyecto;
+- los logros de los dos juegos, con la lista del launcher y lo que dicen las partidas (ver «Logros»).
 
 **Falta:**
 
@@ -796,7 +803,7 @@ Inspeccionado para Linux: 2026-12-18 (releases `v0.8.0-beta.2` y `moonfall-curse
 
 - `TriAevum.json`, en `data/config` de esa carpeta ([R] `docs/TRIAEVUM_USER_DATA.md`, l. 46). Los ajustes del catálogo valen; `linux.manifest` cambia el fichero de `config` y las carpetas `data` y `mods` (l. 59). En Moonfall, solo `data`: su entrada no tiene carpeta de mods.
 - Acción «Abrir Forge», con `--forge`, como la del menú de su icono ([R] `tools/triaevum_release/appimage/io.github.coccofresco.TriAevum.desktop`, l. 9-18). Hoy el launcher la quitaría en Linux (ver «Qué falta»).
-- Logros: no tiene (ver «Logros»).
+- Logros: los del launcher, de las mismas partidas (ver «Logros»).
 
 ### Requisitos y problemas
 

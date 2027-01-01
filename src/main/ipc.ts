@@ -3,7 +3,8 @@ import { mkdir, readdir, realpath } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { completedList, todayKey, validCompletionDay } from '@shared/completed'
+import { completedAchievements, completedList, todayKey, validCompletionDay } from '@shared/completed'
+import { withEarned } from '@shared/earned'
 import type { AppState, CatalogEntry, CloudSnapshot, CompletedGame, GameStatus, GameView, ReleaseInfo, RLInput, Settings, ShortcutPlace } from '@shared/types'
 import { setOpenAtLogin, startupStatus, syncTray } from './background'
 import { setBigPicture, setFullScreen } from './bigpicture'
@@ -11,12 +12,13 @@ import { listDir, places } from './browse'
 import { addUserEntry, allEntries, curatedCatalog, discoverAll, getEntry, previewAdd, previewInputs, refreshRemoteCatalog, removeEntry } from './catalog'
 import { cloudInfo, connectCloud, disconnectCloud, listCloud, pullLibrary, pushLibrary, pushSaves, restoreFromCloud, syncVerdict } from './cloud'
 import { readGameSettings, writeGameSetting } from './config'
+import { syncEarnedNow } from './earned'
 import { busy, cancelTask, endTask, setTask, stateChanged, tasks, toast } from './events'
 import { clearSession, findGh, githubStatus, saveTokenEncrypted } from './github'
 import { adoptInstall, detectInstall, installLatest, installRelease, uninstall } from './installer'
 import { ensureGameClosed, forceClose, isRunning, play, runPrepare, type PlayOptions } from './launcher'
 import { expandPath, gameCtx, gameManifest, resolvePathEntries, summarize, untouchedUntilPrepared } from './manifest'
-import { achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
+import { absentExtras, achievementsView, allowMod, gameExtras, hubView, installHubMod, modsView, moveMod, refreshHubIfUsed, removeMod, setModEnabled, setModSetting } from './mods'
 import { latestRelease, releaseList } from './releases'
 import {
   remoteCancelPairing,
@@ -83,7 +85,7 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
         { tag: installed.tag, version: installed.version, date: installed.releasedAt ?? installed.installedAt }
       ) > 0
     if (latest?.asset && newer) status = 'update-available'
-  }
+  } else extras = await absentExtras(entry).catch(() => undefined)
   if (busy(entry.id)) status = 'busy'
   if (running) status = 'running'
   const done = store.library.completed?.[entry.id]
@@ -101,6 +103,12 @@ async function gameView(entry: CatalogEntry): Promise<GameView> {
   }
 }
 
+/** Un completado, con los logros que conseguiste después aunque el juego ya no esté en la biblioteca. */
+function completedView(c: CompletedGame): CompletedGame {
+  const now = withEarned(null, store.earnedOf(c.id))
+  return now ? { ...c, achievements: completedAchievements(c, now) } : c
+}
+
 async function buildState(): Promise<AppState> {
   const entries = await allEntries()
   const games = await Promise.all(entries.map(gameView))
@@ -110,7 +118,7 @@ async function buildState(): Promise<AppState> {
     platform: await platformInfo(),
     startup: startupStatus(),
     games,
-    completed: completedList(store.library.completed),
+    completed: completedList(store.library.completed).map(completedView),
     tasks: { ...tasks },
     github: await githubStatus(),
     cloud: await cloudInfo(),
@@ -152,6 +160,7 @@ export async function startupSync(): Promise<void> {
     } catch {
       /* sin conexión */
     }
+    void syncEarnedNow()
   }
   await refreshReleases()
   void refreshHubIfUsed().catch(() => undefined)
@@ -419,6 +428,7 @@ export function registerIpc(): void {
     } catch {
       /* se reintenta luego */
     }
+    await syncEarnedNow()
     stateChanged()
     return info
   })
@@ -521,7 +531,8 @@ export function registerIpc(): void {
         const entry = (await allEntries()).find((e) => e.id === id)
         if (!entry) throw new Error('Ese juego ya no está en tu biblioteca.')
         const inst = store.game(id)
-        const ach = inst?.installDir ? (await gameExtras(inst.installDir, entry, inst).catch(() => undefined))?.achievements : undefined
+        const extras = inst?.installDir ? gameExtras(inst.installDir, entry, inst) : absentExtras(entry)
+        const ach = (await extras.catch(() => undefined))?.achievements
         const rec: CompletedGame = {
           id,
           at,

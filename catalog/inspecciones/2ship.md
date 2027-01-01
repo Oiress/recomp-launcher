@@ -130,8 +130,13 @@
 
 ## Logros
 
-- No tiene: la búsqueda de código de «achievement» en el repositorio da 0 resultados.
-- RecompAchievements no aplica.
+- El juego no tiene: la búsqueda de código de «achievement» en el repositorio da 0 resultados. RecompAchievements no aplica.
+- **Los pone el launcher: 33**, en español, con la lista `mm` del catálogo: historia 7, canciones 4, máscaras 7, objetos 7 y colección 8. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `saves\file?.json`, que solo se lee (`src/main/savereaders/zelda.ts`, `2ship`): de cada hueco, la partida del principio del ciclo y la de la estatua.
+  - «Amanece un nuevo día», por terminar la aventura, sale de `fileCompletedAt`. Es el único de los tres Majora que lo apunta: en Zelda 64: Recompiled y en Moonfall Curse no está.
+  - Las partidas del aleatorizador no cuentan (`shipSaveInfo.saveType` distinto de 0).
+  - No hay uno por entrar en la Luna: la marca existe (`WEEKEVENTREG_ENTERED_THE_MOON`), pero el juego no la pone nunca. Ninguna partida completa la lleva.
+- **Comprobado con dos partidas de verdad, pero recortadas:** quien las publicó en GitHub les quitó los objetos, los búhos y el final. Lo que traen (máscaras, botellas, canciones, restos y corazones) se lee bien. También con partidas hechas a mano (`tests/logros-partidas.mjs`).
 
 ## Extras
 
@@ -248,7 +253,7 @@ Hecho, con su entrada en el catálogo:
 - **Partidas** en la nube y compartidas con Android, con `saves`.
 - **Aviso de versión al restaurar**, en el PC y en el móvil (los tres primeros números).
 - **Ajustes** «API gráfica» y «Pantalla completa al abrir», y botones de carpetas, con el manifiesto integrado.
-- **Sin pestañas Mods ni Logros**, como corresponde.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»). Sin pestaña Mods, como corresponde.
 
 Falta:
 
@@ -260,6 +265,7 @@ Falta:
 - **Preparar la ROM desde el launcher** (prioridad baja): con `2ship.exe <rom>`. El juego ya la pide él mismo.
 - **No instalar `debug/`** (prioridad baja): son 139 MB.
 - **El nombre de la carátula** (prioridad baja): que su `title` y su `aria-label` lleven también el proyecto, para distinguirla de la de Zelda 64: Recompiled. Motivo de no hacerlo aquí: es código (`src/renderer/src/views/Library.tsx`), no del catálogo.
+- **Logros con una partida de verdad entera** (prioridad baja): los objetos, los búhos y el de terminar la aventura solo se han probado con partidas hechas a mano. Los objetos llevan los mismos números que en Zelda 64: Recompiled, que sí se ha comprobado.
 
 ## Linux
 
@@ -292,7 +298,7 @@ Inspeccionado para Linux: 2026-12-18 (release 5.0.1; código en la etiqueta `5.0
 - Los mismos que en Windows y en la misma carpeta.
 - «API gráfica»: en Linux solo hay OpenGL (`src/fast/Fast3dWindow.cpp`, l. 31-39). Con DirectX 11 en el ajuste, libultraship coge OpenGL (`src/ship/window/Window.cpp`, l. 134-146). Se esconde en Linux con `{ "id": "backend", "choices": [] }`.
 - En el modo juego de Steam Deck se abre siempre a pantalla completa (`Fast3dWindow.cpp`, l. 60-80).
-- Logros: no tiene.
+- Logros: los del launcher, como en Windows: salen de la misma partida.
 
 ### Requisitos y problemas
 

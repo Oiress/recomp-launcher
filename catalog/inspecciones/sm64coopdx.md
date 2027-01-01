@@ -156,7 +156,13 @@
 
 ## Logros
 
-- No tiene. Las únicas menciones están en la cabecera del SDK de Discord y en nombres de variables del juego original (`src/game/level_update.c`).
+- El juego no tiene. Las únicas menciones están en la cabecera del SDK de Discord y en nombres de variables del juego original (`src/game/level_update.c`).
+- **Los pone el launcher: 21**, en español, con la lista `sm64` del catálogo: estrellas 7, castillo 8 y mundos 6. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `sm64_save_file.bin`, los 512 bytes de la memoria del cartucho, que solo se leen (`src/main/savereaders/mario.ts`, `sm64`): estrellas, gorras, llaves, monedas y las estrellas secretas. Mira las cuatro partidas. El formato, de su código (`src/game/save_file.h`).
+  - Las estrellas de los mods que cambian los niveles también cuentan: usan la misma partida. El segundo hueco de cada una no se mira: es el de los modos difíciles de algunos (Star Road, SM74; `mods/star-road/hardmode.lua` L16, `mods/sm74/main.lua` L8).
+  - Las estrellas que consigas en la partida de otra persona se quedan en la suya.
+  - No hay uno por terminar la aventura: la partida no lo apunta.
+- **Comprobado con partidas de verdad** del cartucho, también completas, publicadas en GitHub por quien las hizo, y con partidas hechas a mano (`tests/logros-partidas.mjs`). El port guarda los mismos 512 bytes.
 
 ## Extras
 
@@ -315,7 +321,7 @@ Con su entrada en el catálogo:
 - **Partida compartida con Android** (posiciones 0 y 1).
 - **Carpetas** de datos, mods y packs DynOS.
 - **Ajustes por argumentos:** renderizador, ventana, saltar las intros y Discord.
-- **Sin pestaña Logros:** el juego no tiene.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -382,7 +388,7 @@ Inspeccionado para Linux: 2026-12-18 (release v1.5.1; código en la etiqueta `v1
   - `--backend` solo existe en Windows (`cliopts.c`, l. 124-131; `pc_main.c`, l. 219-249). En Linux no hace nada.
   - Se esconde con `{ "id": "backend", "choices": [] }`.
 - Los argumentos de ventana, intros y Discord valen en Linux (`cliopts.c`, l. 80-110).
-- Logros: no tiene.
+- Logros: los del launcher, de la misma partida (`~/.local/share/sm64coopdx`).
 
 ### Requisitos y problemas
 

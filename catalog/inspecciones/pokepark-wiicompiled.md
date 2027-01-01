@@ -189,7 +189,16 @@
 
 ## Logros
 
-- No tiene. No hay código de logros en [S]. El PR #4 lo sugería («Recomp Achievements»), pero no se hizo.
+- El juego no tiene. No hay código de logros en [S]. El PR #4 lo sugería («Recomp Achievements»), pero no se hizo.
+- **Los pone el launcher: 22**, en español, con la lista `pokepark` del catálogo: prisma 4, amigos 6, atracciones 5, entrenamiento 5 y parque 2. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `GD0` a `GD3`, las cuatro partidas, que solo se leen ([L] `src/main/savereaders/pokemon.ts`, `pokepark`). Antes comprueba su suma de control. Una ranura sin usar no cuenta, y `GWD` (el modo atracciones) no se mira.
+  - **El formato no estaba publicado entero.** Cada partida son 14912 bytes, big-endian:
+    - `0x3A20`: el CRC-32 normal de todo lo de delante;
+    - `0x40`: las marcas de la historia, del bit más alto al más bajo. De cuatro bits, hasta dónde ha subido cada entrenamiento (132 el Rayo, 136 la carrera, 140 la vida, 144 la Cola Férrea). De uno, la doble carrera (246) y las paradas del taxi de Drifblim (280 a 287);
+    - `0x1A4`, de 20 en 20 bytes: los Pokémon. El bit `0x80` del primer byte dice si es tu amigo. El 0 es Pikachu; del 1 al 193, los amigos (el 170, Mew);
+    - `0x1144`, de `0x144` en `0x144`: las atracciones. El trozo del prisma es el bit 2 del entero de `0x4`, y cada marca superada, un 1 en `0x18`, de 12 en 12 bytes, una por cada Pokémon que participa (26 en la de Bulbasaur y 16 en las demás).
+  - Dónde está cada cosa se ha sacado de los nombres de [pokepark-wii-decomp](https://github.com/SephDB/pokepark-wii-decomp) (CC0) y de lo que mira en la memoria el [mundo de PokéPark para Archipelago](https://github.com/Mekurushi/Archipelago_Pokepark): los datos, no su código.
+- **Comprobado con una partida de verdad** (sus amigos, su trozo del prisma, sus marcas y su parada del taxi) y con partidas hechas a mano (`tests/logros-partidas.mjs`).
 
 ## Extras
 
@@ -362,6 +371,7 @@ Con la entrada del catálogo:
 - **No volver a extraer el disco en cada versión** (`done` y `keep_on_update`).
 - **Errores de la preparación en español**, marcando el input cuando la imagen no vale, y espacio libre suficiente antes de extraer.
 - **Partida compartida con el móvil** (índice 0), con la entrada Android en `fromApp`.
+- **Logros**, con la lista del launcher y lo que dicen las partidas (ver «Logros»).
 
 Falta:
 
@@ -371,7 +381,6 @@ Falta:
 - **Ajustes que no están en el manifiesto** (prioridad baja): iconos de los botones, disposición de Nintendo y giroscopio. Motivo: están en el menú del juego.
 - **Packs de texturas de GameBanana** (prioridad baja): bajar el pack de R8AE01 a `{install}\textures\`, por decisión del jugador. Motivo: son 3,2 GB en `.rar` y nadie los ha probado con el port.
 - **Registro del juego** (prioridad baja): darle una salida a un fichero para que un cierre con 3 deje rastro. Es lo mismo que en `snap64recomp.md`, para cualquier juego que escriba en la salida de error.
-- **Logros:** el juego no tiene.
 
 ## Linux
 
@@ -409,7 +418,7 @@ Falta:
   - «Renderer»: Vulkan llega al controlador de Linux a través de Wine, y OpenGL también.
   - En la Steam Deck, el README pide «Aspect ratio» en 16:10 y pantalla completa ([S] `README.md` L64–83). Los dos están en la ficha («Aspect ratio» y «Window»), y la `note` lo dice.
 - **Mods:** los packs de texturas, en `{install}\textures\`, igual.
-- **Logros:** no tiene.
+- **Logros:** los del launcher, de la misma partida (ver «Logros»).
 - **Diálogos de Windows**, que con Proton son los de Wine, con las carpetas de Linux en la unidad `Z:`: «Import Wii save», «Export Wii save» y copiar fotos a la tarjeta SD.
   - La primera vez, las fotos van a Imágenes, que con Proton seguramente es la del prefijo, no la tuya. Sin probar.
 

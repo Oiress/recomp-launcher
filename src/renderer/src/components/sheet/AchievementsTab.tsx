@@ -15,6 +15,12 @@ const GRADE_LABEL: Record<TrophyGrade, string> = { platinum: 'Platino', gold: 'O
 const gradeRank = (g?: TrophyGrade): number => (g ? GRADES.indexOf(g) : GRADES.length)
 
 const pct = (n: number): string => `${n.toLocaleString('es-ES', { maximumFractionDigits: n < 10 ? 1 : 0 })} %`
+const formatNumber = (n: number): string => n.toLocaleString('es-ES')
+/** «25 dic», con el año si no es este. */
+const shortDay = (iso: string): string => {
+  const d = new Date(iso)
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
 
 /** Cuánta gente lo tiene: ≤5 % muy raro, ≤20 % raro. */
 function rarityTier(r?: number): 'ultra' | 'rare' | 'common' | undefined {
@@ -25,8 +31,9 @@ function rarityTier(r?: number): 'ultra' | 'rare' | 'common' | undefined {
 const ACH_MOD = 'community_achievements'
 
 export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () => void }) {
-  const { run, tasks } = useApp()
+  const { state, run, tasks } = useApp()
   const id = game.entry.id
+  const installed = !!game.installed
   const [view, setView] = useState<AchievementsView | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const [profile, setProfile] = useState<string | undefined>()
@@ -37,10 +44,12 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
   const busy = !!tasks[id]
   const summary = game.extras?.achievements
   const stamp = `${summary?.unlocked}/${summary?.total}|${game.installed?.lastPlayed ?? ''}`
-  // Trofeos de PlayStation (con su grado), los logros que guarda el propio juego (con su grupo y sus puntos) o los de un mod.
+  // Trofeos de PlayStation (con su grado), los logros que guarda el propio juego o los que pone el launcher (con su grupo y
+  // sus puntos), o los de un mod.
   const kind = view?.kind ?? summary?.kind
   const trophies = kind === 'trophies'
-  const own = kind === 'own'
+  const save = kind === 'save'
+  const own = kind === 'own' || save
   const noun = trophies ? 'trofeos' : 'logros'
 
   const load = useCallback(() => {
@@ -114,7 +123,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
               {trophies ? 'en la carpeta del juego.' : 'con los datos del juego.'}
             </p>
           )}
-          {!view && <p>{trophies ? 'Salen de tu copia del juego y de lo que guarda el juego al conseguir cada uno.' : 'Los guarda el propio juego al conseguir cada uno.'}</p>}
+          {!view && !save && <p>{trophies ? 'Salen de tu copia del juego y de lo que guarda el juego al conseguir cada uno.' : 'Los guarda el propio juego al conseguir cada uno.'}</p>}
           <div className="btn-row btn-row--center">
             <button type="button" className="btn btn--small" onClick={load}>
               <RefreshCw size={15} />
@@ -127,7 +136,6 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
   }
 
   if (view === null) {
-    const installed = hubMod?.installed
     return (
       <section className="section">
         {error && (
@@ -138,7 +146,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
         )}
         <div className="ach-empty">
           <Trophy size={34} />
-          {installed || !game.extras?.mods ? (
+          {hubMod?.installed || !game.extras?.mods ? (
             <>
               <h3>Aún no hay logros registrados</h3>
               <p>Juega una partida con el mod de logros activado y aquí aparecerán: los que llevas, cuándo los conseguiste y cuánta gente los tiene.</p>
@@ -175,15 +183,17 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
     .sort((a, b) => (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''))
   const rarest = view.items.filter((a) => a.unlocked && a.rarity !== undefined).sort((a, b) => (a.rarity ?? 0) - (b.rarity ?? 0))[0]
   const profileIndex = view.profile ? view.profiles.indexOf(view.profile) : -1
+  // Sin el juego instalado puede que solo se sepan los que ya tienes: las cuentas por partes no saldrían.
+  const whole = view.items.length === view.total
   // Trofeos: cuántos llevas de cada grado («1/1 platino · 4/9 oro…»).
-  const grades = trophies
+  const grades = trophies && whole
     ? GRADES.map((g) => {
         const all = view.items.filter((a) => a.grade === g)
         return { g, total: all.length, unlocked: all.filter((a) => a.unlocked).length }
       }).filter((x) => x.total > 0)
     : []
-  // Los del propio juego: cuántos llevas de cada grupo («3/17 historia · 1/8 jefes…») y cuántos puntos.
-  const groups = own
+  // Los del juego y los del launcher: cuántos llevas de cada grupo («3/17 historia · 1/8 jefes…») y cuántos puntos.
+  const groups = own && whole
     ? [...new Set(view.items.map((a) => a.group))]
         .filter((g): g is string => !!g)
         .map((g) => {
@@ -192,7 +202,13 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
         })
     : []
   const sum = (list: Achievement[]): number => list.reduce((n, a) => n + (a.points ?? 0), 0)
-  const points = { total: sum(view.items), unlocked: sum(view.items.filter((a) => a.unlocked)) }
+  const points = { total: whole ? sum(view.items) : 0, unlocked: sum(view.items.filter((a) => a.unlocked)) }
+  const read = view.updatedAt ? `${save ? 'partida guardada' : 'guardado'} ${ago(view.updatedAt)}` : save ? 'aún no hay ninguna partida' : 'aún no has conseguido ninguno'
+  const facts = [
+    view.source,
+    installed && (view.updatedAt || !view.unlocked) && read,
+    view.profiles.length > 1 && `perfil ${profileIndex + 1} de ${view.profiles.length}`
+  ].filter(Boolean)
 
   return (
     <>
@@ -219,7 +235,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
               </span>
               {points.total > 0 && (
                 <span>
-                  <b>{points.unlocked}</b> de {points.total} puntos
+                  <b>{formatNumber(points.unlocked)}</b> de {formatNumber(points.total)} puntos
                 </span>
               )}
               {recent[0] && (
@@ -253,7 +269,7 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
               </div>
             )}
           </div>
-          {recent.length > 0 && (
+          {recent.some((a) => a.icon) && (
             <div className="trophy-case__recent" aria-hidden="true">
               {recent.slice(0, 6).map((a) => (
                 <span key={a.id} title={a.name}>
@@ -270,12 +286,14 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
           </div>
         )}
         <p className="hint">
-          {view.source} · {view.updatedAt ? `guardado ${ago(view.updatedAt)}` : 'aún no has conseguido ninguno'}
-          {view.profiles.length > 1 && ` · perfil ${profileIndex + 1} de ${view.profiles.length}`}.{' '}
-          <button type="button" className="link" onClick={load}>
-            Volver a leer
-          </button>
+          {facts.join(' · ')}.{' '}
+          {installed && (
+            <button type="button" className="link" onClick={load}>
+              Volver a leer
+            </button>
+          )}
         </p>
+        {save && <p className="hint only-desk">Este juego no trae logros: los pone el launcher con lo que lee en tu partida.</p>}
         {view.note && <p className="hint">{view.note}</p>}
         {view.profiles.length > 1 && (
           <div className="row">
@@ -295,15 +313,17 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
 
       <section className="section">
         <div className="toolbar">
-          <Seg
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { id: 'all', label: `Todos ${view.total}` },
-              { id: 'unlocked', label: `Conseguidos ${view.unlocked}` },
-              { id: 'locked', label: `Pendientes ${view.total - view.unlocked}` }
-            ]}
-          />
+          {whole && (
+            <Seg
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { id: 'all', label: `Todos ${view.total}` },
+                { id: 'unlocked', label: `Conseguidos ${view.unlocked}` },
+                { id: 'locked', label: `Pendientes ${view.total - view.unlocked}` }
+              ]}
+            />
+          )}
           <label className="search">
             <Search size={15} />
             <input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Buscar" spellCheck={false} aria-label={`Buscar ${noun}`} />
@@ -315,9 +335,9 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
             value={sort}
             onChange={setSort}
             options={[
-              { id: 'list', label: 'Como en el juego' },
+              { id: 'list', label: save ? 'En orden' : 'Como en el juego' },
               { id: 'recent', label: 'Recientes' },
-              // Solo los de un mod saben cuánta gente los tiene. Los trofeos tienen su grado, y los del propio juego, sus puntos.
+              // Solo los de un mod saben cuánta gente los tiene. Los trofeos tienen su grado, y los de algunos juegos, sus puntos.
               ...(trophies
                 ? [{ id: 'grade' as const, label: 'Por grado' }]
                 : !own
@@ -338,9 +358,12 @@ export function AchievementsTab({ game, onMods }: { game: GameView; onMods: () =
           <div className="empty">Ningún {trophies ? 'trofeo' : 'logro'} coincide.</div>
         )}
       </section>
-      <p className="hint ach-refresh">
-        <RefreshCw size={12} /> Se actualizan solos cada vez que cierras el juego.
-      </p>
+      {installed && (
+        <p className="hint ach-refresh">
+          <RefreshCw size={12} /> Se actualizan al cerrar el juego. Los conseguidos quedan guardados{state.cloud.enabled && ' aquí y en tu nube'}, aunque borres la
+          partida.
+        </p>
+      )}
     </>
   )
 }
@@ -361,14 +384,14 @@ function AchievementRow({ a }: { a: Achievement }) {
       </span>
       <div className="ach__body">
         <div className="ach__name">{a.name}</div>
-        <div className="ach__desc">{a.description}</div>
+        {a.description && <div className="ach__desc">{a.description}</div>}
         {partial && (
           <div className="ach__progress">
             <span>
               <span style={{ width: `${Math.min(100, ((a.progress ?? 0) / (a.total ?? 1)) * 100)}%` }} />
             </span>
             <small className="mono">
-              {a.progress} / {a.total}
+              {formatNumber(a.progress ?? 0)} / {formatNumber(a.total ?? 0)}
             </small>
           </div>
         )}
@@ -376,7 +399,7 @@ function AchievementRow({ a }: { a: Achievement }) {
       <div className="ach__side">
         {a.unlocked && a.unlockedAt && (
           <span className="ach__date" title={dateTime(a.unlockedAt)}>
-            {new Date(a.unlockedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+            {shortDay(a.unlockedAt)}
           </span>
         )}
         {a.rarity !== undefined && (

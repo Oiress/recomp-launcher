@@ -167,6 +167,10 @@
   5. Logros: espacio 1, id `0x58414348` («XACH»). Una cabecera de 14 B y entradas de 36 B: uint16 id, nombre, descripción desbloqueado y descripción bloqueado; uint32 imagen; uint16 puntos; 2 B, uint32 flags y 16 B.
   6. Textos: espacio 3, id = idioma (1 inglés, 2 japonés, 3 alemán, 4 francés, **5 español**, 6 italiano). Una cabecera de 14 B y entradas de uint16 id, uint16 longitud y UTF-8. Iconos: espacio 2, id = el `ImageID`, en PNG.
   - No usar listas públicas: Koriebonx98/Games.Database numera del 1 al 50 y no tiene licencia.
+- **El launcher los enseña:** lee `ACH-DATA`, y la lista, los textos en español, los iconos y los puntos del `patched\default.xex` del jugador ([L] `src/main/xdbf.ts`). No sale nada de fuera de su copia.
+  - Sin el juego instalado con sus datos no hay pestaña.
+  - El juego los borra todos al empezar una partida nueva encima de otra. El launcher conserva los que ya había visto, con su fecha.
+  - Comprobado con un `default.xex` y un `ACH-DATA` hechos a mano (`tests/logros.mjs`), no con los de verdad.
 
 ## Extras
 
@@ -192,7 +196,7 @@
    - Botones «Añadir DLC» (`--install-dlc`), «Reinstalar datos» (`--install`) y «Comprobar archivos» (`--install-check`), con los textos de los códigos 0–13.
    - Avisar de que desinstalar borra también los 6–10 GiB de datos.
    - `exit_codes`: `"1"`, explicando que falta AVX, faltan DLL, falta memoria o falla la GPU.
-3. **Pestaña Logros.**
+3. **Pestaña Logros.** Hecha (ver «Logros»).
    - Leer `ACH-DATA` de `save\` (y de la carpeta redirigida si existe), validando firma, tamaño y suma.
    - Sacar nombre, descripciones, icono PNG y puntos del XDBF de `patched\default.xex`, en español (idioma 5) y con el inglés si falta.
    - Guardar un histórico propio, porque una partida nueva los borra.
@@ -221,11 +225,12 @@ Hecho:
   - «Reinstalar los datos del juego» (`--install`);
   - «Comprobar los archivos» (`--install-check`), con los códigos 0–13 en español.
 - **`exit_codes` 1** y las carpetas de usuario, mods y DLC.
+- **Logros** del propio juego, con sus textos y sus iconos de la copia del jugador (ver «Logros»).
 
 Falta:
 
-- **Logros** (prioridad media): leer `ACH-DATA` y el XDBF de `patched\default.xex`.
-  - Motivo: sin un `default.xex` parcheado real no se puede probar el lector.
+- **Logros con un `default.xex` de verdad** (prioridad media). El lector está hecho según el código del juego y probado con ficheros hechos a mano.
+  - Motivo: hace falta la copia del jugador.
 - **Mods de GameBanana** (prioridad media): en la misma tarea que los de Thunderstore (`ModsDB.ini`, `cpkredir.ini` y RAR).
 - **Estado de la instalación** (prioridad baja): «Faltan los datos del juego» mientras no estén, y qué DLC hay.
 - **Idioma y trucos** (prioridad baja): `System/Language` y `[Codes]`.

@@ -167,7 +167,7 @@
 - **Las copias automáticas** solo se hacen con `save_backups` encendido. Las que hace el jugador (`save-backups\save-*`) no se borran nunca ([S] `runtime/save_backup.c` L1–6).
 - **Otra carpeta de partidas.** El juego deja elegirla (README L60; `save_dir` en el `.ini`, [S] `runtime/settings.c` L1183). `SAVAGEWIND_SAVE_DIR`, una variable para pruebas, también la cambia y apaga los perfiles ([S] `docs/save-profiles.md` L55–56). En los dos casos, el launcher no las sigue.
 - **Modo portátil:** en Windows lo es siempre. Todo va junto al exe.
-- **Lo que copia el launcher** (las `saves` del manifiesto): `{install}/save`, `{install}/save-profiles` y `{install}/save_profile.txt`. Las rutas de Mac y Linux (`{local}/local.savagewind/…` y `{local}/savagewind/…`) no existen en Windows y no cuentan ([L] `src/main/saves.ts` L50–75).
+- **Lo que copia el launcher** (las `saves` del manifiesto): `{install}/save`, `{install}/save-profiles` y `{install}/save_profile.txt`. Las rutas de Mac y Linux (`{local}/local.savagewind/…` y `{local}/savagewind/…`) no existen en Windows y no cuentan ([L] `src/main/saves.ts` L50–75). Además, `{install}/achievements.txt`, por el catálogo (`saves_add`).
   - Hay que dejar fuera `save-backups` (las copias de cada perfil) y `*.lock` (`saves_exclude`).
   - `save-backups\` del perfil Default ya queda fuera: está junto a `save\`, no dentro.
 - **Importar de Wii U o Cemu:** lo hace Savage Wind Configuration, y antes guarda las partidas de ahora ([S] `docs/saves.md` L22–24).
@@ -229,14 +229,19 @@
 
 ## Logros
 
-- **85, apagados de entrada desde la 0.7.1** (`achievements = 0`, ajustes versión 6). Se encienden en las opciones del juego (Options > Gameplay > Achievements) ([S] `docs/ACHIEVEMENTS.md` L1–6; `README.md` L65; `runtime/achievements_defs.c` L149).
+- **67 en la v0.7.3-beta.1** (64 y tres extras). Fueron 85 en la primera versión ([S] `CHANGELOG.md` L859). Están apagados de entrada desde la 0.7.1 (`achievements = 0`, ajustes versión 6) y se encienden en las opciones del juego (Options > Gameplay > Achievements) ([S] `docs/ACHIEVEMENTS.md` L1–6; `README.md` L65; `runtime/achievements_defs.c` L149).
 - **Cómo los cuenta:** lee `game_data.sav` de la partida cada 2 segundos y lee la memoria del juego ([S] `docs/ACHIEVEMENTS.md` L1–6).
 - **Qué fichero escribe:** `achievements.txt`, en la carpeta de datos (L54–56; [S] `runtime/achievements.c` L442–455).
   - Una línea `@<tab><fichero de la partida><tab><hora>` por partida, y debajo `<id><tab><hora unix>` por cada logro que tiene.
   - Los que ya valen para todas las partidas, como el de vencer a Ganon en el Modo Experto, van en un registro aparte, `@<tab>*` (L45–53).
 - **Recompensas** (los objetos que solo dan los amiibo): se dan una vez por partida y se apuntan en `achievement-rewards.txt` (`<partida><tab><id>`). Lo que manda son las marcas de la propia partida ([S] `docs/ACHIEVEMENTS.md` L118–124; `runtime/achievements_rewards.c` L1–14).
-- **Recomp Achievements.** #1596 (abierto, 2026-12-10) pide integrarlos con RecompAchievements, la biblioteca del otro launcher; #1477 se cerró sin hacerlo. Si llegara a hacerse, el juego mandaría los logros por `RL_SESSION`, que este launcher no puede recibir sin permiso por escrito (`CLAUDE.md`). Lo que sí puede leer es `achievements.txt`, que escribe el propio juego.
-- **El launcher hoy** solo lee los logros de Community Achievements, de Pokopia ([L] `src/main/achievements.ts` L1–14). Ver «Falta».
+- **Recomp Achievements.** Lo pedían #1477 y #1596. Ahora el juego también puede mandarlos a RecompLauncher por `RL_SESSION`, apagado de entrada ([S] `docs/LAUNCHER-ACHIEVEMENTS.md`). Este launcher no usa ese canal: pide permiso por escrito (`CLAUDE.md`).
+- **El launcher los enseña:** lee `achievements.txt`, que escribe el propio juego, y la lista de su código (`runtime/achievements_defs.c`, con los textos en español de `runtime/ui/i18n/es.inc`), de su repositorio en la versión instalada, sin copiarla aquí.
+  - Junta los de todas las partidas, con la fecha más antigua de cada uno.
+  - La ficha dice que vienen apagados y dónde se encienden. El launcher no los enciende.
+  - Son los mismos que el juego puede mandar a RecompLauncher. Enseñarlos lo decidió el usuario (2027-01-01; ver «Límites que no se cruzan», en `CLAUDE.md`).
+  - `achievements.txt` va también en las copias de las partidas (`saves_add`): está fuera de `save\`, y los que valen para todas las partidas solo están ahí.
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -446,7 +451,7 @@ Hecho, con su entrada en el catálogo:
 - **Partidas** en la nube: `save`, `save-profiles` y `save_profile.txt`, sin las copias automáticas ni los bloqueos.
 - **Los 10 ajustes** del manifiesto, traducidos, y las carpetas de partidas, registros y mods.
 - **Configuración de Savage Wind**, como acción: abierta desde el launcher, tampoco ofrece actualizar.
-- **Sin pestaña Logros:** el launcher solo los lee de Community Achievements.
+- **Logros** del propio juego (ver «Logros»), y su `achievements.txt` en las copias.
 
 Falta:
 
@@ -467,10 +472,6 @@ Falta:
     ```
 
     Sin probar: falta ver que el juego lee `0`, y tiene el problema del `.ini` sin `settings_version` (ver abajo).
-- **Logros** (prioridad media). Leer `achievements.txt`: qué logros tiene cada partida y cuándo, sin tocarlo.
-  - Hacen falta los 85 nombres y descripciones, que solo están en el código del juego (`runtime/achievements_defs.c`), en inglés.
-  - Motivo de que no esté hecho: hoy el launcher solo lee Community Achievements, y aquí vienen apagados de entrada.
-  - Nunca por `RL_SESSION` (ver «Logros»).
 - **Comprobar la firma `.sig`** (prioridad media). Sería una comprobación más, además del SHA-256 de GitHub: ECDSA P-256 sobre el SHA-256 del zip, con la clave de las releases de `sw_update_key.h`. Motivo: `sumsKey` solo entiende un `SHA256SUMS` firmado ([L] `src/main/checksums.ts`).
 - **El `.ini` sin `settings_version`** (prioridad baja). Si el jugador cambia un ajuste en el launcher antes de la primera partida, el juego quita FSR 1. Arreglos posibles:
   - no crear el `.ini` hasta que exista;
@@ -494,7 +495,7 @@ Falta:
 - La cifra de 35 GB libres del catálogo de recomplauncher.com («about 35 GB free»). El proyecto dice unos 20.
 - VirusTotal de la nocturna y de las versiones anteriores a la 0.7.1-beta.1.
 - Si molesta un fichero que una versión nueva ya no trae (en `gamelib-src\`, por ejemplo). El launcher no borra los viejos ([L] `src/main/archive.ts` L128–147); SW Update se guía por `sw-manifest.txt`.
-- Si `achievements.txt` guarda la ruta de la partida entera o relativa, y si vale en otro PC.
+- Si los logros de cada partida valen tal cual en otro PC: `achievements.txt` los apunta por la ruta de su `game_data.sav` ([S] `runtime/achievements.c` L349–362 y L469). Los que valen para todas no llevan ruta, y los demás el juego los vuelve a sacar de las partidas (`docs/ACHIEVEMENTS.md`).
 - Qué sale en la barra con Windows en otros idiomas: `texts` solo traduce del inglés.
 - La versión Linux, la de Mac y la de ARM.
 

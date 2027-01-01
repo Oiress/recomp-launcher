@@ -1,10 +1,11 @@
 import { hostname } from 'node:os'
+import { mergeEarned } from '@shared/earned'
 import { DEFAULT_LAUNCHER_REPO } from '@shared/launcher'
-import type { CatalogEntry, CompletedGame, InstalledGame, Settings } from '@shared/types'
+import type { CatalogEntry, CompletedGame, EarnedGame, InstalledGame, Settings } from '@shared/types'
 import { defaultLibraryDir, paths } from './paths'
 import { readJson, writeJson } from './util'
 
-/** Estado persistente del launcher (settings.json, library.json y user-catalog.json). */
+/** Estado persistente del launcher (settings.json, library.json, achievements.json y user-catalog.json). */
 interface LibraryFile {
   games: Record<string, InstalledGame>
   /** Último juego abierto, para "Volver a jugar". */
@@ -14,6 +15,13 @@ interface LibraryFile {
    * `games`: desinstalar un juego no lo quita de aquí.
    */
   completed?: Record<string, CompletedGame>
+}
+
+/** Los logros que has conseguido (ver src/shared/earned.ts). */
+interface EarnedFile {
+  games: Record<string, EarnedGame>
+  /** Solo de este PC: los juegos cuyos logros ya se han leído alguna vez. Desde entonces, uno nuevo es de ahora. */
+  seen: string[]
 }
 
 interface UserCatalogFile {
@@ -40,6 +48,7 @@ function defaultSettings(): Settings {
 class Store {
   settings: Settings = defaultSettings()
   library: LibraryFile = { games: {} }
+  earned: EarnedFile = { games: {}, seen: [] }
   userCatalog: UserCatalogFile = { recomps: [], hidden: [] }
 
   async load(): Promise<void> {
@@ -55,6 +64,11 @@ class Store {
     this.library = await readJson<LibraryFile>(paths.library(), { games: {} })
     this.library.games ??= {}
     this.library.completed ??= {}
+    const earned = await readJson<Partial<EarnedFile>>(paths.earned(), {})
+    this.earned = {
+      games: mergeEarned({}, earned?.games).merged,
+      seen: Array.isArray(earned?.seen) ? earned.seen.filter((id) => typeof id === 'string') : []
+    }
     this.userCatalog = await readJson<UserCatalogFile>(paths.userCatalog(), { recomps: [], hidden: [] })
     this.userCatalog.recomps ??= []
     this.userCatalog.hidden ??= []
@@ -68,12 +82,27 @@ class Store {
     await writeJson(paths.library(), this.library)
   }
 
+  async saveEarned(): Promise<void> {
+    await writeJson(paths.earned(), this.earned)
+  }
+
+  /** Las partidas de un juego son ahora otras (una copia restaurada): los logros que traigan no los acabas de conseguir. */
+  async savesReplaced(id: string): Promise<void> {
+    this.earned.seen = this.earned.seen.filter((x) => x !== id)
+    await this.saveEarned()
+  }
+
   async saveUserCatalog(): Promise<void> {
     await writeJson(paths.userCatalog(), this.userCatalog)
   }
 
   game(id: string): InstalledGame | undefined {
     return this.library.games[id]
+  }
+
+  /** Los logros que has conseguido en un juego, esté instalado o no. */
+  earnedOf(id: string): EarnedGame | undefined {
+    return Object.hasOwn(this.earned.games, id) ? this.earned.games[id] : undefined
   }
 
   async updateGame(id: string, patch: Partial<InstalledGame>): Promise<InstalledGame> {

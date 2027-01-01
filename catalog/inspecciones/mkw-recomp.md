@@ -140,7 +140,12 @@
 
 ## Logros
 
-- No encontrado. Lo único parecido es F1 → Hacks → «Unlock everything» (`runtime/core/hacks/unlock.c`), que se escribe en la partida.
+- El juego no tiene. Lo único parecido es F1 → Hacks → «Unlock everything» (`runtime/core/hacks/unlock.c`), que se escribe en la partida.
+- **Los pone el launcher: 11**, en español, con la lista `mkworld` del catálogo: copas 2, garaje 4 y pegatinas 5. Los nombres y los textos son nuestros, no de RetroAchievements ni de RecompLauncher.
+  - Salen de `{data}\profile\save\*\Play\account.sav`, que solo se lee (`src/main/savereaders/mario.ts`, `mkworld`): la Copa Especial, el modo Espejo, los personajes con sus trajes y las pegatinas.
+  - «Unlock everything» también los da: queda escrito en la partida como lo demás.
+  - El formato, de [Ca1nM/mario-kart-world-save-editor](https://github.com/Ca1nM/mario-kart-world-save-editor) (MIT).
+- **Comprobado** solo con partidas hechas a mano (`tests/logros-partidas.mjs`): de verdad no hay ninguna publicada (ver «Falta»).
 
 ## Extras
 
@@ -200,6 +205,7 @@ Hecho:
   - Lanza `mkw.exe --launcher` sin `MKW_START_SCREEN` y con `MKW_UPDATE_CHECK=0`.
   - Cuenta como una sesión de juego: al cerrarla se copian las partidas.
 - **`exit_codes`** 70 y 71, y las carpetas de registros y mods.
+- **Logros**, con la lista del launcher y lo que dice la partida (ver «Logros»).
 
 Falta:
 
@@ -207,6 +213,7 @@ Falta:
 - **Aviso de la descarga de NVIDIA** (prioridad baja): la primera preparación baja 126 MB.
 - **Partidas sin `account.uid`** (prioridad baja): avisar al restaurar una copia que no lo tenga (#1096).
 - **Pestaña Mods propia** (prioridad baja): el gestor del propio juego ya cubre instalar, ordenar y reconstruir.
+- **Logros con una partida de verdad** (prioridad media): comparar lo que enseña el launcher con lo que dice el juego. Motivo: no hay ninguna publicada, y solo se han probado con partidas hechas a mano.
 
 ## Linux
 
@@ -260,7 +267,7 @@ Inspeccionado para Linux: 2026-12-18 (release v0.1.26; código en la etiqueta `v
 - Mods: `{data}/mods` (wiki, Installation, l. 70). Los gestiona la pantalla de inicio del juego.
   - La acción «Gestor de mods de MKW» del catálogo no trae programa (`run.args: ["--launcher"]`). En Linux se abre con el de jugar, el AppImage (`gameManifest`; hasta el 2026-12-19 se quitaba).
   - En Linux no se pone `MKW_START_SCREEN=skip`: con su valor por defecto, `auto`, la pantalla de inicio se enseña siempre fuera del modo de juego de Steam (`cfg.c`, l. 199). Con la acción de vuelta, ya se podría poner (ver «Falta»).
-- Logros: no tiene (ver «Logros»).
+- Logros: los del launcher, como en Windows (`{data}/profile`).
 - Escalado en Linux (`docs/project/upscaling.md`):
   - FSR 3.1 va dentro del programa, sin descargas (l. 40-42);
   - DLSS necesita el controlador propietario de NVIDIA; al elegirlo, el juego baja su biblioteca a la carpeta del juego (l. 21-23 y 36-40);

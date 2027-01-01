@@ -221,9 +221,12 @@ Además:
 
 - **50 propios** ([R] `src/dusk/achievements.cpp`): Challenge 9, Collection 8, Minigame 10, Misc 11 y Glitched 12.
 - Solo cuentan en la partida normal y en Speedrun ([R] L1305–1311). Se ven en la pestaña «Achievements» del menú del juego ([R] `ui/menu_bar.cpp` L85), con aviso al desbloquear si `game.enableAchievementToasts` está activo (L1288–1298).
-- **Fichero:** `<datos>/achievements.json` ([R] L53 y L1195–1243): `{"<clave>": {"progress": n, "unlocked": true|false, "extra": …}}`, escrito entero, sin temporal.
+- **Fichero:** `<datos>/achievements.json` ([R] L53 y L1195–1243): `{"<clave>": {"progress": n, "unlocked": true|false, "extra": …}}`, escrito entero, sin temporal. No dice cuándo se consiguió cada uno.
 - Los nombres y las descripciones solo están en el código (`achievements.h` L13–30; `achievements.cpp`), bajo CC0.
 - No usa RecompAchievements.
+- **El launcher los enseña**, con lo que llevas de los que van por pasos. Los textos, en inglés, salen del código del juego, leídos de su repositorio en la versión instalada, sin copiarlos aquí.
+  - La fecha es la del fichero cuando el launcher ve uno nuevo. Los que ya estaban la primera vez que lo lee salen sin fecha.
+  - Comprobado con la lista de verdad y un fichero hecho a mano (`tests/logros.mjs`), no jugando.
 
 ## Extras
 
@@ -522,7 +525,7 @@ Además:
    ```
    Y quizá cambiar sus `saves` (hoy en `{internal}`) o su texto `data`, para que diga lo de mover la carpeta. Está por decidir.
 3. **Mods `.dusk`** en la pestaña Mods (ver «Falta»).
-4. **Logros** leídos de `achievements.json` (ver «Falta»).
+4. **Logros** leídos de `achievements.json` (ver «Logros»).
 
 ## Prueba en una copia aislada (paso 6)
 
@@ -547,7 +550,8 @@ Con la entrada de arriba, sin probar todavía:
 - **Carpetas:** datos, partidas, mods, texturas y registros, con su variante portátil.
 - **Acción** «Jugar sin tus mods».
 - **El reinicio del juego** («Restart now») abre otro `dusklight.exe` en la misma carpeta. El launcher espera a todos los programas de la carpeta del juego, así que debería seguir la sesión ([L] `src/main/launcher.ts` L92–104 y L147–154). No probado.
-- **Sin pestañas Mods ni Logros:** las de hoy son solo para Modtopia y Community Achievements ([L] `src/main/modtopia.ts`; `src/main/achievements.ts`).
+- **Logros** del propio juego (ver «Logros»).
+- **Sin pestaña Mods:** la de hoy es solo para Modtopia ([L] `src/main/modtopia.ts`).
 
 Falta:
 
@@ -555,8 +559,6 @@ Falta:
 - **Mods `.dusk`** (prioridad media). Listar los `.dusk` de la carpeta de mods con su `mod.json` y su clave `mod.<id>.enabled`, y dejar activarlos o desactivarlos.
   - Motivo: el juego ya tiene su buscador y su ventana de mods, así que no es imprescindible.
   - Un `.dusk` que aparece en la carpeta se activa solo en el juego. El launcher nunca debe copiar mods por su cuenta, y activar uno con código nativo es siempre una acción del jugador.
-- **Logros** (prioridad media). Leer `achievements.json`, con los nombres de la tabla del código (CC0) en el catálogo o en un fichero aparte.
-  - Motivo: el lector de hoy solo entiende Community Achievements.
 - **Borrar las cachés de sombreadores** (prioridad baja). El equipo lo recomienda cuando el juego no abre (#2831, #2850).
   - Motivo: `clear` solo vacía carpetas, y `pipeline_cache.db` y `dawn_cache.db` son ficheros sueltos de la carpeta de datos ([L] `src/main/ipc.ts` L160–186).
 - **Otra carpeta de datos elegida en el juego** (prioridad baja). Leer `data_location.json` (`"mode": "custom"` y su ruta) para encontrar las partidas.

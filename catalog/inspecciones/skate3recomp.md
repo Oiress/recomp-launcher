@@ -129,6 +129,7 @@ progress 1 Game files ready
   - también lee el formato antiguo, `unlocked = [ids]`.
 - **Si el fork lo adopta,** el fichero sería `%APPDATA%\skate3\achievements\454108E6.toml`.
 - **RecompAchievements** (elripalda) vigila ese fichero, pero su licencia pide permiso por escrito para launchers y front-ends.
+- **El launcher tampoco puede poner los suyos**, leídos de la partida, como hace con otros juegos (2027-01-01): no se ha encontrado ninguna descripción pública de dónde guarda el progreso. El único editor público de sus partidas, [GRInD](https://github.com/l-S4M-l/GRInD), solo cambia la ropa y la tabla.
 
 ## Extras
 
@@ -205,6 +206,7 @@ Falta:
 - **Comprobar `default.xexp`** (prioridad media): avisar si falta la TU3 después del primer Jugar.
 - **La TU3 como input** (prioridad baja): pasarla con `SKATE3_INSTALL_TU`.
 - **Cerrar la sesión cuando no quede ninguna ventana** (prioridad baja): hoy hace falta «Forzar cierre».
+- **Logros** (prioridad media): si el fork adopta el `AchievementManager` de ReXGlue, leer su fichero (ver «Logros»). Motivo: hoy no guarda nada.
 
 ## Linux
 
