@@ -3,6 +3,31 @@
 Cada versión del launcher, de la más nueva a la más vieja. `npm run release` publica en GitHub la versión
 de `package.json` con las notas de su apartado, y el launcher las enseña al avisar de que hay una nueva.
 
+## 0.8.0
+
+### En el PC
+
+- **Casi todos los juegos del catálogo tienen ya sus logros:** 31 de 33. Están en la sección «Logros» de su ficha, con
+  los que llevas y lo que te falta para los demás.
+- **Si el juego trae los suyos, salen esos:** en Tears of the Kingdom, Breath of the Wild, Twilight Princess, The Wind
+  Waker HD, Sonic Unleashed, Sonic 1 y 2, Sonic CD, Kid Icarus: Uprising y Chrono Trigger. En Breath of the Wild y en The
+  Wind Waker HD vienen apagados: se encienden dentro del juego, y su ficha dice dónde.
+- **Si no los trae, los pone el launcher,** en español, con lo que lee en tu partida. Son 19 juegos, con entre 11 y 45
+  logros cada uno: Ocarina of Time (las tres versiones), Majora's Mask (las tres), Link's Awakening, Super Mario 64, Super
+  Mario Odyssey, New Super Mario Bros. U, Mario Kart World, Banjo-Kazooie, Metroid: Samus Returns, Animal Crossing: New
+  Horizons, PokéPark, Pokémon Snap y los Pokémon Let's Go, Negro y Blanco, y Leyendas: Z-A. Lo que ya tenías hecho cuenta.
+- **Los logros que consigues quedan guardados aparte,** como los juegos completados: en tu PC y, si usas la nube, en tu
+  repositorio privado. Siguen ahí aunque borres la partida, empieces otra o desinstales el juego. Si juegas en varios PCs,
+  se juntan los de todos.
+- **Al cerrar un juego, el launcher te dice qué logros has conseguido.**
+- **Los logros de Breath of the Wild van también en las copias de tus partidas.**
+- **Skate 3 y Donkey Kong Bananza siguen sin ellos.** Sus proyectos no los guardan en ningún fichero, y nadie ha publicado
+  cómo es su partida.
+
+### App para Android
+
+- Sin cambios: los logros son cosa del launcher para PC.
+
 ## 0.7.9
 
 ### App para Android
